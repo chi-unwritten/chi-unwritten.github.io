@@ -1,0 +1,52 @@
+# CHI — 온라인 전시 (chi.unwritten)
+
+치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
+
+- 전시: **Unwritten Revision / Breathing Grid**, 2026
+- 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
+- 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
+
+## 구조
+
+```
+chi_exhibition/
+  index.html              전시 페이지 (한·영 본문이 모두 들어 있고 CSS로 전환)
+  css/site.css            전체 스타일
+  js/breathing-grid.js    작품 02의 Canvas 2D 엔진 (외부 라이브러리 없음)
+  js/site.js              언어 전환 · 확대 보기 · 전체 화면 · 실행
+  assets/
+    work_01.jpg           작품 01, 표시·확대용 (1800 × 2400, q93 4:4:4, 505 KB)
+    work_01.png           작품 01 원본 복사 (1800 × 2400, 3.0 MB) — 보존용
+    work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
+    avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
+    og.jpg                공유 미리보기 (1200 × 630, 93 KB)
+    favicon.svg           파비콘
+```
+
+## 로컬에서 보기
+
+```bash
+cd chi-unwritten
+python3 -m http.server 8000
+# http://localhost:8000/
+```
+
+`index.html`을 브라우저로 직접 열어도 동작한다(별도 서버 없이). 파일을 열면 바로 실행되고, 포인터를 움직이면 실이 반응한다.
+
+## GitHub Pages 배포
+
+1. `chi-unwritten/chi-unwritten` 저장소(프로필 저장소, public)의 `main` 브랜치에 이 폴더의 내용(`index.html`, `css/`, `js/`, `assets/`, `README.md`)을 올린다.
+2. Settings → Pages → Source: `Deploy from a branch`, Branch: `main` / `/(root)`.
+3. 주소: `https://chi-unwritten.github.io/`
+
+배포 후 확인할 것:
+
+- `index.html`의 `og:image`, `og:url`, `canonical`이 위 주소로 되어 있다. 저장소 이름이나 도메인이 달라지면 이 세 줄을 바꾼다.
+- 인스타그램 프로필의 웹사이트 링크(모바일 앱에서만 수정 가능)에 위 주소를 넣으면 된다.
+
+## 메모
+
+- 작품 02는 페이지 안에 직접 통합된 Canvas 2D 엔진이다. 원본 엔진은 전체 화면 크기를 전제로 픽셀 상수(150 / 470 / 30 px 등)가 박혀 있어서, 전시관에서는 그 상수를 캔버스 높이에 대한 비율로 바꿨다. 덕분에 폰(350 px)부터 큰 화면(900 px)까지 스틸 이미지와 같은 구도를 유지한다.
+- 움직임 최소화 설정(`prefers-reduced-motion: reduce`)이 켜져 있으면 스틸이 먼저 보이고, `작품 재생`을 눌러야 움직인다. 자바스크립트가 없어도 스틸이 그대로 보인다.
+- 화면 밖으로 나가거나 탭이 가려지면 그리기를 멈춘다.
+- 작품 01의 표시용 파일은 JPEG(q93, 4:4:4)이고 원본 PNG는 `assets/work_01.png`에 그대로 보관했다.
