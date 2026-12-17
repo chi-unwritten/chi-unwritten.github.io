@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -17,6 +17,8 @@ chi_exhibition/
   assets/
     work_01.jpg           작품 01, 표시·확대용 (1800 × 2400, q93 4:4:4, 505 KB)
     work_01.png           작품 01 원본 복사 (1800 × 2400, 3.0 MB) — 보존용
+    work_03.jpg           작품 03, 표시·확대용 (1800 × 2400, q93 4:4:4)
+    work_04.jpg           작품 04, 표시·확대용 (1800 × 2400, q93 4:4:4)
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
     og.jpg                공유 미리보기 (1200 × 630, 93 KB)
