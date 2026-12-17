@@ -35,7 +35,7 @@ python3 -m http.server 8000
 
 ## GitHub Pages 배포
 
-1. `chi-unwritten/chi-unwritten` 저장소(프로필 저장소, public)의 `main` 브랜치에 이 폴더의 내용(`index.html`, `css/`, `js/`, `assets/`, `README.md`)을 올린다.
+1. `chi-unwritten/chi-unwritten.github.io` 저장소(프로필 저장소, public)의 `main` 브랜치에 이 폴더의 내용(`index.html`, `css/`, `js/`, `assets/`, `README.md`)을 올린다.
 2. Settings → Pages → Source: `Deploy from a branch`, Branch: `main` / `/(root)`.
 3. 주소: `https://chi-unwritten.github.io/`
 
