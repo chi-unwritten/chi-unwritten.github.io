@@ -51,10 +51,22 @@
   /* ------------------------------------------------------------ lightbox */
   var lb = document.getElementById("lightbox");
   var lbClose = document.getElementById("lightbox-close");
+  var lbImg = lb.querySelector("img");
+  var lbCap = lb.querySelector(".lightbox__cap");
   var lastFocus = null;
 
-  function openLB() {
+  function openLB(a) {
     lastFocus = document.activeElement;
+    var href = a && a.getAttribute("href");
+    if (href) {
+      if (lbImg.getAttribute("src") !== href) lbImg.setAttribute("src", href);
+      var title = a.getAttribute("data-lb-title") || "";
+      if (title) {
+        lbCap.textContent = title;
+        lb.setAttribute("aria-label", title.split(" · ")[0] + ", full size");
+        lbImg.setAttribute("alt", title.split(" · ")[0] + ", at full size.");
+      }
+    }
     lb.classList.add("is-open");
     lb.setAttribute("aria-hidden", "false");
     lock(true);
@@ -71,7 +83,7 @@
     a.addEventListener("click", function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      openLB();
+      openLB(a);
     });
   });
   lbClose.addEventListener("click", closeLB);
