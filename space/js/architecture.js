@@ -337,7 +337,8 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     // strip lies against the wall; plane normal = dir, bottom at y=0
     const mat = aoMaterial(opacity);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
-    m.position.set(baseX + dirX * 0.006, height / 2, baseZ + dirZ * 0.006);
+    // 12 mm clear of the wall face (less than that shimmers against the wall in mobile depth precision)
+    m.position.set(baseX + dirX * 0.012, height / 2, baseZ + dirZ * 0.012);
     m.rotation.y = Math.atan2(dirX, dirZ);
     m.renderOrder = 1;
     G.decal.add(m);
@@ -346,7 +347,9 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   /* ============================================================== I. CORRIDOR */
 
-  addFloor(-1.35, 1.35, 4.8, 13.2, M.floorCorridor);
+  // corridor floor stops at the threshold: the court-side strip (4.8–5.3) is laid once, in floorCourt,
+  // so the two floors meet edge to edge instead of overlapping at the corridor mouth
+  addFloor(-1.35, 1.35, 5.3, 13.2, M.floorCorridor);
   addFloor(-1.35, 1.35, 4.8, 5.3, M.floorCourt); // threshold into the court
 
   const corWallMat = M.corridorWall.clone();
@@ -361,17 +364,18 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     quad(G.shell, [[-1.35, 0, 13.2], [-1.35, 0, 4.8], [-1.035, 3.0, 4.8], [-1.035, 3.0, 13.2]], corWallMat, [su, sv]);
   }
   // ceiling with a thin slit of sky running its length
-  slab(G.shell, -1.2, 1.2, 3.0, 3.3, 4.8, 13.2, [{ x0: -0.055, x1: 0.055, z0: 5.35, z1: 12.7 }], M.corridorWall);
+  // (starts behind the court wall's lintel: the doorway soffit is the lintel itself, not a duplicate plane)
+  slab(G.shell, -1.2, 1.2, 3.0, 3.3, 5.3, 13.2, [{ x0: -0.055, x1: 0.055, z0: 5.35, z1: 12.7 }], M.corridorWall);
   planeMesh(G.prop, 0.9, 7.4, M.skyStrip, { pos: [0, 3.72, 9.0], rot: [PI / 2, 0, 0], rawUv: true });
 
   // corridor mouth into the court (the court's south wall is built below)
   // south end wall behind the visitor, with one hairline of light
   box(G.shell, -1.8, 1.8, 0, 3.3, 13.2, 13.6, M.corridorWall);
-  planeMesh(G.prop, 1.3, 0.055, M.baseLight, { pos: [0, 2.28, 13.19], rot: [0, PI, 0], rawUv: true });
+  planeMesh(G.prop, 1.3, 0.055, M.baseLight, { pos: [0, 2.28, 13.186], rot: [0, PI, 0], rawUv: true });
 
-  // light channels at the base of the tilted walls
-  planeMesh(G.prop, 0.075, 8.1, M.baseLight, { pos: [1.31, 0.006, 9.0], rot: [-PI / 2, 0, 0], rawUv: true });
-  planeMesh(G.prop, 0.075, 8.1, M.baseLight, { pos: [-1.31, 0.006, 9.0], rot: [-PI / 2, 0, 0], rawUv: true });
+  // light channels at the base of the tilted walls (lifted clear of the floor plane)
+  planeMesh(G.prop, 0.075, 8.1, M.baseLight, { pos: [1.31, 0.012, 9.0], rot: [-PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.prop, 0.075, 8.1, M.baseLight, { pos: [-1.31, 0.012, 9.0], rot: [-PI / 2, 0, 0], rawUv: true });
 
   // light falling from the slit
   {
@@ -382,25 +386,32 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     m.rotation.y = PI / 2; // plane in Y-Z
     G.dyn.add(m);
     // floor patch under the slit
-    planeMesh(G.decal, 0.42, 7.3, glowRectMaterial(0xfff0d8, 0.30, 0.4, 0.06), { pos: [0, 0.008, 9.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
-    // glow at wall bases
-    planeMesh(G.decal, 8.3, 0.55, glowRectMaterial(0xffe2c2, 0.14, 0.04, 0.5), { pos: [1.2, 0.3, 9.0], rot: [0, -PI / 2, 0], rawUv: true, order: 2 });
-    planeMesh(G.decal, 8.3, 0.55, glowRectMaterial(0xffe2c2, 0.14, 0.04, 0.5), { pos: [-1.2, 0.3, 9.0], rot: [0, PI / 2, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 0.42, 7.3, glowRectMaterial(0xfff0d8, 0.30, 0.4, 0.06), { pos: [0, 0.016, 9.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+    // glow at wall bases — laid on the tilted wall itself, 12 mm clear of its plane
+    const gMat = glowRectMaterial(0xffe2c2, 0.14, 0.04, 0.5);
+    const gy0 = 0.025, gy1 = 0.575, gz0 = 4.85, gz1 = 13.15;
+    for (const side of [1, -1]) {
+      const xb = side * (1.35 - 0.105 * gy0 - 0.012), xt = side * (1.35 - 0.105 * gy1 - 0.012);
+      const gq = quad(G.decal, [[xb, gy0, gz0], [xb, gy0, gz1], [xt, gy1, gz1], [xt, gy1, gz0]], gMat, [1, 1]);
+      gq.renderOrder = 2;
+    }
   }
-  // AO along corridor walls approximated as vertical strips on the tilted faces
+  // AO along corridor walls: strips lying on the 6° tilted faces, 12 mm toward the room
   for (const side of [1, -1]) {
     const mat = aoMaterial(0.5);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(8.3, 0.9), mat);
-    m.position.set(side * 1.30, 0.45, 9.0);
-    m.rotation.y = side > 0 ? -PI / 2 : PI / 2;
-    m.rotation.x = side > 0 ? 0.11 : -0.11;
+    const z0 = 4.85, z1 = 13.15, h = 0.9;
+    const xb = side * (1.35 - 0.012), xt = side * (1.35 - 0.105 * h - 0.012);
+    const m = quad(G.decal, [[xb, 0, z0], [xb, 0, z1], [xt, h, z1], [xt, h, z0]], mat, [1, 1]);
     m.renderOrder = 1;
-    G.decal.add(m);
   }
 
   /* ================================================================= II. COURT */
 
-  addFloor(-5.5, 5.5, -4.8, 4.8, M.floorCourt);
+  const POOL = { x0: -4.3, x1: -1.05, z0: -3.4, z1: 1.0 };
+  // court floor, with the pool footprint left open (no coplanar floor under the pool lining / water)
+  for (const r of subtractRect({ x0: -5.5, x1: 5.5, z0: -4.8, z1: 4.8 }, POOL)) {
+    addFloor(r.x0, r.x1, r.z0, r.z1, M.floorCourt);
+  }
 
   // walls (0.5 m thick)
   wallZ(G.shell, -6.0, 6.0, 4.8, 5.3, 8.0, M.courtWall, { a0: -1.35, a1: 1.35, top: 3.0 });      // south (corridor)
@@ -422,8 +433,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   skyMesh.renderOrder = -2;
 
   // reflecting pool (3.25 × 4.4 m) — flush with the floor, west of the axis
-  const POOL = { x0: -4.3, x1: -1.05, z0: -3.4, z1: 1.0 };
-  // dark lining under the water
+  // dark lining under the water (the court floor above is cut away here, so the lining sits alone)
   planeMesh(G.prop, POOL.x1 - POOL.x0, POOL.z1 - POOL.z0, new THREE.MeshBasicMaterial({ color: 0x05070a, toneMapped: false }),
     { pos: [(POOL.x0 + POOL.x1) / 2, 0.002, (POOL.z0 + POOL.z1) / 2], rot: [-PI / 2, 0, 0], rawUv: true });
   // stone edge
@@ -452,9 +462,9 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   // floating title wall (east of the axis) with the exhibition title
   box(G.prop, 2.85, 3.30, 0.16, 6.8, -4.2, 1.0, M.courtWall);
-  planeMesh(G.prop, 0.34, 5.2, M.baseLight, { pos: [3.075, 0.006, -1.6], rot: [-PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.prop, 0.34, 5.2, M.baseLight, { pos: [3.075, 0.012, -1.6], rot: [-PI / 2, 0, 0], rawUv: true });
   planeMesh(G.prop, 3.2, 4.0, M.titleWall, {
-    pos: [2.842, 3.28, -1.6], rot: [0, -PI / 2, 0], rawUv: true, order: 3,
+    pos: [2.832, 3.28, -1.6], rot: [0, -PI / 2, 0], rawUv: true, order: 3,
   });
   // shadow under the floating wall
   planeMesh(G.decal, 3.3, 0.5, glowRectMaterial(0x000000, 0.5, 0.02, 0.4), { pos: [2.82, 0.24, -1.6], rot: [0, -PI / 2, 0], rawUv: true, order: 1 });
@@ -467,7 +477,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   // court light: the oculus shaft, floor pool, dust
   {
     const floorPool = planeMesh(G.decal, 4.9, 4.9, glowRectMaterial(0xfff0d8, 0.20, 0.22, 0.22), {
-      pos: [-0.25, 0.009, -0.1], rot: [-PI / 2, 0, -0.2], rawUv: true, order: 2,
+      pos: [-0.25, 0.016, -0.1], rot: [-PI / 2, 0, -0.2], rawUv: true, order: 2,
     });
     floorPool.name = "courtFloorLight";
     // four light curtains from the oculus to the floor
@@ -486,7 +496,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     s[2].rotation.y = PI / 2; s[2].position.set(-2.6, cy, -0.6);
     s[3].rotation.y = -PI / 2; s[3].position.set(1.2, cy, -0.6);
     // warm wall washes where the court light lands
-    planeMesh(G.decal, 5.0, 5.0, glowSpotMaterial(0xfff0d8, 0.16), { pos: [-4.2, 3.4, -4.79], rot: [0, 0, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 5.0, 5.0, glowSpotMaterial(0xfff0d8, 0.16), { pos: [-4.2, 3.4, -4.782], rot: [0, 0, 0], rawUv: true, order: 2 });
     planeMesh(G.decal, 5.5, 4.0, glowSpotMaterial(0xfff0d8, 0.10), { pos: [4.2, 3.2, 4.78], rot: [0, PI, 0], rawUv: true, order: 2 });
   }
 
@@ -531,9 +541,9 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   box(G.shell, -4.9, 4.9, 0, 5.4, -14.7, -14.3, M.darkWall);                                 // north
   wallX(G.shell, 4.5, 4.9, -14.3, -5.3, 5.4, M.darkWall, { a0: -12.5, a1: -10.7, top: 3.0 }); // east (door)
   // dark lining on the court wall's room side (leaving the door open)
-  planeMesh(G.shell, 3.6, 5.4, M.darkWall, { pos: [-2.7, 2.7, -5.306], rot: [0, PI, 0] });
-  planeMesh(G.shell, 3.6, 5.4, M.darkWall, { pos: [2.7, 2.7, -5.306], rot: [0, PI, 0] });
-  planeMesh(G.shell, 1.8, 2.28, M.darkWall, { pos: [0, 4.26, -5.306], rot: [0, PI, 0] });
+  planeMesh(G.shell, 3.6, 5.4, M.darkWall, { pos: [-2.7, 2.7, -5.322], rot: [0, PI, 0] });
+  planeMesh(G.shell, 3.6, 5.4, M.darkWall, { pos: [2.7, 2.7, -5.322], rot: [0, PI, 0] });
+  planeMesh(G.shell, 1.8, 2.28, M.darkWall, { pos: [0, 4.26, -5.322], rot: [0, PI, 0] });
   // ceiling with one long slit on the axis
   slab(G.shell, -4.9, 4.9, 5.4, 5.8, -14.7, -5.3, [{ x0: -0.11, x1: 0.11, z0: -13.5, z1: -6.1 }], M.darkWall);
   planeMesh(G.prop, 1.0, 8.0, M.skyStrip, { pos: [0, 6.1, -9.8], rot: [PI / 2, 0, 0], rawUv: true });
@@ -546,21 +556,21 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     m.position.set(0, 4.2, -9.8);
     m.rotation.y = PI / 2;
     G.dyn.add(m);
-    planeMesh(G.decal, 0.6, 7.5, glowRectMaterial(0xffefd6, 0.26, 0.4, 0.05), { pos: [0, 0.008, -9.8], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 0.6, 7.5, glowRectMaterial(0xffefd6, 0.26, 0.4, 0.05), { pos: [0, 0.016, -9.8], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
   }
 
   // light on work 01
-  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0da, 0.5, 1.6), { pos: [0, 2.0, -14.285], rot: [0, 0, 0], rawUv: true, order: 2 });
-  planeMesh(G.decal, 2.5, 3.2, glowRectMaterial(0xfff3e2, 0.34, 0.3, 0.22), { pos: [0, 1.66, -14.28], rot: [0, 0, 0], rawUv: true, order: 3 });
-  planeMesh(G.decal, 3.6, 2.4, glowSpotMaterial(0xfff0da, 0.14), { pos: [0, 0.009, -12.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0da, 0.5, 1.6), { pos: [0, 2.0, -14.282], rot: [0, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.5, 3.2, glowRectMaterial(0xfff3e2, 0.34, 0.3, 0.22), { pos: [0, 1.66, -14.272], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.4, glowSpotMaterial(0xfff0da, 0.14), { pos: [0, 0.016, -12.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
 
   // AO room 01
   ao(-4.49, -9.8, 1, 0, 8.8, 0.8, 0.45);
   ao(4.49, -13.4, -1, 0, 1.8, 0.8, 0.45);
   ao(4.49, -8.0, -1, 0, 5.3, 0.8, 0.45);
   ao(0, -14.29, 0, 1, 9.0, 0.8, 0.45);
-  ao(-2.7, -5.31, 0, -1, 3.6, 0.8, 0.45);
-  ao(2.7, -5.31, 0, -1, 3.6, 0.8, 0.45);
+  ao(-2.7, -5.322, 0, -1, 3.6, 0.8, 0.45);
+  ao(2.7, -5.322, 0, -1, 3.6, 0.8, 0.45);
 
   // bench on the west side
   box(G.prop, -3.9, -3.34, 0.1, 0.46, -12.8, -10.8, M.bench);
@@ -572,8 +582,8 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   box(G.shell, 4.9, 7.7, 0, 3.0, -12.9, -12.5, M.linkWall);
   box(G.shell, 4.9, 7.7, 0, 3.0, -10.7, -10.3, M.linkWall);
   slab(G.shell, 4.9, 7.7, 3.0, 3.3, -12.9, -10.3, [], M.linkWall);
-  planeMesh(G.prop, 0.06, 2.2, M.baseLight, { pos: [6.3, 2.995, -11.6], rot: [PI / 2, 0, 0], rawUv: true });
-  planeMesh(G.decal, 1.9, 2.6, glowSpotMaterial(0xffe6c4, 0.16), { pos: [6.3, 0.008, -11.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.prop, 0.06, 2.2, M.baseLight, { pos: [6.3, 2.98, -11.6], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.9, 2.6, glowSpotMaterial(0xffe6c4, 0.16), { pos: [6.3, 0.016, -11.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
   ao(6.3, -12.49, 0, 1, 2.8, 0.7, 0.5);
   ao(6.3, -10.71, 0, -1, 2.8, 0.7, 0.5);
 
@@ -603,7 +613,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     const p2 = new THREE.Mesh(new THREE.PlaneGeometry(LC.x1 - LC.x0, 4.4), bm);
     p2.position.copy(p1.position);
     G.dyn.add(p2);
-    planeMesh(G.decal, 5.4, 5.6, glowRectMaterial(0xeef3f8, 0.22, 0.3, 0.3), { pos: [12.2, 0.008, -10.5], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 5.4, 5.6, glowRectMaterial(0xeef3f8, 0.22, 0.3, 0.3), { pos: [12.2, 0.016, -10.5], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
     planeMesh(G.decal, 4.6, 4.8, glowSpotMaterial(0xeef3f8, 0.5, 1.4), { pos: [12.2, 5.59, -10.5], rot: [PI / 2, 0, 0], rawUv: true, order: 2 });
     // gentle wash around work 02
     planeMesh(G.decal, 4.4, 4.4, glowSpotMaterial(0xf1f5f9, 0.28, 1.5), { pos: [16.585, 1.95, -10.6], rot: [0, -PI / 2, 0], rawUv: true, order: 2 });
@@ -623,8 +633,8 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   box(G.shell, 9.8, 10.2, 0, 3.0, -16.7, -15.1, M.linkWall);
   box(G.shell, 12.0, 12.4, 0, 3.0, -16.7, -15.1, M.linkWall);
   slab(G.shell, 9.8, 12.4, 3.0, 3.3, -16.7, -15.1, [], M.linkWall);
-  planeMesh(G.prop, 0.06, 1.8, M.baseLight, { pos: [11.1, 2.995, -15.9], rot: [PI / 2, 0, 0], rawUv: true });
-  planeMesh(G.decal, 1.5, 2.0, glowSpotMaterial(0xffe6c4, 0.14), { pos: [11.1, 0.008, -15.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.prop, 0.06, 1.8, M.baseLight, { pos: [11.1, 2.98, -15.9], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.5, 2.0, glowSpotMaterial(0xffe6c4, 0.14), { pos: [11.1, 0.016, -15.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
   ao(10.21, -15.9, 1, 0, 1.5, 0.7, 0.5);
   ao(11.99, -15.9, -1, 0, 1.5, 0.7, 0.5);
 
@@ -651,16 +661,16 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     G.dyn.add(m);
     // blade of light on the floor, tilted
     planeMesh(G.decal, 0.74, 6.0, glowRectMaterial(0xfff1dd, 0.52, 0.4, 0.07), {
-      pos: [cx + 0.34, 0.008, -21.35], rot: [-PI / 2, 0, 0.07], rawUv: true, order: 2,
+      pos: [cx + 0.34, 0.016, -21.35], rot: [-PI / 2, 0, 0.07], rawUv: true, order: 2,
     });
     // the same blade grazing the north wall, slightly skewed
     planeMesh(G.decal, 0.84, 4.9, glowRectMaterial(0xfff1dd, 0.29, 0.42, 0.1), {
-      pos: [cx + 0.34, 2.65, -25.09], rot: [0, 0, -0.055], rawUv: true, order: 2,
+      pos: [cx + 0.34, 2.65, -25.08], rot: [0, 0, -0.055], rawUv: true, order: 2,
     });
   }
   // broad soft wash behind work 03
-  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.30, 1.6), { pos: [10.2, 2.0, -25.085], rot: [0, 0, 0], rawUv: true, order: 3 });
-  planeMesh(G.decal, 3.8, 2.2, glowSpotMaterial(0xfff0dc, 0.14), { pos: [10.2, 0.008, -23.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.30, 1.6), { pos: [10.2, 2.0, -25.072], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.8, 2.2, glowSpotMaterial(0xfff0dc, 0.14), { pos: [10.2, 0.016, -23.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
 
   ao(6.61, -24.05, 1, 0, 2.85, 0.75, 0.4);
   ao(6.61, -18.75, 1, 0, 4.05, 0.75, 0.4);
@@ -673,12 +683,14 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addFloor(6.2, 6.6, -22.6, -20.8, M.floorDark);
   addFloor(3.8, 6.2, -22.6, -20.8, M.floorDark);
   addFloor(3.4, 3.8, -22.6, -20.8, M.floorDark);
-  box(G.shell, 3.4, 6.6, 0, 3.0, -23.0, -22.6, M.linkWall);
-  box(G.shell, 3.4, 6.6, 0, 3.0, -20.8, -20.4, M.linkWall);
-  slab(G.shell, 3.4, 6.6, 3.0, 3.3, -23.0, -20.4, [], M.linkWall);
-  planeMesh(G.prop, 0.04, 1.6, M.baseLight, { pos: [5.0, 2.995, -21.7], rot: [PI / 2, 0, 0], rawUv: true });
-  ao(5.0, -22.59, 0, 1, 2.6, 0.6, 0.55);
-  ao(5.0, -20.81, 0, -1, 2.6, 0.6, 0.55);
+  // the link closes between the two door walls (room 04's east wall at x=3.8, room 03's west wall at x=6.2):
+  // its walls and ceiling no longer run into the door jambs and lintels, where their faces used to coincide
+  box(G.shell, 3.8, 6.2, 0, 3.0, -23.0, -22.6, M.linkWall);
+  box(G.shell, 3.8, 6.2, 0, 3.0, -20.8, -20.4, M.linkWall);
+  slab(G.shell, 3.8, 6.2, 3.0, 3.3, -23.0, -20.4, [], M.linkWall);
+  planeMesh(G.prop, 0.04, 1.6, M.baseLight, { pos: [5.0, 2.98, -21.7], rot: [PI / 2, 0, 0], rawUv: true });
+  ao(5.0, -22.59, 0, 1, 2.36, 0.6, 0.55);
+  ao(5.0, -20.81, 0, -1, 2.36, 0.6, 0.55);
 
   /* =========================================================== IX. ROOM 04 */
   addFloor(-2.8, 3.4, -26.5, -18.7, M.floorBlack);
@@ -691,7 +703,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   // one focused wash on the wall around work 04
   planeMesh(G.decal, 3.3, 3.8, glowSpotMaterial(0xfff0dc, 0.34, 1.7), { pos: [-2.785, 1.86, -22.6], rot: [0, PI / 2, 0], rawUv: true, order: 2 });
-  planeMesh(G.decal, 2.5, 1.7, glowSpotMaterial(0xfff0dc, 0.10), { pos: [0.2, 0.009, -22.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.5, 1.7, glowSpotMaterial(0xfff0dc, 0.10), { pos: [0.2, 0.016, -22.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
 
   // a single red bead of light, floating where the bead sits in the painting
   // (image 0.752 from the left, 0.331 from the top → viewer's right = −Z, up = +Y)
@@ -751,7 +763,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
       mat = new THREE.MeshBasicMaterial({ map: opts.texture, toneMapped: true, color: 0xfbfbfb });
     }
     const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    art.position.set(mx + nx * 0.052, my, mz + nz * 0.052);
+    art.position.set(mx + nx * 0.056, my, mz + nz * 0.056);
     art.rotation.y = rotY;
     art.name = "work-" + work.id;
     g.add(art);
@@ -765,7 +777,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
         float g = smoothstep(0.0, 0.55, (vUv.x * 0.5 + (1.0 - vUv.y) * 0.55) - 0.72) * 0.06;
         gl_FragColor = vec4(vec3(1.0) * g, 1.0);
       }`,
-    }), { pos: [mx + nx * 0.058, my, mz + nz * 0.058], rot: [0, rotY, 0], rawUv: true, order: 4 });
+    }), { pos: [mx + nx * 0.064, my, mz + nz * 0.064], rot: [0, rotY, 0], rawUv: true, order: 4 });
 
     // wall label, to the viewer's right of the work
     const labelTex = makeLabelTexture(work);
@@ -773,13 +785,13 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
       map: labelTex, toneMapped: true, color: opts.labelTint || 0xffffff,
     });
     const [rx, rz] = rightOf(nx, nz);
-    const lx = mx + rx * (w / 2 + 0.14 + 0.22) + nx * 0.012;
-    const lz = mz + rz * (w / 2 + 0.14 + 0.22) + nz * 0.012;
+    const lx = mx + rx * (w / 2 + 0.14 + 0.22) + nx * 0.024;
+    const lz = mz + rz * (w / 2 + 0.14 + 0.22) + nz * 0.024;
     const label = planeMesh(g, 0.44, 0.229, labelMat, {
       pos: [lx, 1.24, lz], rot: [0, rotY, 0], rawUv: true,
     });
 
-    const center = new THREE.Vector3(mx + nx * 0.052, my, mz + nz * 0.052);
+    const center = new THREE.Vector3(mx + nx * 0.056, my, mz + nz * 0.056);
     workInfo[work.id] = {
       id: work.id, mesh: art, center, normal: new THREE.Vector3(nx, 0, nz),
       width: w, height: h, frame, label,
@@ -818,9 +830,9 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     const rotY = face === "+z" ? 0 : face === "-z" ? PI : face === "+x" ? PI / 2 : -PI / 2;
     planeMesh(G.art, w, w * (256 / 768), mat, { pos, rot: [0, rotY, 0], rawUv: true, order: 3 });
   }
-  addMark(w01, "+z", [1.95, 1.62, -4.792], 1.05);
-  addMark(w02, "+x", [8.108, 1.62, -13.55], 1.0);
-  addMark(w03, "-z", [8.25, 1.62, -17.108], 1.0);
+  addMark(w01, "+z", [1.95, 1.62, -4.782], 1.05);
+  addMark(w02, "+x", [8.120, 1.62, -13.55], 1.0);
+  addMark(w03, "-z", [8.25, 1.62, -17.120], 1.0);
 
   /* ================================================================ LIGHTS */
 

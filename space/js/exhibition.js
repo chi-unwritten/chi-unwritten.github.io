@@ -68,7 +68,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 160);
+// near/far kept tight (0.18 / 80) — a 0.05 near plane on a mobile depth buffer loses precision across the 40 m gallery
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.18, 80);
 camera.rotation.order = "YXZ";
 
 function fovFor(aspect) {
