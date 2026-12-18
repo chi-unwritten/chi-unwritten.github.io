@@ -1,0 +1,511 @@
+/* ==========================================================================
+   CHI — In Space · procedural textures & material library
+   Everything on the walls is computed here on small 2D canvases: board-formed
+   concrete (seams and tie holes), lime plaster, honed stone floors, terrazzo,
+   the frosted luminous ceiling, the engraved title wall and the museum labels.
+   No external texture or model is loaded.
+   ========================================================================== */
+
+import * as THREE from "../vendor/three.module.min.js";
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function canvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return c;
+}
+
+const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman","Noto Serif CJK KR","AppleMyungjo",serif';
+const SANS = '"Helvetica Neue",Helvetica,"Inter","Segoe UI",Roboto,"Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif';
+
+/* -------------------------------------------------------------- surfaces */
+
+function surfaceTexture(renderer, o) {
+  const S = o.size || 512;
+  const c = canvas(S, S);
+  const ctx = c.getContext("2d");
+  const r = rng(o.seed || 1);
+
+  ctx.fillStyle = o.base;
+  ctx.fillRect(0, 0, S, S);
+
+  // soft mottles, drawn wrapped so the tile repeats without hard seams
+  const n = o.mottles == null ? 90 : o.mottles;
+  for (let i = 0; i < n; i++) {
+    const x = r() * S, y = r() * S;
+    const rad = (0.04 + Math.pow(r(), 1.8) * 0.32) * S;
+    const light = r() > 0.5;
+    const col = light ? o.light : o.dark;
+    const a = (o.mottleAlpha || 0.05) * (0.5 + r() * 0.8);
+    for (let ox = -S; ox <= S; ox += S) {
+      for (let oy = -S; oy <= S; oy += S) {
+        if (x + ox + rad < 0 || x + ox - rad > S || y + oy + rad < 0 || y + oy - rad > S) continue;
+        const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`);
+        g.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      }
+    }
+  }
+
+  // vertical / horizontal faint streaks
+  if (o.streaks) {
+    for (let i = 0; i < o.streaks; i++) {
+      const x = r() * S, w = 1 + r() * 3;
+      ctx.fillStyle = `rgba(${r() > 0.5 ? o.light : o.dark},${(0.015 + r() * 0.03).toFixed(3)})`;
+      ctx.fillRect(x, 0, w, S);
+    }
+  }
+
+  // board-form seams + tie holes (board-formed concrete)
+  if (o.seams) {
+    const step = S / (o.seamsPer || 2);
+    ctx.lineWidth = Math.max(1, S / 380);
+    for (let i = 0; i < o.seamsPer; i++) {
+      const p = Math.round(i * step) + 0.5;
+      ctx.strokeStyle = "rgba(0,0,0,0.16)";
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.055)";
+      ctx.beginPath(); ctx.moveTo(0, p + 2); ctx.lineTo(S, p + 2); ctx.stroke();
+      if (o.verticalSeams) {
+        ctx.strokeStyle = "rgba(0,0,0,0.09)";
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
+      }
+    }
+  }
+
+  if (o.tieHoles) {
+    const n2 = o.tieHoles;
+    const cell = S / n2;
+    for (let iy = 0; iy < n2; iy++) {
+      for (let ix = 0; ix < n2; ix++) {
+        const x = cell * (ix + 0.5), y = cell * (iy + 0.5);
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.beginPath(); ctx.arc(x, y, S / 115, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(0,0,0,0.30)";
+        ctx.beginPath(); ctx.arc(x, y, S / 260, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.10)";
+        ctx.lineWidth = Math.max(1, S / 512);
+        ctx.beginPath(); ctx.arc(x, y, S / 100, 0.4, 2.2); ctx.stroke();
+      }
+    }
+  }
+
+  // floor tile joints
+  if (o.tiles) {
+    const step = S / o.tiles;
+    ctx.lineWidth = Math.max(1, S / 400);
+    for (let i = 0; i < o.tiles; i++) {
+      const p = Math.round(i * step) + 0.5;
+      ctx.strokeStyle = o.tileColor || "rgba(0,0,0,0.22)";
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
+    }
+  }
+
+  // grain
+  const img = ctx.getImageData(0, 0, S, S);
+  const d = img.data;
+  const grain = o.grain == null ? 6 : o.grain;
+  for (let i = 0; i < d.length; i += 4) {
+    const g = (r() - 0.5) * grain;
+    d[i] += g; d[i + 1] += g; d[i + 2] += g;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* --------------------------------------------------------------- sky env */
+
+function environmentTexture(renderer) {
+  const c = canvas(1024, 512);
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, "#fbf9f4");
+  g.addColorStop(0.30, "#dedad0");
+  g.addColorStop(0.48, "#9c968b");
+  g.addColorStop(0.54, "#5a564f");
+  g.addColorStop(0.75, "#25231f");
+  g.addColorStop(1.0, "#111110");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // a soft sun patch so polished stone has something to catch
+  const sg = ctx.createRadialGradient(300, 150, 0, 300, 150, 220);
+  sg.addColorStop(0, "rgba(255,246,228,0.9)");
+  sg.addColorStop(1, "rgba(255,246,228,0)");
+  ctx.fillStyle = sg;
+  ctx.fillRect(40, 0, 520, 360);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* ----------------------------------------------------- luminous ceiling */
+
+function luminousTexture() {
+  const S = 512;
+  const c = canvas(S, S);
+  const ctx = c.getContext("2d");
+  const r = rng(77);
+
+  const g = ctx.createRadialGradient(S * 0.5, S * 0.5, S * 0.1, S * 0.5, S * 0.5, S * 0.72);
+  g.addColorStop(0, "#f6f7f4");
+  g.addColorStop(1, "#dfe2df");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+
+  // etched glass: frosted grain
+  for (let i = 0; i < 260; i++) {
+    const x = r() * S, y = r() * S, rad = 20 + r() * 90;
+    const gg = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    const a = 0.02 + r() * 0.03;
+    gg.addColorStop(0, r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(150,160,165,${a})`);
+    gg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gg;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+
+  // panel joints (4 × 4, like the hanging glass ceilings of KUB)
+  ctx.lineWidth = 4;
+  for (let i = 0; i <= 4; i++) {
+    const p = (i * S) / 4;
+    ctx.strokeStyle = "rgba(96,104,110,0.42)";
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(p + 3, 0); ctx.lineTo(p + 3, S); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p + 3); ctx.lineTo(S, p + 3); ctx.stroke();
+    ctx.lineWidth = 4;
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* ----------------------------------------------------------- typography */
+
+function wrapLines(ctx, text, maxWidth) {
+  const words = text.split(" ");
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (ctx.measureText(test).width > maxWidth && cur) {
+      lines.push(cur); cur = w;
+    } else cur = test;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function spaced(ctx, text, x, y, spacing, align) {
+  if (ctx.letterSpacing !== undefined) {
+    ctx.letterSpacing = spacing + "px";
+    ctx.textAlign = align || "left";
+    ctx.fillText(text, x, y);
+    ctx.letterSpacing = "0px";
+    ctx.textAlign = "left";
+    return;
+  }
+  // fallback: manual tracking
+  const chars = [...text];
+  let total = 0;
+  for (const ch of chars) total += ctx.measureText(ch).width + spacing;
+  total -= spacing;
+  let cx = align === "right" ? x - total : align === "center" ? x - total / 2 : x;
+  ctx.textAlign = "left";
+  for (const ch of chars) {
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + spacing;
+  }
+}
+
+function titleWallTexture() {
+  const W = 1024, H = 1280;
+  const c = canvas(W, H);
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  const ink = "rgba(17,16,19,0.90)";
+  const soft = "rgba(17,16,19,0.62)";
+  const rust = "rgba(150,66,45,0.95)";
+
+  ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = soft;
+  ctx.font = `400 21px ${SANS}`;
+  spaced(ctx, "ONLINE EXHIBITION · 2026", 88, 108, 5);
+
+  ctx.fillStyle = ink;
+  ctx.font = `400 178px ${SERIF}`;
+  spaced(ctx, "CHI", 82, 276, 18);
+
+  ctx.font = `400 50px ${SERIF}`;
+  ctx.fillStyle = ink;
+  ctx.fillText("Four works in space", 88, 356);
+
+  ctx.font = `400 27px ${SERIF}`;
+  ctx.fillStyle = soft;
+  ctx.fillText("네 점의 작업, 공간에 놓다", 90, 402);
+
+  ctx.fillStyle = rust;
+  ctx.fillRect(90, 448, 74, 3);
+
+  const rows = [
+    ["01", "Unwritten Revision", "지워지지 않은 수정"],
+    ["02", "Breathing Grid", "호흡하는 격자"],
+    ["03", "Exposed Several Times", "여러 번 찍힌 것"],
+    ["04", "The Last Stroke", "마지막 한 획"],
+  ];
+  let y = 548;
+  for (const [n, en, ko] of rows) {
+    ctx.fillStyle = rust;
+    ctx.font = `400 23px ${SANS}`;
+    spaced(ctx, n, 88, y, 3);
+    ctx.fillStyle = ink;
+    ctx.font = `400 37px ${SERIF}`;
+    ctx.fillText(en, 168, y);
+    ctx.fillStyle = soft;
+    ctx.font = `400 28px ${SERIF}`;
+    ctx.textAlign = "right";
+    ctx.fillText(ko, 936, y);
+    ctx.textAlign = "left";
+    ctx.strokeStyle = "rgba(17,16,19,0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(88, y + 34); ctx.lineTo(936, y + 34); ctx.stroke();
+    y += 108;
+  }
+
+  ctx.fillStyle = soft;
+  ctx.font = `400 20px ${SANS}`;
+  spaced(ctx, "CODE, TRACES, AND TIME", 88, 1176, 3.4);
+  ctx.textAlign = "right";
+  ctx.font = `400 22px ${SANS}`;
+  spaced(ctx, "@chi.unwritten", 936, 1176, 1.4, "right");
+  ctx.textAlign = "left";
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function workLabelTexture(work) {
+  const W = 768, H = 400;
+  const c = canvas(W, H);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f3f0e9";
+  ctx.fillRect(0, 0, W, H);
+  // faint paper grain
+  const r = rng(Number(work.id) * 97 + 3);
+  ctx.fillStyle = "rgba(120,112,100,0.05)";
+  for (let i = 0; i < 500; i++) ctx.fillRect(r() * W, r() * H, 1.5, 1.5);
+
+  const ink = "#151417";
+  const soft = "rgba(21,20,23,0.62)";
+  const rust = "#96422d";
+
+  ctx.fillStyle = rust;
+  ctx.font = `400 24px ${SANS}`;
+  spaced(ctx, work.id, 46, 66, 3);
+  ctx.textAlign = "right";
+  ctx.fillStyle = soft;
+  spaced(ctx, work.year, 722, 66, 3, "right");
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = ink;
+  ctx.font = `400 44px ${SERIF}`;
+  ctx.fillText(work.en, 44, 136);
+  ctx.font = `400 32px ${SERIF}`;
+  ctx.fillStyle = "rgba(21,20,23,0.86)";
+  ctx.fillText(work.ko, 46, 186);
+
+  ctx.strokeStyle = "rgba(21,20,23,0.18)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(46, 214); ctx.lineTo(722, 214); ctx.stroke();
+
+  ctx.fillStyle = soft;
+  ctx.font = `400 19px ${SANS}`;
+  const medium = work.medium.en + " · " + work.dims.en;
+  let lines = wrapLines(ctx, medium, 660);
+  let yy = 254;
+  for (const ln of lines) { ctx.fillText(ln, 46, yy); yy += 28; }
+  ctx.font = `400 19px ${SANS}`;
+  lines = wrapLines(ctx, work.medium.ko + " · " + work.dims.ko, 660);
+  for (const ln of lines) { ctx.fillText(ln, 46, yy); yy += 28; }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function roomMarkTexture(work) {
+  const W = 768, H = 256;
+  const c = canvas(W, H);
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(150,66,45,0.92)";
+  ctx.font = `400 150px ${SERIF}`;
+  ctx.fillText(work.id, 6, 176);
+  ctx.fillStyle = "rgba(18,17,20,0.82)";
+  ctx.font = `400 36px ${SERIF}`;
+  ctx.fillText(work.en, 230, 118);
+  ctx.fillStyle = "rgba(18,17,20,0.60)";
+  ctx.font = `400 30px ${SERIF}`;
+  ctx.fillText(work.ko, 230, 166);
+  ctx.strokeStyle = "rgba(18,17,20,0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(230, 196); ctx.lineTo(730, 196); ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function glowTexture() {
+  const S = 128;
+  const c = canvas(S, S);
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.18, "rgba(255,255,255,0.85)");
+  g.addColorStop(0.45, "rgba(255,255,255,0.22)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* --------------------------------------------------------------- export */
+
+export function createTextures(renderer) {
+  const t = {};
+
+  t.courtConcrete = surfaceTexture(renderer, {
+    seed: 11, base: "rgb(168,161,150)", light: "208,199,185", dark: "112,105,95",
+    mottles: 110, mottleAlpha: 0.07, seams: true, seamsPer: 2, verticalSeams: true,
+    tieHoles: 2, grain: 7,
+  });
+
+  t.darkConcrete = surfaceTexture(renderer, {
+    seed: 23, base: "rgb(104,100,94)", light: "138,133,124", dark: "62,60,56",
+    mottles: 120, mottleAlpha: 0.075, seams: true, seamsPer: 2, verticalSeams: true,
+    tieHoles: 2, grain: 7,
+  });
+
+  t.lightConcrete = surfaceTexture(renderer, {
+    seed: 31, base: "rgb(184,179,169)", light: "216,210,199", dark: "128,122,112",
+    mottles: 70, mottleAlpha: 0.05, seams: true, seamsPer: 2, verticalSeams: false,
+    tieHoles: 0, grain: 5,
+  });
+
+  t.plasterLight = surfaceTexture(renderer, {
+    seed: 41, base: "rgb(206,204,197)", light: "232,230,224", dark: "168,165,157",
+    mottles: 70, mottleAlpha: 0.045, streaks: 60, grain: 4,
+  });
+
+  t.plasterWarm = surfaceTexture(renderer, {
+    seed: 43, base: "rgb(156,150,139)", light: "184,177,164", dark: "118,112,102",
+    mottles: 90, mottleAlpha: 0.06, streaks: 80, grain: 6,
+  });
+
+  t.blackWall = surfaceTexture(renderer, {
+    seed: 53, base: "rgb(28,28,30)", light: "44,44,47", dark: "14,14,15",
+    mottles: 60, mottleAlpha: 0.05, streak: 0, grain: 3,
+  });
+
+  t.floorDark = surfaceTexture(renderer, {
+    seed: 61, base: "rgb(58,58,61)", light: "90,90,95", dark: "34,34,37",
+    mottles: 100, mottleAlpha: 0.07, tiles: 2, tileColor: "rgba(0,0,0,0.20)", grain: 7,
+  });
+
+  t.floorCourt = surfaceTexture(renderer, {
+    seed: 67, base: "rgb(178,171,158)", light: "204,197,183", dark: "140,134,122",
+    mottles: 90, mottleAlpha: 0.06, tiles: 2, tileColor: "rgba(70,62,52,0.20)", grain: 6,
+  });
+
+  t.floorTerrazzo = surfaceTexture(renderer, {
+    seed: 71, base: "rgb(196,195,190)", light: "226,225,221", dark: "130,130,132",
+    mottles: 120, mottleAlpha: 0.07, tiles: 4, tileColor: "rgba(80,82,84,0.10)", grain: 5,
+  });
+
+  t.floorWarm = surfaceTexture(renderer, {
+    seed: 79, base: "rgb(112,107,98)", light: "146,140,128", dark: "76,72,66",
+    mottles: 90, mottleAlpha: 0.07, tiles: 2, tileColor: "rgba(0,0,0,0.22)", grain: 6,
+  });
+
+  t.luminous = luminousTexture();
+  t.titleWall = titleWallTexture();
+  t.glow = glowTexture();
+  t.env = environmentTexture(renderer);
+
+  return t;
+}
+
+export function createMaterials(renderer, t) {
+  const std = (map, o) => new THREE.MeshStandardMaterial(Object.assign({
+    map, roughness: 0.62, metalness: 0.0, envMapIntensity: 0.35,
+  }, o));
+
+  const m = {};
+
+  m.courtWall = std(t.courtConcrete, { roughness: 0.58, envMapIntensity: 0.4 });
+  m.courtWallDark = std(t.courtConcrete, { color: 0x8f8b84, roughness: 0.6, envMapIntensity: 0.3 });
+  m.darkWall = std(t.darkConcrete, { roughness: 0.55, envMapIntensity: 0.35 });
+  m.corridorWall = std(t.darkConcrete, { color: 0x6d6963, roughness: 0.5, envMapIntensity: 0.3 });
+  m.lightWall = std(t.plasterLight, { roughness: 0.86, envMapIntensity: 0.25 });
+  m.warmWall = std(t.plasterWarm, { roughness: 0.82, envMapIntensity: 0.25 });
+  m.blackWall = std(t.blackWall, { roughness: 0.92, envMapIntensity: 0.08 });
+  m.linkWall = std(t.darkConcrete, { color: 0x77736c, roughness: 0.58, envMapIntensity: 0.3 });
+
+  m.floorDark = std(t.floorDark, { roughness: 0.34, metalness: 0.08, envMapIntensity: 0.65 });
+  m.floorCourt = std(t.floorCourt, { roughness: 0.5, metalness: 0.02, envMapIntensity: 0.45 });
+  m.floorTerrazzo = std(t.floorTerrazzo, { roughness: 0.38, metalness: 0.03, envMapIntensity: 0.55 });
+  m.floorWarm = std(t.floorWarm, { roughness: 0.4, metalness: 0.05, envMapIntensity: 0.55 });
+  m.floorBlack = std(t.darkConcrete, { color: 0x3a3a3e, roughness: 0.4, metalness: 0.08, envMapIntensity: 0.4 });
+  m.floorCorridor = std(t.floorDark, { color: 0xb8b6b4, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.7 });
+
+  m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
+  m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });
+  m.panelFrosted = new THREE.MeshBasicMaterial({ map: t.luminous, toneMapped: false });
+  m.skyStrip = new THREE.MeshBasicMaterial({ color: 0xfff7ea, toneMapped: false, side: THREE.DoubleSide });
+  m.baseLight = new THREE.MeshBasicMaterial({ color: 0xfff1dc, toneMapped: false, side: THREE.DoubleSide });
+  m.titleWall = new THREE.MeshBasicMaterial({ map: t.titleWall, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide });
+  m.glowSprite = new THREE.SpriteMaterial({ map: t.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
+
+  return m;
+}
+
+export function makeLabelTexture(work) { return workLabelTexture(work); }
+export function makeRoomMarkTexture(work) { return roomMarkTexture(work); }

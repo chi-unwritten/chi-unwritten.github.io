@@ -1,0 +1,951 @@
+/* ==========================================================================
+   CHI — In Space · architecture
+   A single continuous sequence carved out of procedural concrete:
+
+     I   Corridor      compressed, tilted walls, a slit of light overhead
+     II  Court         sky-lit square court, black reflecting pool, floating wall
+     III Gallery 01    dark concrete room, Unwritten Revision on the axis
+     IV  Passage       low dark link
+     V   Gallery 02    cool daylight room, frosted luminous ceiling, Breathing Grid (live)
+     VI  Passage       low dark link
+     VII Gallery 03    warm plaster room, three skewed blades of light, Exposed Several Times
+     VIII Passage      the last, darkest link
+     IX  Silent Room   black chamber, one spot, one red bead of light, The Last Stroke
+
+   All dimensions are metres. Floor y = 0, north = −Z.
+   ========================================================================== */
+
+import * as THREE from "../vendor/three.module.min.js";
+import { createTextures, createMaterials, makeLabelTexture, makeRoomMarkTexture } from "./textures.js";
+import { WORKS, VIEWS } from "./data.js";
+
+const TILE = 2.4; // one repeat of the surface textures = 2.4 m
+const PI = Math.PI;
+
+/* ------------------------------------------------------------------ utils */
+
+function uvBox(geo, w, h, d, tile) {
+  const uv = geo.attributes.uv;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) {
+    const su = dims[f][0] / tile, sv = dims[f][1] / tile;
+    for (let i = 0; i < 4; i++) {
+      const k = f * 4 + i;
+      uv.setXY(k, uv.getX(k) * su, uv.getY(k) * sv);
+    }
+  }
+  uv.needsUpdate = true;
+}
+
+function box(parent, x0, x1, y0, y1, z0, z1, mat, opts = {}) {
+  const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (mat.map) uvBox(geo, w, h, d, opts.tile || TILE);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  if (opts.name) mesh.name = opts.name;
+  parent.add(mesh);
+  return mesh;
+}
+
+// Wall perpendicular to the X axis (spans x0..x1), opening along Z.
+function wallX(parent, x0, x1, z0, z1, h, mat, opening, y0 = 0) {
+  if (!opening) { box(parent, x0, x1, y0, h, z0, z1, mat); return; }
+  const { a0, a1, top } = opening;
+  if (a0 > z0 + 1e-4) box(parent, x0, x1, y0, h, z0, a0, mat);
+  if (a1 < z1 - 1e-4) box(parent, x0, x1, y0, h, a1, z1, mat);
+  box(parent, x0, x1, top, h, a0, a1, mat);
+}
+
+// Wall perpendicular to the Z axis (spans z0..z1), opening along X.
+function wallZ(parent, x0, x1, z0, z1, h, mat, opening, y0 = 0) {
+  if (!opening) { box(parent, x0, x1, y0, h, z0, z1, mat); return; }
+  const { a0, a1, top } = opening;
+  if (a0 > x0 + 1e-4) box(parent, x0, a0, y0, h, z0, z1, mat);
+  if (a1 < x1 - 1e-4) box(parent, a1, x1, y0, h, z0, z1, mat);
+  box(parent, a0, a1, top, h, z0, z1, mat);
+}
+
+function subtractRect(r, h) {
+  const ix0 = Math.max(r.x0, h.x0), ix1 = Math.min(r.x1, h.x1);
+  const iz0 = Math.max(r.z0, h.z0), iz1 = Math.min(r.z1, h.z1);
+  if (ix1 <= ix0 + 1e-5 || iz1 <= iz0 + 1e-5) return [r];
+  const out = [];
+  if (h.x0 > r.x0 + 1e-5) out.push({ x0: r.x0, x1: Math.min(h.x0, r.x1), z0: r.z0, z1: r.z1 });
+  if (h.x1 < r.x1 - 1e-5) out.push({ x0: Math.max(h.x1, r.x0), x1: r.x1, z0: r.z0, z1: r.z1 });
+  if (h.z0 > r.z0 + 1e-5) out.push({ x0: ix0, x1: ix1, z0: r.z0, z1: Math.min(h.z0, r.z1) });
+  if (h.z1 < r.z1 - 1e-5) out.push({ x0: ix0, x1: ix1, z0: Math.max(h.z1, r.z0), z1: r.z1 });
+  return out.filter((q) => q.x1 - q.x0 > 1e-4 && q.z1 - q.z0 > 1e-4);
+}
+
+// Horizontal slab (ceiling / roof) with rectangular holes cut out of it.
+function slab(parent, x0, x1, y0, y1, z0, z1, holes, mat) {
+  let rects = [{ x0, x1, z0, z1 }];
+  for (const h of holes || []) {
+    const next = [];
+    for (const r of rects) next.push(...subtractRect(r, h));
+    rects = next;
+  }
+  for (const r of rects) box(parent, r.x0, r.x1, y0, y1, r.z0, r.z1, mat);
+}
+
+// Vertical quad from four corner points (counter-clockwise seen from the front).
+function quad(parent, pts, mat, uvScale) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(12);
+  pts.forEach((p, i) => { pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2]; });
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const su = uvScale ? uvScale[0] : 1, sv = uvScale ? uvScale[1] : 1;
+  geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, su, 0, su, sv, 0, sv]), 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  parent.add(mesh);
+  return mesh;
+}
+
+function planeMesh(parent, w, h, mat, opts = {}) {
+  const geo = new THREE.PlaneGeometry(w, h);
+  if (mat.map && !opts.rawUv) {
+    const uv = geo.attributes.uv;
+    const su = w / (opts.tile || TILE), sv = h / (opts.tile || TILE);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  }
+  const mesh = new THREE.Mesh(geo, mat);
+  if (opts.pos) mesh.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
+  if (opts.rot) mesh.rotation.set(opts.rot[0], opts.rot[1], opts.rot[2]);
+  if (opts.order != null) mesh.renderOrder = opts.order;
+  parent.add(mesh);
+  return mesh;
+}
+
+/* ------------------------------------------------------------ shader bits */
+
+function glowRectMaterial(color, opacity, softX, softY, power = 1.0) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uOpacity: { value: opacity },
+      uSoft: { value: new THREE.Vector2(softX, softY) },
+      uPow: { value: power },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; uniform vec2 uSoft; uniform float uPow; varying vec2 vUv;
+      float edge(float t, float s){ return smoothstep(0.0, s, t) * smoothstep(0.0, s, 1.0 - t); }
+      void main(){
+        float a = edge(vUv.x, uSoft.x) * edge(vUv.y, uSoft.y);
+        a = pow(a, uPow);
+        gl_FragColor = vec4(uColor * a * uOpacity, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
+function glowSpotMaterial(color, opacity, power = 1.8) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uOpacity: { value: opacity },
+      uPow: { value: power },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; uniform float uPow; varying vec2 vUv;
+      void main(){
+        float d = length((vUv - 0.5) * 2.0);
+        float a = pow(clamp(1.0 - d, 0.0, 1.0), uPow) * smoothstep(1.0, 0.86, d);
+        gl_FragColor = vec4(uColor * a * uOpacity, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
+function beamMaterial(color, opacity) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; uniform float uTime; varying vec2 vUv;
+      void main(){
+        float ex = smoothstep(0.0, 0.32, vUv.x) * smoothstep(0.0, 0.32, 1.0 - vUv.x);
+        float ey = pow(clamp(vUv.y, 0.0, 1.0), 1.7);
+        float streak = 0.82 + 0.18 * sin(vUv.x * 21.0 + vUv.y * 3.0 + uTime * 0.22);
+        float a = ex * ey * streak * uOpacity;
+        gl_FragColor = vec4(uColor * a, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
+function aoMaterial(opacity) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: opacity } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform float uOpacity; varying vec2 vUv;
+      void main(){
+        float a = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 2.0) * (0.75 + 0.25 * smoothstep(0.0, 0.12, vUv.x) * smoothstep(0.0, 0.12, 1.0 - vUv.x));
+        gl_FragColor = vec4(0.0, 0.0, 0.0, a * uOpacity);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+}
+
+function skyMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      varying vec2 vUv; uniform float uTime;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+      }
+      void main(){
+        float g = smoothstep(0.0, 1.0, vUv.y);
+        vec3 low = vec3(0.905, 0.892, 0.862);
+        vec3 high = vec3(1.0, 0.985, 0.952);
+        vec3 col = mix(low, high, g);
+        float n = noise(vUv * vec2(4.0, 2.6) + vec2(uTime * 0.010, 0.0)) * 0.62
+                + noise(vUv * vec2(9.0, 6.0) - vec2(uTime * 0.018, 0.0)) * 0.38;
+        col -= vec3(0.040, 0.039, 0.044) * smoothstep(0.52, 0.88, n);
+        vec2 f = vUv - vec2(0.52, 0.58);
+        col += vec3(0.07, 0.055, 0.03) * (1.0 - smoothstep(0.0, 0.55, length(f)));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+  });
+}
+
+function waterMaterial(rtTexture, textureMatrix) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: rtTexture },
+      uTextureMatrix: { value: textureMatrix },
+      uTime: { value: 0 },
+      uDeep: { value: new THREE.Color(0.020, 0.024, 0.028) },
+      uCamPos: { value: new THREE.Vector3() },
+    },
+    vertexShader: `
+      uniform mat4 uTextureMatrix;
+      varying vec4 vUv4; varying vec3 vWorld;
+      void main(){
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        vUv4 = uTextureMatrix * wp;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform float uTime; uniform vec3 uDeep; uniform vec3 uCamPos;
+      varying vec4 vUv4; varying vec3 vWorld;
+      void main(){
+        vec2 uv = vUv4.xy / vUv4.w;
+        float r1 = sin(vWorld.x * 5.2 + uTime * 0.55) * 0.5 + sin(vWorld.z * 3.9 - uTime * 0.42) * 0.5;
+        float r2 = sin(vWorld.x * 11.0 - uTime * 0.7 + vWorld.z * 2.0) * 0.5;
+        uv += vec2(r1, r2) * 0.0018;
+        vec3 refl = texture2D(tDiffuse, uv).rgb;
+        vec3 V = normalize(uCamPos - vWorld);
+        float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 2.3);
+        vec3 col = mix(uDeep, refl, clamp(0.42 + 0.55 * fres, 0.0, 0.9));
+        col += vec3(0.018, 0.017, 0.014) * (0.5 + 0.5 * r1);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.FrontSide,
+  });
+}
+
+/* ------------------------------------------------------------ navigation */
+
+// Exact interior cells (metres). `zone` maps to ZONES labels.
+export const NAV_CELLS = [
+  { id: "cor", zone: "corridor", rect: [-1.35, 1.35, 4.8, 13.2] },
+  { id: "d_cor", zone: "corridor", rect: [-0.6, 0.6, 4.4, 5.7] },
+  { id: "court", zone: "court", rect: [-5.5, 5.5, -4.8, 4.8] },
+  { id: "d_r01", zone: "court", rect: [-0.6, 0.6, -5.7, -4.4] },
+  { id: "r01", zone: "r01", rect: [-4.5, 4.5, -14.3, -5.3] },
+  { id: "d_l12a", zone: "r01", rect: [4.1, 5.3, -12.2, -11.0] },
+  { id: "l12", zone: "l12", rect: [4.9, 7.7, -12.5, -10.7] },
+  { id: "d_l12b", zone: "l12", rect: [7.3, 8.5, -12.2, -11.0] },
+  { id: "r02", zone: "r02", rect: [8.1, 16.6, -14.7, -6.3] },
+  { id: "d_l23a", zone: "r02", rect: [10.5, 11.7, -15.5, -14.3] },
+  { id: "l23", zone: "l23", rect: [10.2, 12.0, -16.7, -15.1] },
+  { id: "d_l23b", zone: "l23", rect: [10.5, 11.7, -17.5, -16.3] },
+  { id: "r03", zone: "r03", rect: [6.6, 15.1, -25.1, -17.1] },
+  { id: "d_l34a", zone: "r03", rect: [5.8, 7.0, -22.3, -21.1] },
+  { id: "l34", zone: "l34", rect: [3.8, 6.2, -22.6, -20.8] },
+  { id: "d_l34b", zone: "l34", rect: [3.0, 4.2, -22.3, -21.1] },
+  { id: "r04", zone: "r04", rect: [-2.8, 3.4, -26.5, -18.7] },
+];
+
+// Solid things standing on floors (kept out of the walkable area).
+export const BLOCK_RECTS = [
+  { id: "pool", rect: [-4.42, -0.93, -3.52, 1.12] },
+  { id: "titleWall", rect: [2.7, 3.45, -4.35, 1.15] },
+  { id: "benchCourt", rect: [1.15, 1.9, -2.3, 0.7] },
+  { id: "bench01", rect: [-3.95, -3.2, -12.9, -10.7] },
+  { id: "bench04", rect: [1.4, 2.05, -24.7, -22.6] },
+];
+
+/* -------------------------------------------------------------- builder */
+
+export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
+  const tex = createTextures(renderer);
+  const M = createMaterials(renderer, tex);
+  scene.environment = tex.env;
+  scene.environmentIntensity = 0.55;
+  scene.background = new THREE.Color(0x070708);
+
+  const root = new THREE.Group();
+  root.name = "exhibition";
+  scene.add(root);
+
+  const G = {
+    shell: new THREE.Group(),     // walls, floors, ceilings
+    prop: new THREE.Group(),      // pools, wall, bench, panels
+    decal: new THREE.Group(),     // additive light patches / AO
+    art: new THREE.Group(),       // artworks + frames + labels
+    dyn: new THREE.Group(),       // beams, dust, water (hidden in reflection)
+  };
+  Object.values(G).forEach((g) => root.add(g));
+
+  const floorMeshes = []; // for click-to-walk raycasting
+  const artMeshes = [];   // { mesh, id }
+  const beamMats = [];
+  const ripples = [];     // shader materials needing uTime
+
+  function addFloor(x0, x1, z0, z1, mat, zone) {
+    const w = x1 - x0, d = z1 - z0;
+    const m = planeMesh(G.shell, w, d, mat, {
+      pos: [(x0 + x1) / 2, 0, (z0 + z1) / 2],
+      rot: [-PI / 2, 0, 0],
+    });
+    m.userData.floor = true;
+    floorMeshes.push(m);
+    return m;
+  }
+
+  // AO strip along the bottom of a wall. dir = unit direction the strip faces.
+  function ao(baseX, baseZ, dirX, dirZ, width, height, opacity = 0.42) {
+    // strip lies against the wall; plane normal = dir, bottom at y=0
+    const mat = aoMaterial(opacity);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+    m.position.set(baseX + dirX * 0.006, height / 2, baseZ + dirZ * 0.006);
+    m.rotation.y = Math.atan2(dirX, dirZ);
+    m.renderOrder = 1;
+    G.decal.add(m);
+    return m;
+  }
+
+  /* ============================================================== I. CORRIDOR */
+
+  addFloor(-1.35, 1.35, 4.8, 13.2, M.floorCorridor);
+  addFloor(-1.35, 1.35, 4.8, 5.3, M.floorCourt); // threshold into the court
+
+  const corWallMat = M.corridorWall.clone();
+  corWallMat.side = THREE.DoubleSide;
+  corWallMat.map = tex.darkConcrete;
+  // tilted side walls (6° inward toward the top, like the ramp at Chichu)
+  {
+    const slope = Math.hypot(3.0, 0.315);
+    const su = 8.4 / TILE, sv = slope / TILE;
+    // east wall, inner face: single-sided is enough with FrontSide after ordering
+    quad(G.shell, [[1.35, 0, 4.8], [1.35, 0, 13.2], [1.035, 3.0, 13.2], [1.035, 3.0, 4.8]], corWallMat, [su, sv]);
+    quad(G.shell, [[-1.35, 0, 13.2], [-1.35, 0, 4.8], [-1.035, 3.0, 4.8], [-1.035, 3.0, 13.2]], corWallMat, [su, sv]);
+  }
+  // ceiling with a thin slit of sky running its length
+  slab(G.shell, -1.2, 1.2, 3.0, 3.3, 4.8, 13.2, [{ x0: -0.055, x1: 0.055, z0: 5.35, z1: 12.7 }], M.corridorWall);
+  planeMesh(G.prop, 0.9, 7.4, M.skyStrip, { pos: [0, 3.72, 9.0], rot: [PI / 2, 0, 0], rawUv: true });
+
+  // corridor mouth into the court (the court's south wall is built below)
+  // south end wall behind the visitor, with one hairline of light
+  box(G.shell, -1.8, 1.8, 0, 3.3, 13.2, 13.6, M.corridorWall);
+  planeMesh(G.prop, 1.3, 0.055, M.baseLight, { pos: [0, 2.28, 13.19], rot: [0, PI, 0], rawUv: true });
+
+  // light channels at the base of the tilted walls
+  planeMesh(G.prop, 0.075, 8.1, M.baseLight, { pos: [1.31, 0.006, 9.0], rot: [-PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.prop, 0.075, 8.1, M.baseLight, { pos: [-1.31, 0.006, 9.0], rot: [-PI / 2, 0, 0], rawUv: true });
+
+  // light falling from the slit
+  {
+    const mat = beamMaterial(0xfff0d8, 0.085);
+    beamMats.push(mat);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 1.85), mat);
+    m.position.set(0, 2.08, 9.0);
+    m.rotation.y = PI / 2; // plane in Y-Z
+    G.dyn.add(m);
+    // floor patch under the slit
+    planeMesh(G.decal, 0.42, 7.3, glowRectMaterial(0xfff0d8, 0.30, 0.4, 0.06), { pos: [0, 0.008, 9.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+    // glow at wall bases
+    planeMesh(G.decal, 8.3, 0.55, glowRectMaterial(0xffe2c2, 0.14, 0.04, 0.5), { pos: [1.2, 0.3, 9.0], rot: [0, -PI / 2, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 8.3, 0.55, glowRectMaterial(0xffe2c2, 0.14, 0.04, 0.5), { pos: [-1.2, 0.3, 9.0], rot: [0, PI / 2, 0], rawUv: true, order: 2 });
+  }
+  // AO along corridor walls approximated as vertical strips on the tilted faces
+  for (const side of [1, -1]) {
+    const mat = aoMaterial(0.5);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(8.3, 0.9), mat);
+    m.position.set(side * 1.30, 0.45, 9.0);
+    m.rotation.y = side > 0 ? -PI / 2 : PI / 2;
+    m.rotation.x = side > 0 ? 0.11 : -0.11;
+    m.renderOrder = 1;
+    G.decal.add(m);
+  }
+
+  /* ================================================================= II. COURT */
+
+  addFloor(-5.5, 5.5, -4.8, 4.8, M.floorCourt);
+
+  // walls (0.5 m thick)
+  wallZ(G.shell, -6.0, 6.0, 4.8, 5.3, 8.0, M.courtWall, { a0: -1.35, a1: 1.35, top: 3.0 });      // south (corridor)
+  wallZ(G.shell, -6.0, 6.0, -5.3, -4.8, 8.0, M.courtWall, { a0: -0.9, a1: 0.9, top: 3.12 });    // north (gallery 01)
+  box(G.shell, -6.0, -5.5, 0, 8.0, -4.8, 4.8, M.courtWall);                                      // west
+  box(G.shell, 5.5, 6.0, 0, 8.0, -4.8, 4.8, M.courtWall);                                        // east
+
+  // roof with a square oculus; a 0.95 m well rises to the sky
+  const OC = { x0: -2.6, x1: 1.2, z0: -2.5, z1: 1.3 };
+  slab(G.shell, -6.0, 6.0, 8.0, 8.4, -5.3, 5.3, [OC], M.courtWall);
+  box(G.shell, -3.1, 1.7, 8.4, 9.4, -3.0, -2.5, M.courtWall);
+  box(G.shell, -3.1, 1.7, 8.4, 9.4, 1.3, 1.8, M.courtWall);
+  box(G.shell, -3.1, -2.6, 8.4, 9.4, -2.5, 1.3, M.courtWall);
+  box(G.shell, 1.2, 1.7, 8.4, 9.4, -2.5, 1.3, M.courtWall);
+
+  // sky
+  const skyMat = skyMaterial();
+  const skyMesh = planeMesh(G.dyn, 48, 48, skyMat, { pos: [-0.7, 9.42, -0.6], rot: [PI / 2, 0, 0], rawUv: true });
+  skyMesh.renderOrder = -2;
+
+  // reflecting pool (3.25 × 4.4 m) — flush with the floor, west of the axis
+  const POOL = { x0: -4.3, x1: -1.05, z0: -3.4, z1: 1.0 };
+  // dark lining under the water
+  planeMesh(G.prop, POOL.x1 - POOL.x0, POOL.z1 - POOL.z0, new THREE.MeshBasicMaterial({ color: 0x05070a, toneMapped: false }),
+    { pos: [(POOL.x0 + POOL.x1) / 2, 0.002, (POOL.z0 + POOL.z1) / 2], rot: [-PI / 2, 0, 0], rawUv: true });
+  // stone edge
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x2b2a28, roughness: 0.45, metalness: 0.05, envMapIntensity: 0.5 });
+  box(G.prop, POOL.x0 - 0.05, POOL.x1 + 0.05, 0, 0.022, POOL.z0 - 0.05, POOL.z0, edgeMat);
+  box(G.prop, POOL.x0 - 0.05, POOL.x1 + 0.05, 0, 0.022, POOL.z1, POOL.z1 + 0.05, edgeMat);
+  box(G.prop, POOL.x0 - 0.05, POOL.x0, 0, 0.022, POOL.z0, POOL.z1, edgeMat);
+  box(G.prop, POOL.x1, POOL.x1 + 0.05, 0, 0.022, POOL.z0, POOL.z1, edgeMat);
+
+  // water with real planar reflection
+  const rtSize = Math.min(768, Math.max(384, Math.floor(window.innerWidth * 0.5)));
+  const waterRT = new THREE.WebGLRenderTarget(rtSize, rtSize, { depthBuffer: true });
+  waterRT.texture.minFilter = THREE.LinearFilter;
+  waterRT.texture.magFilter = THREE.LinearFilter;
+  waterRT.texture.generateMipmaps = false;
+  const textureMatrix = new THREE.Matrix4();
+  const waterMat = waterMaterial(waterRT.texture, textureMatrix);
+  ripples.push(waterMat);
+  const water = planeMesh(G.dyn, POOL.x1 - POOL.x0, POOL.z1 - POOL.z0, waterMat, {
+    pos: [(POOL.x0 + POOL.x1) / 2, 0.026, (POOL.z0 + POOL.z1) / 2],
+    rot: [-PI / 2, 0, 0], rawUv: true,
+  });
+  water.renderOrder = 0;
+  const virtualCam = new THREE.PerspectiveCamera();
+  virtualCam.layers.enableAll();
+
+  // floating title wall (east of the axis) with the exhibition title
+  box(G.prop, 2.85, 3.30, 0.16, 6.8, -4.2, 1.0, M.courtWall);
+  planeMesh(G.prop, 0.34, 5.2, M.baseLight, { pos: [3.075, 0.006, -1.6], rot: [-PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.prop, 3.2, 4.0, M.titleWall, {
+    pos: [2.842, 3.28, -1.6], rot: [0, -PI / 2, 0], rawUv: true, order: 3,
+  });
+  // shadow under the floating wall
+  planeMesh(G.decal, 3.3, 0.5, glowRectMaterial(0x000000, 0.5, 0.02, 0.4), { pos: [2.82, 0.24, -1.6], rot: [0, -PI / 2, 0], rawUv: true, order: 1 });
+
+  // stone bench facing the pool
+  box(G.prop, 1.25, 1.8, 0.1, 0.46, -2.2, 0.6, M.bench);
+  box(G.prop, 1.3, 1.75, 0.0, 0.1, -2.1, -1.9, edgeMat);
+  box(G.prop, 1.3, 1.75, 0.0, 0.1, 0.3, 0.5, edgeMat);
+
+  // court light: the oculus shaft, floor pool, dust
+  {
+    const floorPool = planeMesh(G.decal, 4.9, 4.9, glowRectMaterial(0xfff0d8, 0.20, 0.22, 0.22), {
+      pos: [-0.25, 0.009, -0.1], rot: [-PI / 2, 0, -0.2], rawUv: true, order: 2,
+    });
+    floorPool.name = "courtFloorLight";
+    // four light curtains from the oculus to the floor
+    const bm = beamMaterial(0xfff2dd, 0.055);
+    beamMats.push(bm);
+    const cy = 4.0, h = 8.0, wTop = 3.8, wBot = 4.4;
+    const mk = (w) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bm);
+      G.dyn.add(m);
+      return m;
+    };
+    // four sides (vertical planes); keep the volume gentle
+    const s = [mk(3.8), mk(3.8), mk(3.8), mk(3.8)];
+    s[0].rotation.y = 0; s[0].position.set(-0.7, cy, -2.5);
+    s[1].rotation.y = PI; s[1].position.set(-0.7, cy, 1.3);
+    s[2].rotation.y = PI / 2; s[2].position.set(-2.6, cy, -0.6);
+    s[3].rotation.y = -PI / 2; s[3].position.set(1.2, cy, -0.6);
+    // warm wall washes where the court light lands
+    planeMesh(G.decal, 5.0, 5.0, glowSpotMaterial(0xfff0d8, 0.16), { pos: [-4.2, 3.4, -4.79], rot: [0, 0, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 5.5, 4.0, glowSpotMaterial(0xfff0d8, 0.10), { pos: [4.2, 3.2, 4.78], rot: [0, PI, 0], rawUv: true, order: 2 });
+  }
+
+  // dust drifting in the oculus light
+  const dust = (() => {
+    const N = 64;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 4242;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      base[i * 3] = -2.5 + rnd() * 3.6;
+      base[i * 3 + 1] = 2.6 + rnd() * 5.2;
+      base[i * 3 + 2] = -2.4 + rnd() * 3.5;
+      pos[i * 3] = base[i * 3]; pos[i * 3 + 1] = base[i * 3 + 1]; pos[i * 3 + 2] = base[i * 3 + 2];
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xfff4e4, size: 0.022, map: tex.glow, transparent: true, opacity: 0.30,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // AO at wall bases of the court (skipping door openings)
+  ao(-3.5, 4.79, 0, -1, 4.0, 1.0, 0.36);
+  ao(3.48, 4.79, 0, -1, 4.04, 1.0, 0.36);
+  ao(-3.2, -4.79, 0, 1, 4.6, 1.0, 0.34);
+  ao(3.2, -4.79, 0, 1, 4.6, 1.0, 0.34);
+  ao(-5.49, 0, 1, 0, 9.4, 1.0, 0.36);
+  ao(5.49, 0, -1, 0, 9.4, 1.0, 0.36);
+
+  /* ============================================================ III. ROOM 01 */
+  addFloor(-4.5, 4.5, -14.3, -5.3, M.floorDark);
+  addFloor(-0.9, 0.9, -5.3, -4.8, M.floorDark); // threshold
+
+  box(G.shell, -4.9, -4.5, 0, 5.4, -14.3, -5.3, M.darkWall);                                 // west
+  box(G.shell, -4.9, 4.9, 0, 5.4, -14.7, -14.3, M.darkWall);                                 // north
+  wallX(G.shell, 4.5, 4.9, -14.3, -5.3, 5.4, M.darkWall, { a0: -12.5, a1: -10.7, top: 3.0 }); // east (door)
+  // dark lining on the court wall's room side (leaving the door open)
+  planeMesh(G.shell, 3.6, 5.4, M.darkWall, { pos: [-2.7, 2.7, -5.306], rot: [0, PI, 0] });
+  planeMesh(G.shell, 3.6, 5.4, M.darkWall, { pos: [2.7, 2.7, -5.306], rot: [0, PI, 0] });
+  planeMesh(G.shell, 1.8, 2.28, M.darkWall, { pos: [0, 4.26, -5.306], rot: [0, PI, 0] });
+  // ceiling with one long slit on the axis
+  slab(G.shell, -4.9, 4.9, 5.4, 5.8, -14.7, -5.3, [{ x0: -0.11, x1: 0.11, z0: -13.5, z1: -6.1 }], M.darkWall);
+  planeMesh(G.prop, 1.0, 8.0, M.skyStrip, { pos: [0, 6.1, -9.8], rot: [PI / 2, 0, 0], rawUv: true });
+
+  // slit beam + floor blade
+  {
+    const bm = beamMaterial(0xffefd6, 0.075);
+    beamMats.push(bm);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 2.3), bm);
+    m.position.set(0, 4.2, -9.8);
+    m.rotation.y = PI / 2;
+    G.dyn.add(m);
+    planeMesh(G.decal, 0.6, 7.5, glowRectMaterial(0xffefd6, 0.26, 0.4, 0.05), { pos: [0, 0.008, -9.8], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  }
+
+  // light on work 01
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0da, 0.5, 1.6), { pos: [0, 2.0, -14.285], rot: [0, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.5, 3.2, glowRectMaterial(0xfff3e2, 0.34, 0.3, 0.22), { pos: [0, 1.66, -14.28], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.4, glowSpotMaterial(0xfff0da, 0.14), { pos: [0, 0.009, -12.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // AO room 01
+  ao(-4.49, -9.8, 1, 0, 8.8, 0.8, 0.45);
+  ao(4.49, -13.4, -1, 0, 1.8, 0.8, 0.45);
+  ao(4.49, -8.0, -1, 0, 5.3, 0.8, 0.45);
+  ao(0, -14.29, 0, 1, 9.0, 0.8, 0.45);
+  ao(-2.7, -5.31, 0, -1, 3.6, 0.8, 0.45);
+  ao(2.7, -5.31, 0, -1, 3.6, 0.8, 0.45);
+
+  // bench on the west side
+  box(G.prop, -3.9, -3.34, 0.1, 0.46, -12.8, -10.8, M.bench);
+
+  /* ============================================================= IV. LINK 12 */
+  addFloor(4.5, 4.9, -12.5, -10.7, M.floorDark);
+  addFloor(4.9, 7.7, -12.5, -10.7, M.floorDark);
+  addFloor(7.7, 8.1, -12.5, -10.7, M.floorDark);
+  box(G.shell, 4.9, 7.7, 0, 3.0, -12.9, -12.5, M.linkWall);
+  box(G.shell, 4.9, 7.7, 0, 3.0, -10.7, -10.3, M.linkWall);
+  slab(G.shell, 4.9, 7.7, 3.0, 3.3, -12.9, -10.3, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 2.2, M.baseLight, { pos: [6.3, 2.995, -11.6], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.9, 2.6, glowSpotMaterial(0xffe6c4, 0.16), { pos: [6.3, 0.008, -11.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(6.3, -12.49, 0, 1, 2.8, 0.7, 0.5);
+  ao(6.3, -10.71, 0, -1, 2.8, 0.7, 0.5);
+
+  /* ============================================================ V. ROOM 02 */
+  addFloor(8.1, 16.6, -14.7, -6.3, M.floorTerrazzo);
+
+  wallX(G.shell, 7.7, 8.1, -14.7, -6.3, 5.2, M.lightWall, { a0: -12.5, a1: -10.7, top: 3.0 }); // west (door)
+  box(G.shell, 16.6, 17.0, 0, 5.2, -14.7, -6.3, M.lightWall);                                  // east
+  box(G.shell, 7.7, 17.0, 0, 5.2, -6.3, -5.9, M.lightWall);                                    // south
+  wallZ(G.shell, 7.7, 17.0, -15.1, -14.7, 5.2, M.lightWall, { a0: 10.2, a1: 12.0, top: 3.0 }); // north (door)
+
+  // ceiling with the luminous opening (4.6 × 4.8 m)
+  const LC = { x0: 9.9, x1: 14.5, z0: -12.9, z1: -8.1 };
+  slab(G.shell, 7.7, 17.0, 5.2, 5.6, -15.1, -5.9, [LC], M.lightWall);
+  // the frosted glass ceiling, recessed a little
+  planeMesh(G.prop, LC.x1 - LC.x0, LC.z1 - LC.z0, M.panelFrosted, {
+    pos: [(LC.x0 + LC.x1) / 2, 5.66, (LC.z0 + LC.z1) / 2], rot: [PI / 2, 0, 0], rawUv: true,
+  });
+  // soft curtain of light under the ceiling + floor glow
+  {
+    const bm = beamMaterial(0xeef3f8, 0.07);
+    beamMats.push(bm);
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(LC.x1 - LC.x0, 4.4), bm);
+    p1.position.set((LC.x0 + LC.x1) / 2, 3.42, (LC.z0 + LC.z1) / 2);
+    p1.rotation.y = PI / 2;
+    G.dyn.add(p1);
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(LC.x1 - LC.x0, 4.4), bm);
+    p2.position.copy(p1.position);
+    G.dyn.add(p2);
+    planeMesh(G.decal, 5.4, 5.6, glowRectMaterial(0xeef3f8, 0.22, 0.3, 0.3), { pos: [12.2, 0.008, -10.5], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 4.6, 4.8, glowSpotMaterial(0xeef3f8, 0.5, 1.4), { pos: [12.2, 5.59, -10.5], rot: [PI / 2, 0, 0], rawUv: true, order: 2 });
+    // gentle wash around work 02
+    planeMesh(G.decal, 4.4, 4.4, glowSpotMaterial(0xf1f5f9, 0.28, 1.5), { pos: [16.585, 1.95, -10.6], rot: [0, -PI / 2, 0], rawUv: true, order: 2 });
+  }
+
+  ao(8.11, -13.6, 1, 0, 2.15, 0.7, 0.22);
+  ao(8.11, -8.5, 1, 0, 4.3, 0.7, 0.22);
+  ao(8.95, -14.69, 0, 1, 2.45, 0.7, 0.22);
+  ao(14.5, -14.69, 0, 1, 4.9, 0.7, 0.22);
+  ao(12.35, -6.31, 0, -1, 9.2, 0.7, 0.22);
+  ao(16.59, -10.6, -1, 0, 8.3, 0.7, 0.22);
+
+  /* ============================================================ VI. LINK 23 */
+  addFloor(10.2, 12.0, -15.1, -14.7, M.floorDark);
+  addFloor(10.2, 12.0, -16.7, -15.1, M.floorDark);
+  addFloor(10.2, 12.0, -17.1, -16.7, M.floorDark);
+  box(G.shell, 9.8, 10.2, 0, 3.0, -16.7, -15.1, M.linkWall);
+  box(G.shell, 12.0, 12.4, 0, 3.0, -16.7, -15.1, M.linkWall);
+  slab(G.shell, 9.8, 12.4, 3.0, 3.3, -16.7, -15.1, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 1.8, M.baseLight, { pos: [11.1, 2.995, -15.9], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.5, 2.0, glowSpotMaterial(0xffe6c4, 0.14), { pos: [11.1, 0.008, -15.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(10.21, -15.9, 1, 0, 1.5, 0.7, 0.5);
+  ao(11.99, -15.9, -1, 0, 1.5, 0.7, 0.5);
+
+  /* =========================================================== VII. ROOM 03 */
+  addFloor(6.6, 15.1, -25.1, -17.1, M.floorWarm);
+
+  wallZ(G.shell, 6.2, 15.5, -17.1, -16.7, 5.4, M.warmWall, { a0: 10.2, a1: 12.0, top: 3.0 });  // south (door)
+  box(G.shell, 6.2, 15.5, 0, 5.4, -25.5, -25.1, M.warmWall);                                    // north
+  box(G.shell, 15.1, 15.5, 0, 5.4, -25.5, -16.7, M.warmWall);                                   // east
+  wallX(G.shell, 6.2, 6.6, -25.5, -16.7, 5.4, M.warmWall, { a0: -22.6, a1: -20.8, top: 3.0 });  // west (door)
+
+  // three parallel slits in the roof — one plate of light, printed three times
+  const SLIT_X = [8.58, 10.2, 11.82];
+  const slitHoles = SLIT_X.map((cx) => ({ x0: cx - 0.15, x1: cx + 0.15, z0: -24.5, z1: -18.4 }));
+  slab(G.shell, 6.2, 15.5, 5.4, 5.8, -25.5, -16.7, slitHoles, M.warmWall);
+  for (const cx of SLIT_X) {
+    planeMesh(G.prop, 0.95, 6.6, M.skyStrip, { pos: [cx, 6.15, -21.45], rot: [PI / 2, 0, 0], rawUv: true });
+    const bm = beamMaterial(0xfff1dd, 0.10);
+    beamMats.push(bm);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 4.7), bm);
+    m.position.set(cx + 0.14, 3.05, -21.4);
+    m.rotation.y = PI / 2;
+    m.rotation.z = -0.07; // a slight lean, as if the plate were printed a little off
+    G.dyn.add(m);
+    // blade of light on the floor, tilted
+    planeMesh(G.decal, 0.74, 6.0, glowRectMaterial(0xfff1dd, 0.52, 0.4, 0.07), {
+      pos: [cx + 0.34, 0.008, -21.35], rot: [-PI / 2, 0, 0.07], rawUv: true, order: 2,
+    });
+    // the same blade grazing the north wall, slightly skewed
+    planeMesh(G.decal, 0.84, 4.9, glowRectMaterial(0xfff1dd, 0.29, 0.42, 0.1), {
+      pos: [cx + 0.34, 2.65, -25.09], rot: [0, 0, -0.055], rawUv: true, order: 2,
+    });
+  }
+  // broad soft wash behind work 03
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.30, 1.6), { pos: [10.2, 2.0, -25.085], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.8, 2.2, glowSpotMaterial(0xfff0dc, 0.14), { pos: [10.2, 0.008, -23.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  ao(6.61, -24.05, 1, 0, 2.85, 0.75, 0.4);
+  ao(6.61, -18.75, 1, 0, 4.05, 0.75, 0.4);
+  ao(15.09, -21.1, -1, 0, 8.7, 0.75, 0.4);
+  ao(8.2, -17.11, 0, -1, 3.95, 0.75, 0.4);
+  ao(13.75, -17.11, 0, -1, 3.45, 0.75, 0.4);
+  ao(10.85, -25.09, 0, 1, 9.2, 0.75, 0.4);
+
+  /* ============================================================ VIII. LINK 34 */
+  addFloor(6.2, 6.6, -22.6, -20.8, M.floorDark);
+  addFloor(3.8, 6.2, -22.6, -20.8, M.floorDark);
+  addFloor(3.4, 3.8, -22.6, -20.8, M.floorDark);
+  box(G.shell, 3.4, 6.6, 0, 3.0, -23.0, -22.6, M.linkWall);
+  box(G.shell, 3.4, 6.6, 0, 3.0, -20.8, -20.4, M.linkWall);
+  slab(G.shell, 3.4, 6.6, 3.0, 3.3, -23.0, -20.4, [], M.linkWall);
+  planeMesh(G.prop, 0.04, 1.6, M.baseLight, { pos: [5.0, 2.995, -21.7], rot: [PI / 2, 0, 0], rawUv: true });
+  ao(5.0, -22.59, 0, 1, 2.6, 0.6, 0.55);
+  ao(5.0, -20.81, 0, -1, 2.6, 0.6, 0.55);
+
+  /* =========================================================== IX. ROOM 04 */
+  addFloor(-2.8, 3.4, -26.5, -18.7, M.floorBlack);
+
+  wallX(G.shell, 3.4, 3.8, -26.5, -18.7, 4.8, M.blackWall, { a0: -22.6, a1: -20.8, top: 3.0 }); // east (door)
+  box(G.shell, -3.2, -2.8, 0, 4.8, -26.5, -18.7, M.blackWall);                                   // west
+  box(G.shell, -3.2, 3.8, 0, 4.8, -26.9, -26.5, M.blackWall);                                    // north
+  box(G.shell, -3.2, 3.8, 0, 4.8, -18.7, -18.3, M.blackWall);                                    // south
+  slab(G.shell, -3.2, 3.8, 4.8, 5.2, -26.9, -18.3, [], M.blackWall);
+
+  // one focused wash on the wall around work 04
+  planeMesh(G.decal, 3.3, 3.8, glowSpotMaterial(0xfff0dc, 0.34, 1.7), { pos: [-2.785, 1.86, -22.6], rot: [0, PI / 2, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.5, 1.7, glowSpotMaterial(0xfff0dc, 0.10), { pos: [0.2, 0.009, -22.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // a single red bead of light, floating where the bead sits in the painting
+  // (image 0.752 from the left, 0.331 from the top → viewer's right = −Z, up = +Y)
+  const beadZ = -22.6 - (0.752 - 0.5) * 1.8;
+  const beadY = 1.62 + (0.5 - 0.331) * 2.4;
+  const bead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.022, 20, 16),
+    new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false })
+  );
+  bead.position.set(-2.8 + 0.42, beadY, beadZ);
+  G.prop.add(bead);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+    depthWrite: false, toneMapped: false, opacity: 0.85,
+  }));
+  halo.scale.set(0.34, 0.34, 1);
+  halo.position.copy(bead.position);
+  G.prop.add(halo);
+  const beadLight = new THREE.PointLight(0xd2552f, 0.9, 2.6, 2);
+  beadLight.position.copy(bead.position);
+  G.prop.add(beadLight);
+
+  // a low bench in the dark, facing the work
+  const blackBench = M.blackWall.clone();
+  blackBench.color = new THREE.Color(0x8a8a8f);
+  blackBench.map = tex.darkConcrete;
+  box(G.prop, 1.5, 1.95, 0.1, 0.48, -24.6, -22.7, blackBench);
+
+  /* ============================================================== ARTWORKS */
+
+  const workInfo = {};
+
+  function addArtwork(work, opts) {
+    // opts: face: '+z' | '+x' | '-x' | '-z' ; center: [x,y,z] on the wall plane
+    const [w, h] = opts.size;
+    const [mx, my, mz] = opts.center;
+    const g = new THREE.Group();
+    G.art.add(g);
+
+    let rotY = 0, nx = 0, nz = 1;
+    if (opts.face === "+z") { rotY = 0; nx = 0; nz = 1; }
+    if (opts.face === "-z") { rotY = PI; nx = 0; nz = -1; }
+    if (opts.face === "+x") { rotY = PI / 2; nx = 1; nz = 0; }
+    if (opts.face === "-x") { rotY = -PI / 2; nx = -1; nz = 0; }
+
+    // slim dark frame (shadow-gap float frame), 5 cm proud of the wall
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.07, h + 0.07, 0.05), M.frame);
+    frame.position.set(mx + nx * 0.025, my, mz + nz * 0.025);
+    frame.rotation.y = rotY;
+    g.add(frame);
+
+    // the image itself, unlit so its colour is exactly the catalogue's
+    let mat;
+    if (work.live) {
+      mat = new THREE.MeshBasicMaterial({ map: opts.liveTexture, toneMapped: true });
+    } else {
+      mat = new THREE.MeshBasicMaterial({ map: opts.texture, toneMapped: true, color: 0xfbfbfb });
+    }
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    art.position.set(mx + nx * 0.052, my, mz + nz * 0.052);
+    art.rotation.y = rotY;
+    art.name = "work-" + work.id;
+    g.add(art);
+    artMeshes.push({ mesh: art, id: work.id });
+
+    // tiny specular sheet (museum glass)
+    const glare = planeMesh(g, w, h, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec2 vUv; void main(){
+        float g = smoothstep(0.0, 0.55, (vUv.x * 0.5 + (1.0 - vUv.y) * 0.55) - 0.72) * 0.06;
+        gl_FragColor = vec4(vec3(1.0) * g, 1.0);
+      }`,
+    }), { pos: [mx + nx * 0.058, my, mz + nz * 0.058], rot: [0, rotY, 0], rawUv: true, order: 4 });
+
+    // wall label, to the viewer's right of the work
+    const labelTex = makeLabelTexture(work);
+    const labelMat = new THREE.MeshBasicMaterial({
+      map: labelTex, toneMapped: true, color: opts.labelTint || 0xffffff,
+    });
+    const [rx, rz] = rightOf(nx, nz);
+    const lx = mx + rx * (w / 2 + 0.14 + 0.22) + nx * 0.012;
+    const lz = mz + rz * (w / 2 + 0.14 + 0.22) + nz * 0.012;
+    const label = planeMesh(g, 0.44, 0.229, labelMat, {
+      pos: [lx, 1.24, lz], rot: [0, rotY, 0], rawUv: true,
+    });
+
+    const center = new THREE.Vector3(mx + nx * 0.052, my, mz + nz * 0.052);
+    workInfo[work.id] = {
+      id: work.id, mesh: art, center, normal: new THREE.Vector3(nx, 0, nz),
+      width: w, height: h, frame, label,
+    };
+  }
+
+  function rightOf(nx, nz) {
+    // viewer looks along -normal; right = forward × up = (nz, -nx) in XZ
+    // facing +Z (nz=1): right = +X → (1, 0)
+    // facing -Z (nz=-1): right = -X → (-1, 0)
+    // facing -X (nx=-1): right = -Z → (0,-1)
+    // facing +X (nx=1): right = +Z → (0, 1)
+    return [nz, -nx];
+  }
+
+  // textures for the three still works (images are preloaded by the gallery)
+  const loadTex = (id) => {
+    const t = new THREE.Texture(images[id]);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.needsUpdate = true;
+    return t;
+  };
+
+  const [w01, w02, w03, w04] = WORKS;
+  addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
+  addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
+  addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
+  addArtwork(w04, { face: "+x", center: [-2.8, 1.62, -22.6], size: [1.8, 2.4], texture: loadTex("04"), labelTint: 0x8f8b85 });
+
+  /* ------------------------------------------------- room marks & labels */
+
+  function addMark(work, face, pos, w = 1.0) {
+    const t = makeRoomMarkTexture(work);
+    const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: true });
+    const rotY = face === "+z" ? 0 : face === "-z" ? PI : face === "+x" ? PI / 2 : -PI / 2;
+    planeMesh(G.art, w, w * (256 / 768), mat, { pos, rot: [0, rotY, 0], rawUv: true, order: 3 });
+  }
+  addMark(w01, "+z", [1.95, 1.62, -4.792], 1.05);
+  addMark(w02, "+x", [8.108, 1.62, -13.55], 1.0);
+  addMark(w03, "-z", [8.25, 1.62, -17.108], 1.0);
+
+  /* ================================================================ LIGHTS */
+
+  scene.add(new THREE.HemisphereLight(0xf4efe6, 0x201d18, 0.34));
+
+  // corridor: barely there
+  let L = new THREE.PointLight(0xffdcb8, 1.9, 10, 2); L.position.set(0, 2.35, 8.8); scene.add(L);
+
+  // court
+  L = new THREE.PointLight(0xfff0dc, 68, 28, 2); L.position.set(-0.4, 6.6, -0.3); scene.add(L);
+  L = new THREE.DirectionalLight(0xfff3e2, 0.32); L.position.set(-2.5, 9, -2); scene.add(L);
+
+  // room 01
+  L = new THREE.PointLight(0xffeed9, 15, 13, 2); L.position.set(0, 4.55, -10.4); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e0, 78, 16, 0.5, 0.9, 2);
+    S.position.set(0, 5.25, -12.7);
+    S.target.position.set(0, 1.7, -14.3);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // link 12
+  L = new THREE.PointLight(0xffe3c2, 3.2, 6, 2); L.position.set(6.3, 2.35, -11.6); scene.add(L);
+  // link 23
+  L = new THREE.PointLight(0xffe3c2, 2.8, 6, 2); L.position.set(11.1, 2.35, -15.9); scene.add(L);
+
+  // room 02 — cool daylight from above
+  L = new THREE.PointLight(0xeaf1f7, 32, 16, 2); L.position.set(12.2, 4.15, -10.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xf4f8fb, 26, 12, 0.52, 0.9, 2);
+    S.position.set(14.9, 4.0, -10.6);
+    S.target.position.set(16.6, 1.95, -10.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 03
+  L = new THREE.PointLight(0xffeed9, 30, 14, 2); L.position.set(10.2, 4.3, -21.2); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff1de, 40, 14, 0.52, 0.9, 2);
+    S.position.set(10.2, 5.3, -23.7);
+    S.target.position.set(10.2, 1.75, -25.1);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // link 34 — nearly dark
+  L = new THREE.PointLight(0xffe3c2, 0.7, 5, 2); L.position.set(5.0, 2.2, -21.7); scene.add(L);
+
+  // room 04 — one spot, one bead
+  {
+    const S = new THREE.SpotLight(0xfff1de, 150, 18, 0.36, 0.85, 2);
+    S.position.set(0.7, 4.3, -22.4);
+    S.target.position.set(-2.8, 1.72, -22.6);
+    scene.add(S); scene.add(S.target);
+    L = new THREE.PointLight(0xffe6cd, 2.6, 8, 2); L.position.set(1.2, 3.4, -22.3); scene.add(L);
+  }
+
+  /* ====================================================== dynamic helpers */
+
+  const REFLECT_HIDDEN = [water, dust.pts, G.decal];
+  const _n = new THREE.Vector3(), _rp = new THREE.Vector3(), _cp = new THREE.Vector3();
+  const _view = new THREE.Vector3(), _look = new THREE.Vector3(), _target = new THREE.Vector3();
+  const _rot = new THREE.Matrix4();
+
+  function renderReflection(camera) {
+    // only worth it while the visitor is in the court
+    const p = camera.position;
+    if (p.x < -6.2 || p.x > 6.2 || p.z < -5.6 || p.z > 13.6) return;
+    camera.updateMatrixWorld();
+    water.updateMatrixWorld();
+    _n.set(0, 0, 1).applyMatrix4(_rot.extractRotation(water.matrixWorld));
+    _rp.setFromMatrixPosition(water.matrixWorld);
+    _cp.setFromMatrixPosition(camera.matrixWorld);
+
+    _view.copy(_rp).sub(_cp);
+    if (_view.dot(_n) > 0) return; // looking from below the mirror
+    _view.reflect(_n).negate().add(_rp);
+
+    _rot.extractRotation(camera.matrixWorld);
+    _look.set(0, 0, -1).applyMatrix4(_rot).add(_cp);
+    _target.copy(_rp).sub(_look).reflect(_n).negate().add(_rp);
+
+    virtualCam.position.copy(_view);
+    virtualCam.up.set(0, 1, 0).applyMatrix4(_rot).reflect(_n);
+    virtualCam.lookAt(_target);
+    virtualCam.near = camera.near;
+    virtualCam.far = camera.far;
+    virtualCam.updateMatrixWorld();
+    virtualCam.projectionMatrix.copy(camera.projectionMatrix);
+    virtualCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+
+    textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+    textureMatrix.multiply(virtualCam.projectionMatrix);
+    textureMatrix.multiply(virtualCam.matrixWorldInverse);
+
+    const wasVisible = REFLECT_HIDDEN.map((o) => o.visible);
+    REFLECT_HIDDEN.forEach((o) => { o.visible = false; });
+    const prevTarget = renderer.getRenderTarget();
+    renderer.setRenderTarget(waterRT);
+    renderer.clear();
+    renderer.render(scene, virtualCam);
+    renderer.setRenderTarget(prevTarget);
+    REFLECT_HIDDEN.forEach((o, i) => { o.visible = wasVisible[i]; });
+  }
+
+  function tick(time, camera) {
+    skyMat.uniforms.uTime.value = time;
+    waterMat.uniforms.uTime.value = time;
+    waterMat.uniforms.uCamPos.value.copy(camera.position);
+    for (const bm of beamMats) bm.uniforms.uTime.value = time;
+
+    // dust drifting slowly in the court light
+    const arr = dust.pts.geometry.attributes.position.array;
+    for (let i = 0; i < arr.length; i += 3) {
+      const bx = dust.base[i], by = dust.base[i + 1], bz = dust.base[i + 2];
+      arr[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.22;
+      arr[i + 1] = by + Math.sin(time * 0.07 + bx * 2.3) * 0.28;
+      arr[i + 2] = bz + Math.cos(time * 0.09 + bx * 1.3) * 0.22;
+    }
+    dust.pts.geometry.attributes.position.needsUpdate = true;
+
+    renderReflection(camera);
+  }
+
+  return {
+    root, groups: G, tex, materials: M, workInfo, floorMeshes, artMeshes,
+    tick, water, dust, skyMat,
+  };
+}

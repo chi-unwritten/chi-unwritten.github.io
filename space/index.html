@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>CHI — In Space · 3D exhibition</title>
+<meta name="description" content="CHI — In Space. A 3D exhibition of four works by CHI (@chi.unwritten): a corridor of compressed light, a sky-lit court, a dark gallery, a daylight room, a print room and one silent room. Written in code; no image model.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="canonical" href="https://chi-unwritten.github.io/space/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/gallery.css">
+<script>
+  (function () {
+    try {
+      var q = (location.search.match(/[?&]lang=(ko|kr|en)/) || [])[1];
+      var l = q ? (q === "en" ? "en" : "ko") : localStorage.getItem("chi.lang");
+      if (l === "ko" || l === "en") {
+        document.documentElement.setAttribute("data-lang", l);
+        document.documentElement.setAttribute("lang", l);
+      }
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<canvas id="scene" aria-label="CHI — In Space, 3D exhibition. Drag to look, click the floor to walk, click a work to stand before it."></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<!-- loading veil -->
+<div id="veil" aria-hidden="true">
+  <div class="veil__in">
+    <p class="veil__label"><span class="lang-en" lang="en">Online exhibition · 2026</span><span class="lang-ko" lang="ko">온라인 전시 · 2026</span></p>
+    <p class="veil__word">CHI</p>
+    <p class="veil__line"><span class="lang-en" lang="en">Four works in space</span><span class="lang-ko" lang="ko">공간 속의 네 점</span></p>
+    <div class="veil__bar"><span id="veil-fill"></span></div>
+    <p class="veil__status"><span class="lang-en" lang="en">Entering</span><span class="lang-ko" lang="ko">들어가는 중</span></p>
+  </div>
+</div>
+
+<!-- top bar -->
+<header id="topbar">
+  <button id="brand" type="button" aria-label="CHI — back to the court">
+    <span class="brand__word">CHI</span>
+    <span class="brand__sub">IN SPACE</span>
+  </button>
+  <div class="topbar__right">
+    <div class="lang" role="group" aria-label="Language / 언어">
+      <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+      <span class="lang__sep" aria-hidden="true">/</span>
+      <button type="button" data-lang-btn="ko" aria-pressed="false">KR</button>
+    </div>
+    <button id="sound" type="button" aria-pressed="false" title="Room tone">
+      <span class="sound__dot" aria-hidden="true"></span>
+      <span class="lang-en" lang="en">Sound</span><span class="lang-ko" lang="ko">소리</span>
+    </button>
+    <a id="back2d" href="#">
+      <span class="arrow" aria-hidden="true">←</span>
+      <span class="lang-en" lang="en">2D catalogue</span><span class="lang-ko" lang="ko">2D 도록</span>
+    </a>
+  </div>
+</header>
+
+<!-- sequence indicator -->
+<div id="zone" aria-live="polite">
+  <span class="zone__rule" aria-hidden="true"></span>
+  <span id="zone-en" class="zone__t"></span>
+  <span id="zone-ko" class="zone__t zone__t--ko"></span>
+</div>
+
+<!-- hover tip -->
+<div id="hoverTip" aria-hidden="true"><span id="hoverTip-n"></span><span id="hoverTip-t"></span></div>
+
+<!-- hint -->
+<p id="hint">
+  <span class="hint-d"><span class="lang-en" lang="en">Drag to look · Click the floor to walk · Click a work · WASD / arrows</span><span class="lang-ko" lang="ko">드래그하여 둘러보기 · 바닥을 클릭하면 이동 · 작품을 클릭 · WASD / 화살표</span></span>
+  <span class="hint-m"><span class="lang-en" lang="en">Drag to look · Tap the floor to walk · Tap a work</span><span class="lang-ko" lang="ko">드래그하여 둘러보기 · 바닥을 탭하면 이동 · 작품을 탭</span></span>
+</p>
+
+<!-- bottom navigation -->
+<nav id="navrail" aria-label="Works in this exhibition">
+  <button type="button" class="rail-btn" data-work="01">
+    <span class="rail-n">01</span>
+    <span class="rail-t"><span class="lang-en" lang="en">Unwritten Revision</span><span class="lang-ko" lang="ko">지워지지 않은 수정</span></span>
+  </button>
+  <button type="button" class="rail-btn" data-work="02">
+    <span class="rail-n">02</span>
+    <span class="rail-t"><span class="lang-en" lang="en">Breathing Grid</span><span class="lang-ko" lang="ko">호흡하는 격자</span></span>
+  </button>
+  <button type="button" class="rail-btn" data-work="03">
+    <span class="rail-n">03</span>
+    <span class="rail-t"><span class="lang-en" lang="en">Exposed Several Times</span><span class="lang-ko" lang="ko">여러 번 찍힌 것</span></span>
+  </button>
+  <button type="button" class="rail-btn" data-work="04">
+    <span class="rail-n">04</span>
+    <span class="rail-t"><span class="lang-en" lang="en">The Last Stroke</span><span class="lang-ko" lang="ko">마지막 한 획</span></span>
+  </button>
+  <span class="rail-sep" aria-hidden="true"></span>
+  <button type="button" id="next" class="rail-next">
+    <span class="lang-en" lang="en">Next</span><span class="lang-ko" lang="ko">다음</span>
+    <span class="arrow" aria-hidden="true">→</span>
+  </button>
+</nav>
+
+<!-- work panel -->
+<aside id="panel" aria-hidden="true" role="dialog" aria-modal="false" aria-labelledby="panel-title">
+  <button id="panel-close" type="button" aria-label="Close">
+    <span aria-hidden="true">×</span>
+  </button>
+  <div id="panel-body"></div>
+</aside>
+
+<!-- transition fade -->
+<div id="fade" aria-hidden="true"></div>
+
+<!-- WebGL fallback -->
+<div id="fallback" hidden>
+  <p class="fb__word">CHI</p>
+  <p class="fb__en">This 3D gallery needs WebGL. The 2D catalogue has every work and note.</p>
+  <p class="fb__ko">이 3D 전시관은 WebGL이 필요합니다. 작품과 작가노트는 2D 도록에서 모두 볼 수 있습니다.</p>
+  <a id="fallback-link" href="#">chi-unwritten.github.io →</a>
+</div>
+
+<noscript>
+  <p style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0b0c;color:#f3f0e9;font-family:serif;z-index:99">
+    CHI — In Space needs JavaScript. <a href="https://chi-unwritten.github.io/" style="color:#f3f0e9;margin-left:.5em">2D catalogue →</a>
+  </p>
+</noscript>
+
+<script type="module" src="js/exhibition.js"></script>
+</body>
+</html>

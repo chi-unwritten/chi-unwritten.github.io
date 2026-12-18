@@ -1,0 +1,115 @@
+/* ==========================================================================
+   CHI — In Space · room tone (Zumthor: "the sound of a space")
+   One filtered noise bed whose colour follows the room you stand in.
+   Off until the visitor turns it on; created only on that click.
+   ========================================================================== */
+
+const ROOMS = {
+  corridor: { f: 165, g: 0.055 },
+  court: { f: 430, g: 0.050 },
+  r01: { f: 255, g: 0.040 },
+  l12: { f: 185, g: 0.030 },
+  r02: { f: 1050, g: 0.046, breath: true },
+  l23: { f: 185, g: 0.030 },
+  r03: { f: 360, g: 0.038 },
+  l34: { f: 150, g: 0.024 },
+  r04: { f: 110, g: 0.018 },
+};
+
+export class Ambience {
+  constructor() {
+    this.ctx = null;
+    this.on = false;
+    this.zone = "corridor";
+    this.nodes = null;
+  }
+
+  async enable() {
+    try {
+      if (!this.ctx) this._build();
+      if (this.ctx.state === "suspended") await this.ctx.resume();
+      this.on = true;
+      this._applyCurrent(0.4);
+      return true;
+    } catch (e) {
+      this.on = false;
+      return false;
+    }
+  }
+
+  disable() {
+    this.on = false;
+    if (this.nodes) {
+      try {
+        this.nodes.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+        this.ctx.suspend();
+      } catch (e) {}
+    }
+  }
+
+  setZone(zone) {
+    if (zone === this.zone) return;
+    this.zone = zone;
+    if (this.on) this._applyCurrent(0.5);
+  }
+
+  _build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    this.ctx = ctx;
+
+    // 4 s of brown-ish noise, looped
+    const len = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      d[i] = last * 3.2;
+    }
+    // fade the loop seam a little
+    const fade = Math.floor(ctx.sampleRate * 0.05);
+    for (let i = 0; i < fade; i++) {
+      const k = i / fade;
+      d[i] *= k;
+      d[len - 1 - i] *= k;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 170;
+    lp.Q.value = 0.4;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 45;
+
+    const master = ctx.createGain();
+    master.gain.value = 0;
+
+    src.connect(hp); hp.connect(lp); lp.connect(master); master.connect(ctx.destination);
+    src.start();
+
+    this.nodes = { src, lp, hp, master };
+  }
+
+  _applyCurrent(tc = 0.5) {
+    const r = ROOMS[this.zone] || ROOMS.corridor;
+    const t = this.ctx.currentTime;
+    this.nodes.lp.frequency.setTargetAtTime(r.f, t, tc * 0.5);
+    this.nodes.master.gain.setTargetAtTime(r.g, t, tc * 0.4);
+  }
+
+  // called each frame so room 02 can breathe very slowly
+  tick(time) {
+    if (!this.on || !this.nodes) return;
+    const r = ROOMS[this.zone] || ROOMS.corridor;
+    const g = r.breath ? r.g * (0.72 + 0.28 * Math.sin(time * 0.55)) : r.g;
+    this.nodes.master.gain.value += (g - this.nodes.master.gain.value) * 0.05;
+  }
+}

@@ -23,6 +23,12 @@ chi_exhibition/
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
     og.jpg                공유 미리보기 (1200 × 630, 93 KB)
     favicon.svg           파비콘
+  space/                  3D 전시관 《CHI — In Space》 (https://chi-unwritten.github.io/space/)
+    index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
+    css/gallery.css       3D 전시관 스타일
+    js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
+    vendor/               three.module.min.js
+    assets/               3D 전시관용 도판·파비콘
 ```
 
 ## 로컬에서 보기
@@ -37,7 +43,7 @@ python3 -m http.server 8000
 
 ## GitHub Pages 배포
 
-1. `chi-unwritten/chi-unwritten.github.io` 저장소(프로필 저장소, public)의 `main` 브랜치에 이 폴더의 내용(`index.html`, `css/`, `js/`, `assets/`, `README.md`)을 올린다.
+1. `chi-unwritten/chi-unwritten.github.io` 저장소(프로필 저장소, public)의 `main` 브랜치에 이 폴더의 내용(`index.html`, `css/`, `js/`, `assets/`, `space/`, `README.md`)을 올린다.
 2. Settings → Pages → Source: `Deploy from a branch`, Branch: `main` / `/(root)`.
 3. 주소: `https://chi-unwritten.github.io/`
 
