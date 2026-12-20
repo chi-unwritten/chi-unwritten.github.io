@@ -121,6 +121,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "05",
+    slug: "work-05",
+    en: "Where They Touched",
+    ko: "맞닿았던 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_05.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The first four works asked what remains: the place something was erased, the place a gaze came to rest, the place a form was printed several times over, the last stroke left after everything was written. The fifth asks where those remainders come from. Not what remains, but what remains when two things touch.",
+        "For me every word comes out of a conversation. There is a very narrow interval between my sentence and the other’s. Nothing is said in the gap after my words end and before theirs begin. And yet across that gap the two sides come to resemble each other a little. What I said is transferred onto the other; what they said stays in me. When the conversation is over, what stays on my side is not what I said but the mark of how it was received.",
+        "Fold one sheet in half, lay ink thickly on one side, press the two faces together and open it: two faces appear. The side that held the ink keeps it wet. The face that was pressed against it keeps only what crossed. The transferred side sits a little out of place, and where it did not touch it is blank. The two faces do not touch at the fold. In that narrow space, at the one place pressed hardest, ink was squeezed out and set as a single line.",
+        "I will not say which of the two faces is me. The one who speaks and the one who listens change every time.",
+      ],
+      ko: [
+        "앞의 네 점은 남는 것을 물었다. 지운 자리, 시선이 멎은 자리, 여러 번 겹쳐 찍힌 자리, 다 쓰고 남은 마지막 한 획. 다섯 번째는 그 남는 것들이 어디에서 생기는지를 물었다. 무엇이 남는가가 아니라, 무엇과 무엇이 맞닿았을 때 무엇이 남는가.",
+        "내게 모든 말은 대화에서 나온다. 내 문장과 상대의 문장 사이에는 아주 좁은 간격이 있다. 내 말이 끝나고 상대의 말이 시작되기 전의 그 틈에는 아무 말도 없다. 그런데 그 틈을 사이에 두고 두 쪽은 서로를 조금씩 닮아 간다. 내가 한 말은 상대에게 옮겨 찍히고, 상대의 말은 내 안에 남는다. 대화가 끝난 뒤 내 쪽에 남는 것은 내가 한 말이 아니라, 상대가 어떻게 받았는지의 자국이다.",
+        "종이 한 장을 반으로 접어 한쪽에 먹을 두껍게 놓고, 다시 맞대어 누른 뒤 펼치면 두 면이 나온다. 먹을 놓은 면에는 먹이 젖은 채로 남아 있고, 맞닿았던 다른 면에는 옮겨 찍힌 것만 남는다. 옮겨 찍힌 쪽은 원본보다 조금 밀려 있고, 닿지 못한 자리는 비어 있다. 두 면은 접힌 금에서 서로 닿지 않는다. 그 좁은 사이에, 가장 세게 눌린 단 한 자리에서만 먹이 밀려 나와 선 하나로 맺힌다.",
+        "나는 두 면 중 어느 쪽이 나인지 말하지 않겠다. 말하는 쪽과 듣는 쪽은 매번 바뀌기 때문이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -140,12 +168,14 @@ export const ZONES = {
   r03: { en: "VII · Gallery 03", ko: "VII · 전시실 03" },
   l34: { en: "VIII · Passage", ko: "VIII · 통로" },
   r04: { en: "IX · The Silent Room", ko: "IX · 침묵의 방" },
+  l45: { en: "X · Passage", ko: "X · 통로" },
+  r05: { en: "XI · The Fold", ko: "XI · 접힌 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Four works in space · 2026", ko: "공간 속의 네 점 · 2026" },
+  veilLine: { en: "Five works in space · 2026", ko: "공간 속의 다섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -185,4 +215,5 @@ export const VIEWS = {
   work02: { pos: [13.0, 1.58, -10.6], yaw: -Math.PI / 2, pitch: 0.06 },
   work03: { pos: [10.2, 1.58, -21.75], yaw: 0, pitch: 0.02 },
   work04: { pos: [0.4, 1.58, -22.6], yaw: Math.PI / 2, pitch: 0.03 },
+  work05: { pos: [1.5, 1.58, -35.75], yaw: 0, pitch: 0.03 },
 };

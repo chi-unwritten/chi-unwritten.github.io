@@ -11,6 +11,8 @@
      VII Gallery 03    warm plaster room, three skewed blades of light, Exposed Several Times
      VIII Passage      the last, darkest link
      IX  Silent Room   black chamber, one spot, one red bead of light, The Last Stroke
+     X   Link 45       low dark link heading north
+     XI  The Fold      pale room split by two blades; a slit of light along the crease, Where They Touched
 
    All dimensions are metres. Floor y = 0, north = −Z.
    ========================================================================== */
@@ -283,6 +285,10 @@ export const NAV_CELLS = [
   { id: "l34", zone: "l34", rect: [3.8, 6.2, -22.6, -20.8] },
   { id: "d_l34b", zone: "l34", rect: [3.0, 4.2, -22.3, -21.1] },
   { id: "r04", zone: "r04", rect: [-2.8, 3.4, -26.5, -18.7] },
+  { id: "d_l45a", zone: "r04", rect: [1.0, 2.0, -27.2, -26.3] },
+  { id: "l45", zone: "l45", rect: [1.0, 2.0, -30.2, -26.7] },
+  { id: "d_l45b", zone: "l45", rect: [1.0, 2.0, -30.7, -30.1] },
+  { id: "r05", zone: "r05", rect: [-3.5, 6.5, -39.0, -30.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -292,6 +298,8 @@ export const BLOCK_RECTS = [
   { id: "benchCourt", rect: [1.15, 1.9, -2.3, 0.7] },
   { id: "bench01", rect: [-3.95, -3.2, -12.9, -10.7] },
   { id: "bench04", rect: [1.4, 2.05, -24.7, -22.6] },
+  { id: "foldW", rect: [0.84, 1.00, -34.6, -31.8] },
+  { id: "foldE", rect: [2.00, 2.16, -34.6, -31.8] },
 ];
 
 /* -------------------------------------------------------------- builder */
@@ -697,7 +705,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   wallX(G.shell, 3.4, 3.8, -26.5, -18.7, 4.8, M.blackWall, { a0: -22.6, a1: -20.8, top: 3.0 }); // east (door)
   box(G.shell, -3.2, -2.8, 0, 4.8, -26.5, -18.7, M.blackWall);                                   // west
-  box(G.shell, -3.2, 3.8, 0, 4.8, -26.9, -26.5, M.blackWall);                                    // north
+  wallZ(G.shell, -3.2, 3.8, -26.9, -26.5, 4.8, M.blackWall, { a0: 0.7, a1: 2.3, top: 3.0 }); // north (door to link 45)
   box(G.shell, -3.2, 3.8, 0, 4.8, -18.7, -18.3, M.blackWall);                                    // south
   slab(G.shell, -3.2, 3.8, 4.8, 5.2, -26.9, -18.3, [], M.blackWall);
 
@@ -731,6 +739,56 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   blackBench.color = new THREE.Color(0x8a8a8f);
   blackBench.map = tex.darkConcrete;
   box(G.prop, 1.5, 1.95, 0.1, 0.48, -24.6, -22.7, blackBench);
+
+  /* ============================================================ X. LINK 45 */
+  addFloor(0.7, 2.3, -26.9, -26.5, M.floorDark);   // threshold through room 04's north wall
+  addFloor(0.7, 2.3, -30.2, -26.9, M.floorDark);
+  addFloor(0.7, 2.3, -30.6, -30.2, M.floorDark);   // threshold through room 05's south wall
+  box(G.shell, 0.3, 0.7, 0, 3.0, -30.2, -26.9, M.linkWall);
+  box(G.shell, 2.3, 2.7, 0, 3.0, -30.2, -26.9, M.linkWall);
+  slab(G.shell, 0.3, 2.7, 3.0, 3.3, -30.2, -26.9, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 2.6, M.baseLight, { pos: [1.5, 2.98, -28.55], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.2, 2.4, glowSpotMaterial(0xffe6c4, 0.12), { pos: [1.5, 0.016, -28.55], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(0.71, -28.55, 1, 0, 3.1, 0.7, 0.5);
+  ao(2.29, -28.55, -1, 0, 3.1, 0.7, 0.5);
+
+  /* =========================================================== XI. ROOM 05 */
+  addFloor(-3.5, 6.5, -39.0, -30.6, M.floorPale);
+
+  wallZ(G.shell, -3.9, 6.9, -30.6, -30.2, 5.2, M.lightWall, { a0: 0.7, a1: 2.3, top: 3.0 });   // south (door)
+  box(G.shell, -3.5, 6.5, 0, 5.2, -39.4, -39.0, M.lightWall);                                   // north
+  box(G.shell, 6.5, 6.9, 0, 5.2, -39.4, -30.6, M.lightWall);                                    // east — the pale face
+  box(G.shell, -3.9, -3.5, 0, 5.2, -39.4, -30.6, M.warmWall);                                   // west — the inked face
+
+  // one long slit in the ceiling along the fold — a single line of light
+  slab(G.shell, -3.9, 6.9, 5.2, 5.6, -39.4, -30.2, [{ x0: 1.44, x1: 1.56, z0: -38.2, z1: -31.4 }], M.lightWall);
+  planeMesh(G.prop, 0.95, 7.6, M.skyStrip, { pos: [1.5, 5.92, -34.8], rot: [PI / 2, 0, 0], rawUv: true });
+  {
+    const bm = beamMaterial(0xfff1de, 0.085);
+    beamMats.push(bm);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 2.3), bm);
+    m.position.set(1.5, 4.05, -34.8);
+    m.rotation.y = PI / 2;
+    G.dyn.add(m);
+    // blade of light on the floor, running straight to the work
+    planeMesh(G.decal, 0.46, 6.9, glowRectMaterial(0xfff1de, 0.34, 0.4, 0.055), {
+      pos: [1.5, 0.016, -34.8], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // two tall blades facing each other — the two faces of the fold, a narrow walk between them
+  box(G.prop, 0.84, 1.00, 0, 2.5, -34.6, -31.8, M.warmWall);   // west blade: the inked face
+  box(G.prop, 2.00, 2.16, 0, 2.5, -34.6, -31.8, M.lightWall);  // east blade: the pale face
+
+  // light on work 05
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.34, 1.6), { pos: [1.5, 2.0, -38.972], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.4, 2.0, glowSpotMaterial(0xfff0dc, 0.14), { pos: [1.5, 0.016, -37.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  ao(-3.49, -35.0, 1, 0, 8.4, 0.7, 0.3);
+  ao(6.49, -35.0, -1, 0, 8.4, 0.7, 0.3);
+  ao(1.5, -38.99, 0, 1, 9.6, 0.72, 0.36);
+  ao(-1.4, -30.61, 0, -1, 4.2, 0.72, 0.3);
+  ao(4.4, -30.61, 0, -1, 4.2, 0.72, 0.3);
 
   /* ============================================================== ARTWORKS */
 
@@ -816,11 +874,12 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     return t;
   };
 
-  const [w01, w02, w03, w04] = WORKS;
+  const [w01, w02, w03, w04, w05] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
   addArtwork(w04, { face: "+x", center: [-2.8, 1.62, -22.6], size: [1.8, 2.4], texture: loadTex("04"), labelTint: 0x8f8b85 });
+  addArtwork(w05, { face: "+z", center: [1.5, 1.62, -39.0], size: [1.8, 2.4], texture: loadTex("05") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -833,6 +892,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addMark(w01, "+z", [1.95, 1.62, -4.782], 1.05);
   addMark(w02, "+x", [8.120, 1.62, -13.55], 1.0);
   addMark(w03, "-z", [8.25, 1.62, -17.120], 1.0);
+  addMark(w05, "-z", [3.35, 1.62, -30.618], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -888,6 +948,19 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     scene.add(S); scene.add(S.target);
     L = new THREE.PointLight(0xffe6cd, 2.6, 8, 2); L.position.set(1.2, 3.4, -22.3); scene.add(L);
   }
+
+  // link 45 — a low warm glow
+  L = new THREE.PointLight(0xffe3c2, 0.9, 6, 2); L.position.set(1.5, 2.35, -28.5); scene.add(L);
+
+  // room 05 — pale daylight falling down the fold
+  L = new THREE.PointLight(0xfff0dc, 26, 15, 2); L.position.set(1.5, 4.35, -34.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e2, 44, 14, 0.52, 0.9, 2);
+    S.position.set(1.5, 5.0, -36.6);
+    S.target.position.set(1.5, 1.78, -39.0);
+    scene.add(S); scene.add(S.target);
+  }
+  L = new THREE.PointLight(0xffe9cf, 3.6, 6, 2); L.position.set(1.5, 2.2, -33.2); scene.add(L);
 
   /* ====================================================== dynamic helpers */
 

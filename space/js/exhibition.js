@@ -162,7 +162,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -6.6, BX1 = 18.2, BZ0 = -27.6, BZ1 = 14.2;
+const BX0 = -6.6, BX1 = 18.2, BZ0 = -39.8, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -612,7 +612,7 @@ function buildPanelHTML(work) {
     ? `<p class="p-live">${esc(L(STR.liveHint))}</p>`
     : "";
   return `
-    <p class="p-num">${lang === "en" ? "Work" : "작품"} ${work.id} <i>/ 04</i></p>
+    <p class="p-num">${lang === "en" ? "Work" : "작품"} ${work.id} <i>/ ${String(WORKS.length).padStart(2, "0")}</i></p>
     <h2 class="p-title-en" id="panel-title">${esc(primary)}</h2>
     <p class="p-title-other">${esc(other)}</p>
     <dl class="p-meta">
@@ -650,7 +650,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -714,7 +714,7 @@ navButtons.forEach((b) => {
 });
 $("next").addEventListener("click", () => {
   const base = panelWork || zoneToWork(currentZone) || "00";
-  const n = (parseInt(base, 10) % 4) + 1;
+  const n = (parseInt(base, 10) % WORKS.length) + 1;
   goToWork(String(n).padStart(2, "0"), { jump: true });
 });
 $("brand").addEventListener("click", () => jumpToView(VIEWS.court, null));

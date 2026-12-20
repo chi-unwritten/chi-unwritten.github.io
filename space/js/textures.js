@@ -265,11 +265,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Four works in space", 88, 356);
+  ctx.fillText("Five works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("네 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("다섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -279,6 +279,7 @@ function titleWallTexture() {
     ["02", "Breathing Grid", "호흡하는 격자"],
     ["03", "Exposed Several Times", "여러 번 찍힌 것"],
     ["04", "The Last Stroke", "마지막 한 획"],
+    ["05", "Where They Touched", "맞닿았던 자리"],
   ];
   let y = 548;
   for (const [n, en, ko] of rows) {
@@ -465,6 +466,11 @@ export function createTextures(renderer) {
     mottles: 90, mottleAlpha: 0.07, tiles: 2, tileColor: "rgba(0,0,0,0.22)", grain: 6,
   });
 
+  t.floorPale = surfaceTexture(renderer, {
+    seed: 83, base: "rgb(190,186,177)", light: "218,214,205", dark: "146,142,134",
+    mottles: 90, mottleAlpha: 0.055, tiles: 2, tileColor: "rgba(72,66,58,0.14)", grain: 5,
+  });
+
   t.luminous = luminousTexture();
   t.titleWall = titleWallTexture();
   t.glow = glowTexture();
@@ -495,6 +501,7 @@ export function createMaterials(renderer, t) {
   m.floorWarm = std(t.floorWarm, { roughness: 0.4, metalness: 0.05, envMapIntensity: 0.55 });
   m.floorBlack = std(t.darkConcrete, { color: 0x3a3a3e, roughness: 0.4, metalness: 0.08, envMapIntensity: 0.4 });
   m.floorCorridor = std(t.floorDark, { color: 0xb8b6b4, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.7 });
+  m.floorPale = std(t.floorPale, { roughness: 0.44, metalness: 0.03, envMapIntensity: 0.5 });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });
