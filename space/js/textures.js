@@ -113,6 +113,34 @@ function surfaceTexture(renderer, o) {
     }
   }
 
+  // hairline cracks — a dried surface flaking into fine fissures (drawn wrapped so the tile joins)
+  if (o.crackle) {
+    for (let i = 0; i < o.crackle; i++) {
+      const x0 = r() * S, y0 = r() * S;
+      let ang = r() * Math.PI * 2;
+      const pts = [[x0, y0]];
+      let x = x0, y = y0;
+      const segs = 2 + Math.floor(r() * 4);
+      for (let k = 0; k < segs; k++) {
+        ang += (r() - 0.5) * 1.3;
+        const len = S * (0.035 + r() * 0.085);
+        x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+        pts.push([x, y]);
+      }
+      const lw = Math.max(1, S / (440 + r() * 420));
+      const al = 0.13 + r() * 0.20;
+      for (let ox = -S; ox <= S; ox += S) {
+        for (let oy = -S; oy <= S; oy += S) {
+          ctx.strokeStyle = `rgba(${o.crackColor || "28,22,16"},${al.toFixed(3)})`;
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          pts.forEach((pt, j) => (j === 0 ? ctx.moveTo(pt[0] + ox, pt[1] + oy) : ctx.lineTo(pt[0] + ox, pt[1] + oy)));
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
   // grain
   const img = ctx.getImageData(0, 0, S, S);
   const d = img.data;
@@ -265,11 +293,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Five works in space", 88, 356);
+  ctx.fillText("Six works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("다섯 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("여섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -280,6 +308,7 @@ function titleWallTexture() {
     ["03", "Exposed Several Times", "여러 번 찍힌 것"],
     ["04", "The Last Stroke", "마지막 한 획"],
     ["05", "Where They Touched", "맞닿았던 자리"],
+    ["06", "After the Water Left", "물이 간 뒤"],
   ];
   let y = 548;
   for (const [n, en, ko] of rows) {
@@ -391,6 +420,68 @@ function roomMarkTexture(work) {
   return tex;
 }
 
+function tideMarkTexture() {
+  // a faint stain of water that once stood against the wall: a wavy line, and below it the damp
+  const W = 1024, H = 160;
+  const c = canvas(W, H);
+  const ctx = c.getContext("2d");
+  const r = rng(131);
+  const baseY = H * 0.30;
+  const ys = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const t = (x / W) * Math.PI * 2;
+    ys[x] = baseY + 5.5 * Math.sin(t * 2 + 0.6) + 2.6 * Math.sin(t * 5 + 2.1) + 1.2 * Math.sin(t * 13 + 0.3) + 0.55 * Math.sin(t * 31 + 1.4);
+  }
+  const g = ctx.createLinearGradient(0, baseY, 0, H);
+  g.addColorStop(0.0, "rgba(48,38,27,0.28)");
+  g.addColorStop(0.10, "rgba(52,42,31,0.16)");
+  g.addColorStop(0.55, "rgba(56,46,34,0.085)");
+  g.addColorStop(1.0, "rgba(60,50,38,0.055)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x < W; x++) ctx.lineTo(x, ys[x]);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // the line itself — broken into stretches, thicker and thinner
+  let x = 0;
+  while (x < W) {
+    const len = 36 + r() * 210;
+    if (r() > 0.28) {
+      ctx.strokeStyle = `rgba(40,31,22,${(0.28 + r() * 0.22).toFixed(3)})`;
+      ctx.lineWidth = 1.5 + r() * 2.0;
+      ctx.beginPath();
+      for (let k = 0; k <= len; k += 4) {
+        const xx = (x + k) % W;
+        const yy = ys[Math.floor(xx) % W] + (r() - 0.5) * 0.8;
+        if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    }
+    x += len;
+  }
+
+  // a few faint runs below the line, where the water slid down
+  for (let i = 0; i < 14; i++) {
+    const x0 = r() * W, wd = 4 + r() * 18, hh = 20 + r() * 74;
+    const gg = ctx.createLinearGradient(0, baseY, 0, baseY + hh);
+    gg.addColorStop(0, "rgba(46,36,26,0.11)");
+    gg.addColorStop(1, "rgba(46,36,26,0)");
+    ctx.fillStyle = gg;
+    ctx.fillRect(x0, baseY + 2, wd, hh);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function glowTexture() {
   const S = 128;
   const c = canvas(S, S);
@@ -471,6 +562,14 @@ export function createTextures(renderer) {
     mottles: 90, mottleAlpha: 0.055, tiles: 2, tileColor: "rgba(72,66,58,0.14)", grain: 5,
   });
 
+  t.floorDry = surfaceTexture(renderer, {
+    seed: 89, base: "rgb(122,112,98)", light: "152,140,122", dark: "80,72,60",
+    mottles: 120, mottleAlpha: 0.085, tiles: 2, tileColor: "rgba(30,24,16,0.26)",
+    crackle: 46, crackColor: "26,20,14", grain: 6,
+  });
+
+  t.tideMark = tideMarkTexture();
+
   t.luminous = luminousTexture();
   t.titleWall = titleWallTexture();
   t.glow = glowTexture();
@@ -502,6 +601,8 @@ export function createMaterials(renderer, t) {
   m.floorBlack = std(t.darkConcrete, { color: 0x3a3a3e, roughness: 0.4, metalness: 0.08, envMapIntensity: 0.4 });
   m.floorCorridor = std(t.floorDark, { color: 0xb8b6b4, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.7 });
   m.floorPale = std(t.floorPale, { roughness: 0.44, metalness: 0.03, envMapIntensity: 0.5 });
+  m.floorDry = std(t.floorDry, { roughness: 0.54, metalness: 0.02, envMapIntensity: 0.42 });
+  m.tideMark = new THREE.MeshBasicMaterial({ map: t.tideMark, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });

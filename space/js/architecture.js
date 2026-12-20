@@ -13,6 +13,8 @@
      IX  Silent Room   black chamber, one spot, one red bead of light, The Last Stroke
      X   Link 45       low dark link heading north
      XI  The Fold      pale room split by two blades; a slit of light along the crease, Where They Touched
+     XII Link 56       low dry link east through the pale face of the fold
+     XII The Dry Room  pale plaster room with a waterline on its walls, cracked dry floor, open late sky, After the Water Left
 
    All dimensions are metres. Floor y = 0, north = −Z.
    ========================================================================== */
@@ -289,6 +291,10 @@ export const NAV_CELLS = [
   { id: "l45", zone: "l45", rect: [1.0, 2.0, -30.2, -26.7] },
   { id: "d_l45b", zone: "l45", rect: [1.0, 2.0, -30.7, -30.1] },
   { id: "r05", zone: "r05", rect: [-3.5, 6.5, -39.0, -30.6] },
+  { id: "d_l56a", zone: "r06", rect: [5.6, 7.4, -36.05, -34.55] },
+  { id: "l56", zone: "r06", rect: [7.0, 10.85, -36.05, -34.55] },
+  { id: "d_l56b", zone: "r06", rect: [10.45, 11.4, -36.05, -34.55] },
+  { id: "r06", zone: "r06", rect: [10.9, 18.1, -40.2, -30.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -757,7 +763,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   wallZ(G.shell, -3.9, 6.9, -30.6, -30.2, 5.2, M.lightWall, { a0: 0.7, a1: 2.3, top: 3.0 });   // south (door)
   box(G.shell, -3.5, 6.5, 0, 5.2, -39.4, -39.0, M.lightWall);                                   // north
-  box(G.shell, 6.5, 6.9, 0, 5.2, -39.4, -30.6, M.lightWall);                                    // east — the pale face
+  wallX(G.shell, 6.5, 6.9, -39.4, -30.6, 5.2, M.lightWall, { a0: -36.2, a1: -34.4, top: 3.0 }); // east — the pale face, door to link 56
   box(G.shell, -3.9, -3.5, 0, 5.2, -39.4, -30.6, M.warmWall);                                   // west — the inked face
 
   // one long slit in the ceiling along the fold — a single line of light
@@ -785,10 +791,107 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   planeMesh(G.decal, 3.4, 2.0, glowSpotMaterial(0xfff0dc, 0.14), { pos: [1.5, 0.016, -37.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
 
   ao(-3.49, -35.0, 1, 0, 8.4, 0.7, 0.3);
-  ao(6.49, -35.0, -1, 0, 8.4, 0.7, 0.3);
+  ao(6.49, -37.72, -1, 0, 2.86, 0.7, 0.3);
+  ao(6.49, -32.62, -1, 0, 3.46, 0.7, 0.3);
   ao(1.5, -38.99, 0, 1, 9.6, 0.72, 0.36);
   ao(-1.4, -30.61, 0, -1, 4.2, 0.72, 0.3);
   ao(4.4, -30.61, 0, -1, 4.2, 0.72, 0.3);
+
+  /* =========================================================== XII. LINK 56 */
+  // a low, dry link east through the pale face of the fold room
+  addFloor(6.9, 10.9, -36.2, -34.4, M.floorPale);
+  box(G.shell, 6.9, 10.5, 0, 2.9, -36.6, -36.2, M.warmWall);   // north
+  box(G.shell, 6.9, 10.5, 0, 2.9, -34.4, -34.0, M.warmWall);   // south
+  slab(G.shell, 6.9, 10.5, 2.9, 3.2, -36.6, -34.0, [], M.warmWall);
+  planeMesh(G.prop, 0.06, 3.2, M.baseLight, { pos: [8.7, 2.88, -35.3], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 3.2, 1.4, glowSpotMaterial(0xffe6c4, 0.10), { pos: [8.7, 0.016, -35.3], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(8.7, -36.19, 0, 1, 3.2, 0.6, 0.5);
+  ao(8.7, -34.41, 0, -1, 3.2, 0.6, 0.5);
+
+  /* ====================================================== XII. ROOM 06 — THE DRY ROOM */
+  addFloor(10.9, 18.1, -40.2, -30.6, M.floorDry);
+
+  wallX(G.shell, 10.5, 10.9, -40.6, -30.2, 4.8, M.lightWall, { a0: -36.2, a1: -34.4, top: 3.0 }); // west (door)
+  box(G.shell, 18.1, 18.5, 0, 4.8, -40.6, -30.2, M.lightWall);                                    // east — the work wall
+  box(G.shell, 10.5, 18.5, 0, 4.8, -40.6, -40.2, M.lightWall);                                   // north
+  box(G.shell, 10.5, 18.5, 0, 4.8, -30.6, -30.2, M.lightWall);                                   // south
+
+  // the ceiling has been let open: one wide opening to a pale, late sky
+  const SKY6 = { x0: 12.3, x1: 16.8, z0: -37.7, z1: -32.5 };
+  slab(G.shell, 10.5, 18.5, 4.8, 5.2, -40.6, -30.2, [SKY6], M.lightWall);
+  const sky6Mat = skyMaterial();
+  const sky6Mesh = planeMesh(G.dyn, SKY6.x1 - SKY6.x0 + 4.6, SKY6.z1 - SKY6.z0 + 4.6, sky6Mat, {
+    pos: [(SKY6.x0 + SKY6.x1) / 2, 5.42, (SKY6.z0 + SKY6.z1) / 2], rot: [PI / 2, 0, 0], rawUv: true,
+  });
+  sky6Mesh.renderOrder = -2;
+
+  // soft curtain of warm daylight falling from the opening
+  {
+    const cxa = (SKY6.x0 + SKY6.x1) / 2, cza = (SKY6.z0 + SKY6.z1) / 2;
+    const bm = beamMaterial(0xfff0da, 0.055);
+    beamMats.push(bm);
+    const c1 = new THREE.Mesh(new THREE.PlaneGeometry(SKY6.z1 - SKY6.z0, 4.0), bm);
+    c1.position.set(cxa, 2.9, cza);
+    c1.rotation.y = PI / 2;
+    G.dyn.add(c1);
+    const c2 = new THREE.Mesh(new THREE.PlaneGeometry(SKY6.x1 - SKY6.x0, 4.0), bm);
+    c2.position.set(cxa, 2.9, cza);
+    G.dyn.add(c2);
+    // pool of daylight on the dried floor
+    planeMesh(G.decal, 5.8, 6.4, glowRectMaterial(0xfff0da, 0.20, 0.26, 0.26), {
+      pos: [cxa, 0.016, cza], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    // glow around the opening on the ceiling
+    planeMesh(G.decal, SKY6.x1 - SKY6.x0 + 1.0, SKY6.z1 - SKY6.z0 + 1.0, glowSpotMaterial(0xfff3e0, 0.15), {
+      pos: [cxa, 4.788, cza], rot: [PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // the waterline: a faint tide mark of the water that once stood here, running round the walls
+  function addWaterline(x, y, z, rotY, w, h = 1.32, tileLen = 4.0) {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / tileLen), uv.getY(i));
+    const m = new THREE.Mesh(geo, M.tideMark);
+    m.position.set(x, y, z);
+    m.rotation.set(0, rotY, 0);
+    m.renderOrder = 3;
+    G.decal.add(m);
+    return m;
+  }
+  addWaterline(18.088, 0.66, -35.4, -PI / 2, 9.4);          // east wall
+  addWaterline(10.912, 0.66, -38.2, PI / 2, 4.0);           // west, north of the door
+  addWaterline(10.912, 0.66, -32.5, PI / 2, 3.8);           // west, south of the door
+  addWaterline(14.5, 0.66, -40.188, 0, 7.2);                // north
+  addWaterline(14.5, 0.66, -30.612, PI, 7.2);               // south
+  addWaterline(8.7, 0.66, -36.188, 0, 3.6, 1.32, 3.2);      // link 56, north wall
+  addWaterline(8.7, 0.66, -34.412, PI, 3.6, 1.32, 3.2);     // link 56, south wall
+
+  // light on work 06
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.32, 1.6), { pos: [18.072, 2.0, -35.2], rot: [0, -PI / 2, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.4, 2.2, glowSpotMaterial(0xfff0dc, 0.13), { pos: [16.6, 0.016, -35.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // AO room 06
+  ao(14.5, -40.19, 0, 1, 7.1, 0.72, 0.30);
+  ao(14.5, -30.61, 0, -1, 7.1, 0.72, 0.30);
+  ao(10.91, -38.2, 1, 0, 3.9, 0.72, 0.30);
+  ao(10.91, -32.5, 1, 0, 3.7, 0.72, 0.30);
+  ao(18.09, -35.4, -1, 0, 9.3, 0.72, 0.30);
+
+  // the late drop: one small rust mark on the floor in front of the right side of the work
+  {
+    const drop = new THREE.Mesh(new THREE.CircleGeometry(0.054, 26), new THREE.MeshBasicMaterial({ color: 0x933a25, toneMapped: true }));
+    drop.rotation.x = -PI / 2;
+    drop.position.set(17.40, 0.012, -34.78);
+    G.prop.add(drop);
+    const dh = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xb14a2c, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.30,
+    }));
+    dh.scale.set(0.26, 0.26, 1);
+    dh.position.set(17.40, 0.045, -34.78);
+    G.prop.add(dh);
+  }
 
   /* ============================================================== ARTWORKS */
 
@@ -874,12 +977,13 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     return t;
   };
 
-  const [w01, w02, w03, w04, w05] = WORKS;
+  const [w01, w02, w03, w04, w05, w06] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
   addArtwork(w04, { face: "+x", center: [-2.8, 1.62, -22.6], size: [1.8, 2.4], texture: loadTex("04"), labelTint: 0x8f8b85 });
   addArtwork(w05, { face: "+z", center: [1.5, 1.62, -39.0], size: [1.8, 2.4], texture: loadTex("05") });
+  addArtwork(w06, { face: "-x", center: [18.1, 1.62, -35.2], size: [1.8, 2.4], texture: loadTex("06") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -893,6 +997,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addMark(w02, "+x", [8.120, 1.62, -13.55], 1.0);
   addMark(w03, "-z", [8.25, 1.62, -17.120], 1.0);
   addMark(w05, "-z", [3.35, 1.62, -30.618], 1.0);
+  addMark(w06, "+x", [10.92, 1.62, -37.35], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -962,6 +1067,18 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   }
   L = new THREE.PointLight(0xffe9cf, 3.6, 6, 2); L.position.set(1.5, 2.2, -33.2); scene.add(L);
 
+  // link 56 — a low warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.2, 6, 2); L.position.set(8.7, 2.3, -35.3); scene.add(L);
+
+  // room 06 — pale late daylight through the opening, one focused wash on the work
+  L = new THREE.PointLight(0xffeedb, 24, 16, 2); L.position.set(14.4, 4.1, -35.2); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e2, 48, 14, 0.5, 0.9, 2);
+    S.position.set(16.7, 4.85, -35.2);
+    S.target.position.set(18.1, 1.78, -35.2);
+    scene.add(S); scene.add(S.target);
+  }
+
   /* ====================================================== dynamic helpers */
 
   const REFLECT_HIDDEN = [water, dust.pts, G.decal];
@@ -1012,6 +1129,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   function tick(time, camera) {
     skyMat.uniforms.uTime.value = time;
+    sky6Mat.uniforms.uTime.value = time;
     waterMat.uniforms.uTime.value = time;
     waterMat.uniforms.uCamPos.value.copy(camera.position);
     for (const bm of beamMats) bm.uniforms.uTime.value = time;
