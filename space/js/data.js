@@ -207,6 +207,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "08",
+    slug: "work-08",
+    en: "Where It Dried Twice",
+    ko: "두 번 마른 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_08.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last painting stopped where the next day’s water seeped into a place already dry. And at its end it asked: whether the old place holds its own ground even inside the new water, and what is left after the second water, too, has gone.",
+        "The eighth answers. Both days’ water have gone. What remains in a place without water is not only ink. The paper that was wetted twice swelled and shrank and took on fine wrinkles of its own. The water left a border where it paused each time it went, and the red thread that had come along for the ride had no water left to follow and stopped, caught between the fibres of the paper.",
+        "So this time I painted toward leaving the place as it is after the water has gone. The place the first water passed and the place the second water wetted again still look different. The side wetted once dried into broad, quiet folds; the side wetted twice dried into fine wrinkles laid over coarser pressed ridges. Within the one pool, the upper and lower parts have set turned inside out from each other. The dry upper part is pale fissures on a dark field; the lower part, wetted and dried, is a dark fissure on a pale field.",
+        "And the question I left last time already had its answer. In the place the second water wetted once more, the first water’s tide lines had stayed where they were, faded. The new water did not erase the old place, and once it had gone, the edge where the second water stopped crossed over it and the two lines hardened into a double border.",
+      ],
+      ko: [
+        "지난 그림은 이미 마른 자리에 다음 날의 물이 다시 스미는 데서 멈추었다. 그리고 그 끝에 물었다. 지난 자리가 새 물 안에서도 제자리를 지키고 있는지, 두 번째 물마저 빠져나간 뒤에는 무엇이 남는지.",
+        "여덟 번째는 그 물음에 답한다. 두 날의 물이 모두 빠져나갔다. 물이 없는 자리에 남은 것은 먹만이 아니다. 두 번 젖었던 종이는 부풀었다가 오그라들며 스스로 잔주름을 잡았다. 물은 갈 때마다 멈춘 자리에 테두리를 남기고 갔고, 물을 따라오던 붉은 실은 더 따라갈 물이 없어 종이의 결 사이에 걸려 멈추었다.",
+        "그래서 이번에는 물이 다 간 뒤의 자리를 손대지 않고 두는 쪽으로 그렸다. 첫 번째 물이 지난 자리와 두 번째 물이 다시 적셨던 자리는 아직 서로 다르게 생겼다. 한 번만 젖은 면은 굵고 조용한 결로, 두 번 젖은 면은 굵게 눌린 골 위에 잘게 잔주름이 앉은 결로 말랐다. 하나의 웅덩이 안에서 위와 아래가 서로 뒤집힌 채로 굳어 있다. 마른 위쪽은 검은 면 위의 흰 금이고, 젖었다 마른 아래쪽은 옅은 면 위의 검은 금이다.",
+        "그리고 지난번에 물음으로 남긴 것도 답이 나와 있었다. 두 번째 물이 한 번 더 적셨다 간 자리에도, 첫 번째 물의 물결 자국은 옅어진 채 제자리에 남아 있었다. 새 물은 지난 자리를 지우지 않았고, 물이 빠진 뒤에는 두 번째 물이 멈춘 가장자리가 그 위를 가로질러, 두 줄의 테두리가 서로 겹쳐 굳어 있었다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -230,12 +258,13 @@ export const ZONES = {
   r05: { en: "XI · The Fold", ko: "XI · 접힌 방" },
   r06: { en: "XII · The Dry Room", ko: "XII · 마른 방" },
   r07: { en: "XIII · The Returned Water", ko: "XIII · 돌아온 물" },
+  r08: { en: "XIV · The Twice-Dried Room", ko: "XIV · 두 번 마른 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Seven works in space · 2026", ko: "공간 속의 일곱 점 · 2026" },
+  veilLine: { en: "Eight works in space · 2026", ko: "공간 속의 여덟 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -278,4 +307,5 @@ export const VIEWS = {
   work05: { pos: [1.5, 1.58, -35.75], yaw: 0, pitch: 0.03 },
   work06: { pos: [14.6, 1.58, -35.2], yaw: -Math.PI / 2, pitch: 0.03 },
   work07: { pos: [14.8, 1.58, -50.35], yaw: 0, pitch: 0.03 },
+  work08: { pos: [18.4, 1.58, -63.55], yaw: 0, pitch: 0.02 },
 };

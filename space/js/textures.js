@@ -293,11 +293,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Seven works in space", 88, 356);
+  ctx.fillText("Eight works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("일곱 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("여덟 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -310,24 +310,25 @@ function titleWallTexture() {
     ["05", "Where They Touched", "맞닿았던 자리"],
     ["06", "After the Water Left", "물이 간 뒤"],
     ["07", "Where the Water Returned", "물이 돌아온 자리"],
+    ["08", "Where It Dried Twice", "두 번 마른 자리"],
   ];
-  let y = 524;
+  let y = 512;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
-    ctx.font = `400 22px ${SANS}`;
+    ctx.font = `400 21px ${SANS}`;
     spaced(ctx, n, 88, y, 3);
     ctx.fillStyle = ink;
-    ctx.font = `400 33px ${SERIF}`;
+    ctx.font = `400 30px ${SERIF}`;
     ctx.fillText(en, 160, y);
     ctx.fillStyle = soft;
-    ctx.font = `400 25px ${SERIF}`;
+    ctx.font = `400 23px ${SERIF}`;
     ctx.textAlign = "right";
     ctx.fillText(ko, 936, y);
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 30); ctx.lineTo(936, y + 30); ctx.stroke();
-    y += 88;
+    ctx.beginPath(); ctx.moveTo(88, y + 27); ctx.lineTo(936, y + 27); ctx.stroke();
+    y += 78;
   }
 
   ctx.fillStyle = soft;
@@ -540,6 +541,58 @@ function secondWaterlineTexture() {
   return tex;
 }
 
+function doubleBorderTexture() {
+  // 이중 테두리 — 물이 마지막으로 멈춘 자리에 나란히 굳은 두 줄, 그 사이의 고랑은 맑다
+  const W = 1024, H = 128;
+  const c = canvas(W, H);
+  const ctx = c.getContext("2d");
+  const r = rng(211);
+  const ys1 = new Float32Array(W), ys2 = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const t = (x / W) * Math.PI * 2;
+    ys1[x] = H * 0.30 + 2.6 * Math.sin(t * 2 + 0.7) + 1.5 * Math.sin(t * 5 + 2.2) + 0.7 * Math.sin(t * 13 + 1.1) + 0.35 * Math.sin(t * 29 + 0.4);
+    ys2[x] = H * 0.70 + 2.2 * Math.sin(t * 2 + 1.9) + 1.2 * Math.sin(t * 4 + 0.3) + 0.6 * Math.sin(t * 11 + 2.8) + 0.3 * Math.sin(t * 27 + 1.6);
+  }
+  // outer line — a little darker, almost unbroken
+  ctx.lineWidth = 1.8;
+  for (let x = 0; x < W; x += 2) {
+    const br = 0.5 + 0.5 * Math.sin(x * 0.06 + Math.sin(x * 0.017) * 3.0);
+    if (br < 0.10) continue;
+    ctx.strokeStyle = `rgba(44,38,31,${(0.34 + 0.10 * br).toFixed(3)})`;
+    ctx.beginPath(); ctx.moveTo(x, ys1[x]); ctx.lineTo(x + 2, ys1[Math.min(W - 1, x + 2)]); ctx.stroke();
+  }
+  // inner companion — finer, broken here and there
+  ctx.lineWidth = 1.1;
+  let x = 0;
+  while (x < W) {
+    const len = 30 + r() * 180;
+    if (r() > 0.30) {
+      ctx.strokeStyle = `rgba(50,44,36,${(0.18 + r() * 0.08).toFixed(3)})`;
+      ctx.beginPath();
+      for (let k = 0; k <= len; k += 3) {
+        const xx = Math.min(W - 1, x + k);
+        if (k === 0) ctx.moveTo(xx, ys2[Math.floor(xx)]); else ctx.lineTo(xx, ys2[Math.floor(xx)]);
+      }
+      ctx.stroke();
+    }
+    x += len;
+  }
+  // a few tiny dried droplets clinging to the outer line
+  for (let i = 0; i < 14; i++) {
+    const bx = r() * W, by = ys1[Math.floor(bx)] + (r() - 0.5) * 5.0, br = 1.2 + r() * 2.2;
+    ctx.strokeStyle = "rgba(60,48,46,0.26)";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function glowTexture() {
   const S = 128;
   const c = canvas(S, S);
@@ -629,6 +682,19 @@ export function createTextures(renderer) {
   t.tideMark = tideMarkTexture();
   t.secondLine = secondWaterlineTexture();
 
+  // room 08 — two days dry: a pale paper floor, a dark ceiling cracked into pale seams, a double border line
+  t.floorPaper = surfaceTexture(renderer, {
+    seed: 97, base: "rgb(204,198,186)", light: "230,226,216", dark: "168,162,150",
+    mottles: 80, mottleAlpha: 0.04, streaks: 40, grain: 5,
+  });
+
+  t.ceilCracked = surfaceTexture(renderer, {
+    seed: 101, base: "rgb(58,56,53)", light: "84,81,77", dark: "30,29,28",
+    mottles: 70, mottleAlpha: 0.06, crackle: 74, crackColor: "198,192,180", grain: 4,
+  });
+
+  t.doubleLine = doubleBorderTexture();
+
   t.luminous = luminousTexture();
   t.titleWall = titleWallTexture();
   t.glow = glowTexture();
@@ -663,6 +729,9 @@ export function createMaterials(renderer, t) {
   m.floorDry = std(t.floorDry, { roughness: 0.54, metalness: 0.02, envMapIntensity: 0.42 });
   m.tideMark = new THREE.MeshBasicMaterial({ map: t.tideMark, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide });
   m.secondLine = new THREE.MeshBasicMaterial({ map: t.secondLine, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide, opacity: 0.9 });
+  m.floorPaper = std(t.floorPaper, { roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16 });
+  m.ceilCracked = std(t.ceilCracked, { roughness: 0.9, metalness: 0.0, envMapIntensity: 0.10 });
+  m.doubleLine = new THREE.MeshBasicMaterial({ map: t.doubleLine, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide, opacity: 0.95 });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });

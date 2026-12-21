@@ -18,6 +18,10 @@
      XIII Link 67      low dim link north from the dry room
      XIII The Returned Water  pale plaster room, two long slits over two dark basins either side of a dry causeway,
                        a higher second waterline round the walls, Where the Water Returned
+     XIV Link 78       low link north through the work wall of the returned water
+     XIV The Twice-Dried Room  no water left: a cockled paper-pale floor, a dark ceiling crossed by pale fissures,
+                       two ring slits round the ceiling (the double border, in light), a double line low on the walls,
+                       a red thread on the floor that stops at the foot of the work wall, Where It Dried Twice
 
    All dimensions are metres. Floor y = 0, north = −Z.
    ========================================================================== */
@@ -324,6 +328,8 @@ export const NAV_CELLS = [
   { id: "l67", zone: "r07", rect: [13.8, 15.6, -43.5, -40.6] },
   { id: "d_l67b", zone: "r07", rect: [13.8, 15.6, -43.9, -43.3] },
   { id: "r07", zone: "r07", rect: [10.3, 19.3, -53.8, -43.8] },
+  { id: "l78", zone: "r08", rect: [17.4, 18.9, -56.5, -53.5] },
+  { id: "r08", zone: "r08", rect: [13.6, 23.2, -66.8, -56.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -338,6 +344,53 @@ export const BLOCK_RECTS = [
   { id: "pool07W", rect: [11.48, 14.12, -52.72, -44.88] },
   { id: "pool07E", rect: [15.48, 18.12, -52.72, -44.88] },
 ];
+
+/* ---------------------------------------------- room 08 · the cockled sheet */
+
+function h2(ix, iz, sd) {
+  const n = Math.sin(ix * 127.1 + iz * 311.7 + sd * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+function vnoise2(x, z, sd) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = h2(ix, iz, sd), b = h2(ix + 1, iz, sd), c = h2(ix, iz + 1, sd), d = h2(ix + 1, iz + 1, sd);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function voroF1(x, z, cell, sd) {
+  // jittered-grid Voronoi F1: each seed makes a pressed peak, cell borders make the creases between them
+  const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+  let best = 1e9;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const gx = cx + dx, gz = cz + dz;
+      const px = (gx + 0.15 + 0.70 * h2(gx, gz, sd)) * cell;
+      const pz = (gz + 0.15 + 0.70 * h2(gx, gz, sd + 9.1)) * cell;
+      const d = Math.hypot(x - px, z - pz);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+// the floor of room 08 — wetted twice: an irregular oval of cockled paper in the middle, quiet swell outside
+function cockleHeight(x, z) {
+  const qx = (x - 18.4) / 3.55, qz = (z + 61.5) / 3.15;
+  const q = Math.sqrt(qx * qx + qz * qz) + 0.16 * (vnoise2(x * 0.42, z * 0.42, 3.3) - 0.5);
+  const t = Math.min(1, Math.max(0, (q - 0.72) / 0.42));
+  const S = 1 - t * t * (3 - 2 * t);                 // 1 in the overlap → 0 past its border
+  let h = 0.022 * Math.sin(x * 0.62 + z * 0.31 + 1.3) * Math.sin(z * 0.52 - x * 0.18 + 0.6);
+  h += 0.016 * (vnoise2(x * 0.55, z * 0.55, 5.7) - 0.5);
+  if (S > 0.002) {
+    const f1 = voroF1(x, z, 1.06, 1.1) / 1.06;
+    const f2 = voroF1(x, z, 0.45, 2.3) / 0.45;
+    const f3 = voroF1(x, z, 0.24, 4.7) / 0.24;
+    h += S * (-0.028 + 0.150 * (0.50 - f1) + 0.085 * (0.50 - f2) + 0.040 * (0.50 - f3));
+  }
+  const e1 = (q - 0.86) / 0.045, e2 = (q - 0.955) / 0.035;
+  h += 0.012 * (Math.exp(-e1 * e1) + 0.55 * Math.exp(-e2 * e2));   // the pressed double border round the overlap
+  return h;
+}
 
 /* -------------------------------------------------------------- builder */
 
@@ -957,7 +1010,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   }
 
   wallZ(G.shell, 10.0, 19.6, -43.8, -43.4, 5.2, M.lightWall, { a0: 13.7, a1: 15.7, top: 3.0 }); // south (door)
-  box(G.shell, 10.0, 19.6, 0, 5.2, -54.2, -53.8, M.lightWall);                                   // north — the work wall
+  wallZ(G.shell, 10.0, 19.6, -54.2, -53.8, 5.2, M.lightWall, { a0: 17.4, a1: 18.9, top: 2.6 }); // north — the work wall, door to link 78
   box(G.shell, 9.9, 10.3, 0, 5.2, -54.2, -43.4, M.lightWall);                                    // west
   box(G.shell, 19.3, 19.7, 0, 5.2, -54.2, -43.4, M.lightWall);                                   // east
 
@@ -1010,7 +1063,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   // the walls: the first water's tide mark low down, and higher up the finer line of the water that returned
   addWaterline(19.288, 0.66, -48.8, -PI / 2, 9.8);                   // east
   addWaterline(10.312, 0.66, -48.8, PI / 2, 9.8);                    // west
-  addWaterline(14.8, 0.66, -53.788, 0, 9.0);                         // north
+  addWaterline(13.85, 0.66, -53.788, 0, 7.1);                        // north, west of the door
   addWaterline(12.0, 0.66, -43.812, PI, 3.4);                        // south, west of the door
   addWaterline(17.5, 0.66, -43.812, PI, 3.6);                        // south, east of the door
   addWaterline(13.712, 0.66, -42.0, PI / 2, 2.8, 1.32, 3.0);         // link 67 west
@@ -1019,7 +1072,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   const HI_Y = 2.00, HI_H = 0.44, HI_TILE = 4.5;
   addWaterline(19.287, HI_Y, -48.8, -PI / 2, 9.8, HI_H, HI_TILE, M.secondLine);
   addWaterline(10.313, HI_Y, -48.8, PI / 2, 9.8, HI_H, HI_TILE, M.secondLine);
-  addWaterline(14.8, HI_Y, -53.787, 0, 9.0, HI_H, HI_TILE, M.secondLine);
+  addWaterline(13.85, HI_Y, -53.787, 0, 7.1, HI_H, HI_TILE, M.secondLine);
   addWaterline(12.0, HI_Y, -43.813, PI, 3.4, HI_H, HI_TILE, M.secondLine);
   addWaterline(17.5, HI_Y, -43.813, PI, 3.6, HI_H, HI_TILE, M.secondLine);
   addWaterline(13.713, HI_Y, -42.0, PI / 2, 2.8, HI_H, 3.0, M.secondLine);
@@ -1032,7 +1085,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   // AO room 07
   ao(12.0, -43.81, 0, -1, 3.4, 0.72, 0.30);
   ao(17.5, -43.81, 0, -1, 3.6, 0.72, 0.30);
-  ao(14.8, -53.79, 0, 1, 8.8, 0.72, 0.30);
+  ao(13.85, -53.79, 0, 1, 7.1, 0.72, 0.30);
   ao(10.31, -48.8, 1, 0, 9.7, 0.72, 0.30);
   ao(19.29, -48.8, -1, 0, 9.7, 0.72, 0.30);
 
@@ -1057,6 +1110,160 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     planeMesh(G.decal, tx1 - tx0, 0.045, threadMaterial(0x96422d, 0.95), {
       pos: [(tx0 + tx1) / 2, 0.03, beadZ], rot: [-PI / 2, 0, 0], rawUv: true, order: 4,
     });
+  }
+
+  /* =========================================================== XIV. LINK 78 */
+  // a low link north through the work wall of the returned water, toward the twice-dried room
+  addFloor(17.4, 18.9, -54.2, -53.8, M.floorDry);              // threshold through room 07's north wall
+  addFloor(17.4, 18.9, -55.8, -54.2, M.floorPaper);            // the link
+  addFloor(17.4, 18.9, -56.2, -55.8, M.floorPaper);            // threshold through room 08's south wall
+  box(G.shell, 17.1, 17.4, 0, 2.9, -55.8, -54.2, M.linkWall);  // west
+  box(G.shell, 18.9, 19.2, 0, 2.9, -55.8, -54.2, M.linkWall);  // east
+  slab(G.shell, 17.1, 19.2, 2.9, 3.2, -55.8, -54.2, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 1.5, M.baseLight, { pos: [18.15, 2.88, -55.0], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.2, 1.6, glowSpotMaterial(0xffe6c4, 0.11), { pos: [18.15, 0.016, -55.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(17.41, -55.0, 1, 0, 1.6, 0.62, 0.5);
+  ao(18.89, -55.0, -1, 0, 1.6, 0.62, 0.5);
+
+  /* ========================================== XIV. ROOM 08 — THE TWICE-DRIED ROOM */
+  // No water is left anywhere in this room. The floor is one great sheet of pale plaster, soaked twice
+  // and dried: cockled into pressed ridges and fine wrinkles in its middle, quiet toward the walls.
+  // Overhead a dark ceiling is crossed by pale fissures — the crack web turned inside out. Two ring slits
+  // run round the ceiling, one inside the other: the double border, in light. And a single red thread lies
+  // on the floor from the doorway and stops at a small knot at the foot of the work wall.
+  const R8 = { x0: 13.6, x1: 23.2, z0: -66.8, z1: -56.2, cx: 18.4, cz: -61.5 };
+  const H8 = 5.0;
+
+  wallZ(G.shell, 13.2, 23.6, -56.2, -55.8, H8, M.lightWall, { a0: 17.4, a1: 18.9, top: 2.6 }); // south (door)
+  box(G.shell, 13.2, 23.6, 0, H8, -67.2, -66.8, M.lightWall);                                   // north — the work wall
+  box(G.shell, 13.2, 13.6, 0, H8, -67.2, -55.8, M.lightWall);                                   // west
+  box(G.shell, 23.2, 23.6, 0, H8, -67.2, -55.8, M.lightWall);                                   // east
+
+  // the cockled floor — one displaced sheet
+  {
+    const segX = 144, segZ = 160;
+    const geo = new THREE.PlaneGeometry(R8.x1 - R8.x0, R8.z1 - R8.z0, segX, segZ);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const su = (R8.x1 - R8.x0) / TILE, sv = (R8.z1 - R8.z0) / TILE;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i), ly = pos.getY(i);
+      const wx = R8.cx + lx, wz = R8.cz - ly;          // rotation.x = −π/2 maps local (x, y) → world (x, −y)
+      pos.setZ(i, cockleHeight(wx, wz));
+      uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, M.floorPaper);
+    m.position.set(R8.cx, 0, R8.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // ceiling: dark plaster crossed by pale fissures; two ring-shaped slits round the room
+  const RING8A = { x0: 14.65, x1: 22.15, z0: -65.75, z1: -57.25 };    // outer slit, outer edge
+  const RING8A2 = { x0: 14.82, x1: 21.98, z0: -65.58, z1: -57.42 };   // outer slit, inner edge
+  const RING8B = { x0: 15.16, x1: 21.64, z0: -65.24, z1: -57.76 };    // inner slit, outer edge
+  const RING8B2 = { x0: 15.33, x1: 21.47, z0: -65.07, z1: -57.93 };   // inner slit, inner edge
+  slab(G.shell, 13.2, 23.6, H8, H8 + 0.4, -67.2, -55.8, [RING8A], M.ceilCracked);                      // outer frame
+  slab(G.shell, RING8A2.x0, RING8A2.x1, H8, H8 + 0.4, RING8A2.z0, RING8A2.z1, [RING8B], M.ceilCracked); // band between the two rings
+  slab(G.shell, RING8B2.x0, RING8B2.x1, H8, H8 + 0.4, RING8B2.z0, RING8B2.z1, [], M.ceilCracked);       // centre panel
+  // the two rings of light themselves — emissive strips seated at the mouth of each slit
+  function ringStrips(R1, R2, y) {
+    const mx = (R1.x0 + R1.x1) / 2, mz = (R1.z0 + R1.z1) / 2;
+    const wN = R2.z0 - R1.z0, wS = R1.z1 - R2.z1, wW = R2.x0 - R1.x0, wE = R1.x1 - R2.x1;
+    planeMesh(G.prop, R1.x1 - R1.x0, wN, M.skyStrip, { pos: [mx, y, (R1.z0 + R2.z0) / 2], rot: [PI / 2, 0, 0], rawUv: true });
+    planeMesh(G.prop, R1.x1 - R1.x0, wS, M.skyStrip, { pos: [mx, y, (R2.z1 + R1.z1) / 2], rot: [PI / 2, 0, 0], rawUv: true });
+    planeMesh(G.prop, wW, R2.z1 - R2.z0, M.skyStrip, { pos: [(R1.x0 + R2.x0) / 2, y, mz], rot: [PI / 2, 0, 0], rawUv: true });
+    planeMesh(G.prop, wE, R2.z1 - R2.z0, M.skyStrip, { pos: [(R2.x1 + R1.x1) / 2, y, mz], rot: [PI / 2, 0, 0], rawUv: true });
+  }
+  ringStrips(RING8A, RING8A2, H8 - 0.012);
+  ringStrips(RING8B, RING8B2, H8 - 0.012);
+
+  // the two rings of light lying on the dried sheet below the slits
+  function ringLight(R, wd, op) {
+    const mx = (R.x0 + R.x1) / 2, mz = (R.z0 + R.z1) / 2;
+    const mat = glowRectMaterial(0xfff4e2, op, 0.5, 0.5);
+    planeMesh(G.decal, R.x1 - R.x0 + wd, wd, mat, { pos: [mx, 0.085, R.z0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, R.x1 - R.x0 + wd, wd, mat, { pos: [mx, 0.085, R.z1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, wd, R.z1 - R.z0 + wd, mat, { pos: [R.x0, 0.085, mz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, wd, R.z1 - R.z0 + wd, mat, { pos: [R.x1, 0.085, mz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  }
+  ringLight(RING8A, 0.20, 0.14);
+  ringLight(RING8B, 0.16, 0.10);
+
+  // the double border low round the walls — two lines side by side, the gutter between them clean
+  const BL_Y = 1.02, BL_H = 0.72, BL_T = 3.2;
+  addWaterline(23.188, BL_Y, -61.5, -PI / 2, 10.6, BL_H, BL_T, M.doubleLine);   // east
+  addWaterline(13.612, BL_Y, -61.5, PI / 2, 10.6, BL_H, BL_T, M.doubleLine);    // west
+  addWaterline(18.4, BL_Y, -66.788, 0, 9.6, BL_H, BL_T, M.doubleLine);          // north
+  addWaterline(15.5, BL_Y, -56.212, PI, 3.8, BL_H, BL_T, M.doubleLine);         // south, west of the door
+  addWaterline(21.05, BL_Y, -56.212, PI, 4.3, BL_H, BL_T, M.doubleLine);        // south, east of the door
+  addWaterline(17.412, BL_Y, -55.0, PI / 2, 1.6, BL_H, 2.6, M.doubleLine);      // link 78 west
+  addWaterline(18.888, BL_Y, -55.0, -PI / 2, 1.6, BL_H, 2.6, M.doubleLine);     // link 78 east
+
+  // light on work 08 — focused wash from above, a soft spill on the floor at the foot of the wall
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.32, 1.6), { pos: [18.4, 2.0, -66.772], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.2, 1.1, glowSpotMaterial(0xfff0dc, 0.11), { pos: [18.4, 0.09, -65.95], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // AO room 08
+  ao(15.5, -56.21, 0, -1, 3.8, 0.72, 0.30);
+  ao(21.05, -56.21, 0, -1, 4.3, 0.72, 0.30);
+  ao(18.4, -66.79, 0, 1, 9.4, 0.72, 0.30);
+  ao(13.61, -61.5, 1, 0, 10.4, 0.72, 0.30);
+  ao(23.19, -61.5, -1, 0, 10.4, 0.72, 0.30);
+
+  // the red thread that stopped — a hairline on the floor from the doorway to the foot of the work wall
+  {
+    const pts = [];
+    const N = 56;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = 19.12 + 1.02 * t * t + 0.20 * Math.sin(t * Math.PI) + 0.035 * Math.sin(t * 19.0);
+      const z = -56.9 - 9.5 * t;
+      pts.push([x, z]);
+    }
+    const V = [], U = [], idx = [];
+    const half = 0.032;
+    for (let i = 0; i <= N; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)];
+      let tx = b[0] - a[0], tz = b[1] - a[1];
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      const p = pts[i];
+      for (let k = 0; k < 2; k++) {
+        const sd = k === 0 ? -half : half;
+        const wx = p[0] + nx * sd, wz = p[1] + nz * sd;
+        V.push(wx, cockleHeight(wx, wz) + 0.009, wz);
+        U.push(i / N, k);
+      }
+      if (i < N) { const a0 = i * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const tm = new THREE.Mesh(g, threadMaterial(0x96422d, 0.95));
+    tm.renderOrder = 4;
+    G.decal.add(tm);
+    // where it stops: a small red knot at the foot of the work wall
+    const ex = pts[N][0], ez = pts[N][1], ey = cockleHeight(ex, ez) + 0.022;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false }));
+    bead.position.set(ex, ey, ez);
+    G.prop.add(bead);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.55,
+    }));
+    halo.scale.set(0.22, 0.22, 1);
+    halo.position.set(ex, ey + 0.015, ez);
+    G.prop.add(halo);
+    const beadLight = new THREE.PointLight(0xd2552f, 0.45, 1.5, 2);
+    beadLight.position.set(ex, ey + 0.06, ez);
+    G.prop.add(beadLight);
   }
 
   /* ============================================================== ARTWORKS */
@@ -1143,7 +1350,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -1151,6 +1358,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addArtwork(w05, { face: "+z", center: [1.5, 1.62, -39.0], size: [1.8, 2.4], texture: loadTex("05") });
   addArtwork(w06, { face: "-x", center: [18.1, 1.62, -35.2], size: [1.8, 2.4], texture: loadTex("06") });
   addArtwork(w07, { face: "+z", center: [14.8, 1.62, -53.8], size: [1.8, 2.4], texture: loadTex("07") });
+  addArtwork(w08, { face: "+z", center: [18.4, 1.62, -66.8], size: [1.8, 2.4], texture: loadTex("08") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -1166,6 +1374,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addMark(w05, "-z", [3.35, 1.62, -30.618], 1.0);
   addMark(w06, "+x", [10.92, 1.62, -37.35], 1.0);
   addMark(w07, "-z", [17.0, 1.62, -43.812], 1.0);
+  addMark(w08, "-z", [15.5, 1.62, -56.212], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -1257,6 +1466,25 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     S.position.set(14.8, 5.0, -51.3);
     S.target.position.set(14.8, 1.78, -53.8);
     scene.add(S); scene.add(S.target);
+  }
+
+  // link 78 — a dim warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.4, 6, 2); L.position.set(18.15, 2.3, -55.0); scene.add(L);
+
+  // room 08 — a soft fill from the double ring above, one focused wash on the work, and a low raking
+  // light from the south-east corner that lies almost along the floor and brings out the cockle
+  L = new THREE.PointLight(0xfff0e0, 8, 20, 2); L.position.set(18.4, 4.1, -61.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e2, 40, 16, 0.5, 0.9, 2);
+    S.position.set(18.4, 4.7, -64.4);
+    S.target.position.set(18.4, 1.78, -66.8);
+    scene.add(S); scene.add(S.target);
+  }
+  {
+    const R = new THREE.SpotLight(0xfff2e4, 120, 22, 0.95, 0.7, 2);
+    R.position.set(23.0, 1.0, -56.7);
+    R.target.position.set(16.9, 0.0, -63.3);
+    scene.add(R); scene.add(R.target);
   }
 
   /* ====================================================== dynamic helpers */

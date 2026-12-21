@@ -279,7 +279,7 @@ html[data-lang="ko"] .lang-en{ display:none !important; }
 #fallback-link{ color:var(--ui); font-family:var(--sans); font-size:11px; letter-spacing:.16em; text-transform:uppercase; margin-top:10px; }
 
 /* mid widths: keep the rail compact before the phone layout takes over */
-@media (max-width: 1180px){
+@media (max-width: 1680px){
   .rail-t{ display:none; }
   .rail-btn{ flex:1 1 0; justify-content:center; padding-inline:12px; }
   #navrail{ width:auto; }
