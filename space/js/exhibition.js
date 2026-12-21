@@ -171,7 +171,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -6.6, BX1 = 23.8, BZ0 = -85.5, BZ1 = 14.2;
+const BX0 = -19.2, BX1 = 23.8, BZ0 = -87.8, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -716,7 +716,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11" }[z] || null;
 }
 
 function updateZoneUI(z) {

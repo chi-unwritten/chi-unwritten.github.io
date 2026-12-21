@@ -334,6 +334,8 @@ export const NAV_CELLS = [
   { id: "r09", zone: "r09", rect: [1.4, 11.0, -69.2, -58.6] },
   { id: "l910", zone: "r10", rect: [4.8, 6.4, -71.7, -69.0] },
   { id: "r10", zone: "r10", rect: [-1.0, 12.2, -84.8, -71.2] },
+  { id: "l1011", zone: "r11", rect: [-4.1, -0.7, -80.6, -78.6] },
+  { id: "r11", zone: "r11", rect: [-16.6, -3.8, -86.6, -72.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -422,6 +424,14 @@ function terrainHeight(x, z) {
   const tv = Math.min(1, Math.max(0, (dv - wv * 0.45) / (wv * 0.95)));
   h *= tv * tv * (3 - 2 * tv);
   return h;
+}
+
+/* ------------------------------------------------ room 11 · the frosted ground */
+
+// The floor of room 11 — the same terrain sheet as room 10, turned a quarter so its valley runs from
+// the door in the east wall to the work wall; here read as the ground under a first frost.
+function frostHeight(x, z) {
+  return terrainHeight(5.6 - (z + 79.6), x - 69.6);
 }
 
 /* -------------------------------------------------------------- builder */
@@ -1398,7 +1408,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
 
   wallZ(G.shell, -1.4, 12.6, -71.2, -70.8, H10, M.lightWall, { a0: 4.8, a1: 6.4, top: 2.6 }); // south (door to link 910)
   box(G.shell, -1.4, 12.6, 0, H10, -85.2, -84.8, M.lightWall);                                 // north — the work wall
-  box(G.shell, -1.4, -1.0, 0, H10, -85.2, -70.8, M.lightWall);                                 // west
+  wallX(G.shell, -1.4, -1.0, -85.2, -70.8, H10, M.lightWall, { a0: -80.6, a1: -78.6, top: 2.6 }); // west (door to link 1011)
   box(G.shell, 12.2, 12.6, 0, H10, -85.2, -70.8, M.lightWall);                                 // east
 
   // the terrain floor — one displaced sheet of pale plaster
@@ -1506,6 +1516,174 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     G.prop.add(beadLight);
   }
 
+  /* =========================================================== XVII. LINK 1011 */
+  // a low link west through room 10's west wall, toward the frost room
+  addFloor(-1.4, -1.0, -80.6, -78.6, M.floorPale);               // threshold through room 10's west wall
+  addFloor(-3.4, -1.4, -80.6, -78.6, M.floorPaper);              // the link
+  addFloor(-3.8, -3.4, -80.6, -78.6, M.floorPale);               // threshold through room 11's east wall
+  box(G.shell, -3.4, -1.4, 0, 2.9, -81.0, -80.6, M.linkWall);   // north
+  box(G.shell, -3.4, -1.4, 0, 2.9, -78.6, -78.2, M.linkWall);   // south
+  slab(G.shell, -3.4, -1.4, 2.9, 3.2, -81.0, -78.2, [], M.linkWall);
+  planeMesh(G.prop, 1.2, 0.06, M.baseLight, { pos: [-2.4, 2.88, -79.6], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.1, 1.2, glowSpotMaterial(0xffe6c4, 0.11), { pos: [-2.4, 0.016, -79.6], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(-2.4, -80.59, 0, 1, 1.8, 0.62, 0.5);
+  ao(-2.4, -78.61, 0, -1, 1.8, 0.62, 0.5);
+
+  /* ========================================== XVII. ROOM 11 — THE FROST ROOM */
+  // The morning after. The same terraced sheet as room 10, turned a quarter so its valley runs
+  // from the door in the east wall to the work wall, laid under a first frost. The ceiling is one
+  // six-fold crystal cut as thin slits — six arms with two pairs of side branches — and a single
+  // red thread runs down the valley floor to a small knot at the foot of the work wall.
+  const R11 = { x0: -16.6, x1: -3.8, z0: -86.6, z1: -72.6, cx: -10.2, cz: -79.6 };
+  const H11 = 5.4;
+
+  wallX(G.shell, -3.8, -3.4, -87.0, -72.2, H11, M.lightWall, { a0: -80.6, a1: -78.6, top: 2.6 }); // east (door to link 1011)
+  box(G.shell, -17.0, -3.4, 0, H11, -87.0, -86.6, M.lightWall);                                    // north
+  box(G.shell, -17.0, -3.4, 0, H11, -72.6, -72.2, M.lightWall);                                    // south
+  box(G.shell, -17.0, -16.6, 0, H11, -87.0, -72.2, M.lightWall);                                   // west — the work wall
+
+  // the frosted ground — the terrain sheet of room 10 under a first frost
+  {
+    const segX = 168, segZ = 184;
+    const geo = new THREE.PlaneGeometry(R11.x1 - R11.x0, R11.z1 - R11.z0, segX, segZ);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const su = (R11.x1 - R11.x0) / TILE, sv = (R11.z1 - R11.z0) / TILE;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i), ly = pos.getY(i);
+      const wx = R11.cx + lx, wz = R11.cz - ly;
+      pos.setZ(i, frostHeight(wx, wz));
+      uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, M.floorFrost);
+    m.position.set(R11.cx, 0, R11.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the ceiling: one six-fold crystal, cut as thin slits — six arms with two pairs of side branches
+  {
+    const shape = new THREE.Shape();
+    shape.moveTo(-17.0, -87.0); shape.lineTo(-3.4, -87.0); shape.lineTo(-3.4, -72.2); shape.lineTo(-17.0, -72.2); shape.closePath();
+    const holes = [];
+    const slit = (px, pz, ang, r0, r1, half) => {
+      const dx = Math.cos(ang), dz = Math.sin(ang), nx = -dz, nz = dx;
+      const p = new THREE.Path();
+      p.moveTo(px + dx * r0 + nx * half, pz + dz * r0 + nz * half);
+      p.lineTo(px + dx * r1 + nx * half, pz + dz * r1 + nz * half);
+      p.lineTo(px + dx * r1 - nx * half, pz + dz * r1 - nz * half);
+      p.lineTo(px + dx * r0 - nx * half, pz + dz * r0 - nz * half);
+      p.closePath();
+      holes.push(p);
+    };
+    for (let k = 0; k < 6; k++) {
+      const a = k * PI / 3;
+      slit(R11.cx, R11.cz, a, 0.55, 4.55, 0.085);                            // arm
+      for (const [r, len] of [[2.35, 1.15], [3.35, 0.78]]) {
+        const qx = R11.cx + Math.cos(a) * r, qz = R11.cz + Math.sin(a) * r;
+        slit(qx, qz, a + PI / 3, 0.0, len, 0.06);                            // side branch +
+        slit(qx, qz, a - PI / 3, 0.0, len, 0.06);                            // side branch −
+      }
+    }
+    shape.holes = holes;
+    const geo = new THREE.ShapeGeometry(shape);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TILE, uv.getY(i) / TILE);
+    geo.rotateX(PI / 2);          // shape (x, y) → world (x, 0, y), facing down
+    const ceil = new THREE.Mesh(geo, M.lightWall);
+    ceil.position.y = H11;
+    G.shell.add(ceil);
+    // the cold sky above the slits
+    const skyCold = new THREE.MeshBasicMaterial({ color: 0xe9f1f9, toneMapped: false, side: THREE.DoubleSide });
+    planeMesh(G.prop, R11.x1 - R11.x0 + 0.8, R11.z1 - R11.z0 + 0.8, skyCold, { pos: [R11.cx, H11 + 0.30, R11.cz], rot: [PI / 2, 0, 0], rawUv: true });
+    // six blades of cold light falling through the arms
+    for (let k = 0; k < 6; k++) {
+      const a = k * PI / 3;
+      const bm = beamMaterial(0xeaf2fb, 0.030);
+      beamMats.push(bm);
+      const armLen = 4.0;
+      const bmMesh = new THREE.Mesh(new THREE.PlaneGeometry(armLen, H11 - 1.1), bm);
+      const rm = 0.55 + armLen / 2;
+      bmMesh.position.set(R11.cx + Math.cos(a) * rm, 2.95, R11.cz + Math.sin(a) * rm);
+      bmMesh.rotation.y = -a;
+      G.dyn.add(bmMesh);
+    }
+  }
+
+  // light on work 11 — one focused cool wash from above
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xf0f6ff, 0.32, 1.6), { pos: [-16.588, 2.0, -79.6], rot: [0, PI / 2, 0], rawUv: true, order: 3 });
+
+  // AO room 11
+  ao(R11.cx, -86.59, 0, 1, 12.6, 0.72, 0.30);
+  ao(R11.cx, -72.61, 0, -1, 12.6, 0.72, 0.30);
+  ao(-16.59, -79.6, 1, 0, 13.6, 0.72, 0.30);
+  ao(-3.81, -83.6, -1, 0, 6.0, 0.72, 0.30);
+  ao(-3.81, -75.6, -1, 0, 6.0, 0.72, 0.30);
+
+  // the red thread lying down the valley floor — from the east door to a small knot at the foot of the work wall
+  {
+    const pts = [];
+    const N = 84;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const v = -73.3 - 12.55 * t;
+      const u = valleyX(v) + 0.05 * Math.sin(t * 21.0 + 0.8) + 0.02 * Math.sin(t * 47.0);
+      pts.push([v + 69.6, -74.0 - u]);
+    }
+    const V = [], U = [], idx = [];
+    const half = 0.030;
+    for (let i = 0; i <= N; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)];
+      let tx = b[0] - a[0], tz = b[1] - a[1];
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      const p = pts[i];
+      for (let k = 0; k < 2; k++) {
+        const sd = k === 0 ? -half : half;
+        const wx = p[0] + nx * sd, wz = p[1] + nz * sd;
+        V.push(wx, frostHeight(wx, wz) + 0.012, wz);
+        U.push(i / N, k);
+      }
+      if (i < N) { const a0 = i * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const tm = new THREE.Mesh(g, threadMaterial(0x96422d, 0.95));
+    tm.renderOrder = 4;
+    G.decal.add(tm);
+    // where it stops: a small red knot at the foot of the work wall, ringed with a crown of frost needles
+    const ex = pts[N][0], ez = pts[N][1], ey = frostHeight(ex, ez) + 0.022;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false }));
+    bead.position.set(ex, ey, ez);
+    G.prop.add(bead);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.55,
+    }));
+    halo.scale.set(0.22, 0.22, 1);
+    halo.position.set(ex, ey + 0.015, ez);
+    G.prop.add(halo);
+    const beadLight = new THREE.PointLight(0xd2552f, 0.45, 1.5, 2);
+    beadLight.position.set(ex, ey + 0.06, ez);
+    G.prop.add(beadLight);
+    const crownMat = new THREE.MeshBasicMaterial({ color: 0xeef4fa, toneMapped: false });
+    for (let k = 0; k < 6; k++) {
+      const a = k * PI / 3 + 0.26;
+      const needle = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.008, 0.010), crownMat);
+      needle.position.set(ex + Math.cos(a) * 0.070, ey + 0.004, ez + Math.sin(a) * 0.070);
+      needle.rotation.y = -a;
+      needle.rotation.z = 0.20;
+      G.prop.add(needle);
+    }
+  }
+
   /* ============================================================== ARTWORKS */
 
   const workInfo = {};
@@ -1590,7 +1768,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -1601,6 +1779,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addArtwork(w08, { face: "+z", center: [18.4, 1.62, -66.8], size: [1.8, 2.4], texture: loadTex("08") });
   addArtwork(w09, { face: "+x", center: [1.4, 1.62, -63.9], size: [1.8, 2.4], liveTexture: liveTexture09 });
   addArtwork(w10, { face: "+z", center: [5.6, 1.62, -84.8], size: [1.8, 2.4], texture: loadTex("10") });
+  addArtwork(w11, { face: "+x", center: [-16.6, 1.62, -79.6], size: [1.8, 2.4], texture: loadTex("11") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -1619,6 +1798,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addMark(w08, "-z", [15.5, 1.62, -56.212], 1.0);
   addMark(w09, "-x", [10.988, 1.62, -62.6], 1.0);
   addMark(w10, "-z", [7.7, 1.62, -71.212], 1.0);
+  addMark(w11, "-x", [-3.812, 1.62, -82.4], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -1765,6 +1945,31 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     const R2 = new THREE.SpotLight(0xfff0de, 130, 22, 0.9, 0.75, 2);
     R2.position.set(-0.4, 1.3, -72.0);
     R2.target.position.set(8.8, 0.0, -83.8);
+    scene.add(R2); scene.add(R2.target);
+  }
+
+  // link 1011 — a dim warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.4, 6, 2); L.position.set(-2.4, 2.3, -79.6); scene.add(L);
+
+  // room 11 — thin cold light under the six-fold crystal slits, one focused wash on the work, and one low
+  // raking light from the south-east corner that runs along the floor and brings out the frosted terraces
+  L = new THREE.PointLight(0xeaf2fb, 9, 22, 2); L.position.set(-10.2, 4.3, -79.6); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xf0f6ff, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-13.6, 4.9, -79.6);
+    S.target.position.set(-16.6, 1.78, -79.6);
+    scene.add(S); scene.add(S.target);
+  }
+  {
+    const R = new THREE.SpotLight(0xeaf2fb, 250, 24, 0.92, 0.72, 2);
+    R.position.set(-4.3, 1.2, -73.2);
+    R.target.position.set(-13.0, 0.0, -84.2);
+    scene.add(R); scene.add(R.target);
+  }
+  {
+    const R2 = new THREE.SpotLight(0xeef4fb, 120, 22, 0.9, 0.75, 2);
+    R2.position.set(-4.4, 1.3, -85.8);
+    R2.target.position.set(-13.6, 0.0, -75.6);
     scene.add(R2); scene.add(R2.target);
   }
 

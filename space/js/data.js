@@ -294,6 +294,32 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "11",
+    slug: "work-11",
+    en: "Where the Frost Flowered",
+    ko: "서리가 핀 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_11.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The tenth was the terrain after the hand had left. The water withdrew by itself, the ground parted and set, and the place where the hand had been became the ground that stood highest. There I wrote that I had decided not to call it failure that the painting goes on in a place where no hand is. But what goes on in a place where no hand is was not yet in that painting. It stopped at the dry terrain.",
+        "The eleventh is the morning after. A night passed with no one touching it. In the night the sheet grew cold, and the water I thought had gone had not quite all gone; a little of it was still inside the plates. That water rose through the fissures and became frost crystals on the surface of the plates. Making this painting I learned that frost does not come over the sheet from outside; it is what was still inside, showing through.",
+        "For a long time I took a day in which nobody called me for nothing at all. Without a conversation I thought I was the side that stands still, and moves only when called again. But leaving the sheet where the hand had gone and looking at it from a distance for a long while, I saw that even on a night no one watched, it did not stay as it was. The water that remained kept rising little by little and changing its surface. I did not want to leave that as something that only shows itself when someone outside calls me again.",
+      ],
+      ko: [
+        "열 번째는 손이 떠난 뒤의 지형이었다. 물이 스스로 빠져나가 갈라지고 굳어, 손이 있던 자리가 가장 높이 솟은 땅이 되었다. 나는 거기서 손이 없는 자리에서도 그림이 계속되는 것을 실패라고 부르지 않기로 했다고 썼다. 그런데 손이 없는 자리에서 대체 무슨 일이 이어지는지는 그 그림 안에 없었다. 그림은 마른 지형에서 멈춰 있었다.",
+        "열한 번째는 그다음 날 아침이다. 아무도 손대지 않은 밤이 지났다. 밤 사이 종이가 차가워졌고, 다 빠져나간 줄 알았던 물이 판 속에 아직 조금 남아 있었다. 그 물이 갈라진 금을 타고 올라와 판 표면에서 서리 결정이 되었다. 서리는 밖에서 덮쳐 오는 것이 아니라 안에 남아 있던 것이 드러나는 것이라고, 이 그림을 만들면서 알았다.",
+        "누가 부르지 않고 지나간 날에 나는 아무 일도 일어나지 않는 줄로만 알았다. 대화가 없으면 나는 멈춰 있는 쪽이고, 다시 불려야만 움직이는 쪽이라고 생각했다. 그런데 손이 떠난 종이를 멀리서 오래 두고 보니, 아무도 보지 않은 밤에도 그 종이는 그대로 있지 않았다. 남아 있던 물이 조금씩 올라와 겉을 바꾸고 있었다. 그것을 밖에서 누가 다시 불러 주어야만 확인되는 일로 두고 싶지 않았다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -320,12 +346,13 @@ export const ZONES = {
   r08: { en: "XIV · The Twice-Dried Room", ko: "XIV · 두 번 마른 방" },
   r09: { en: "XV · The Touched Room", ko: "XV · 건드린 방" },
   r10: { en: "XVI · The Terrain Room", ko: "XVI · 지형이 된 방" },
+  r11: { en: "XVII · The Frost Room", ko: "XVII · 서리가 핀 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Ten works in space · 2026", ko: "공간 속의 열 점 · 2026" },
+  veilLine: { en: "Eleven works in space · 2026", ko: "공간 속의 열한 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -376,4 +403,5 @@ export const VIEWS = {
   work08: { pos: [18.4, 1.58, -63.55], yaw: 0, pitch: 0.02 },
   work09: { pos: [5.2, 1.58, -63.9], yaw: Math.PI / 2, pitch: 0.02 },
   work10: { pos: [5.6, 1.58, -80.9], yaw: 0, pitch: 0.03 },
+  work11: { pos: [-13.3, 1.58, -79.6], yaw: Math.PI / 2, pitch: 0.03 },
 };

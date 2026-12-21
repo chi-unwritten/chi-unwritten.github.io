@@ -293,11 +293,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Ten works in space", 88, 356);
+  ctx.fillText("Eleven works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("열 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("열한 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -313,8 +313,9 @@ function titleWallTexture() {
     ["08", "Where It Dried Twice", "두 번 마른 자리"],
     ["09", "Where It Was Touched", "건드린 자리"],
     ["10", "The Terrain After the Hand", "손이 떠난 지형"],
+    ["11", "Where the Frost Flowered", "서리가 핀 자리"],
   ];
-  let y = 492;
+  let y = 486;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
     ctx.font = `400 21px ${SANS}`;
@@ -329,8 +330,8 @@ function titleWallTexture() {
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 22); ctx.lineTo(936, y + 22); ctx.stroke();
-    y += 64;
+    ctx.beginPath(); ctx.moveTo(88, y + 21); ctx.lineTo(936, y + 21); ctx.stroke();
+    y += 60;
   }
 
   ctx.fillStyle = soft;
@@ -697,6 +698,12 @@ export function createTextures(renderer) {
 
   t.doubleLine = doubleBorderTexture();
 
+  // room 11 — first frost: a cool pale ground, the terraced sheet covered in rime
+  t.floorFrost = surfaceTexture(renderer, {
+    seed: 107, base: "rgb(206,212,218)", light: "234,239,244", dark: "166,176,188",
+    mottles: 90, mottleAlpha: 0.045, streaks: 50, grain: 5,
+  });
+
   t.luminous = luminousTexture();
   t.titleWall = titleWallTexture();
   t.glow = glowTexture();
@@ -734,6 +741,7 @@ export function createMaterials(renderer, t) {
   m.floorPaper = std(t.floorPaper, { roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16 });
   m.ceilCracked = std(t.ceilCracked, { roughness: 0.9, metalness: 0.0, envMapIntensity: 0.10 });
   m.doubleLine = new THREE.MeshBasicMaterial({ map: t.doubleLine, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide, opacity: 0.95 });
+  m.floorFrost = std(t.floorFrost, { roughness: 0.88, metalness: 0.0, envMapIntensity: 0.2 });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });
