@@ -130,6 +130,19 @@
   stageClose.addEventListener("click", function () { setExpand(false); });
   stage.addEventListener("click", function (e) { if (e.target === stage) setExpand(false); });
 
+  /* ------------------------------------------------------- work 09 sheet */
+  var touchStage = document.getElementById("touch-stage");
+  var touchFrame = document.getElementById("touch-frame");
+  var touchCanvas = document.getElementById("touch-canvas");
+  var touchReset = document.getElementById("touch-reset");
+  var touchSave = document.getElementById("touch-save");
+  var touch = (window.ChiTouch && touchCanvas) ? window.ChiTouch.mount(touchFrame, touchCanvas) : null;
+  window.__CHI_TOUCH__ = touch;
+  if (touch) {
+    touchReset.addEventListener("click", function () { touch.reset(); });
+    touchSave.addEventListener("click", function () { touch.save(); });
+  }
+
   /* ------------------------------------------------------------- escape */
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;

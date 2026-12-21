@@ -8,6 +8,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { WORKS, ZONES, STR, VIEWS, TWO_D_URL } from "./data.js";
 import { BreathingGrid } from "./breathing-grid.js";
+import { TouchedPaper } from "./touched-paper.js";
 import { buildExhibition, NAV_CELLS, BLOCK_RECTS } from "./architecture.js";
 import { Ambience } from "./ambience.js";
 
@@ -119,7 +120,15 @@ const grid = new BreathingGrid({
   anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
 });
 
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, images });
+const paper09 = new TouchedPaper({
+  gw: isCoarse ? 120 : 150,
+  gh: isCoarse ? 160 : 200,
+  texW: isCoarse ? 420 : 720,
+  texH: isCoarse ? 560 : 960,
+  anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+});
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, images });
+const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
 /* ============================================================ NAVIGATION */
@@ -162,7 +171,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -6.6, BX1 = 23.8, BZ0 = -67.4, BZ1 = 14.2;
+const BX0 = -6.6, BX1 = 23.8, BZ0 = -69.9, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -435,10 +444,45 @@ function updateKeys(dt) {
 
 const pointer = { active: false, id: null, x: 0, y: 0, sx: 0, sy: 0, moved: false, downT: 0, type: "mouse" };
 
+// touching the live sheet of room 09 (where it was touched)
+const paint = { active: false, id: null };
+let hover09 = false;
+let prevIn9 = false;
+let presenceT = 0;
+const _presRay = new THREE.Raycaster();
+const _presCtr = new THREE.Vector2(0, 0);
+
+function hit09(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const h = raycaster.intersectObject(mesh09, false);
+  return h.length ? h[0] : null;
+}
+function inGallery09() {
+  return holder.pos.x > 0.9 && holder.pos.x < 13.5 && holder.pos.z > -69.8 && holder.pos.z < -58.0;
+}
+
 function pointerFromEvent(e) { pointer.x = e.clientX; pointer.y = e.clientY; }
 
 canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
+  // standing before Where It Was Touched: pressing and dragging on the work touches the sheet
+  if (!fade.classList.contains("is-on")) {
+    const h09 = hit09(e);
+    if (h09 && h09.distance < 6.0 && h09.uv) {
+      paint.active = true; paint.id = e.pointerId;
+      pointer.active = false; pointer.id = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      cancelEntry(); cancelWalkOnManual(); hoverHide();
+      closePanel();
+      hover09 = true;
+      paper09.press(h09.uv.x, 1 - h09.uv.y);
+      canvas.style.cursor = "crosshair";
+      return;
+    }
+  }
   pointer.active = true; pointer.id = e.pointerId;
   pointerFromEvent(e); pointer.sx = e.clientX; pointer.sy = e.clientY;
   pointer.moved = false; pointer.downT = performance.now(); pointer.type = e.pointerType;
@@ -447,6 +491,11 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
+  if (paint.active && e.pointerId === paint.id) {
+    const h = hit09(e);
+    if (h && h.uv) paper09.drag(h.uv.x, 1 - h.uv.y);
+    return;
+  }
   if (pointer.active && e.pointerId === pointer.id) {
     const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
     pointerFromEvent(e);
@@ -465,6 +514,13 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function endPointer(e) {
+  if (paint.active && e.pointerId === paint.id) {
+    paint.active = false; paint.id = null;
+    paper09.lift();
+    canvas.style.cursor = "";
+    if (e.pointerType !== "mouse") { paper09.hover(null); hover09 = false; }
+    return;
+  }
   if (!pointer.active || e.pointerId !== pointer.id) return;
   pointer.active = false;
   canvas.classList.remove("is-dragging");
@@ -474,11 +530,15 @@ function endPointer(e) {
 }
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", (e) => {
+  if (paint.active && e.pointerId === paint.id) {
+    paint.active = false; paint.id = null; paper09.lift(); canvas.style.cursor = ""; return;
+  }
   if (pointer.id === e.pointerId) { pointer.active = false; canvas.classList.remove("is-dragging"); }
 });
 canvas.addEventListener("pointerleave", () => {
-  if (pointer.active) return;
+  if (pointer.active || paint.active) return;
   hoverHide(); if (grid.pointer.manual) grid.setGaze(null);
+  if (hover09) { hover09 = false; paper09.hover(null); }
 });
 
 /* ------------------------------------------------------------- raycasting */
@@ -565,17 +625,23 @@ function handleClick(e) {
 }
 
 function hoverAt(e) {
-  if (pointer.active) return;
+  if (pointer.active || paint.active) return;
   if (e.pointerType && e.pointerType !== "mouse") return;
   const w = hitWork(e);
   if (w) {
     canvas.classList.add("is-hover");
     showHoverTip(w.id);
     if (w.id === "02" && w.uv) grid.setGaze(w.uv.x, 1 - w.uv.y);
+    if (w.id === "09" && w.uv && w.hit.distance < 6.0) {
+      hover09 = true;
+      canvas.style.cursor = "crosshair";
+      paper09.hover(w.uv.x, 1 - w.uv.y);
+    } else if (hover09) { hover09 = false; canvas.style.cursor = ""; paper09.hover(null); }
   } else {
     canvas.classList.remove("is-hover");
     hoverHide();
     if (grid.pointer.manual) grid.setGaze(null);
+    if (hover09) { hover09 = false; canvas.style.cursor = ""; paper09.hover(null); }
   }
 }
 
@@ -609,7 +675,7 @@ function buildPanelHTML(work) {
   const other = lang === "en" ? work.ko : work.en;
   const note = work.note[lang].map((p) => `<p>${esc(p)}</p>`).join("");
   const live = work.live
-    ? `<p class="p-live">${esc(L(STR.liveHint))}</p>`
+    ? `<p class="p-live">${esc(L(work.id === "09" ? STR.liveHint09 : STR.liveHint))}</p>`
     : "";
   return `
     <p class="p-num">${lang === "en" ? "Work" : "작품"} ${work.id} <i>/ ${String(WORKS.length).padStart(2, "0")}</i></p>
@@ -650,7 +716,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -766,8 +832,22 @@ function simulate(dt) {
   const z = zoneAt(holder.pos.x, holder.pos.z);
   if (z !== currentZone) updateZoneUI(z);
 
-  // the live work breathes while the visitor is in its room
+  // the live works: Breathing Grid breathes in room 02; the sheet in room 09 is touched by the visitor
   grid.update(elapsed, inGallery02() && !reducedMotion);
+  const in9 = inGallery09();
+  if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
+  if (in9 && !paint.active && !hover09) {
+    // standing close before the sheet, what one looks at seeps in very slowly
+    presenceT += dt;
+    if (presenceT > 0.10) {
+      presenceT = 0;
+      _presRay.setFromCamera(_presCtr, camera);
+      const hits = _presRay.intersectObject(mesh09, false);
+      if (hits.length && hits[0].distance < 4.6 && hits[0].uv) paper09.hover(hits[0].uv.x, 1 - hits[0].uv.y);
+      else paper09.hover(null);
+    }
+  }
+  paper09.update(dt, in9);
   ambience.tick(elapsed);
   api.tick(elapsed, camera);
 }
@@ -819,6 +899,8 @@ window.__CHI3D__ = {
   },
   state: holder,
   grid,
+  paper09,
+  paint,
   renderer,
   camera,
   api,
@@ -839,6 +921,7 @@ window.__CHI3D__ = {
     applyCamera();
   },
   walkTo(x, z) { return goToPoint(x, z); },
+  pathTo(x, z) { const p = findPath(holder.pos.x, holder.pos.z, x, z); return p ? p.length : -1; },
   goToWork(id) { goToWork(id); },
   openWork(id) { goToWork(id, { jump: true }); },
   openPanel(id) { openPanel(id); },

@@ -628,6 +628,14 @@ html[data-lang="ko"] .subhead:not(.lang-en){
 }
 .stage__expand:hover{ color:var(--ink); border-bottom-color:var(--ink-40); }
 
+/* work 09 — a portrait sheet that is wetted only where it is touched */
+.stage--tall{ width:min(100%, 64vh, 690px); }
+.stage--tall .stage__frame{ aspect-ratio:3 / 4; }
+.stage--tall .stage__frame canvas{ cursor:crosshair; touch-action:pan-y; }
+.stage__tools{ display:inline-flex; align-items:baseline; gap:18px; flex:0 0 auto; }
+.stage__tools .stage__expand{ white-space:nowrap; }
+.stage__expand:disabled{ opacity:.35; cursor:default; border-bottom-color:transparent; }
+
 .stage.is-expanded{
   position:fixed;
   inset:0;

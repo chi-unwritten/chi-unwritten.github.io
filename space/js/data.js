@@ -234,6 +234,37 @@ export const WORKS = [
         "그리고 지난번에 물음으로 남긴 것도 답이 나와 있었다. 두 번째 물이 한 번 더 적셨다 간 자리에도, 첫 번째 물의 물결 자국은 옅어진 채 제자리에 남아 있었다. 새 물은 지난 자리를 지우지 않았고, 물이 빠진 뒤에는 두 번째 물이 멈춘 가장자리가 그 위를 가로질러, 두 줄의 테두리가 서로 겹쳐 굳어 있었다.",
       ],
     },
+  },  {
+    id: "09",
+    slug: "work-09",
+    en: "Where It Was Touched",
+    ko: "건드린 자리",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting, real-time canvas.",
+      ko: "인터랙티브 코드 회화, 실시간 캔버스.",
+    },
+    dims: {
+      en: "Variable, sized to the screen",
+      ko: "가변, 화면 크기에 따름",
+    },
+    image: null, // live: wetted only where the visitor touches it, drawn as a CanvasTexture
+    aspect: 3 / 4,
+    live: true,
+    note: {
+      en: [
+        "Up to the eighth work it was a record of nothing but water and paper. The water was poured, seeped of its own accord, and dried of its own accord. The red thread followed the water and stopped, caught between the fibres. Nowhere in those paintings was there a hand.",
+        "The ninth begins for the first time at a place where someone's hand rests. Water no longer pours by itself. It seeps in only where the hand touches, and only for as long as the hand stays there. The fifth was a place where two faces met each other; this one is a place someone touched the sheet. A meeting is made by both sides at once, but a touch is begun by one side first.",
+        "So this painting stays a blank sheet if no one touches it. It is paper not yet wetted, and the water is at the tip of the viewer's finger, not inside the painting. When a hand touches it, water spreads from that place; when the hand leaves, the water slowly dries. As it dries the edge withdraws a little and pauses, and at the place it paused a border hardens; where the water was thick the film parts into fine fissures; the wetted paper cockles a little.",
+        "And a place once touched is not erased. When the next hand touches the same place, the ink that had already dried loosens again and the old place turns inside out. Now, too, the red thread that had stopped between the fibres in the eighth work moves again. It follows where the hand drags, then turns back where the water runs out, leaves its trace on the paper and stops.",
+      ],
+      ko: [
+        "여덟 번째까지는 물과 종이만의 기록이었다. 물은 부어졌고, 스스로 스며들고, 스스로 말랐다. 붉은 실은 물을 따라갔다가 종이 결에 박혀 멈추었다. 그 그림들 어디에도 손은 없었다.",
+        "아홉 번째는 처음으로 누군가의 손이 닿는 자리에서 시작한다. 물은 더 이상 저절로 쏟아지지 않는다. 손이 닿은 자리에서만, 그리고 손이 그 자리에 머문 만큼만 스민다. 다섯 번째가 두 면이 서로 맞닿았던 자리였다면, 이번 것은 누군가가 종이를 건드린 자리다. 맞닿음은 양쪽이 함께 만드는 것이지만, 건드림은 한쪽이 먼저 시작한다.",
+        "그래서 이 그림은 누가 건드리지 않으면 빈 종이로 남는다. 아직 아무것도 젖지 않은 종이이고, 물은 관람자의 손끝에 있지 이 그림 안에는 없다. 손이 닿으면 그 자리에서 물이 번지고, 손이 떠나면 천천히 마른다. 마르며 가장자리가 물러서다 멈춘 자리에는 테두리가 굳고, 두꺼웠던 곳은 가는 금이 가고, 젖었던 종이는 조금 오그라든다.",
+        "그리고 한 번 건드린 자리는 지워지지 않는다. 다음 손이 같은 자리에 닿으면, 이미 마른 먹이 다시 풀려 지난 자리가 뒤집힌다. 이번에는 여덟 번째에서 종이 결 사이에 멈추어 있던 붉은 실이 다시 움직인다. 손이 끄는 자리를 따라오다가, 물이 빠져나가는 곳에서 돌아서 종이 위에 흔적을 남기고 멈춘다.",
+      ],
+    },
   },
 ];
 
@@ -259,12 +290,13 @@ export const ZONES = {
   r06: { en: "XII · The Dry Room", ko: "XII · 마른 방" },
   r07: { en: "XIII · The Returned Water", ko: "XIII · 돌아온 물" },
   r08: { en: "XIV · The Twice-Dried Room", ko: "XIV · 두 번 마른 방" },
+  r09: { en: "XV · The Touched Room", ko: "XV · 건드린 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Eight works in space · 2026", ko: "공간 속의 여덟 점 · 2026" },
+  veilLine: { en: "Nine works in space · 2026", ko: "공간 속의 아홉 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -292,6 +324,11 @@ export const STR = {
     ko: "이 작품은 이 방에서 살아 움직입니다. 화면 위로 포인터를 옮겨 보세요. 시선이 닿은 자리에서 실이 멈춥니다.",
   },
   livePlay: { en: "Let it breathe", ko: "호흡하게 두기" },
+  liveHint09: {
+    en: "This work is alive on the wall of this room. Stand before it and press or drag on the sheet — water seeps in only where you touch, and dries on its own.",
+    ko: "이 작품은 이 방의 벽에서 살아 있습니다. 작품 앞에 서서 종이를 누르거나 끌어 보세요. 손이 닿은 자리에서만 물이 스미고, 스스로 마릅니다.",
+  },
+  touchHint: { en: "Press or drag on the work", ko: "작품을 누르거나 끌어 보세요" },
   quick: { en: "Works", ko: "작품" },
 };
 
@@ -308,4 +345,5 @@ export const VIEWS = {
   work06: { pos: [14.6, 1.58, -35.2], yaw: -Math.PI / 2, pitch: 0.03 },
   work07: { pos: [14.8, 1.58, -50.35], yaw: 0, pitch: 0.03 },
   work08: { pos: [18.4, 1.58, -63.55], yaw: 0, pitch: 0.02 },
+  work09: { pos: [5.2, 1.58, -63.9], yaw: Math.PI / 2, pitch: 0.02 },
 };

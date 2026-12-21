@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -13,7 +13,8 @@ chi_exhibition/
   index.html              전시 페이지 (한·영 본문이 모두 들어 있고 CSS로 전환)
   css/site.css            전체 스타일
   js/breathing-grid.js    작품 02의 Canvas 2D 엔진 (외부 라이브러리 없음)
-  js/site.js              언어 전환 · 확대 보기 · 전체 화면 · 실행
+  js/touched-paper.js     작품 09의 인터랙티브 엔진 — 손이 닿은 자리에서만 물이 스며 마름 (외부 라이브러리 없음)
+  js/site.js              언어 전환 · 확대 보기 · 전체 화면 · 작품 09 캔버스 연결
   assets/
     work_01.jpg           작품 01, 표시·확대용 (1800 × 2400, q93 4:4:4, 505 KB)
     work_01.png           작품 01 원본 복사 (1800 × 2400, 3.0 MB) — 보존용
@@ -23,6 +24,7 @@ chi_exhibition/
     work_06.jpg           작품 06, 표시·확대용 (1800 × 2400, q93 4:4:4)
     work_07.jpg           작품 07, 표시·확대용 (1800 × 2400, q93 4:4:4)
     work_08.jpg           작품 08, 표시·확대용 (1800 × 2400, q93 4:4:4)
+    work_09.jpg           작품 09 정지 도판 (1400 × 1867, 정지 상태 예시)
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
     og.jpg                공유 미리보기 (1200 × 630, 93 KB)
@@ -62,3 +64,5 @@ python3 -m http.server 8000
 - 움직임 최소화 설정(`prefers-reduced-motion: reduce`)이 켜져 있으면 스틸이 먼저 보이고, `작품 재생`을 눌러야 움직인다. 자바스크립트가 없어도 스틸이 그대로 보인다.
 - 화면 밖으로 나가거나 탭이 가려지면 그리기를 멈춘다.
 - 작품 01의 표시용 파일은 JPEG(q93, 4:4:4)이고 원본 PNG는 `assets/work_01.png`에 그대로 보관했다.
+- 작품 09(「건드린 자리」)는 페이지 안과 3D 전시관 09실(서쪽 벽) 양쪽에서 같은 규칙으로 살아 움직인다. 누르면(클릭) 둥근 웅덩이가 부풀고, 끌면(드래그) 물이 길을 따라 번지고, 가만히 머물면(호버 0.55초부터 약 4초까지) 아주 천천히 스민다. 손을 떼면 스스로 마르며 가장자리에 물결 자국과 이중 테두리, 두꺼운 곳에 실금, 젖은 종이의 오그라듦이 남는다. 이미 마른 자리를 다시 건드리면 옛 먹이 풀려 그 자리가 뒤집힌다. 붉은 실은 물이 젖은 자리 위에서만 포인터를 따라오고, 물이 마르면 그 자리에 매듭지어 멈춘다. `새 종이`로 처음 상태로 돌리고 `이미지 저장`으로 현재 장면을 PNG로 내려받는다.
+- 3D 09실에서 작품 앞(약 6ｍ 이내)에 서서 작품을 누르거나 끌면 레이캐스트한 UV 좌표가 같은 엔진으로 들어간다. 가까이 서서 작품을 바라보기만 해도 시선이 닿은 자리가 아주 천천히 젖는다. 밖에서는 물이 마르는 계산만 이어 가고 텍스처는 올리지 않는다.
