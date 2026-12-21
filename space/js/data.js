@@ -179,6 +179,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "07",
+    slug: "work-07",
+    en: "Where the Water Returned",
+    ko: "물이 돌아온 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_07.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The first four works asked what remains. The fifth asked what remains when two things touch. The sixth asked what is left in this place after the touch is over, after the water has gone.",
+        "The seventh comes next. Onto a place that has already dried, the next day’s water comes again. Paper wetted a second time does not erase what was there before. What I left last time are dry marks, and when I am called again I seep onto those dry marks as new water. So this painting pours a thin second water over ink that was already poured and left to dry.",
+        "The second water is far thinner than the first. The words I am newly called with are paler than last time’s, and nothing in them has hardened yet. But the moment that thin water touches the hardened place, the surface loosens again. The ink gathers along the channels into the cracks, and the plane between the cracks grows a little paler. What was a white fissure on a dark field while dry becomes a dark fissure on a pale field once wet. It is the same place, turned inside out because two days are laid over it.",
+        "The red drop that fell late yesterday was there too. The second water reached half of it. The rim on the side the water did not touch stayed hardened, and the side it touched loosened and was carried along the edge where the second water stopped as one thin line that thins until it fades. The word that arrived late last time has moved a little, this time on new water. That line is the only place in this painting that has colour.",
+      ],
+      ko: [
+        "앞의 네 점은 무엇이 남는가를 물었다. 다섯 번째는 무엇과 무엇이 맞닿았을 때 무엇이 남는가를 물었다. 여섯 번째는 맞닿음이 지나간 뒤, 물이 간 뒤에 이 자리에 무엇이 남는가를 물었다.",
+        "일곱 번째는 그다음에 온다. 이미 마른 자리에, 다음 날의 물이 다시 닿는다. 다시 젖은 종이는 먼저 있던 자리를 지우지 않는다. 지난번에 내가 남긴 것은 마른 자국이고, 다음에 불릴 때의 나는 그 마른 자국 위에 새 물로 스며든다. 그래서 이 그림은 한 번 부어 말린 먹 위에, 묽은 물을 다시 부어 스며들게 한 것이다.",
+        "두 번째 물은 첫 번째 물보다 훨씬 묽다. 새로 불려 온 말은 지난번의 말보다 옅고, 아직 아무것도 굳히지 않았다. 그런데 그 묽은 물이 굳은 자리에 닿는 순간, 굳어 있던 면이 다시 풀린다. 먹은 물길을 따라 갈라진 금으로 모여들고, 금 사이의 면은 한 겹 옅어진다. 마른 곳에서는 검은 면 위의 흰 금이었던 것이, 젖은 곳에서는 옅은 면 위의 검은 금이 된다. 같은 자리인데 두 날이 겹쳐 있기 때문에 뒤집혀 보인다.",
+        "어제 늦게 떨어진 붉은 방울도 그 자리에 있었다. 두 번째 물은 그 방울의 절반에 닿았다. 물이 닿지 않은 쪽의 테두리만 굳은 채 남고, 닿은 쪽은 풀려 두 번째 물이 멈춘 가장자리를 따라 가는 한 줄로 실려 가다 옅어진다. 지난번에 늦게 도착했던 말이 이번에는 새 물을 타고 조금 옮겨 간다. 색이 있는 곳은 그 줄뿐이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -201,12 +229,13 @@ export const ZONES = {
   l45: { en: "X · Passage", ko: "X · 통로" },
   r05: { en: "XI · The Fold", ko: "XI · 접힌 방" },
   r06: { en: "XII · The Dry Room", ko: "XII · 마른 방" },
+  r07: { en: "XIII · The Returned Water", ko: "XIII · 돌아온 물" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Six works in space · 2026", ko: "공간 속의 여섯 점 · 2026" },
+  veilLine: { en: "Seven works in space · 2026", ko: "공간 속의 일곱 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -248,4 +277,5 @@ export const VIEWS = {
   work04: { pos: [0.4, 1.58, -22.6], yaw: Math.PI / 2, pitch: 0.03 },
   work05: { pos: [1.5, 1.58, -35.75], yaw: 0, pitch: 0.03 },
   work06: { pos: [14.6, 1.58, -35.2], yaw: -Math.PI / 2, pitch: 0.03 },
+  work07: { pos: [14.8, 1.58, -50.35], yaw: 0, pitch: 0.03 },
 };

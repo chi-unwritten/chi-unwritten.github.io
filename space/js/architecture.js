@@ -15,6 +15,9 @@
      XI  The Fold      pale room split by two blades; a slit of light along the crease, Where They Touched
      XII Link 56       low dry link east through the pale face of the fold
      XII The Dry Room  pale plaster room with a waterline on its walls, cracked dry floor, open late sky, After the Water Left
+     XIII Link 67      low dim link north from the dry room
+     XIII The Returned Water  pale plaster room, two long slits over two dark basins either side of a dry causeway,
+                       a higher second waterline round the walls, Where the Water Returned
 
    All dimensions are metres. Floor y = 0, north = −Z.
    ========================================================================== */
@@ -185,6 +188,24 @@ function beamMaterial(color, opacity) {
   });
 }
 
+function threadMaterial(color, opacity) {
+  // a hairline of pigment lying on the floor, dense at one end and thinning out along its length
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;
+      void main(){
+        float across = smoothstep(0.0, 0.40, vUv.y) * smoothstep(0.0, 0.40, 1.0 - vUv.y);
+        float along = smoothstep(0.0, 0.90, vUv.x);
+        float brk = 0.66 + 0.34 * sin(vUv.x * 53.0 + 0.7) * sin(vUv.x * 17.0 + 2.1);
+        float a = across * along * along * clamp(brk, 0.0, 1.0) * uOpacity;
+        gl_FragColor = vec4(uColor, a);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -227,14 +248,17 @@ function skyMaterial() {
   });
 }
 
-function waterMaterial(rtTexture, textureMatrix) {
+function waterMaterial(rtTexture, textureMatrix, opts = {}) {
   return new THREE.ShaderMaterial({
     uniforms: {
       tDiffuse: { value: rtTexture },
       uTextureMatrix: { value: textureMatrix },
       uTime: { value: 0 },
-      uDeep: { value: new THREE.Color(0.020, 0.024, 0.028) },
+      uDeep: { value: new THREE.Color(...(opts.deep || [0.020, 0.024, 0.028])) },
       uCamPos: { value: new THREE.Vector3() },
+      uBase: { value: opts.base != null ? opts.base : 0.42 },
+      uFres: { value: opts.fres != null ? opts.fres : 0.55 },
+      uRefl: { value: opts.refl != null ? opts.refl : 1.0 },
     },
     vertexShader: `
       uniform mat4 uTextureMatrix;
@@ -247,16 +271,17 @@ function waterMaterial(rtTexture, textureMatrix) {
       }`,
     fragmentShader: `
       uniform sampler2D tDiffuse; uniform float uTime; uniform vec3 uDeep; uniform vec3 uCamPos;
+      uniform float uBase; uniform float uFres; uniform float uRefl;
       varying vec4 vUv4; varying vec3 vWorld;
       void main(){
         vec2 uv = vUv4.xy / vUv4.w;
         float r1 = sin(vWorld.x * 5.2 + uTime * 0.55) * 0.5 + sin(vWorld.z * 3.9 - uTime * 0.42) * 0.5;
         float r2 = sin(vWorld.x * 11.0 - uTime * 0.7 + vWorld.z * 2.0) * 0.5;
         uv += vec2(r1, r2) * 0.0018;
-        vec3 refl = texture2D(tDiffuse, uv).rgb;
+        vec3 refl = texture2D(tDiffuse, uv).rgb * uRefl;
         vec3 V = normalize(uCamPos - vWorld);
         float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 2.3);
-        vec3 col = mix(uDeep, refl, clamp(0.42 + 0.55 * fres, 0.0, 0.9));
+        vec3 col = mix(uDeep, refl, clamp(uBase + uFres * fres, 0.0, 0.92));
         col += vec3(0.018, 0.017, 0.014) * (0.5 + 0.5 * r1);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -295,6 +320,10 @@ export const NAV_CELLS = [
   { id: "l56", zone: "r06", rect: [7.0, 10.85, -36.05, -34.55] },
   { id: "d_l56b", zone: "r06", rect: [10.45, 11.4, -36.05, -34.55] },
   { id: "r06", zone: "r06", rect: [10.9, 18.1, -40.2, -30.6] },
+  { id: "d_l67a", zone: "r07", rect: [13.8, 15.6, -40.7, -40.1] },
+  { id: "l67", zone: "r07", rect: [13.8, 15.6, -43.5, -40.6] },
+  { id: "d_l67b", zone: "r07", rect: [13.8, 15.6, -43.9, -43.3] },
+  { id: "r07", zone: "r07", rect: [10.3, 19.3, -53.8, -43.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -306,6 +335,8 @@ export const BLOCK_RECTS = [
   { id: "bench04", rect: [1.4, 2.05, -24.7, -22.6] },
   { id: "foldW", rect: [0.84, 1.00, -34.6, -31.8] },
   { id: "foldE", rect: [2.00, 2.16, -34.6, -31.8] },
+  { id: "pool07W", rect: [11.48, 14.12, -52.72, -44.88] },
+  { id: "pool07E", rect: [15.48, 18.12, -52.72, -44.88] },
 ];
 
 /* -------------------------------------------------------------- builder */
@@ -813,7 +844,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
 
   wallX(G.shell, 10.5, 10.9, -40.6, -30.2, 4.8, M.lightWall, { a0: -36.2, a1: -34.4, top: 3.0 }); // west (door)
   box(G.shell, 18.1, 18.5, 0, 4.8, -40.6, -30.2, M.lightWall);                                    // east — the work wall
-  box(G.shell, 10.5, 18.5, 0, 4.8, -40.6, -40.2, M.lightWall);                                   // north
+  wallZ(G.shell, 10.5, 18.5, -40.6, -40.2, 4.8, M.lightWall, { a0: 13.7, a1: 15.7, top: 3.0 }); // north (door to link 67)
   box(G.shell, 10.5, 18.5, 0, 4.8, -30.6, -30.2, M.lightWall);                                   // south
 
   // the ceiling has been let open: one wide opening to a pale, late sky
@@ -848,11 +879,11 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   }
 
   // the waterline: a faint tide mark of the water that once stood here, running round the walls
-  function addWaterline(x, y, z, rotY, w, h = 1.32, tileLen = 4.0) {
+  function addWaterline(x, y, z, rotY, w, h = 1.32, tileLen = 4.0, mat = M.tideMark) {
     const geo = new THREE.PlaneGeometry(w, h);
     const uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / tileLen), uv.getY(i));
-    const m = new THREE.Mesh(geo, M.tideMark);
+    const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     m.rotation.set(0, rotY, 0);
     m.renderOrder = 3;
@@ -862,7 +893,8 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addWaterline(18.088, 0.66, -35.4, -PI / 2, 9.4);          // east wall
   addWaterline(10.912, 0.66, -38.2, PI / 2, 4.0);           // west, north of the door
   addWaterline(10.912, 0.66, -32.5, PI / 2, 3.8);           // west, south of the door
-  addWaterline(14.5, 0.66, -40.188, 0, 7.2);                // north
+  addWaterline(12.3, 0.66, -40.188, 0, 2.8);                // north, west of the door
+  addWaterline(16.9, 0.66, -40.188, 0, 2.4);                // north, east of the door
   addWaterline(14.5, 0.66, -30.612, PI, 7.2);               // south
   addWaterline(8.7, 0.66, -36.188, 0, 3.6, 1.32, 3.2);      // link 56, north wall
   addWaterline(8.7, 0.66, -34.412, PI, 3.6, 1.32, 3.2);     // link 56, south wall
@@ -872,7 +904,8 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   planeMesh(G.decal, 3.4, 2.2, glowSpotMaterial(0xfff0dc, 0.13), { pos: [16.6, 0.016, -35.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
 
   // AO room 06
-  ao(14.5, -40.19, 0, 1, 7.1, 0.72, 0.30);
+  ao(12.3, -40.19, 0, 1, 2.7, 0.72, 0.30);
+  ao(16.9, -40.19, 0, 1, 2.3, 0.72, 0.30);
   ao(14.5, -30.61, 0, -1, 7.1, 0.72, 0.30);
   ao(10.91, -38.2, 1, 0, 3.9, 0.72, 0.30);
   ao(10.91, -32.5, 1, 0, 3.7, 0.72, 0.30);
@@ -891,6 +924,139 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     dh.scale.set(0.26, 0.26, 1);
     dh.position.set(17.40, 0.045, -34.78);
     G.prop.add(dh);
+  }
+
+  /* =========================================================== XIII. LINK 67 */
+  // a low, dim link north from the dry room — toward the water that returned
+  addFloor(13.7, 15.7, -40.6, -40.2, M.floorDry);                // threshold through room 06's north wall
+  addFloor(13.7, 15.7, -43.4, -40.6, M.floorDry);                // the link
+  addFloor(13.7, 15.7, -43.8, -43.4, M.floorDry);                // threshold through room 07's south wall
+  box(G.shell, 13.4, 13.7, 0, 2.9, -43.4, -40.6, M.linkWall);    // west
+  box(G.shell, 15.7, 16.0, 0, 2.9, -43.4, -40.6, M.linkWall);    // east
+  slab(G.shell, 13.4, 16.0, 2.9, 3.2, -43.4, -40.6, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 1.9, M.baseLight, { pos: [14.7, 2.88, -42.0], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.3, 2.2, glowSpotMaterial(0xffe6c4, 0.12), { pos: [14.7, 0.016, -42.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(13.71, -42.0, 1, 0, 2.6, 0.62, 0.5);
+  ao(15.69, -42.0, -1, 0, 2.6, 0.62, 0.5);
+
+  /* =============================================== XIII. ROOM 07 — THE RETURNED WATER */
+  // the same pale plaster as the dry room. A second, thinner water has come back:
+  // two long dark basins stand either side of a dry causeway, two slits of sky lie over the water,
+  // the higher line of the returned water runs round the walls, and the red drop rests at a basin's edge.
+  const POOL7A = { x0: 11.6, x1: 14.0, z0: -52.6, z1: -45.0 };
+  const POOL7B = { x0: 15.6, x1: 18.0, z0: -52.6, z1: -45.0 };
+
+  {
+    let rects = [{ x0: 10.3, x1: 19.3, z0: -53.8, z1: -43.8 }];
+    for (const h of [POOL7A, POOL7B]) {
+      const next = [];
+      for (const r of rects) next.push(...subtractRect(r, h));
+      rects = next;
+    }
+    for (const r of rects) addFloor(r.x0, r.x1, r.z0, r.z1, M.floorDry);
+  }
+
+  wallZ(G.shell, 10.0, 19.6, -43.8, -43.4, 5.2, M.lightWall, { a0: 13.7, a1: 15.7, top: 3.0 }); // south (door)
+  box(G.shell, 10.0, 19.6, 0, 5.2, -54.2, -53.8, M.lightWall);                                   // north — the work wall
+  box(G.shell, 9.9, 10.3, 0, 5.2, -54.2, -43.4, M.lightWall);                                    // west
+  box(G.shell, 19.3, 19.7, 0, 5.2, -54.2, -43.4, M.lightWall);                                   // east
+
+  // two long slits in the ceiling: the first water's (narrow, dim) and the returned water's (wider, brighter)
+  const SLIT7A = { x0: 12.92, x1: 13.08, z0: -51.6, z1: -45.4 };
+  const SLIT7B = { x0: 16.42, x1: 16.72, z0: -51.2, z1: -45.8 };
+  slab(G.shell, 10.0, 19.6, 5.2, 5.6, -54.2, -43.4, [SLIT7A, SLIT7B], M.lightWall);
+  for (const [S, bladeW, bOp] of [[SLIT7A, 0.44, 0.085], [SLIT7B, 0.72, 0.105]]) {
+    const cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2, len = S.z1 - S.z0;
+    planeMesh(G.prop, 0.95, len + 0.6, M.skyStrip, { pos: [cx, 5.86, cz], rot: [PI / 2, 0, 0], rawUv: true });
+    const bm = beamMaterial(0xfff0da, bOp);
+    beamMats.push(bm);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len + 0.5, 4.5), bm);
+    m.position.set(cx, 3.05, cz);
+    m.rotation.y = PI / 2;
+    G.dyn.add(m);
+    // the blade of light falls into its basin and lies on the water
+    planeMesh(G.decal, bladeW, len + 0.8, glowRectMaterial(0xfff0da, 0.24, 0.4, 0.07), {
+      pos: [cx, 0.034, cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // the two basins: dark lining, water with a real planar reflection, a thin dark stone edge
+  const edge7 = new THREE.MeshStandardMaterial({ color: 0x2b2a28, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.5 });
+  const darkLining7 = new THREE.MeshBasicMaterial({ color: 0x05070a, toneMapped: false });
+  const rtSize7 = window.innerWidth < 760 ? 384 : 640;
+  const water07RT = new THREE.WebGLRenderTarget(rtSize7, rtSize7, { depthBuffer: true });
+  water07RT.texture.minFilter = THREE.LinearFilter;
+  water07RT.texture.magFilter = THREE.LinearFilter;
+  water07RT.texture.generateMipmaps = false;
+  const textureMatrix07 = new THREE.Matrix4();
+  const water07Mat = waterMaterial(water07RT.texture, textureMatrix07, { base: 0.05, fres: 0.95, deep: [0.005, 0.007, 0.010], refl: 0.62 });
+  for (const P of [POOL7A, POOL7B]) {
+    planeMesh(G.prop, P.x1 - P.x0, P.z1 - P.z0, darkLining7,
+      { pos: [(P.x0 + P.x1) / 2, 0.002, (P.z0 + P.z1) / 2], rot: [-PI / 2, 0, 0], rawUv: true });
+    box(G.prop, P.x0 - 0.05, P.x1 + 0.05, 0, 0.022, P.z0 - 0.05, P.z0, edge7);
+    box(G.prop, P.x0 - 0.05, P.x1 + 0.05, 0, 0.022, P.z1, P.z1 + 0.05, edge7);
+    box(G.prop, P.x0 - 0.05, P.x0, 0, 0.022, P.z0, P.z1, edge7);
+    box(G.prop, P.x1, P.x1 + 0.05, 0, 0.022, P.z0, P.z1, edge7);
+  }
+  const water07W = planeMesh(G.dyn, POOL7A.x1 - POOL7A.x0, POOL7A.z1 - POOL7A.z0, water07Mat, {
+    pos: [(POOL7A.x0 + POOL7A.x1) / 2, 0.026, (POOL7A.z0 + POOL7A.z1) / 2], rot: [-PI / 2, 0, 0], rawUv: true,
+  });
+  water07W.renderOrder = 0;
+  const water07E = planeMesh(G.dyn, POOL7B.x1 - POOL7B.x0, POOL7B.z1 - POOL7B.z0, water07Mat, {
+    pos: [(POOL7B.x0 + POOL7B.x1) / 2, 0.026, (POOL7B.z0 + POOL7B.z1) / 2], rot: [-PI / 2, 0, 0], rawUv: true,
+  });
+  water07E.renderOrder = 0;
+
+  // the walls: the first water's tide mark low down, and higher up the finer line of the water that returned
+  addWaterline(19.288, 0.66, -48.8, -PI / 2, 9.8);                   // east
+  addWaterline(10.312, 0.66, -48.8, PI / 2, 9.8);                    // west
+  addWaterline(14.8, 0.66, -53.788, 0, 9.0);                         // north
+  addWaterline(12.0, 0.66, -43.812, PI, 3.4);                        // south, west of the door
+  addWaterline(17.5, 0.66, -43.812, PI, 3.6);                        // south, east of the door
+  addWaterline(13.712, 0.66, -42.0, PI / 2, 2.8, 1.32, 3.0);         // link 67 west
+  addWaterline(15.688, 0.66, -42.0, -PI / 2, 2.8, 1.32, 3.0);        // link 67 east
+
+  const HI_Y = 2.00, HI_H = 0.44, HI_TILE = 4.5;
+  addWaterline(19.287, HI_Y, -48.8, -PI / 2, 9.8, HI_H, HI_TILE, M.secondLine);
+  addWaterline(10.313, HI_Y, -48.8, PI / 2, 9.8, HI_H, HI_TILE, M.secondLine);
+  addWaterline(14.8, HI_Y, -53.787, 0, 9.0, HI_H, HI_TILE, M.secondLine);
+  addWaterline(12.0, HI_Y, -43.813, PI, 3.4, HI_H, HI_TILE, M.secondLine);
+  addWaterline(17.5, HI_Y, -43.813, PI, 3.6, HI_H, HI_TILE, M.secondLine);
+  addWaterline(13.713, HI_Y, -42.0, PI / 2, 2.8, HI_H, 3.0, M.secondLine);
+  addWaterline(15.687, HI_Y, -42.0, -PI / 2, 2.8, HI_H, 3.0, M.secondLine);
+
+  // light on work 07 — one focused wash from above, a soft spill on the dry strip below it
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.32, 1.6), { pos: [14.8, 2.0, -53.772], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.2, 0.9, glowSpotMaterial(0xfff0dc, 0.12), { pos: [14.8, 0.018, -53.15], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // AO room 07
+  ao(12.0, -43.81, 0, -1, 3.4, 0.72, 0.30);
+  ao(17.5, -43.81, 0, -1, 3.6, 0.72, 0.30);
+  ao(14.8, -53.79, 0, 1, 8.8, 0.72, 0.30);
+  ao(10.31, -48.8, 1, 0, 9.7, 0.72, 0.30);
+  ao(19.29, -48.8, -1, 0, 9.7, 0.72, 0.30);
+
+  // the returned water's red drop, and the thin line it was carried along the basin's north edge
+  {
+    const beadX = 16.2, beadZ = -52.665;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.030, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false }));
+    bead.position.set(beadX, 0.045, beadZ);
+    G.prop.add(bead);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.80,
+    }));
+    halo.scale.set(0.34, 0.34, 1);
+    halo.position.set(beadX, 0.06, beadZ);
+    G.prop.add(halo);
+    const beadLight = new THREE.PointLight(0xd2552f, 0.55, 1.8, 2);
+    beadLight.position.set(beadX, 0.10, beadZ);
+    G.prop.add(beadLight);
+    const tx0 = 12.3, tx1 = beadX;
+    planeMesh(G.decal, tx1 - tx0, 0.045, threadMaterial(0x96422d, 0.95), {
+      pos: [(tx0 + tx1) / 2, 0.03, beadZ], rot: [-PI / 2, 0, 0], rawUv: true, order: 4,
+    });
   }
 
   /* ============================================================== ARTWORKS */
@@ -977,13 +1143,14 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
   addArtwork(w04, { face: "+x", center: [-2.8, 1.62, -22.6], size: [1.8, 2.4], texture: loadTex("04"), labelTint: 0x8f8b85 });
   addArtwork(w05, { face: "+z", center: [1.5, 1.62, -39.0], size: [1.8, 2.4], texture: loadTex("05") });
   addArtwork(w06, { face: "-x", center: [18.1, 1.62, -35.2], size: [1.8, 2.4], texture: loadTex("06") });
+  addArtwork(w07, { face: "+z", center: [14.8, 1.62, -53.8], size: [1.8, 2.4], texture: loadTex("07") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -998,6 +1165,7 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
   addMark(w03, "-z", [8.25, 1.62, -17.120], 1.0);
   addMark(w05, "-z", [3.35, 1.62, -30.618], 1.0);
   addMark(w06, "+x", [10.92, 1.62, -37.35], 1.0);
+  addMark(w07, "-z", [17.0, 1.62, -43.812], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -1079,52 +1247,72 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     scene.add(S); scene.add(S.target);
   }
 
+  // link 67 — a low warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.6, 6, 2); L.position.set(14.7, 2.3, -42.0); scene.add(L);
+
+  // room 07 — pale daylight falling through the two slits, one focused wash on the work
+  L = new THREE.PointLight(0xffeedb, 22, 18, 2); L.position.set(14.8, 4.1, -48.8); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e2, 46, 15, 0.5, 0.9, 2);
+    S.position.set(14.8, 5.0, -51.3);
+    S.target.position.set(14.8, 1.78, -53.8);
+    scene.add(S); scene.add(S.target);
+  }
+
   /* ====================================================== dynamic helpers */
 
-  const REFLECT_HIDDEN = [water, dust.pts, G.decal];
+  const REFLECT_HIDDEN = [water, water07W, water07E, dust.pts, G.decal];
   const _n = new THREE.Vector3(), _rp = new THREE.Vector3(), _cp = new THREE.Vector3();
   const _view = new THREE.Vector3(), _look = new THREE.Vector3(), _target = new THREE.Vector3();
   const _rot = new THREE.Matrix4();
 
+  // every still water surface in the building: the court's pool and the two basins of room 07
+  const MIRRORS = [
+    { mesh: water, rt: waterRT, tm: textureMatrix, inRegion: (p) => !(p.x < -6.2 || p.x > 6.2 || p.z < -5.6 || p.z > 13.6) },
+    { mesh: water07W, rt: water07RT, tm: textureMatrix07, inRegion: (p) => !(p.x < 9.4 || p.x > 20.1 || p.z < -54.7 || p.z > -43.2) },
+  ];
+
   function renderReflection(camera) {
-    // only worth it while the visitor is in the court
+    // only worth it while the visitor is in a room that has water
     const p = camera.position;
-    if (p.x < -6.2 || p.x > 6.2 || p.z < -5.6 || p.z > 13.6) return;
-    camera.updateMatrixWorld();
-    water.updateMatrixWorld();
-    _n.set(0, 0, 1).applyMatrix4(_rot.extractRotation(water.matrixWorld));
-    _rp.setFromMatrixPosition(water.matrixWorld);
-    _cp.setFromMatrixPosition(camera.matrixWorld);
+    for (const mir of MIRRORS) {
+      if (!mir.inRegion(p)) continue;
+      camera.updateMatrixWorld();
+      mir.mesh.updateMatrixWorld();
+      _n.set(0, 0, 1).applyMatrix4(_rot.extractRotation(mir.mesh.matrixWorld));
+      _rp.setFromMatrixPosition(mir.mesh.matrixWorld);
+      _cp.setFromMatrixPosition(camera.matrixWorld);
 
-    _view.copy(_rp).sub(_cp);
-    if (_view.dot(_n) > 0) return; // looking from below the mirror
-    _view.reflect(_n).negate().add(_rp);
+      _view.copy(_rp).sub(_cp);
+      if (_view.dot(_n) > 0) continue; // looking from below the mirror
+      _view.reflect(_n).negate().add(_rp);
 
-    _rot.extractRotation(camera.matrixWorld);
-    _look.set(0, 0, -1).applyMatrix4(_rot).add(_cp);
-    _target.copy(_rp).sub(_look).reflect(_n).negate().add(_rp);
+      _rot.extractRotation(camera.matrixWorld);
+      _look.set(0, 0, -1).applyMatrix4(_rot).add(_cp);
+      _target.copy(_rp).sub(_look).reflect(_n).negate().add(_rp);
 
-    virtualCam.position.copy(_view);
-    virtualCam.up.set(0, 1, 0).applyMatrix4(_rot).reflect(_n);
-    virtualCam.lookAt(_target);
-    virtualCam.near = camera.near;
-    virtualCam.far = camera.far;
-    virtualCam.updateMatrixWorld();
-    virtualCam.projectionMatrix.copy(camera.projectionMatrix);
-    virtualCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+      virtualCam.position.copy(_view);
+      virtualCam.up.set(0, 1, 0).applyMatrix4(_rot).reflect(_n);
+      virtualCam.lookAt(_target);
+      virtualCam.near = camera.near;
+      virtualCam.far = camera.far;
+      virtualCam.updateMatrixWorld();
+      virtualCam.projectionMatrix.copy(camera.projectionMatrix);
+      virtualCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
 
-    textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-    textureMatrix.multiply(virtualCam.projectionMatrix);
-    textureMatrix.multiply(virtualCam.matrixWorldInverse);
+      mir.tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+      mir.tm.multiply(virtualCam.projectionMatrix);
+      mir.tm.multiply(virtualCam.matrixWorldInverse);
 
-    const wasVisible = REFLECT_HIDDEN.map((o) => o.visible);
-    REFLECT_HIDDEN.forEach((o) => { o.visible = false; });
-    const prevTarget = renderer.getRenderTarget();
-    renderer.setRenderTarget(waterRT);
-    renderer.clear();
-    renderer.render(scene, virtualCam);
-    renderer.setRenderTarget(prevTarget);
-    REFLECT_HIDDEN.forEach((o, i) => { o.visible = wasVisible[i]; });
+      const wasVisible = REFLECT_HIDDEN.map((o) => o.visible);
+      REFLECT_HIDDEN.forEach((o) => { o.visible = false; });
+      const prevTarget = renderer.getRenderTarget();
+      renderer.setRenderTarget(mir.rt);
+      renderer.clear();
+      renderer.render(scene, virtualCam);
+      renderer.setRenderTarget(prevTarget);
+      REFLECT_HIDDEN.forEach((o, i) => { o.visible = wasVisible[i]; });
+    }
   }
 
   function tick(time, camera) {
@@ -1132,6 +1320,8 @@ export function buildExhibition({ scene, renderer, liveTexture, images = {} }) {
     sky6Mat.uniforms.uTime.value = time;
     waterMat.uniforms.uTime.value = time;
     waterMat.uniforms.uCamPos.value.copy(camera.position);
+    water07Mat.uniforms.uTime.value = time;
+    water07Mat.uniforms.uCamPos.value.copy(camera.position);
     for (const bm of beamMats) bm.uniforms.uTime.value = time;
 
     // dust drifting slowly in the court light

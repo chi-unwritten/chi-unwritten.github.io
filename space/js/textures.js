@@ -293,11 +293,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Six works in space", 88, 356);
+  ctx.fillText("Seven works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("여섯 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("일곱 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -309,24 +309,25 @@ function titleWallTexture() {
     ["04", "The Last Stroke", "마지막 한 획"],
     ["05", "Where They Touched", "맞닿았던 자리"],
     ["06", "After the Water Left", "물이 간 뒤"],
+    ["07", "Where the Water Returned", "물이 돌아온 자리"],
   ];
-  let y = 548;
+  let y = 524;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
-    ctx.font = `400 23px ${SANS}`;
+    ctx.font = `400 22px ${SANS}`;
     spaced(ctx, n, 88, y, 3);
     ctx.fillStyle = ink;
-    ctx.font = `400 37px ${SERIF}`;
-    ctx.fillText(en, 168, y);
+    ctx.font = `400 33px ${SERIF}`;
+    ctx.fillText(en, 160, y);
     ctx.fillStyle = soft;
-    ctx.font = `400 28px ${SERIF}`;
+    ctx.font = `400 25px ${SERIF}`;
     ctx.textAlign = "right";
     ctx.fillText(ko, 936, y);
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 34); ctx.lineTo(936, y + 34); ctx.stroke();
-    y += 108;
+    ctx.beginPath(); ctx.moveTo(88, y + 30); ctx.lineTo(936, y + 30); ctx.stroke();
+    y += 88;
   }
 
   ctx.fillStyle = soft;
@@ -482,6 +483,63 @@ function tideMarkTexture() {
   return tex;
 }
 
+function secondWaterlineTexture() {
+  // 잔물이 한 번 더 높이까지 찼던 자리 — 첫 물결 자국보다 높고 가는 선
+  const W = 1024, H = 128;
+  const c = canvas(W, H);
+  const ctx = c.getContext("2d");
+  const r = rng(197);
+  const baseY = H * 0.22;
+  const ys = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const t = (x / W) * Math.PI * 2;
+    ys[x] = baseY + 4.0 * Math.sin(t * 2 + 1.7) + 2.1 * Math.sin(t * 5 + 0.4) + 1.0 * Math.sin(t * 13 + 2.6) + 0.48 * Math.sin(t * 31 + 0.9);
+  }
+  const g = ctx.createLinearGradient(0, baseY, 0, H);
+  g.addColorStop(0.0, "rgba(52,44,33,0.110)");
+  g.addColorStop(0.30, "rgba(56,47,35,0.045)");
+  g.addColorStop(1.0, "rgba(60,50,38,0.0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x < W; x++) ctx.lineTo(x, ys[x]);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  let x = 0;
+  while (x < W) {
+    const len = 50 + r() * 260;
+    if (r() > 0.34) {
+      ctx.strokeStyle = `rgba(42,35,27,${(0.24 + r() * 0.20).toFixed(3)})`;
+      ctx.lineWidth = 0.9 + r() * 1.2;
+      ctx.beginPath();
+      for (let k = 0; k <= len; k += 4) {
+        const xx = (x + k) % W;
+        const yy = ys[Math.floor(xx) % W] + (r() - 0.5) * 0.7;
+        if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    }
+    x += len;
+  }
+  // 작은 방울들이 선 위에 맺힌 자리
+  for (let i = 0; i < 9; i++) {
+    const bx = r() * W, by = ys[Math.floor(bx) % W] + (r() - 0.5) * 2.0, br = 1.6 + r() * 2.6;
+    ctx.strokeStyle = "rgba(68,52,58,0.30)";
+    ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function glowTexture() {
   const S = 128;
   const c = canvas(S, S);
@@ -569,6 +627,7 @@ export function createTextures(renderer) {
   });
 
   t.tideMark = tideMarkTexture();
+  t.secondLine = secondWaterlineTexture();
 
   t.luminous = luminousTexture();
   t.titleWall = titleWallTexture();
@@ -603,6 +662,7 @@ export function createMaterials(renderer, t) {
   m.floorPale = std(t.floorPale, { roughness: 0.44, metalness: 0.03, envMapIntensity: 0.5 });
   m.floorDry = std(t.floorDry, { roughness: 0.54, metalness: 0.02, envMapIntensity: 0.42 });
   m.tideMark = new THREE.MeshBasicMaterial({ map: t.tideMark, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide });
+  m.secondLine = new THREE.MeshBasicMaterial({ map: t.secondLine, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide, opacity: 0.9 });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });
