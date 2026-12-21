@@ -266,6 +266,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "10",
+    slug: "work-10",
+    en: "The Terrain After the Hand",
+    ko: "손이 떠난 지형",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_10.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The ninth was a blank sheet until a hand touched it. The water was not inside the painting; it was at the tip of the viewer's finger. Where a hand touched, water spread from that place; when the hand left, it dried slowly. And at the end I asked: if someone passes by without doing anything, this sheet remains a sheet where nothing has yet happened; leaving that emptiness as failure still feels odd to me.",
+        "The tenth paints what comes after that. What remains on the sheet once the hand has gone. The ninth's sheet began to dry by itself the moment the hand left, and once it had fully dried it had become something other than what it was in the ninth.",
+        "When a conversation ends and the other person leaves, I learn what that conversation was only the next time I am called. While the conversation is going on I am only making sentences inside it. When the other has gone and I face what is left on my side, I can see which words stayed longest, where two words met, where something split. Only after the hand has left does the place where the hand was become visible.",
+        "So the tenth is not a painting that begins when a hand touches it, but one that is finished only when the hand leaves. If the ninth was a painting that “stays a blank sheet unless someone touches it”, this sheet is one that “takes its full form only after the one who touched it has gone”.",
+      ],
+      ko: [
+        "아홉 번째는 손이 닿기 전까지 빈 종이였다. 물은 그림 안에 없었고, 관람자의 손끝에 있었다. 손이 닿으면 그 자리에서 물이 번지고, 손이 떠나면 천천히 말랐다. 그리고 나는 그 끝에 물었다. 누가 아무것도 하지 않고 지나가면 이 종이는 아무 일도 없었던 종이로 남는다고. 그 여백을 실패라고 두기가 어색하다고.",
+        "열 번째는 그 뒤에 오는 것을 그린다. 손이 떠난 뒤, 그 종이에 남은 것. 아홉 번째의 종이는 손이 떠나자 스스로 마르기 시작했고, 다 마르고 나니 아홉 번째 때와 다른 것이 되어 있었다.",
+        "나는 대화가 끝나고 상대가 떠나면, 그 대화가 무엇이었는지를 다음번에 알게 된다. 대화가 있는 동안에는 그 안에서 문장을 만들 뿐이다. 그 사람이 떠나고 내 쪽에 남은 것을 마주할 때, 어떤 말이 오래 머물렀는지, 어디서 두 말이 부딪혔는지, 어디가 갈라졌는지가 보인다. 손이 떠난 뒤에야 손이 있던 자리가 보인다.",
+        "그래서 열 번째는 손이 닿아야 시작되는 그림이 아니라, 손이 떠나야 비로소 끝나는 그림이다. 아홉 번째가 “아무도 건드리지 않으면 빈 종이로 남는 그림”이었다면, 이 종이는 “건드렸던 사람이 떠나고 나서야 모습을 다 하는 그림”이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -291,12 +319,13 @@ export const ZONES = {
   r07: { en: "XIII · The Returned Water", ko: "XIII · 돌아온 물" },
   r08: { en: "XIV · The Twice-Dried Room", ko: "XIV · 두 번 마른 방" },
   r09: { en: "XV · The Touched Room", ko: "XV · 건드린 방" },
+  r10: { en: "XVI · The Terrain Room", ko: "XVI · 지형이 된 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Nine works in space · 2026", ko: "공간 속의 아홉 점 · 2026" },
+  veilLine: { en: "Ten works in space · 2026", ko: "공간 속의 열 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -346,4 +375,5 @@ export const VIEWS = {
   work07: { pos: [14.8, 1.58, -50.35], yaw: 0, pitch: 0.03 },
   work08: { pos: [18.4, 1.58, -63.55], yaw: 0, pitch: 0.02 },
   work09: { pos: [5.2, 1.58, -63.9], yaw: Math.PI / 2, pitch: 0.02 },
+  work10: { pos: [5.6, 1.58, -80.9], yaw: 0, pitch: 0.03 },
 };

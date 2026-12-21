@@ -332,6 +332,8 @@ export const NAV_CELLS = [
   { id: "r08", zone: "r08", rect: [13.6, 23.2, -66.8, -56.2] },
   { id: "l89", zone: "r09", rect: [10.7, 13.7, -61.6, -59.8] },
   { id: "r09", zone: "r09", rect: [1.4, 11.0, -69.2, -58.6] },
+  { id: "l910", zone: "r10", rect: [4.8, 6.4, -71.7, -69.0] },
+  { id: "r10", zone: "r10", rect: [-1.0, 12.2, -84.8, -71.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -391,6 +393,34 @@ function cockleHeight(x, z) {
   }
   const e1 = (q - 0.86) / 0.045, e2 = (q - 0.955) / 0.035;
   h += 0.012 * (Math.exp(-e1 * e1) + 0.55 * Math.exp(-e2 * e2));   // the pressed double border round the overlap
+  return h;
+}
+
+/* ----------------------------------------------- room 10 · the dried ground */
+
+// the path of the valley that is cut through the floor of room 10 (a function of z)
+function valleyX(z) {
+  return 5.6 + 0.42 * Math.sin((z + 71.2) * 0.52 + 0.4) + 0.18 * Math.sin((z + 71.2) * 1.15 + 1.7);
+}
+
+// The floor of room 10 — the dried sheet read as ground. Terraces step up to a highland west of
+// centre (the place pressed deepest stands highest), each step ringed by a pale contour band,
+// and one shallow valley is cut from the door to the work wall.
+function terrainHeight(x, z) {
+  const cx = 4.7, cz = -79.8;
+  let q = Math.hypot((x - cx) / 6.4, (z - cz) / 5.9);
+  q += 0.15 * (vnoise2(x * 0.42, z * 0.42, 6.3) - 0.5) + 0.06 * (vnoise2(x * 1.15, z * 1.15, 2.1) - 0.5);
+  let h = 0;
+  const steps = [0.96, 0.82, 0.69, 0.57, 0.46, 0.36, 0.27, 0.19];
+  for (let i = 0; i < steps.length; i++) {
+    const t = Math.min(1, Math.max(0, (steps[i] + 0.0065 - q) / 0.013));
+    h += 0.034 * (t * t * (3 - 2 * t));
+  }
+  h += 0.016 * (vnoise2(x * 0.62, z * 0.62, 4.4) - 0.5) + 0.008 * (vnoise2(x * 1.6, z * 1.6, 8.8) - 0.5);
+  const dv = Math.abs(x - valleyX(z));
+  const wv = 0.90 + 0.20 * Math.sin((z + 71.2) * 0.7 + 2.0);
+  const tv = Math.min(1, Math.max(0, (dv - wv * 0.45) / (wv * 0.95)));
+  h *= tv * tv * (3 - 2 * tv);
   return h;
 }
 
@@ -1292,7 +1322,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
 
   box(G.shell, 1.0, 1.4, 0, H9, -69.6, -58.2, M.lightWall);                                       // west — the work wall
   wallX(G.shell, 11.0, 11.4, -69.6, -58.2, H9, M.lightWall, { a0: -61.6, a1: -59.8, top: 2.6 });  // east (door to link 89)
-  box(G.shell, 1.0, 11.4, 0, H9, -69.6, -69.2, M.lightWall);                                      // north
+  wallZ(G.shell, 1.0, 11.4, -69.6, -69.2, H9, M.lightWall, { a0: 4.8, a1: 6.4, top: 2.6 });      // north (door to link 910)
   box(G.shell, 1.0, 11.4, 0, H9, -58.6, -58.2, M.lightWall);                                      // south
 
   // one long slit in the ceiling, along the line from the work to the door
@@ -1317,7 +1347,8 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     const TL_Y = 1.042, TL_H = 0.30, TL_T = 3.4;
     addWaterline(10.988, TL_Y, -65.4, -PI / 2, 7.6, TL_H, TL_T, M.secondLine);   // east, north of the door
     addWaterline(10.988, TL_Y, -59.2, -PI / 2, 1.2, TL_H, TL_T, M.secondLine);   // east, south of the door
-    addWaterline(6.2, TL_Y, -69.188, 0, 9.6, TL_H, TL_T, M.secondLine);          // north
+    addWaterline(3.1, TL_Y, -69.188, 0, 3.4, TL_H, TL_T, M.secondLine);          // north, west of the door
+    addWaterline(8.7, TL_Y, -69.188, 0, 4.6, TL_H, TL_T, M.secondLine);          // north, east of the door
     addWaterline(6.2, TL_Y, -58.612, PI, 9.6, TL_H, TL_T, M.secondLine);         // south
     addWaterline(1.412, TL_Y, -67.0, PI / 2, 4.4, TL_H, TL_T, M.secondLine);     // west, north of the work
     addWaterline(1.412, TL_Y, -60.8, PI / 2, 4.4, TL_H, TL_T, M.secondLine);     // west, south of the work
@@ -1328,7 +1359,8 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   planeMesh(G.decal, 3.4, 2.4, glowSpotMaterial(0xfff0dc, 0.12), { pos: [3.1, 0.016, -63.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
 
   // AO room 09
-  ao(6.2, -69.19, 0, 1, 9.4, 0.72, 0.30);
+  ao(3.1, -69.19, 0, 1, 3.4, 0.72, 0.30);
+  ao(8.7, -69.19, 0, 1, 4.6, 0.72, 0.30);
   ao(6.2, -58.61, 0, -1, 9.4, 0.72, 0.30);
   ao(1.41, -63.9, 1, 0, 10.4, 0.72, 0.30);
   ao(10.99, -65.4, -1, 0, 7.4, 0.72, 0.30);
@@ -1341,6 +1373,137 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     ring.rotation.x = -PI / 2;
     ring.position.set(3.95, 0.018, -63.9);
     G.decal.add(ring);
+  }
+
+  /* =========================================================== XVI. LINK 910 */
+  // a low link north through room 09's north wall, toward the terrain room
+  addFloor(4.8, 6.4, -69.6, -69.2, M.floorPale);               // threshold through room 09's north wall
+  addFloor(4.8, 6.4, -70.8, -69.6, M.floorPaper);              // the link
+  addFloor(4.8, 6.4, -71.2, -70.8, M.floorPaper);              // threshold through room 10's south wall
+  box(G.shell, 4.4, 4.8, 0, 2.9, -70.8, -69.6, M.linkWall);    // west
+  box(G.shell, 6.4, 6.8, 0, 2.9, -70.8, -69.6, M.linkWall);    // east
+  slab(G.shell, 4.4, 6.8, 2.9, 3.2, -70.8, -69.6, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 1.1, M.baseLight, { pos: [5.6, 2.88, -70.2], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.2, 1.1, glowSpotMaterial(0xffe6c4, 0.11), { pos: [5.6, 0.016, -70.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(4.81, -70.2, 1, 0, 1.2, 0.62, 0.5);
+  ao(6.39, -70.2, -1, 0, 1.2, 0.62, 0.5);
+
+  /* ============================================ XVI. ROOM 10 — THE TERRAIN ROOM */
+  // After the hand has left. The floor is the dried sheet read as ground: terraces step up to a
+  // highland west of centre, cut by one shallow valley from the door to the work wall. The ceiling
+  // carries ten parallel contour slits; a red thread lies along the valley floor and stops at a
+  // small knot at the foot of the work wall.
+  const R10 = { x0: -1.0, x1: 12.2, z0: -84.8, z1: -71.2, cx: 5.6, cz: -78.0 };
+  const H10 = 5.4;
+
+  wallZ(G.shell, -1.4, 12.6, -71.2, -70.8, H10, M.lightWall, { a0: 4.8, a1: 6.4, top: 2.6 }); // south (door to link 910)
+  box(G.shell, -1.4, 12.6, 0, H10, -85.2, -84.8, M.lightWall);                                 // north — the work wall
+  box(G.shell, -1.4, -1.0, 0, H10, -85.2, -70.8, M.lightWall);                                 // west
+  box(G.shell, 12.2, 12.6, 0, H10, -85.2, -70.8, M.lightWall);                                 // east
+
+  // the terrain floor — one displaced sheet of pale plaster
+  {
+    const segX = 168, segZ = 172;
+    const geo = new THREE.PlaneGeometry(R10.x1 - R10.x0, R10.z1 - R10.z0, segX, segZ);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const su = (R10.x1 - R10.x0) / TILE, sv = (R10.z1 - R10.z0) / TILE;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i), ly = pos.getY(i);
+      const wx = R10.cx + lx, wz = R10.cz - ly;
+      pos.setZ(i, terrainHeight(wx, wz));
+      uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, M.floorPaper);
+    m.position.set(R10.cx, 0, R10.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the ceiling: ten parallel slits, stepping in length like contour lines across the room
+  {
+    const HL = [2.8, 4.0, 4.9, 5.5, 5.8, 5.8, 5.5, 4.9, 4.0, 2.8];
+    const slits = [];
+    for (let i = 0; i < 10; i++) {
+      const zc = -73.14 - 1.08 * i;
+      slits.push({ x0: 5.6 - HL[i], x1: 5.6 + HL[i], z0: zc - 0.075, z1: zc + 0.075 });
+    }
+    slab(G.shell, -1.4, 12.6, H10, H10 + 0.4, -85.2, -70.8, slits, M.lightWall);
+    for (let i = 0; i < 10; i++) {
+      const zc = -73.14 - 1.08 * i;
+      const len = HL[i] * 2;
+      planeMesh(G.prop, len + 0.30, 0.15, M.skyStrip, { pos: [5.6, H10 - 0.012, zc], rot: [PI / 2, 0, 0], rawUv: true });
+      const bm = beamMaterial(0xfff4e4, 0.036);
+      beamMats.push(bm);
+      const bmMesh = new THREE.Mesh(new THREE.PlaneGeometry(len + 0.4, H10 - 1.1), bm);
+      bmMesh.position.set(5.6, 2.95, zc);
+      G.dyn.add(bmMesh);
+    }
+  }
+
+  // light on work 10 — one focused wash from above
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff0dc, 0.32, 1.6), { pos: [5.6, 2.0, -84.772], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 10
+  ao(5.6, -84.79, 0, 1, 13.0, 0.72, 0.30);
+  ao(1.9, -71.21, 0, -1, 5.8, 0.72, 0.30);
+  ao(9.3, -71.21, 0, -1, 5.8, 0.72, 0.30);
+  ao(-0.99, -78.0, 1, 0, 13.4, 0.72, 0.30);
+  ao(12.19, -78.0, -1, 0, 13.4, 0.72, 0.30);
+
+  // the red thread dried onto the ground — along the valley floor from the doorway to the work wall
+  {
+    const pts = [];
+    const N = 72;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const z = -71.9 - 12.55 * t;
+      const x = valleyX(z) + 0.05 * Math.sin(t * 21.0 + 0.8) + 0.02 * Math.sin(t * 47.0);
+      pts.push([x, z]);
+    }
+    const V = [], U = [], idx = [];
+    const half = 0.030;
+    for (let i = 0; i <= N; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)];
+      let tx = b[0] - a[0], tz = b[1] - a[1];
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      const p = pts[i];
+      for (let k = 0; k < 2; k++) {
+        const sd = k === 0 ? -half : half;
+        const wx = p[0] + nx * sd, wz = p[1] + nz * sd;
+        V.push(wx, terrainHeight(wx, wz) + 0.012, wz);
+        U.push(i / N, k);
+      }
+      if (i < N) { const a0 = i * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const tm = new THREE.Mesh(g, threadMaterial(0x96422d, 0.95));
+    tm.renderOrder = 4;
+    G.decal.add(tm);
+    // where it stops: a small red knot at the foot of the work wall
+    const ex = pts[N][0], ez = pts[N][1], ey = terrainHeight(ex, ez) + 0.022;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false }));
+    bead.position.set(ex, ey, ez);
+    G.prop.add(bead);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.55,
+    }));
+    halo.scale.set(0.22, 0.22, 1);
+    halo.position.set(ex, ey + 0.015, ez);
+    G.prop.add(halo);
+    const beadLight = new THREE.PointLight(0xd2552f, 0.45, 1.5, 2);
+    beadLight.position.set(ex, ey + 0.06, ez);
+    G.prop.add(beadLight);
   }
 
   /* ============================================================== ARTWORKS */
@@ -1427,7 +1590,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -1437,6 +1600,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addArtwork(w07, { face: "+z", center: [14.8, 1.62, -53.8], size: [1.8, 2.4], texture: loadTex("07") });
   addArtwork(w08, { face: "+z", center: [18.4, 1.62, -66.8], size: [1.8, 2.4], texture: loadTex("08") });
   addArtwork(w09, { face: "+x", center: [1.4, 1.62, -63.9], size: [1.8, 2.4], liveTexture: liveTexture09 });
+  addArtwork(w10, { face: "+z", center: [5.6, 1.62, -84.8], size: [1.8, 2.4], texture: loadTex("10") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -1454,6 +1618,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addMark(w07, "-z", [17.0, 1.62, -43.812], 1.0);
   addMark(w08, "-z", [15.5, 1.62, -56.212], 1.0);
   addMark(w09, "-x", [10.988, 1.62, -62.6], 1.0);
+  addMark(w10, "-z", [7.7, 1.62, -71.212], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -1576,6 +1741,31 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     S.position.set(3.9, 4.7, -63.9);
     S.target.position.set(1.4, 1.78, -63.9);
     scene.add(S); scene.add(S.target);
+  }
+
+  // link 910 — a dim warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.4, 6, 2); L.position.set(5.6, 2.3, -70.2); scene.add(L);
+
+  // room 10 — pale fill under the ten contour slits, one focused wash on the work, and two low raking
+  // lights from the south corners that run along the floor and bring out the terraces
+  L = new THREE.PointLight(0xfff0e0, 7, 22, 2); L.position.set(5.6, 4.4, -78.0); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e2, 42, 16, 0.5, 0.9, 2);
+    S.position.set(5.6, 4.9, -82.3);
+    S.target.position.set(5.6, 1.78, -84.8);
+    scene.add(S); scene.add(S.target);
+  }
+  {
+    const R = new THREE.SpotLight(0xfff2e4, 230, 24, 0.92, 0.72, 2);
+    R.position.set(11.8, 1.2, -71.8);
+    R.target.position.set(1.6, 0.0, -83.4);
+    scene.add(R); scene.add(R.target);
+  }
+  {
+    const R2 = new THREE.SpotLight(0xfff0de, 130, 22, 0.9, 0.75, 2);
+    R2.position.set(-0.4, 1.3, -72.0);
+    R2.target.position.set(8.8, 0.0, -83.8);
+    scene.add(R2); scene.add(R2.target);
   }
 
   /* ====================================================== dynamic helpers */
