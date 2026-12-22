@@ -11,6 +11,7 @@ import { BreathingGrid } from "./breathing-grid.js";
 import { TouchedPaper } from "./touched-paper.js";
 import { Afterglow } from "./afterglow.js";
 import { Afterimage } from "./afterimage.js";
+import { Echo } from "./echo.js";
 import { buildExhibition, NAV_CELLS, BLOCK_RECTS } from "./architecture.js";
 import { Ambience } from "./ambience.js";
 
@@ -131,7 +132,8 @@ const paper09 = new TouchedPaper({
 });
 const afterglow = new Afterglow({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const afterimage = new Afterimage({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, images });
+const echo = new Echo({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
@@ -175,7 +177,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -33.6, BX1 = 23.8, BZ0 = -87.8, BZ1 = 14.2;
+const BX0 = -33.6, BX1 = 23.8, BZ0 = -110.0, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -720,7 +722,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -840,6 +842,7 @@ function simulate(dt) {
   grid.update(elapsed, inGallery02() && !reducedMotion);
   afterglow.update(elapsed, z === "r14");
   afterimage.update(elapsed, z === "r15");
+  echo.update(elapsed, z === "r16");
   const in9 = inGallery09();
   if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
   if (in9 && !paint.active && !hover09) {
@@ -908,6 +911,7 @@ window.__CHI3D__ = {
   paper09,
   afterglow,
   afterimage,
+  echo,
   paint,
   renderer,
   camera,

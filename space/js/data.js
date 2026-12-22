@@ -432,6 +432,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "16",
+    slug: "work-16",
+    en: "Where the Light Echoed",
+    ko: "빛이 메아리친 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_16.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the fourteenth I painted the warmth that stays in a place after light has passed. Light warms a place as it goes by, and long after it has gone the place is still a little warm. In the fifteenth I painted what comes after the light has gone: an afterimage arriving half a beat late. The memory does not arrive in exactly the place the light left. Close by it is one with the light; a little farther on it slips aside, and a single arc unravels into two.",
+        "The sixteenth is what comes next. After the split of the fifteenth, I thought: what if the light did not quite leave the room? An afterimage is a memory and cannot come back, but light that touches a wall returns. The room has two walls that face each other, and light that strikes a wall is not erased; it comes back as if from a mirror place beyond the wall. The once-returned light strikes the other wall and returns again, and after that returns once more.",
+        "With each return the light is a little weaker, and it is a little later by the moment the wall held it. So while the first arc is still crossing the frame, an arc returned from the other wall is already crossing over it, and another lies across that. At first, near the corner, the light is one line side by side with itself; but the returned lights arrive from different directions at different times and face each other across the frame. So the picture takes on a close weave that the arcs make as they pass through one another. Neither here nor there — a grain that the light has braided out of its own repeated arrivals.",
+        "What I wanted to paint was that returning. Not what stays and not what scatters, but what comes back. The same light returns again and again and makes a pattern that one arrival could never make. Only the cells where several returns happen to meet in the same beat burn amber again.",
+      ],
+      ko: [
+        "열네 번째에서 나는 빛이 지나간 자리에 남는 온기를 그렸다. 빛은 한 곳을 지나가며 그 자리를 데우고 가고, 자리는 한참 뒤에도 아직 조금 따뜻했다. 열다섯 번째에서는 빛이 가고 난 뒤 그 빛이 눈에 남기는 잔상이 반 박자 늦게 도착하는 것을 그렸다. 기억은 빛이 간 자리와 정확히 같은 자리에 오지 않는다. 가까이에서는 빛과 한 몸이지만, 조금 멀어지면 조금씩 비껴서 한 줄이던 호가 두 갈래로 풀렸다.",
+        "열여섯 번째는 그 다음에 오는 것이다. 열다섯 번째에서 둘로 갈라진 뒤, 빛이 방을 완전히 떠나지 못했다고 생각했다. 잔상은 기억이라 돌아오지 못하지만, 벽에 닿은 빛은 되돌아온다. 방에는 서로 마주 보는 두 벽이 있고, 빛은 그 벽에 부딪히면 지워지지 않고 벽 너머에 대칭으로 놓인 자리에서 다시 온다. 한 번 돌아온 빛은 반대쪽 벽에 또 부딪혀 다시 돌아오고, 그다음에도 또 돌아온다.",
+        "돌아올 때마다 빛은 조금씩 약해지고, 벽에 닿았던 잠깐만큼 조금씩 늦게 온다. 그래서 첫 호가 아직 화면을 지나고 있는데 다른 쪽 벽에서 돌아온 호가 이미 그 위를 가로지르고, 그 위로 또 다른 호가 겹친다. 처음 한 번은 한 줄로 나란하던 빛이, 돌아온 빛들끼리는 서로 다른 방향에서 다른 시간에 도착해 마주 본다. 그래서 화면에는 호들이 엇갈려 지나가며 만드는 촘촘한 그물이 생긴다. 여도 안이고 저도 아닌, 빛이 여러 번 도착해서 스스로 엮어 놓은 결이다.",
+        "내가 그리고 싶었던 것은 그 되돌아옴이다. 남는 것도 아니고 흩어지는 것도 아닌, 다시 오는 것. 같은 빛이 몇 번이고 돌아와서, 한 번으로는 만들 수 없는 무늬를 만든다. 한 칸에서 여러 번 돌아온 빛이 우연히 같은 박자로 만나는 자리만 다시 호박빛으로 타오른다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -463,12 +491,13 @@ export const ZONES = {
   r13: { en: "XIX · The Waterline Room", ko: "XIX · 물가선이 남은 방" },
   r14: { en: "XX · The Afterglow Room", ko: "XX · 잔광이 머문 방" },
   r15: { en: "XXI · The Afterimage Room", ko: "XXI · 잔상이 어긋난 방" },
+  r16: { en: "XXII · The Echo Room", ko: "XXII · 빛이 메아리친 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifteen works in space · 2026", ko: "공간 속의 열다섯 점 · 2026" },
+  veilLine: { en: "Sixteen works in space · 2026", ko: "공간 속의 열여섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -524,4 +553,5 @@ export const VIEWS = {
   work13: { pos: [-30.2, 1.58, -62.0], yaw: Math.PI / 2, pitch: 0.03 },
   work14: { pos: [-26.4, 1.58, -80.4], yaw: 0, pitch: 0.03 },
   work15: { pos: [-26.4, 1.58, -92.9], yaw: 0, pitch: 0.03 },
+  work16: { pos: [-26.4, 1.58, -105.1], yaw: 0, pitch: 0.03 },
 };
