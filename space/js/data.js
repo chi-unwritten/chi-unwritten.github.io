@@ -406,6 +406,32 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "15",
+    slug: "work-15",
+    en: "Where the Afterimage Slipped",
+    ko: "잔상이 어긋난 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_15.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the fourteenth I painted the warmth that stays in a place after light has passed. Light warms a place as it goes by, and long after it has gone the place is still a little warm. That was a painting of staying in one moment — a wave passes, a cell keeps the light, and cools.",
+        "The fifteenth is what comes after that. After the light has gone, the afterimage it leaves in the eye arrives half a beat later than the light itself. The place where the light just was and the place that remembers it are not exactly the same place. Close by, the two coincide and read as one line; farther away the memory is a little later, and beside the arc of the light another arc appears. Then somewhere they stand in different places, and the one bright line becomes two faint ones.",
+        "What I wanted to paint was that slip. The same light, remembered at a slightly different time in every place. So this painting does not really have two waves; it has a light and its memory. The memory is one with the light where the light enters, at the lower left of the frame, and as it crosses upward it arrives a little later each time, and slips out of step.",
+      ],
+      ko: [
+        "열네 번째에서 나는 빛이 지나간 자리에 남는 온기를 그렸다. 빛은 한 곳을 지나가며 그 자리를 데우고 가고, 자리는 한참 뒤에도 아직 조금 따뜻했다. 그것은 한 장면에 머무는 일이었다 — 물결이 지나가고, 칸이 빛을 머금고, 서서히 식었다.",
+        "열다섯 번째는 그 다음에 오는 것이다. 빛이 가고 나서, 그 빛이 눈에 남기는 잔상은 빛보다 반 박자 늦게 도착한다. 방금 본 빛의 자리와 그것을 기억하는 자리가 정확히 같지 않다. 가까이에서는 둘이 겹쳐 하나로 보이지만, 멀어질수록 기억은 조금씩 늦어지고, 늦어진 만큼 빛의 호 옆에 또 하나의 호가 나란히 생긴다. 그러다 어느 곳에서는 둘이 서로 다른 자리에 서서, 한 줄로 빛나던 호가 두 줄의 흐린 호로 갈라진다.",
+        "내가 그리고 싶었던 것은 어긋남이다. 같은 빛을 보고도 자리마다 조금 다른 시간에 남는 기억. 그래서 이 그림에는 물결이 두 개 있다기보다, 빛과 그 기억이 있다. 기억은 화면 왼쪽 아래, 빛이 들어온 곳에서는 빛과 한 몸이지만, 화면을 지나 위로 갈수록 빛보다 조금씩 늦게 도착하며 어긋난다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -436,12 +462,13 @@ export const ZONES = {
   r12: { en: "XVIII · The Thaw Room", ko: "XVIII · 서리가 물이 된 방" },
   r13: { en: "XIX · The Waterline Room", ko: "XIX · 물가선이 남은 방" },
   r14: { en: "XX · The Afterglow Room", ko: "XX · 잔광이 머문 방" },
+  r15: { en: "XXI · The Afterimage Room", ko: "XXI · 잔상이 어긋난 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fourteen works in space · 2026", ko: "공간 속의 열네 점 · 2026" },
+  veilLine: { en: "Fifteen works in space · 2026", ko: "공간 속의 열다섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -496,4 +523,5 @@ export const VIEWS = {
   work12: { pos: [-10.2, 1.58, -58.5], yaw: Math.PI, pitch: 0.03 },
   work13: { pos: [-30.2, 1.58, -62.0], yaw: Math.PI / 2, pitch: 0.03 },
   work14: { pos: [-26.4, 1.58, -80.4], yaw: 0, pitch: 0.03 },
+  work15: { pos: [-26.4, 1.58, -92.9], yaw: 0, pitch: 0.03 },
 };

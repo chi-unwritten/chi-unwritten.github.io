@@ -360,6 +360,8 @@ export const NAV_CELLS = [
   { id: "r13", zone: "r13", rect: [-32.8, -20.0, -69.0, -55.0] },
   { id: "d_l1314", zone: "r14", rect: [-27.2, -25.6, -69.55, -68.85] },
   { id: "r14", zone: "r14", rect: [-32.0, -20.8, -83.4, -69.4] },
+  { id: "d_l1421", zone: "r15", rect: [-23.6, -22.0, -83.95, -83.25] },
+  { id: "r15", zone: "r15", rect: [-32.0, -20.8, -96.0, -83.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -485,7 +487,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, images = {} }) {
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
   scene.environment = tex.env;
@@ -2213,7 +2215,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H14, -83.8, -69.4, M.blackWall);                 // west
   box(G.shell, -20.8, -20.4, 0, H14, -83.8, -69.4, M.blackWall);                 // east
-  box(G.shell, -32.4, -20.4, 0, H14, -83.8, -83.4, M.blackWall);                 // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -83.8, -83.4, H14, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — plate wall, doorway to room 15
   // the room-14 side of the shared wall with room 13, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -69.42, -69.40, H14, M.blackWall, { a0: -27.2, a1: -25.6, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H14, H14 + 0.4, -83.8, -69.4, [], M.blackWall);    // ceiling
@@ -2250,6 +2252,57 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -76.4, 1, 0, 13.6, 0.72, 0.45);
   ao(-20.79, -76.4, -1, 0, 13.6, 0.72, 0.45);
   ao(-26.4, -83.39, 0, 1, 11.2, 0.72, 0.45);
+
+
+  /* ========================================== XXI. ROOM 15 — THE AFTERIMAGE ROOM */
+  // Next door to the afterglow: the same dark lattice, now crossed by arcs of light from beyond the
+  // lower-left edge (the south-west corner of the floor) with an afterimage following half a beat late.
+  // The floor is the live field of the fifteenth work; on the west wall near that corner stand a warm
+  // blade of light and, half a step on, its cooler echo; the still plate hangs on the north wall.
+  const R15 = { x0: -32.0, x1: -20.8, z0: -96.0, z1: -83.8, cx: -26.4, cz: -89.9 };
+  const H15 = 5.4;
+
+  // threshold through the doorway from room 14's north wall
+  addFloor(-23.6, -22.0, -83.8, -83.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H15, -96.4, -83.4, M.blackWall);                 // west
+  box(G.shell, -20.8, -20.4, 0, H15, -96.4, -83.4, M.blackWall);                 // east
+  box(G.shell, -32.4, -20.4, 0, H15, -96.4, -96.0, M.blackWall);                 // north — the plate wall
+  // the room-15 side of the shared wall with room 14, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -83.82, -83.80, H15, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H15, H15 + 0.4, -96.4, -83.8, [], M.blackWall);    // ceiling
+
+  // the floor — the lattice crossed by the arcs and their late afterimage, still moving outward
+  {
+    const geo = new THREE.PlaneGeometry(R15.x1 - R15.x0, R15.z1 - R15.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture15, toneMapped: false }));
+    m.position.set(R15.cx, 0.006, R15.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // on the west wall near the south-west corner: a thin warm blade of light, and half a step north its cooler echo
+  planeMesh(G.prop, 0.14, 4.0, M.bladeWarm, { pos: [R15.x0 + 0.012, 2.3, -85.4], rot: [0, PI / 2, 0], rawUv: true });
+  planeMesh(G.prop, 0.10, 3.7, M.bladeEcho, { pos: [R15.x0 + 0.014, 2.18, -86.7], rot: [0, PI / 2, 0], rawUv: true });
+  for (const [bz, col, op] of [[-85.4, 0xffe2b4, 0.20], [-86.7, 0x8fa8d8, 0.13]]) {
+    planeMesh(G.decal, 2.8, 5.2, glowRectMaterial(col, op, 0.55, 0.55), {
+      pos: [R15.x0 + 1.2, 0.018, bz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, 2.4, 4.9, glowRectMaterial(col, op * 1.4, 0.5, 0.5, 2.0), {
+      pos: [R15.x0 + 0.02, 2.3, bz], rot: [0, PI / 2, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // light on work 15 — one cool focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe6efff, 0.30, 1.8), { pos: [R15.cx, 2.0, -95.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 15
+  ao(-26.4, -83.81, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -89.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -89.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -95.99, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -2335,7 +2388,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -2350,6 +2403,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w12, { face: "-z", center: [-10.2, 1.62, -55.0], size: [1.8, 2.4], texture: loadTex("12") });
   addArtwork(w13, { face: "+x", center: [-32.8, 1.62, -62.0], size: [1.8, 2.4], texture: loadTex("13") });
   addArtwork(w14, { face: "+z", center: [-26.4, 1.62, -83.4], size: [1.8, 2.4], texture: loadTex("14") });
+  addArtwork(w15, { face: "+z", center: [-26.4, 1.62, -96.0], size: [1.8, 2.4], texture: loadTex("15") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -2372,6 +2426,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w12, "-z", [-12.45, 1.62, -55.012], 1.0);
   addMark(w13, "+x", [-32.788, 1.62, -64.25], 1.0);
   addMark(w14, "+z", [-28.9, 1.62, -83.388], 1.0, true);
+  addMark(w15, "+z", [-28.9, 1.62, -95.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -2604,6 +2659,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xf2f6ff, 40, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -80.6);
     S.target.position.set(-26.4, 1.78, -83.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+
+  // room 15 — the dark afterimage room: a warm light at the blade in the corner, a cooler one at its echo, one wash on the plate
+  L = new THREE.PointLight(0xa8c4ff, 5.4, 20, 2); L.position.set(-26.4, 2.4, -89.9); scene.add(L);
+  L = new THREE.PointLight(0xffdcae, 3.0, 9, 2); L.position.set(-31.3, 2.3, -85.4); scene.add(L);
+  L = new THREE.PointLight(0x9fbcf5, 1.9, 9, 2); L.position.set(-31.3, 2.2, -86.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xf2f6ff, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -93.2);
+    S.target.position.set(-26.4, 1.78, -96.0);
     scene.add(S); scene.add(S.target);
   }
 
