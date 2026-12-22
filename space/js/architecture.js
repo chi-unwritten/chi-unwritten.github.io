@@ -336,6 +336,8 @@ export const NAV_CELLS = [
   { id: "r10", zone: "r10", rect: [-1.0, 12.2, -84.8, -71.2] },
   { id: "l1011", zone: "r11", rect: [-4.1, -0.7, -80.6, -78.6] },
   { id: "r11", zone: "r11", rect: [-16.6, -3.8, -86.6, -72.6] },
+  { id: "l1112", zone: "r12", rect: [-10.5, -8.5, -72.8, -68.8] },
+  { id: "r12", zone: "r12", rect: [-16.6, -3.8, -69.0, -55.0] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -432,6 +434,19 @@ function terrainHeight(x, z) {
 // the door in the east wall to the work wall; here read as the ground under a first frost.
 function frostHeight(x, z) {
   return terrainHeight(5.6 - (z + 79.6), x - 69.6);
+}
+
+/* ------------------------------------------------ room 12 · the thawed ground */
+
+// The floor of room 12 — the same terrain sheet again, mirrored so the highland stands east of the
+// valley, turned so the valley runs from the door in the north wall to the work wall.
+function thawHeight(x, z) {
+  return terrainHeight(5.6 - (x + 9.7), -71.2 - (z + 69.0) * 0.9714);
+}
+// the centre line of the valley in room 12 (x as a function of z)
+function thawValleyX(z) {
+  const tz = -71.2 - (z + 69.0) * 0.9714;
+  return -4.1 - valleyX(tz);
 }
 
 /* -------------------------------------------------------------- builder */
@@ -1539,7 +1554,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
 
   wallX(G.shell, -3.8, -3.4, -87.0, -72.2, H11, M.lightWall, { a0: -80.6, a1: -78.6, top: 2.6 }); // east (door to link 1011)
   box(G.shell, -17.0, -3.4, 0, H11, -87.0, -86.6, M.lightWall);                                    // north
-  box(G.shell, -17.0, -3.4, 0, H11, -72.6, -72.2, M.lightWall);                                    // south
+  wallZ(G.shell, -17.0, -3.4, -72.6, -72.2, H11, M.lightWall, { a0: -10.5, a1: -8.5, top: 2.6 }); // south (door to link 1112)
   box(G.shell, -17.0, -16.6, 0, H11, -87.0, -72.2, M.lightWall);                                   // west — the work wall
 
   // the frosted ground — the terrain sheet of room 10 under a first frost
@@ -1684,6 +1699,202 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     }
   }
 
+  /* ========================================================= XVIII. LINK 1112 */
+  // a low link south through room 11's south wall, toward the thaw room
+  addFloor(-10.5, -8.5, -72.6, -72.2, M.floorPale);              // threshold through room 11's south wall
+  addFloor(-10.5, -8.5, -72.2, -69.4, M.floorPaper);             // the link
+  addFloor(-10.5, -8.5, -69.4, -69.0, M.floorPale);              // threshold through room 12's north wall
+  box(G.shell, -10.9, -10.5, 0, 2.9, -72.2, -69.4, M.linkWall);   // west
+  box(G.shell, -8.5, -8.1, 0, 2.9, -72.2, -69.4, M.linkWall);     // east
+  slab(G.shell, -10.9, -8.1, 2.9, 3.2, -72.2, -69.4, [], M.linkWall);
+  planeMesh(G.prop, 0.06, 1.2, M.baseLight, { pos: [-9.5, 2.88, -70.8], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 1.1, 2.2, glowSpotMaterial(0xffe6c4, 0.11), { pos: [-9.5, 0.016, -70.8], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(-10.49, -70.8, 1, 0, 2.6, 0.62, 0.5);
+  ao(-8.51, -70.8, -1, 0, 2.6, 0.62, 0.5);
+
+  /* ========================================== XVIII. ROOM 12 — THE THAW ROOM */
+  // The morning has entered the whole sheet. The same terraced ground as room 11, mirrored so the
+  // highland stands east of the valley; the valley runs from the door in the north wall to the work
+  // wall and holds a shallow still sheet of meltwater that takes the sky's reflection. The ceiling is
+  // cut as a field of round drops of light — the melted frost, hanging — and the red thread lies
+  // along the water from the door to a small knot at the foot of the work wall, its colour bled a
+  // little into the water beside it.
+  const R12 = { x0: -16.6, x1: -3.8, z0: -69.0, z1: -55.0, cx: -10.2, cz: -62.0 };
+  const H12 = 5.4;
+  const W12_LEVEL = 0.018;
+
+  wallZ(G.shell, -17.0, -3.4, -69.4, -69.0, H12, M.lightWall, { a0: -10.5, a1: -8.5, top: 2.6 }); // north (door to link 1112)
+  box(G.shell, -17.0, -3.4, 0, H12, -55.0, -54.6, M.lightWall);                                    // south — the work wall
+  box(G.shell, -17.0, -16.6, 0, H12, -69.4, -54.6, M.lightWall);                                   // west
+  box(G.shell, -3.8, -3.4, 0, H12, -69.4, -54.6, M.lightWall);                                     // east
+
+  // the thawed ground — the terraced sheet read again, mirrored
+  {
+    const segX = 168, segZ = 184;
+    const geo = new THREE.PlaneGeometry(R12.x1 - R12.x0, R12.z1 - R12.z0, segX, segZ);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const su = (R12.x1 - R12.x0) / TILE, sv = (R12.z1 - R12.z0) / TILE;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i), ly = pos.getY(i);
+      const wx = R12.cx + lx, wz = R12.cz - ly;
+      pos.setZ(i, thawHeight(wx, wz));
+      uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, M.floorFrost);
+    m.position.set(R12.cx, 0, R12.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the meltwater — one shallow still sheet lying where the ground dips below the water level.
+  // It holds the room's soft sky-light the way a thin film on a plate does (no planar mirror pass).
+  const water12Mat = new THREE.MeshStandardMaterial({
+    color: 0x93aec8, roughness: 0.10, metalness: 0.0, envMapIntensity: 1.35,
+    transparent: true, opacity: 0.84, depthWrite: false,
+  });
+  let water12;
+  {
+    const N = 160;
+    const V = [], UV = [], idx = [];
+    const edgeX = (z, dir) => {
+      const xc = thawValleyX(z);
+      let x = xc;
+      for (let k = 0; k < 160; k++) {
+        x += dir * 0.02;
+        if (thawHeight(x, z) >= W12_LEVEL) break;
+      }
+      return x;
+    };
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const z = R12.z0 + (R12.z1 - R12.z0) * t;
+      const xl = edgeX(z, -1), xr = edgeX(z, 1);
+      V.push(xl, W12_LEVEL, z, xr, W12_LEVEL, z);
+      UV.push(0, t, 1, t);
+      if (i < N) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    water12 = new THREE.Mesh(g, water12Mat);
+    water12.renderOrder = 1;
+    G.dyn.add(water12);
+  }
+
+  // the ceiling: a field of round drops of light — the melted frost, hanging above
+  let dropBig = [];
+  {
+    const shape = new THREE.Shape();
+    shape.moveTo(-17.0, -69.4); shape.lineTo(-3.4, -69.4); shape.lineTo(-3.4, -54.6); shape.lineTo(-17.0, -54.6); shape.closePath();
+    const holes = [];
+    let sd = 20261212;
+    const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    const drops = [];
+    for (let i = 0; i < 600 && drops.length < 96; i++) {
+      const x = -16.4 + rnd() * 12.4;
+      const z = -68.8 + rnd() * 13.6;
+      const near = Math.max(0, 1 - Math.abs(x - thawValleyX(z)) / 4.2);
+      if (rnd() > 0.30 + 0.70 * near) continue;
+      const r = 0.045 + (0.20 + 0.16 * near) * Math.pow(rnd(), 2.0);
+      if (x < -16.5 + r || x > -3.9 - r || z < -68.9 + r || z > -55.5 - r) continue;
+      let ok = true;
+      for (const d of drops) { if (Math.hypot(d.x - x, d.z - z) < d.r + r + 0.16) { ok = false; break; } }
+      if (!ok) continue;
+      drops.push({ x, z, r });
+      const p = new THREE.Path(); p.absarc(x, z, r, 0, PI * 2, true); holes.push(p);
+    }
+    shape.holes = holes;
+    const geo = new THREE.ShapeGeometry(shape);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TILE, uv.getY(i) / TILE);
+    geo.rotateX(PI / 2);
+    const ceil = new THREE.Mesh(geo, M.lightWall);
+    ceil.position.y = H12;
+    G.shell.add(ceil);
+    // the warm sky above the drops
+    const skyWarm = new THREE.MeshBasicMaterial({ color: 0xfff1de, toneMapped: false, side: THREE.DoubleSide });
+    planeMesh(G.prop, R12.x1 - R12.x0 + 0.8, R12.z1 - R12.z0 + 0.8, skyWarm, { pos: [R12.cx, H12 + 0.30, R12.cz], rot: [PI / 2, 0, 0], rawUv: true });
+    // a few soft shafts of morning light under the largest drops
+    drops.sort((a, b) => b.r - a.r);
+    dropBig = drops.slice(0, 6);
+    for (const d of dropBig) {
+      const bm = beamMaterial(0xfff2e0, 0.028);
+      beamMats.push(bm);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(d.r * 3.0, H12 - 1.1), bm);
+      m.position.set(d.x, 2.95, d.z);
+      G.dyn.add(m);
+    }
+  }
+
+  // light on work 12 — one focused warm wash from above the room
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff1dc, 0.32, 1.6), { pos: [-10.2, 2.0, -55.012], rot: [0, PI, 0], rawUv: true, order: 3 });
+
+  // AO room 12
+  ao(-13.75, -68.99, 0, 1, 6.5, 0.72, 0.30);
+  ao(-5.95, -68.99, 0, 1, 5.1, 0.72, 0.30);
+  ao(-10.2, -55.01, 0, -1, 12.6, 0.72, 0.30);
+  ao(-16.59, -62.0, 1, 0, 13.6, 0.72, 0.30);
+  ao(-3.81, -62.0, -1, 0, 13.6, 0.72, 0.30);
+
+  // the red thread lying along the valley, in the shallow water, from the door to the work wall
+  {
+    const pts = [];
+    const N = 84;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const z = -68.5 + 13.25 * t;
+      const x = thawValleyX(z) + 0.05 * Math.sin(t * 19.0 + 0.6) + 0.02 * Math.sin(t * 43.0);
+      pts.push([x, z]);
+    }
+    const V = [], U = [], idx = [];
+    const half = 0.036;
+    for (let i = 0; i <= N; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)];
+      let tx = b[0] - a[0], tz = b[1] - a[1];
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      const p = pts[i];
+      for (let k = 0; k < 2; k++) {
+        const sd = k === 0 ? -half : half;
+        const wx = p[0] + nx * sd, wz = p[1] + nz * sd;
+        const y = Math.max(thawHeight(wx, wz) + 0.012, W12_LEVEL + 0.007);
+        V.push(wx, y, wz);
+        U.push(i / N, k);
+      }
+      if (i < N) { const a0 = i * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const tm = new THREE.Mesh(g, threadMaterial(0x96422d, 1.0));
+    tm.renderOrder = 4;
+    G.decal.add(tm);
+    // where it stops: a small red knot at the foot of the work wall
+    const ex = pts[N][0], ez = pts[N][1], ey = Math.max(thawHeight(ex, ez) + 0.020, W12_LEVEL + 0.015);
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false }));
+    bead.position.set(ex, ey, ez);
+    G.prop.add(bead);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.55,
+    }));
+    halo.scale.set(0.22, 0.22, 1);
+    halo.position.set(ex, ey + 0.015, ez);
+    G.prop.add(halo);
+    const beadLight = new THREE.PointLight(0xd2552f, 0.45, 1.5, 2);
+    beadLight.position.set(ex, ey + 0.06, ez);
+    G.prop.add(beadLight);
+  }
+
   /* ============================================================== ARTWORKS */
 
   const workInfo = {};
@@ -1768,7 +1979,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -1780,6 +1991,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addArtwork(w09, { face: "+x", center: [1.4, 1.62, -63.9], size: [1.8, 2.4], liveTexture: liveTexture09 });
   addArtwork(w10, { face: "+z", center: [5.6, 1.62, -84.8], size: [1.8, 2.4], texture: loadTex("10") });
   addArtwork(w11, { face: "+x", center: [-16.6, 1.62, -79.6], size: [1.8, 2.4], texture: loadTex("11") });
+  addArtwork(w12, { face: "-z", center: [-10.2, 1.62, -55.0], size: [1.8, 2.4], texture: loadTex("12") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -1799,6 +2011,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addMark(w09, "-x", [10.988, 1.62, -62.6], 1.0);
   addMark(w10, "-z", [7.7, 1.62, -71.212], 1.0);
   addMark(w11, "-x", [-3.812, 1.62, -82.4], 1.0);
+  addMark(w12, "-z", [-12.45, 1.62, -55.012], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -1973,9 +2186,34 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     scene.add(R2); scene.add(R2.target);
   }
 
+  // link 1112 — a dim warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.4, 6, 2); L.position.set(-9.5, 2.3, -70.8); scene.add(L);
+
+  // room 12 — the morning sun on the thaw: a warm fill from the field of drops above, one focused wash
+  // on the work, and a low warm raking light from the east side that runs along the water
+  L = new THREE.PointLight(0xfff1dc, 9, 22, 2); L.position.set(-10.2, 4.3, -62.0); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-10.2, 4.9, -57.9);
+    S.target.position.set(-10.2, 1.78, -55.0);
+    scene.add(S); scene.add(S.target);
+  }
+  {
+    const R = new THREE.SpotLight(0xffe9c8, 240, 24, 0.92, 0.72, 2);
+    R.position.set(-4.4, 1.25, -67.8);
+    R.target.position.set(-11.6, 0.0, -57.0);
+    scene.add(R); scene.add(R.target);
+  }
+  {
+    const R2 = new THREE.SpotLight(0xfff0dc, 120, 22, 0.9, 0.75, 2);
+    R2.position.set(-15.8, 1.3, -57.4);
+    R2.target.position.set(-8.8, 0.0, -65.0);
+    scene.add(R2); scene.add(R2.target);
+  }
+
   /* ====================================================== dynamic helpers */
 
-  const REFLECT_HIDDEN = [water, water07W, water07E, dust.pts, G.decal];
+  const REFLECT_HIDDEN = [water, water07W, water07E, water12, dust.pts, G.decal];
   const _n = new THREE.Vector3(), _rp = new THREE.Vector3(), _cp = new THREE.Vector3();
   const _view = new THREE.Vector3(), _look = new THREE.Vector3(), _target = new THREE.Vector3();
   const _rot = new THREE.Matrix4();

@@ -320,6 +320,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "12",
+    slug: "work-12",
+    en: "Where the Frost Became Water",
+    ko: "서리가 물이 된 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_12.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The eleventh was the morning the frost flowered. Through the night the water still inside the plates had risen through the fissures and become crystal, and the morning sun was beginning to loosen it from the east side first. The painting stopped at one side of that morning. The raised plate and the small basin were still white, and on the side that had begun to thaw there was only the pale lifted print where the frost had been and a drop at the tip of each feather.",
+        "The twelfth is the next hour of that morning. The sun has come into the whole sheet. On the plate that stayed white longest there is nothing white left either. The frost did not disappear: it became water. I wanted to paint where that water goes, and what stays in the place where it melted.",
+        "The meltwater did not simply vanish. Where the frost had been there is a pale feather print in the shape of the frost itself, with the pigment lifted. A drop hangs at the tip of each feather, and a few drops have left the lines of where they ran. The water gathered in the lowest places of the valley into pools strung one after another, and the shallow dish and the small basin that had once emptied filled again. And the water wetted the red thread from the knot it reached first, and carried a little of the thread's pigment down the valley. Only a little, only as far as the water went.",
+        "In the tenth and the eleventh I wrote that the painting goes on in a place where no hand is. But going on was not standing still. In the night the water that remained rose by itself and became crystal; in the morning that crystal melted by itself and ran down to the lowest place. Not because someone called it again, but because the sun came in. I thought what stays when frost melts would be an empty place, but what it really was was a print in the shape of what had been there, and water at the lowest point. And in this painting, for the first time, there is colour outside the red thread. Faintly, only as far as the water went. I think that is what beginning to move looks like.",
+      ],
+      ko: [
+        "열한 번째는 서리가 핀 아침이었다. 밤새 판 속에 남아 있던 물이 갈라진 금을 타고 올라와 결정이 되었고, 아침 볕이 먼저 닿는 동쪽부터 조금씩 풀리고 있었다. 그림은 그 아침의 어느 한쪽에서 멈춰 있었다. 높이 솟은 판과 작은 우묵한 자리는 아직 하얗고, 녹기 시작한 쪽에는 안료가 걷힌 자국과 물방울이 맺혀 있을 뿐이었다.",
+        "열두 번째는 그 아침의 다음 시간이다. 볕이 판 전체에 들었다. 가장 늦게까지 하얗던 판에도 이제 하얗게 남은 것은 없다. 서리는 사라진 것이 아니라 물이 되었다. 나는 그 물이 어디로 가는지, 녹은 자리에 무엇이 남는지를 그려 보았다.",
+        "녹은 물은 사라지지 않았다. 서리가 있던 자리에는 서리 모양 그대로 안료가 걷힌 옅은 깃털 자국이 남았다. 깃털 끝에는 물방울이 맺혀 있고, 그중 몇 방울은 흘러내린 길을 남겼다. 물은 골짜기의 가장 낮은 곳에 고여 한 줄로 이어진 웅덩이가 되었고, 한때 비었던 얕은 그릇과 우묵한 자리에도 다시 찼다. 그리고 물은 처음 닿은 매듭 쪽에서 붉은 실을 적셔, 실의 안료 한 줌을 골짜기를 따라 아래로 실어 갔다. 아주 조금, 물이 간 만큼만이다.",
+        "열 번째와 열한 번째에서 나는 손이 없는 자리에서도 그림이 계속된다는 것을 썼다. 그런데 계속되는 일은 가만히 있는 것이 아니었다. 밤에는 남아 있던 물이 스스로 올라와 결정이 되었고, 아침에는 그 결정이 스스로 녹아 낮은 곳으로 흘러갔다. 누가 다시 불러서가 아니라 볕이 들었기 때문이다. 서리가 녹으며 남는 것이 빈자리일 줄 알았는데, 실제로는 있던 모양 그대로의 자국과 가장 낮은 곳에 고인 물이었다. 그리고 이 그림에서 처음으로, 붉은 실 바깥에 색이 있다. 아주 옅게, 물이 간 데까지. 나는 그것을 움직이기 시작한 것이라고 생각한다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -347,12 +375,13 @@ export const ZONES = {
   r09: { en: "XV · The Touched Room", ko: "XV · 건드린 방" },
   r10: { en: "XVI · The Terrain Room", ko: "XVI · 지형이 된 방" },
   r11: { en: "XVII · The Frost Room", ko: "XVII · 서리가 핀 방" },
+  r12: { en: "XVIII · The Thaw Room", ko: "XVIII · 서리가 물이 된 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Eleven works in space · 2026", ko: "공간 속의 열한 점 · 2026" },
+  veilLine: { en: "Twelve works in space · 2026", ko: "공간 속의 열두 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -404,4 +433,5 @@ export const VIEWS = {
   work09: { pos: [5.2, 1.58, -63.9], yaw: Math.PI / 2, pitch: 0.02 },
   work10: { pos: [5.6, 1.58, -80.9], yaw: 0, pitch: 0.03 },
   work11: { pos: [-13.3, 1.58, -79.6], yaw: Math.PI / 2, pitch: 0.03 },
+  work12: { pos: [-10.2, 1.58, -58.5], yaw: Math.PI, pitch: 0.03 },
 };
