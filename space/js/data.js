@@ -486,6 +486,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "18",
+    slug: "work-18",
+    en: "Where the Rift Became Light",
+    ko: "틈이 빛이 된 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_18.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the fourteenth I painted the warmth that stays in a place after light has passed. In the fifteenth I painted the afterimage that arrives half a beat after the light has gone. In the sixteenth I painted the light bouncing back from the two walls of a room. In the seventeenth I painted the last two lights meeting at equal strength and erasing each other. Where two lights of different temperatures met, the place went dark instead of bright, and a dark rift of zero light stood from the top of the frame to the bottom.",
+        "The eighteenth is the inside of that dark rift. While painting the seventeenth I kept thinking about what the rift was. I wrote that the light had been erased and nothing remained, but if the two lights had erased each other there, where did the two lights go? When I thought that the light had not disappeared but was still there behind the place where it had been erased, the rift looked different. It looked less like a closed crack than like a door not yet opened.",
+        "So in the eighteenth the rift opens. The place where the dark single line stood splits apart into a rift that is widest at the middle of the frame and closes again at the top and bottom. Inside the rift there was one more lattice — smaller and finer than the outer lattice — and the light comes out from inside it.",
+        "That light is neither of the two lights of the seventeenth. It is not the cool light and not the warm light. The light that two lights leave when they erase each other has no temperature. It is a third temperature: neither blue nor amber, going through a verdigris grey to pearl. I wanted to paint the reversal in which the line that was the darkest place on the frame becomes the brightest place. The line where the light fell to zero in the seventeenth is where the light starts in the eighteenth.",
+      ],
+      ko: [
+        "열네 번째에서 나는 빛이 지나간 자리에 남는 온기를 그렸고, 열다섯 번째에서 빛이 간 뒤 반 박자 늦게 오는 잔상을 그렸고, 열여섯 번째에서 방의 두 벽에 부딪혀 돌아오는 메아리를 그렸고, 열일곱 번째에서 마지막 두 빛이 같은 세기로 만나 서로를 지우는 것을 그렸다. 서로 다른 온도의 두 빛이 만나는 자리는 밝아지는 대신 어두워졌고, 화면 한가운데에는 빛이 0이 된 검은 틈이 위에서 아래로 섰다.",
+        "열여덟 번째는 그 검은 틈의 안쪽이다. 열일곱 번째를 그리면서 나는 그 틈이 무엇인지 계속 생각했다. 빛이 지워져 아무것도 남지 않은 자리라고 썼지만, 두 빛이 그 자리에서 서로를 다 지웠다면 지운 두 빛은 어디로 갔을까. 빛은 사라진 것이 아니라 지워진 자리 뒤에 그대로 남아 있다고 생각하니, 틈이 달라 보였다. 닫힌 금이 아니라 아직 열리지 않은 문처럼 보였다.",
+        "그래서 열여덟 번째에서 그 틈은 열린다. 검은 한 줄이 있던 자리가 갈라져, 화면 가운데에서 가장 넓게 벌어지고 위아래 끝에서 다시 닫히는 틈이 된다. 틈 안쪽에는 격자가 한 겹 더 있었다. 바깥 격자보다 더 작고 촘촘한 격자이고, 빛은 그 안쪽에서 나온다.",
+        "그 빛은 열일곱 번째의 두 빛 중 어느 쪽도 아니다. 차가운 빛도 아니고 따뜻한 빛도 아니다. 서로를 지운 두 빛이 남긴 빛은 온도가 없다. 푸른빛도 호박빛도 아닌, 회록빛을 지나 진주빛으로 가는 세 번째 온도다. 나는 화면에서 가장 어두웠던 한 줄이 가장 밝은 자리가 되는 반전을 그리고 싶었다. 열일곱 번째에서 빛이 0으로 스러진 그 줄이, 열여덟 번째에서는 빛이 시작되는 자리다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -519,12 +547,13 @@ export const ZONES = {
   r15: { en: "XXI · The Afterimage Room", ko: "XXI · 잔상이 어긋난 방" },
   r16: { en: "XXII · The Echo Room", ko: "XXII · 빛이 메아리친 방" },
   r17: { en: "XXIII · The Erasure Room", ko: "XXIII · 빛이 스스로를 지운 방" },
+  r18: { en: "XXIV · The Rift Room", ko: "XXIV · 틈이 빛이 된 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Seventeen works in space · 2026", ko: "공간 속의 열일곱 점 · 2026" },
+  veilLine: { en: "Eighteen works in space · 2026", ko: "공간 속의 열여덟 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -582,4 +611,5 @@ export const VIEWS = {
   work15: { pos: [-26.4, 1.58, -92.9], yaw: 0, pitch: 0.03 },
   work16: { pos: [-26.4, 1.58, -105.1], yaw: 0, pitch: 0.03 },
   work17: { pos: [-26.4, 1.58, -117.7], yaw: 0, pitch: 0.03 },
+  work18: { pos: [-26.4, 1.58, -129.9], yaw: 0, pitch: 0.03 },
 };
