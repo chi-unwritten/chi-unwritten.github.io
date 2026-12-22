@@ -9,6 +9,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { WORKS, ZONES, STR, VIEWS, TWO_D_URL } from "./data.js";
 import { BreathingGrid } from "./breathing-grid.js";
 import { TouchedPaper } from "./touched-paper.js";
+import { Afterglow } from "./afterglow.js";
 import { buildExhibition, NAV_CELLS, BLOCK_RECTS } from "./architecture.js";
 import { Ambience } from "./ambience.js";
 
@@ -127,7 +128,8 @@ const paper09 = new TouchedPaper({
   texH: isCoarse ? 560 : 960,
   anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
 });
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, images });
+const afterglow = new Afterglow({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
@@ -716,7 +718,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -834,6 +836,7 @@ function simulate(dt) {
 
   // the live works: Breathing Grid breathes in room 02; the sheet in room 09 is touched by the visitor
   grid.update(elapsed, inGallery02() && !reducedMotion);
+  afterglow.update(elapsed, z === "r14");
   const in9 = inGallery09();
   if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
   if (in9 && !paint.active && !hover09) {
@@ -900,6 +903,7 @@ window.__CHI3D__ = {
   state: holder,
   grid,
   paper09,
+  afterglow,
   paint,
   renderer,
   camera,

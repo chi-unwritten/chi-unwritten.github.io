@@ -293,11 +293,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Thirteen works in space", 88, 356);
+  ctx.fillText("Fourteen works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("열세 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("열네 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -316,6 +316,7 @@ function titleWallTexture() {
     ["11", "Where the Frost Flowered", "서리가 핀 자리"],
     ["12", "Where the Frost Became Water", "서리가 물이 된 자리"],
     ["13", "Where the Red Settled", "붉은 것이 가라앉은 자리"],
+    ["14", "Where the Light Lingered", "빛이 머문 자리"],
   ];
   let y = 470;
   for (const [n, en, ko] of rows) {
@@ -333,7 +334,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 21); ctx.lineTo(936, y + 21); ctx.stroke();
-    y += 51;
+    y += 47;
   }
 
   ctx.fillStyle = soft;
@@ -402,21 +403,25 @@ function workLabelTexture(work) {
   return tex;
 }
 
-function roomMarkTexture(work) {
+function roomMarkTexture(work, light = false) {
   const W = 768, H = 256;
   const c = canvas(W, H);
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(150,66,45,0.92)";
+  const numC = light ? "rgba(255,206,150,0.95)" : "rgba(150,66,45,0.92)";
+  const inkC = light ? "rgba(238,243,255,0.90)" : "rgba(18,17,20,0.82)";
+  const softC = light ? "rgba(214,226,250,0.62)" : "rgba(18,17,20,0.60)";
+  const ruleC = light ? "rgba(214,226,250,0.28)" : "rgba(18,17,20,0.28)";
+  ctx.fillStyle = numC;
   ctx.font = `400 150px ${SERIF}`;
   ctx.fillText(work.id, 6, 176);
-  ctx.fillStyle = "rgba(18,17,20,0.82)";
+  ctx.fillStyle = inkC;
   ctx.font = `400 36px ${SERIF}`;
   ctx.fillText(work.en, 230, 118);
-  ctx.fillStyle = "rgba(18,17,20,0.60)";
+  ctx.fillStyle = softC;
   ctx.font = `400 30px ${SERIF}`;
   ctx.fillText(work.ko, 230, 166);
-  ctx.strokeStyle = "rgba(18,17,20,0.28)";
+  ctx.strokeStyle = ruleC;
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(230, 196); ctx.lineTo(730, 196); ctx.stroke();
 
@@ -751,6 +756,7 @@ export function createMaterials(renderer, t) {
   m.doubleLine = new THREE.MeshBasicMaterial({ map: t.doubleLine, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide, opacity: 0.95 });
   m.floorFrost = std(t.floorFrost, { roughness: 0.88, metalness: 0.0, envMapIntensity: 0.2 });
   m.floorSettled = std(t.floorSettled, { roughness: 0.9, metalness: 0.0, envMapIntensity: 0.18 });
+  m.bladeLight = new THREE.MeshBasicMaterial({ color: 0xcfe0ff, toneMapped: false, side: THREE.DoubleSide });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });
@@ -764,4 +770,4 @@ export function createMaterials(renderer, t) {
 }
 
 export function makeLabelTexture(work) { return workLabelTexture(work); }
-export function makeRoomMarkTexture(work) { return roomMarkTexture(work); }
+export function makeRoomMarkTexture(work, light) { return roomMarkTexture(work, light); }

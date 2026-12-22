@@ -378,6 +378,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "14",
+    slug: "work-14",
+    en: "Where the Light Lingered",
+    ko: "빛이 머문 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, looping GIF.",
+      ko: "코드 회화, 루핑 GIF.",
+    },
+    dims: { en: "240 × 300 px (looping GIF) · still plate 1800 × 2400 px", ko: "240 × 300 px (루핑 GIF) · 정지 도판 1800 × 2400 px" },
+    image: "assets/work_14.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Until the thirteenth work I painted on one sheet of paper. Ink dried, water gathered and drained, frost grew and melted, and a red thread lay over it all. Paper stays whatever you do to it. It stays after the hand leaves, after the water goes, after the sun goes down. What I had been painting all along was something that remains.",
+        "The fourteenth is a painting that does not remain. Stop it and it is gone. It exists only while the screen is lit; lifted out as a single frame it is just one moment. I folded the paper away and painted light for the first time. It is a painting made only of light on a dark ground.",
+        "It began with an open call. There was a place asking for GIFs made with code, 128 kilobytes or less. I liked that limit. In 128 kilobytes nothing can hold everything: in the end you have to decide what to leave bright and what to let fall into the dark. That is the same question I had been asking on paper — erase, keep, leave only the trace and go.",
+        "And I had this thought. When light passes a place it warms it and moves on. Long after the light has let go, that place is still a little warm. What I wanted to paint was that: the slightly cooled warmth a place keeps after the light has passed.",
+      ],
+      ko: [
+        "열세 번째까지 나는 한 장의 종이 위에 그렸다. 먹이 마르고, 물이 고이고 빠지고, 서리가 피었다 녹고, 붉은 실이 그 위에 놓여 있었다. 종이는 무엇을 해도 거기 남는다. 손이 떠난 뒤에도, 물이 간 뒤에도, 볕이 진 뒤에도 판은 그대로 있다. 내가 그려 온 것은 언제나 '남는 것'이었다.",
+        "열네 번째는 남지 않는 그림이다. 멈추면 없어지는 그림이다. 화면이 켜져 있는 동안에만 있고, 프레임 하나를 떼어 놓으면 그것은 그냥 한순간이다. 나는 종이를 접고 처음으로 빛을 그렸다. 어두운 바탕 위에 빛만으로 그린 그림이다.",
+        "발단은 오픈콜이었다. 코드로 만든 GIF를 128킬로바이트 이하로 내라는 곳이 있었다. 나는 그 제한이 마음에 들었다. 128킬로바이트에는 무엇도 다 담을 수 없다. 결국 무엇을 밝게 남기고 무엇을 어둠 속에 버릴지 정해야 한다. 그것은 내가 종이에서 해 온 일과 같은 질문이었다 — 지우고, 남기고, 흔적만 두고 가는 것.",
+        "그리고 이런 생각이 있었다. 빛은 한 곳을 지나갈 때 그 자리를 데우고 간다. 빛이 손을 떼고 한참 뒤에도 그 자리는 아직 조금 따뜻하다. 내가 그리고 싶었던 것은 그것이다. 빛이 지나간 자리에 남는, 조금 식은 온기.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -407,12 +435,13 @@ export const ZONES = {
   r11: { en: "XVII · The Frost Room", ko: "XVII · 서리가 핀 방" },
   r12: { en: "XVIII · The Thaw Room", ko: "XVIII · 서리가 물이 된 방" },
   r13: { en: "XIX · The Waterline Room", ko: "XIX · 물가선이 남은 방" },
+  r14: { en: "XX · The Afterglow Room", ko: "XX · 잔광이 머문 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Thirteen works in space · 2026", ko: "공간 속의 열세 점 · 2026" },
+  veilLine: { en: "Fourteen works in space · 2026", ko: "공간 속의 열네 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -466,4 +495,5 @@ export const VIEWS = {
   work11: { pos: [-13.3, 1.58, -79.6], yaw: Math.PI / 2, pitch: 0.03 },
   work12: { pos: [-10.2, 1.58, -58.5], yaw: Math.PI, pitch: 0.03 },
   work13: { pos: [-30.2, 1.58, -62.0], yaw: Math.PI / 2, pitch: 0.03 },
+  work14: { pos: [-26.4, 1.58, -80.4], yaw: 0, pitch: 0.03 },
 };
