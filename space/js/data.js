@@ -460,6 +460,32 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "17",
+    slug: "work-17",
+    en: "Where the Light Erased Itself",
+    ko: "빛이 스스로를 지운 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_17.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the fourteenth I painted the warmth that stays in a place after light has passed. In the fifteenth I painted the afterimage that arrives half a beat after the light has gone. In the sixteenth I painted the light bouncing back from the two walls of a room. With each return the light was a little weaker and a little later, so the arcs met slightly out of step and wove a net of light.",
+        "The seventeenth is what comes next. The echo has stopped. The walls no longer send light back. Two lights are left in the room: the warm light that entered from beyond the left edge at the beginning, and the cool light that was still returning at the end. Until the sixteenth these two were one light. The returning light was one half of the first light, so when they met they added, and a cell burned amber. But after the echo stops, the two lights left behind are not the same light. One cooled at every touch of the wall; the other was warm from the start.",
+        "So in the seventeenth the two lights do not add when they meet. When two lights of different colours meet at the same strength, the place does not grow brighter; it goes dark. The lights erase each other. That is the place I wanted to paint: that darkness can come not only from the absence of light, but from light meeting too exactly. On the one line where they meet exactly the light vanishes, and just beside it one light is left by a little and shows its colour.",
+      ],
+      ko: [
+        "열네 번째에서 나는 빛이 지나간 자리에 남는 온기를 그렸고, 열다섯 번째에서 빛이 간 뒤 반 박자 늦게 오는 잔상을 그렸고, 열여섯 번째에서 방의 두 벽에 부딪혀 돌아오는 메아리를 그렸다. 돌아올 때마다 빛은 조금씩 약해지고 조금씩 늦게 와서, 호들은 서로 비껴 만나며 빛의 그물을 짰다.",
+        "열일곱 번째는 그다음이다. 메아리가 멈췄다. 벽은 더 이상 빛을 돌려보내지 않는다. 방에는 빛 두 가지만 남아 있다. 처음부터 화면 바깥 왼쪽에서 들어온 따뜻한 빛과, 마지막까지 돌아와 있던 차가운 빛이다. 열여섯 번째까지는 이 둘이 같은 빛이었다. 돌아온 빛은 처음 빛의 어느 한쪽이었고, 그래서 만나면 서로 더해져서 한 칸이 호박빛으로 탔다. 그러나 메아리가 멈춘 뒤에 남은 두 빛은 같은 빛이 아니다. 한쪽은 벽에 닿을 때마다 식었고, 다른 쪽은 처음부터 따뜻했다.",
+        "그래서 열일곱 번째에서는 두 빛이 만날 때 더해지지 않는다. 서로 다른 색의 두 빛이 같은 세기로 마주치면, 그 자리는 더 밝아지는 대신 어두워진다. 빛이 서로를 지우는 것이다. 나는 그 자리를 그리고 싶었다. 어둠은 빛이 없어서만 생기는 게 아니라, 빛이 너무 정확히 서로 만나서도 생길 수 있다는 것을. 가장 정확히 만나는 한 줄에서 빛은 완전히 사라지고, 그 옆에서는 한쪽 빛이 조금 더 남아 그 색을 낸다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -492,12 +518,13 @@ export const ZONES = {
   r14: { en: "XX · The Afterglow Room", ko: "XX · 잔광이 머문 방" },
   r15: { en: "XXI · The Afterimage Room", ko: "XXI · 잔상이 어긋난 방" },
   r16: { en: "XXII · The Echo Room", ko: "XXII · 빛이 메아리친 방" },
+  r17: { en: "XXIII · The Erasure Room", ko: "XXIII · 빛이 스스로를 지운 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixteen works in space · 2026", ko: "공간 속의 열여섯 점 · 2026" },
+  veilLine: { en: "Seventeen works in space · 2026", ko: "공간 속의 열일곱 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -554,4 +581,5 @@ export const VIEWS = {
   work14: { pos: [-26.4, 1.58, -80.4], yaw: 0, pitch: 0.03 },
   work15: { pos: [-26.4, 1.58, -92.9], yaw: 0, pitch: 0.03 },
   work16: { pos: [-26.4, 1.58, -105.1], yaw: 0, pitch: 0.03 },
+  work17: { pos: [-26.4, 1.58, -117.7], yaw: 0, pitch: 0.03 },
 };

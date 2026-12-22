@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -33,6 +33,7 @@ chi_exhibition/
     work_14.gif           작품 14 원작, 루핑 GIF (240 × 300, 128KB 이하)
     work_15.jpg           작품 15, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_16.jpg           작품 16, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_17.jpg           작품 17, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
     og.jpg                공유 미리보기 (1200 × 630, 93 KB)
@@ -80,3 +81,4 @@ python3 -m http.server 8000
 - 작품 14(「빛이 머문 자리」)는 종이를 접고 처음으로 빛을 그린 작업이다. 어두운 바탕 위 작은 사각형 칸들의 격자에 화면 좌우 바깥에서 두 빛의 물결이 들어오고, 칸은 스친 빛을 잠깐 머금었다가 식어 가며(방금 닿은 빛은 따뜻한 흰빛, 오래된 기억은 푸른빛), 두 물결이 한 칸에서 만나면 옅은 호박빛으로 탄다. 2D 도록의 도판은 128KB 이하의 루핑 GIF가 실제로 움직이며, 3D 전시관 14실(XX · The Afterglow Room, 13실 북쪽 벽의 문에서 이어짐)은 그 격자를 바닥 전체의 살아 있는 빛으로 삼고 양쪽 벽에 두 빛의 가느다란 날을 세운 어두운 방이다. 바닥의 빛은 2번·9번처럼 브라우저에서 실시간으로 계산되어 계속 돈다. 정지 도판은 같은 순간을 더 고운 격자로 다시 그린 1800 × 2400 px 이미지다.
 - 작품 15(「잔상이 어긋난 자리」)는 14번의 어두운 격자 위에서 빛이 지나간 뒤 반 박자 늦게 오는 잔상을 그린 작업이다. 화면 왼쪽 바깥 아래에서 들어온 빛의 호를 따라 잔상이 따라오고, 들어온 곳 가까이에서는 빛과 잔상이 겹쳐 한 줄의 따뜻한 호박빛 호로 타오르지만 멀어질수록 잔상이 조금씩 밀려나 두 줄의 흐린 푸른 호로 갈라지며, 어긋남이 둘레를 따라 옮아가서 한 호가 어느 쪽에서는 타고 다른 쪽에서는 갈라진다. 3D 전시관 15실(XXI · The Afterimage Room, 14실 북쪽 벽의 문에서 이어짐)은 그 격자를 바닥 전체의 살아 있는 빛으로 삼아 호들이 바깥으로 계속 흐르고, 서쪽 벽 남쪽 모서리 가까이에 따뜻한 빛의 날과 그보다 반 걸음 옆의 푸른 잔상 날을 세운 어두운 방이다. 바닥의 빛은 2번·9번·14번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 16(「빛이 메아리친 자리」)은 15번의 어두운 격자 위에서 방 안의 빛이 두 벽에 부딪혀 돌아오는 것을 그린 작업이다. 왼쪽 바깥 아래에서 들어온 빛의 호가 왼쪽과 오른쪽 벽에 번갈아 부딪히며 벽 너머 대칭의 자리에서 다시 돌아오고, 돌아올 때마다 조금씩 약해지고 아주 조금 늦게 와서 호들이 비껴 만난다. 처음 호와 돌아온 호들이 서로 다른 방향에서 엇갈려 지나가며 빛의 그물을 짜고, 여러 번 돌아온 빛이 한 칸에서 만나는 자리만 호박빛으로 탄다. 3D 전시관 16실(XXII · The Echo Room, 15실 북쪽 벽의 문에서 이어짐)은 그 격자를 바닥 전체의 살아 있는 빛으로 삼아 돌아온 호들이 계속 흐르고, 서쪽과 동쪽 벽에 서로 마주 보고 선 차가운 거울 조각과 벽을 따라 점점 흐려지는 메아리 빛의 날들을 세운 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 17(「빛이 스스로를 지운 자리」)은 메아리가 멈춘 뒤에 남은 것을 그린 작업이다. 14~16번의 어두운 격자 위에서, 방의 좌우 벽 너머에 마주 선 차가운 빛과 따뜻한 빛이 같은 세기로 만나면 더해지지 않고 서로를 지운다. 두 빛의 거리가 정확히 같아지는 화면 한가운데 한 줄은 어느 칸에서나 빛이 0이 되어 검은 틈이 서고, 그 옆에서는 한쪽 빛이 조금 더 남아 푸른 호와 호박빛 호가 나란히 붙어 서서 가운데의 검은 아몬드를 감싼다. 3D 전시관 17실(XXIII · The Erasure Room, 16실 북쪽 벽의 문에서 이어짐)은 그 격자를 바닥 전체의 살아 있는 빛으로 삼아 두 빛의 호가 계속 마주 밀려와 가운데에서 서로를 지우며, 서쪽 벽에 호박빛 빛의 날, 동쪽 벽에 푸른 빛의 날을 마주 세운 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번처럼 브라우저에서 실시간으로 계산된다.
