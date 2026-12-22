@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -28,6 +28,7 @@ chi_exhibition/
     work_10.jpg           작품 10, 표시·확대용 (1800 × 2400, q93 4:4:4)
     work_11.jpg           작품 11, 표시·확대용 (1800 × 2400, q93 4:4:4)
     work_12.jpg           작품 12, 표시·확대용 (1800 × 2400, q93 4:4:4)
+    work_13.jpg           작품 13, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
     og.jpg                공유 미리보기 (1200 × 630, 93 KB)
@@ -71,3 +72,4 @@ python3 -m http.server 8000
 - 3D 09실에서 작품 앞(약 6ｍ 이내)에 서서 작품을 누르거나 끌면 레이캐스트한 UV 좌표가 같은 엔진으로 들어간다. 가까이 서서 작품을 바라보기만 해도 시선이 닿은 자리가 아주 천천히 젖는다. 밖에서는 물이 마르는 계산만 이어 가고 텍스처는 올리지 않는다.
 - 작품 10(「손이 떠난 지형」)은 손이 떠난 뒤의 종이를 그린 정지 회화다. 마른 판의 균열, 물러서다 멈춘 턱, 두 물 사이에 밀려 쌓인 능선과 빠져나간 물길, 땅에 말라붙은 붉은 실이 모두 코드로 계산된다. 3D 전시관 10실(북쪽, 09실 북쪽 벽의 문에서 이어짐)은 바닥이 그 지형대로 도톰하게 솟은 지형면이고, 천장에는 열 가닥의 등고선 모양 슬릿에서 빛이 내린다. 붉은 실은 문에서 작업 벽까지 골짜기 바닥을 따라 놓여 있다.
 - 작품 11(「서리가 핀 자리」)은 손이 떠난 지형 위로 아무 손도 닿지 않은 한 밤이 지난 뒤의 아침이다. 판 속에 남아 있던 물이 갈라진 금에서 서리 깃털로 자라고, 판 가장자리에서는 종이 위로 퍼져 육각 바늘 결정과 푸른 김을 남긴다. 아침 볕이 먼저 닿은 동쪽은 서리가 풀려 안료가 걷힌 옅은 깃털 무늬와 물방울이 되고, 붉은 실에는 서리 털이 서되 붉은 매듭은 그대로 남는다. 3D 전시관 11실(서쪽, 10실 서쪽 벽의 문에서 이어짐)은 10실의 지형 바닥을 사분의 일 돌려 골짜기가 동쪽 문에서 작업 벽까지 이어지게 하고 서리 재질로 덮었다. 천장에는 육각 결정 모양의 가느다란 슬릿 여섯 갈래와 잔가지가 있고, 붉은 실이 골짜기 바닥을 따라 작업 벽 앞의 작은 매듭까지 놓여 있다.
+- 작품 13(「붉은 것이 가라앉은 자리」)은 열두 번째 아침의 다음 시간이다. 볕이 더 깊어져 골짜기와 그릇에 고였던 물이 거의 다 빠지고, 물이 잠겼던 자리는 안료가 걷힌 옅은 바닥이 되어 물러선 높이마다 물가선이 겹겹이 남았으며, 골짜기의 가장 깊은 한 줄과 그릇·우묵한 자리의 한가운데에만 마지막 물이 조금 남았다. 열두 번째에서 실 밖으로 번졌던 붉은 안료는 실을 따라 아주 얇고 선명한 붉은 침전선으로 굳었다. 3D 전시관 13실은 XVIII실 남쪽 벽의 문에서 이어지며, 같은 지형이 말라붙은 바닥과 겹겹의 물가선, 실을 따라 놓인 붉은 침전선, 그리고 가장 깊은 곳에만 남은 얇은 물로 이루어진다.

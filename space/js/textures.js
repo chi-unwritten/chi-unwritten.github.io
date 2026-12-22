@@ -293,11 +293,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Twelve works in space", 88, 356);
+  ctx.fillText("Thirteen works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("열두 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("열세 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -315,8 +315,9 @@ function titleWallTexture() {
     ["10", "The Terrain After the Hand", "손이 떠난 지형"],
     ["11", "Where the Frost Flowered", "서리가 핀 자리"],
     ["12", "Where the Frost Became Water", "서리가 물이 된 자리"],
+    ["13", "Where the Red Settled", "붉은 것이 가라앉은 자리"],
   ];
-  let y = 472;
+  let y = 470;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
     ctx.font = `400 21px ${SANS}`;
@@ -332,7 +333,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 21); ctx.lineTo(936, y + 21); ctx.stroke();
-    y += 56;
+    y += 51;
   }
 
   ctx.fillStyle = soft;
@@ -705,6 +706,12 @@ export function createTextures(renderer) {
     mottles: 90, mottleAlpha: 0.045, streaks: 50, grain: 5,
   });
 
+  // room 13 — the water gone: the terraced ground under a deeper, drier sun
+  t.floorSettled = surfaceTexture(renderer, {
+    seed: 113, base: "rgb(214,209,199)", light: "238,234,225", dark: "178,172,160",
+    mottles: 90, mottleAlpha: 0.045, streaks: 50, grain: 5,
+  });
+
   t.luminous = luminousTexture();
   t.titleWall = titleWallTexture();
   t.glow = glowTexture();
@@ -743,6 +750,7 @@ export function createMaterials(renderer, t) {
   m.ceilCracked = std(t.ceilCracked, { roughness: 0.9, metalness: 0.0, envMapIntensity: 0.10 });
   m.doubleLine = new THREE.MeshBasicMaterial({ map: t.doubleLine, transparent: true, depthWrite: false, toneMapped: true, side: THREE.FrontSide, opacity: 0.95 });
   m.floorFrost = std(t.floorFrost, { roughness: 0.88, metalness: 0.0, envMapIntensity: 0.2 });
+  m.floorSettled = std(t.floorSettled, { roughness: 0.9, metalness: 0.0, envMapIntensity: 0.18 });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });

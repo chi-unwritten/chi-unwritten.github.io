@@ -348,6 +348,36 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "13",
+    slug: "work-13",
+    en: "Where the Red Settled",
+    ko: "붉은 것이 가라앉은 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_13.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The twelfth was the hour when that morning had reached the whole sheet. The frost had all melted into water, the meltwater gathered in the low places of the valley into pools strung one after another, and the dish and the small basin that had once emptied filled again. The wetted red thread gave a pinch of its pigment to the water, and the colour went outside the thread for the first time. The painting stood at one hour of that morning.",
+        "The thirteenth is the next hour. The sun has deepened. While the sun stands over the sheet the water does not keep still: it has drawn back little by little, and the pools that ran the length of the valley have almost all gone, leaving a little water only along the deepest single line. In the dish and the small basin water remains only at the very middle of the floor.",
+        "I painted what stays in the place the water has left. Where water stood the plate is paler than its neighbours: the floor where pigment loosened into the water and was lifted away with it. And the water did not drop to this height all at once. It went a little, paused, and went again. At each height where it paused the pigment settled in a fine line, so the waterlines lie one inside the next. In the valley where it lingered longest, in the dish, in the round hollow, as many waterlines remain as there were heights at which it paused.",
+        "And there is the red thread. In the twelfth the thread was wetted from its eastern knot and loosened a pinch of pigment into the water. That red water spread a very little way down the valley floor along the thread. Now that water is gone. Where it was, the red pigment is left. Not as thick as the thread: set a little apart from the thread, alongside it, very thin sharp red bands have dried in several layers. They are the mark of how far the water went.",
+        "What the thirteenth showed me is that when what moves stops, a mark hardens where it stopped. The water did not simply disappear: it left where it had been and how far it went, and then went. Nor did the red go back to the thread. Thinly, it settled where the water had been, at the heights the water had reached.",
+      ],
+      ko: [
+        "열두 번째는 그 아침이 판 전체에 이른 때였다. 서리는 다 녹아 물이 되었고, 녹은 물은 골짜기의 낮은 곳에 고여 크고 작은 웅덩이로 이어졌고, 한때 비었던 그릇과 우묵한 자리에도 다시 찼다. 물에 젖은 붉은 실은 안료 한 줌을 물에 내주었고, 그 색은 처음으로 실 바깥으로 나갔다. 그 그림은 그 아침의 어느 한 시각에 서 있었다.",
+        "열세 번째는 그 다음 시간이다. 볕이 더 깊어졌다. 볕이 드는 동안 물은 가만히 있지 않는다. 조금씩 줄어들었고, 이제 골짜기를 따라 길게 이어지던 웅덩이는 거의 다 빠져 가장 깊은 한 줄에만 물이 남았다. 그릇과 우묵한 자리에도 물은 바닥 한가운데에 아주 조금 남았다.",
+        "나는 물이 빠진 자리에 무엇이 남는지를 그렸다. 물이 잠겼던 자리는 옆의 판과 다르게 옅다. 안료가 물에 풀렸다가 물이 빠지며 같이 걷혀 나간 바닥이다. 그리고 물은 한 번에 그 높이까지 빠진 것이 아니다. 조금 빠지고, 멈추고, 또 빠졌다. 멈춘 높이마다 안료가 가는 줄로 앉아 물가선이 겹겹이 남았다. 물이 오래 머물렀던 골짜기와 그릇에, 둥근 우묵한 자리에, 물러선 높이의 수만큼 여러 겹의 물가선이 남았다.",
+        "그리고 붉은 실이 있다. 열두 번째에서 실은 동쪽 매듭 쪽부터 젖어 안료 한 줌을 물에 풀었다. 그 붉은 물은 실을 따라 골짜기 바닥으로 아주 조금 번졌다. 이제 그 물은 없다. 물이 사라진 자리에는 붉은 안료가 남았다. 실처럼 굵지 않고, 실에서 조금씩 떨어져 나와 나란히, 아주 얇고 선명한 붉은 띠가 몇 겹으로 굳어 있다. 물이 거기까지 갔었다는 자국이다.",
+        "열세 번째에서 본 것은, 움직인 것이 멈추면 그 자리에 자국이 굳는다는 것이다. 물은 사라진 것이 아니라 어디까지 갔었는지를 남기고 사라졌다. 붉은 색도 실로 돌아가지 않았다. 물이 간 데에, 물이 갔던 높이에 얇게 앉았다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -376,12 +406,13 @@ export const ZONES = {
   r10: { en: "XVI · The Terrain Room", ko: "XVI · 지형이 된 방" },
   r11: { en: "XVII · The Frost Room", ko: "XVII · 서리가 핀 방" },
   r12: { en: "XVIII · The Thaw Room", ko: "XVIII · 서리가 물이 된 방" },
+  r13: { en: "XIX · The Waterline Room", ko: "XIX · 물가선이 남은 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twelve works in space · 2026", ko: "공간 속의 열두 점 · 2026" },
+  veilLine: { en: "Thirteen works in space · 2026", ko: "공간 속의 열세 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -434,4 +465,5 @@ export const VIEWS = {
   work10: { pos: [5.6, 1.58, -80.9], yaw: 0, pitch: 0.03 },
   work11: { pos: [-13.3, 1.58, -79.6], yaw: Math.PI / 2, pitch: 0.03 },
   work12: { pos: [-10.2, 1.58, -58.5], yaw: Math.PI, pitch: 0.03 },
+  work13: { pos: [-30.2, 1.58, -62.0], yaw: Math.PI / 2, pitch: 0.03 },
 };

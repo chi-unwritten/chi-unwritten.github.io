@@ -210,6 +210,24 @@ function threadMaterial(color, opacity) {
   });
 }
 
+function sedimentLineMaterial(color, opacity) {
+  // a thin band of settled pigment lying on the ground — it breaks here and there like a dry seam
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;
+      void main(){
+        float across = smoothstep(0.0, 0.44, vUv.y) * smoothstep(0.0, 0.44, 1.0 - vUv.y);
+        float brk = 0.56 + 0.44 * sin(vUv.x * 61.0 + 0.8) * sin(vUv.x * 23.0 + 2.4);
+        float ends = smoothstep(0.0, 0.07, vUv.x) * smoothstep(0.0, 0.07, 1.0 - vUv.x);
+        float a = across * clamp(brk, 0.0, 1.0) * ends * uOpacity;
+        gl_FragColor = vec4(uColor, a);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -338,6 +356,8 @@ export const NAV_CELLS = [
   { id: "r11", zone: "r11", rect: [-16.6, -3.8, -86.6, -72.6] },
   { id: "l1112", zone: "r12", rect: [-10.5, -8.5, -72.8, -68.8] },
   { id: "r12", zone: "r12", rect: [-16.6, -3.8, -69.0, -55.0] },
+  { id: "l1213", zone: "r13", rect: [-20.2, -16.4, -63.0, -61.0] },
+  { id: "r13", zone: "r13", rect: [-32.8, -20.0, -69.0, -55.0] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -447,6 +467,18 @@ function thawHeight(x, z) {
 function thawValleyX(z) {
   const tz = -71.2 - (z + 69.0) * 0.9714;
   return -4.1 - valleyX(tz);
+}
+
+/* ------------------------------------------------ room 13 · the waterlines */
+
+// The floor of room 13 — the same terraced sheet once more, turned so the valley runs from the
+// door in the east wall to the work wall; the valley floor is now dry.
+function settledHeight(x, z) {
+  return terrainHeight(5.6 - (z + 62.0), x - 53.4);
+}
+// the centre line of the valley in room 13 (z as a function of x)
+function settledValleyZ(x) {
+  return -56.4 - valleyX(x - 53.4);
 }
 
 /* -------------------------------------------------------------- builder */
@@ -1725,7 +1757,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
 
   wallZ(G.shell, -17.0, -3.4, -69.4, -69.0, H12, M.lightWall, { a0: -10.5, a1: -8.5, top: 2.6 }); // north (door to link 1112)
   box(G.shell, -17.0, -3.4, 0, H12, -55.0, -54.6, M.lightWall);                                    // south — the work wall
-  box(G.shell, -17.0, -16.6, 0, H12, -69.4, -54.6, M.lightWall);                                   // west
+  wallX(G.shell, -17.0, -16.6, -69.4, -54.6, H12, M.lightWall, { a0: -63.0, a1: -61.0, top: 2.6 }); // west (door to link 1213)
   box(G.shell, -3.8, -3.4, 0, H12, -69.4, -54.6, M.lightWall);                                     // east
 
   // the thawed ground — the terraced sheet read again, mirrored
@@ -1895,6 +1927,277 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     G.prop.add(beadLight);
   }
 
+  /* ========================================================= XIX. LINK 1213 */
+  // a low link west through room 12's west wall, toward the waterline room
+  addFloor(-17.0, -16.6, -63.0, -61.0, M.floorPale);             // threshold through room 12's west wall
+  addFloor(-19.6, -17.0, -63.0, -61.0, M.floorPaper);            // the link
+  addFloor(-20.0, -19.6, -63.0, -61.0, M.floorPale);             // threshold through room 13's east wall
+  box(G.shell, -19.6, -17.0, 0, 2.9, -63.4, -63.0, M.linkWall);  // north
+  box(G.shell, -19.6, -17.0, 0, 2.9, -61.0, -60.6, M.linkWall);  // south
+  slab(G.shell, -19.6, -17.0, 2.9, 3.2, -63.4, -60.6, [], M.linkWall);
+  planeMesh(G.prop, 1.2, 0.06, M.baseLight, { pos: [-18.3, 2.88, -62.0], rot: [PI / 2, 0, 0], rawUv: true });
+  planeMesh(G.decal, 2.2, 1.1, glowSpotMaterial(0xffe6c4, 0.11), { pos: [-18.3, 0.016, -62.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  ao(-18.3, -62.99, 0, 1, 2.6, 0.62, 0.5);
+  ao(-18.3, -61.01, 0, -1, 2.6, 0.62, 0.5);
+
+  /* ========================================= XIX. ROOM 13 — THE WATERLINE ROOM */
+  // The next hour: the water has almost all gone. The same terraced ground as room 12, turned so
+  // the valley runs from the door in the east wall to the work wall. Where the water stood the
+  // floor is a pale dried bed; at each height where it paused a fine waterline is left, and only
+  // the deepest line of the valley still holds a thin thread of water. The ceiling is cut as a
+  // set of long waterline slits over the valley, and the red thread lies along the south side of
+  // the valley floor with thin red bands of settled pigment alongside it.
+  const R13 = { x0: -32.8, x1: -20.0, z0: -69.0, z1: -55.0, cx: -26.4, cz: -62.0 };
+  const H13 = 5.4;
+  const W13_LEVEL = 0.018;
+
+  // a slightly smoothed read of the ground, used only to lay the waterlines on it: averaging over
+  // a hand's width takes out the narrow step edges of the terraces
+  const h13 = (x, z) => {
+    const d = 0.14;
+    return (settledHeight(x - d, z) + settledHeight(x + d, z) + settledHeight(x, z - d) + settledHeight(x, z + d)
+      + 2 * settledHeight(x, z)) / 6;
+  };
+
+  wallX(G.shell, -20.0, -19.6, -69.4, -54.6, H13, M.lightWall, { a0: -63.0, a1: -61.0, top: 2.6 }); // east (door to link 1213)
+  box(G.shell, -33.2, -32.8, 0, H13, -69.4, -54.6, M.lightWall);                                    // west — the work wall
+  box(G.shell, -33.2, -19.6, 0, H13, -69.4, -69.0, M.lightWall);                                    // north
+  box(G.shell, -33.2, -19.6, 0, H13, -55.0, -54.6, M.lightWall);                                    // south
+
+  // the dried ground — the terraced sheet read once more, the valley now dry
+  {
+    const segX = 168, segZ = 184;
+    const geo = new THREE.PlaneGeometry(R13.x1 - R13.x0, R13.z1 - R13.z0, segX, segZ);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const su = (R13.x1 - R13.x0) / TILE, sv = (R13.z1 - R13.z0) / TILE;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i), ly = pos.getY(i);
+      const wx = R13.cx + lx, wz = R13.cz - ly;
+      pos.setZ(i, settledHeight(wx, wz));
+      uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, M.floorSettled);
+    m.position.set(R13.cx, 0, R13.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the dried bed — where the water stood, the valley floor lies pale and matte
+  {
+    const xa = R13.x0 + 0.30, xb = R13.x1 - 0.30, N = 140;
+    const zEdge = (x, dir) => {
+      let zp = settledValleyZ(x), hp = h13(x, zp);
+      for (let k = 0; k < 160; k++) {
+        const zn = zp + dir * 0.02, hn = h13(x, zn);
+        if (hn >= W13_LEVEL) {
+          const t = Math.min(1, Math.max(0, (W13_LEVEL - hp) / Math.max(hn - hp, 1e-6)));
+          return zp + dir * 0.02 * t;
+        }
+        zp = zn; hp = hn;
+      }
+      return zp;
+    };
+    const smooth = (arr) => {
+      for (let pass = 0; pass < 3; pass++) {
+        const src = arr.slice();
+        for (let i = 1; i < arr.length - 1; i++) arr[i] = 0.25 * src[i - 1] + 0.5 * src[i] + 0.25 * src[i + 1];
+      }
+    };
+    const zn = new Float32Array(N + 1), zs = new Float32Array(N + 1);
+    for (let i = 0; i <= N; i++) {
+      const x = xa + (xb - xa) * (i / N);
+      zn[i] = zEdge(x, -1); zs[i] = zEdge(x, 1);
+    }
+    smooth(zn); smooth(zs);
+    const V = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const x = xa + (xb - xa) * (i / N);
+      V.push(x, settledHeight(x, zn[i]) + 0.006, zn[i], x, settledHeight(x, zs[i]) + 0.006, zs[i]);
+      if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const bedMat = new THREE.MeshStandardMaterial({
+      color: 0xbfc7d0, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.18,
+      transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(g, bedMat);
+    m.renderOrder = 1;
+    G.decal.add(m);
+  }
+
+  // the waterlines — at each height where the water paused, one fine line follows the ground
+  {
+    const xa = R13.x0 + 0.30, xb = R13.x1 - 0.30, N = 170;
+    const LEVELS = [0.022, 0.046, 0.076, 0.112, 0.152, 0.197, 0.246];
+    const zCross = (x, dir, L) => {
+      let zp = settledValleyZ(x), hp = h13(x, zp);
+      for (let k = 0; k < 260; k++) {
+        const zn = zp + dir * 0.012, hn = h13(x, zn);
+        if (hn >= L) {
+          const t = Math.min(1, Math.max(0, (L - hp) / Math.max(hn - hp, 1e-6)));
+          return zp + dir * 0.012 * t;
+        }
+        zp = zn; hp = hn;
+      }
+      return zp;
+    };
+    const smooth = (arr) => {
+      for (let pass = 0; pass < 3; pass++) {
+        const src = arr.slice();
+        for (let i = 1; i < arr.length - 1; i++) arr[i] = 0.25 * src[i - 1] + 0.5 * src[i] + 0.25 * src[i + 1];
+      }
+    };
+    LEVELS.forEach((L, li) => {
+      const V = [], I = [];
+      for (let side = 0; side < 2; side++) {
+        const dir = side === 0 ? -1 : 1;
+        const zs = new Float32Array(N + 1);
+        for (let i = 0; i <= N; i++) zs[i] = zCross(xa + (xb - xa) * (i / N), dir, L);
+        smooth(zs);
+        const base = V.length / 3;
+        for (let i = 0; i <= N; i++) {
+          const x = xa + (xb - xa) * (i / N);
+          const z = zs[i];
+          V.push(x, settledHeight(x, z - 0.010) + 0.011, z - 0.010, x, settledHeight(x, z + 0.010) + 0.011, z + 0.010);
+          if (i < N) { const a = base + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+      g.setIndex(I);
+      g.computeVertexNormals();
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x34383e, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        opacity: 0.54 - 0.05 * li,
+      });
+      const m = new THREE.Mesh(g, mat);
+      m.renderOrder = 2;
+      G.decal.add(m);
+    });
+  }
+
+  // the last water — only the deepest line of the valley still holds a thin thread of water
+  const water13Mat = new THREE.MeshStandardMaterial({
+    color: 0x7f9fc0, roughness: 0.10, metalness: 0.0, envMapIntensity: 1.35,
+    transparent: true, opacity: 0.86, depthWrite: false, side: THREE.DoubleSide,
+  });
+  let water13;
+  {
+    const xa = -29.7, xb = -20.6, N = 120;
+    const V = [], idx = [];
+    const halfW = (x) => {
+      const t = (x - xa) / (xb - xa);
+      const w = 0.050 + 0.085 * Math.max(0, Math.sin(t * 9.0 + 0.4)) ** 1.3;
+      const ends = Math.min(1, Math.min(t, 1 - t) * 8.0);
+      return Math.max(0.012, w * (0.25 + 0.75 * ends));
+    };
+    for (let i = 0; i <= N; i++) {
+      const x = xa + (xb - xa) * (i / N);
+      const zc = settledValleyZ(x) + 0.05 * Math.sin(x * 1.3);
+      const hw = halfW(x);
+      V.push(x, 0.016, zc - hw, x, 0.016, zc + hw);
+      if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    water13 = new THREE.Mesh(g, water13Mat);
+    water13.renderOrder = 3;
+    G.dyn.add(water13);
+  }
+
+  // the red thread lying along the south side of the valley floor, from the door to a small knot
+  // at the foot of the work wall — and the thin red bands of pigment settled beside it
+  {
+    const N = 96;
+    const threadZ = (x) => settledValleyZ(x) + 0.26 + 0.03 * Math.sin(x * 2.1 + 0.6);
+    const xa = -20.5, xb = -31.9;   // from the door side toward the work wall
+    const ribbon = (x0, x1, zOff, half, mat, yLift, uStart, uSpan) => {
+      const V = [], U = [], I = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const x = x0 + (x1 - x0) * t;
+        const zc = threadZ(x) + zOff;
+        const zn = zc - half, zs = zc + half;
+        V.push(x, settledHeight(x, zn) + yLift, zn, x, settledHeight(x, zs) + yLift, zs);
+        U.push(uStart + uSpan * t, 0, uStart + uSpan * t, 1);
+        if (i < N) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+      g.setIndex(I);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat);
+      m.renderOrder = 4;
+      G.decal.add(m);
+      return m;
+    };
+    ribbon(xa, xb, 0.0, 0.030, threadMaterial(0x96422d, 1.0), 0.014, 0.0, 1.0);
+    const BANDS = [[0.050, 0.0085, 0.78], [0.105, 0.0075, 0.64], [0.170, 0.0070, 0.52],
+                   [0.245, 0.0065, 0.42], [0.335, 0.0060, 0.30]];
+    for (const [off, hw, op] of BANDS) {
+      ribbon(xa, xb, -off, hw, sedimentLineMaterial(0x8f3220, op), 0.011, 0.04, 0.92);
+    }
+    // where it stops: a small red knot at the foot of the work wall
+    const ex = xb, ez = threadZ(xb), ey = settledHeight(ex, ez) + 0.024;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xd9572f, toneMapped: false }));
+    bead.position.set(ex, ey, ez);
+    G.prop.add(bead);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex.glow, color: 0xd75a2f, blending: THREE.AdditiveBlending, transparent: true,
+      depthWrite: false, toneMapped: false, opacity: 0.55,
+    }));
+    halo.scale.set(0.22, 0.22, 1);
+    halo.position.set(ex, ey + 0.015, ez);
+    G.prop.add(halo);
+    const beadLight = new THREE.PointLight(0xd2552f, 0.45, 1.5, 2);
+    beadLight.position.set(ex, ey + 0.06, ez);
+    G.prop.add(beadLight);
+  }
+
+  // the ceiling: long thin waterline slits over the valley, stepping in length like the lines on
+  // the floor below
+  {
+    const HL = [2.4, 4.2, 5.6, 6.8, 7.6, 7.6, 6.8, 5.6, 4.2];
+    const slits = [];
+    for (let i = 0; i < HL.length; i++) {
+      const zc = -62.0 + (i - 4) * 0.46;
+      slits.push({ x0: -26.4 - HL[i], x1: -26.4 + HL[i], z0: zc - 0.07, z1: zc + 0.07 });
+    }
+    slab(G.shell, -33.2, -19.6, H13, H13 + 0.4, -69.4, -54.6, slits, M.lightWall);
+    for (let i = 0; i < HL.length; i++) {
+      const zc = -62.0 + (i - 4) * 0.46;
+      const len = HL[i] * 2;
+      planeMesh(G.prop, len + 0.30, 0.14, M.skyStrip, { pos: [-26.4, H13 - 0.012, zc], rot: [PI / 2, 0, 0], rawUv: true });
+      const bm = beamMaterial(0xfff4e4, 0.036);
+      beamMats.push(bm);
+      const bmMesh = new THREE.Mesh(new THREE.PlaneGeometry(len + 0.4, H13 - 1.1), bm);
+      bmMesh.position.set(-26.4, 2.95, zc);
+      G.dyn.add(bmMesh);
+    }
+  }
+
+  // light on work 13 — one focused warm wash from above the work wall
+  planeMesh(G.decal, 4.6, 4.9, glowSpotMaterial(0xfff1dc, 0.32, 1.6), { pos: [-32.785, 2.0, -62.0], rot: [0, PI / 2, 0], rawUv: true, order: 3 });
+
+  // AO room 13
+  ao(-29.9, -68.99, 0, 1, 6.6, 0.72, 0.30);
+  ao(-23.1, -68.99, 0, 1, 6.4, 0.72, 0.30);
+  ao(-26.4, -55.01, 0, -1, 12.8, 0.72, 0.30);
+  ao(-32.79, -62.0, 1, 0, 14.0, 0.72, 0.30);
+  ao(-20.01, -66.1, -1, 0, 6.2, 0.72, 0.30);
+  ao(-20.01, -57.9, -1, 0, 5.8, 0.72, 0.30);
+
   /* ============================================================== ARTWORKS */
 
   const workInfo = {};
@@ -1979,7 +2282,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -1992,6 +2295,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addArtwork(w10, { face: "+z", center: [5.6, 1.62, -84.8], size: [1.8, 2.4], texture: loadTex("10") });
   addArtwork(w11, { face: "+x", center: [-16.6, 1.62, -79.6], size: [1.8, 2.4], texture: loadTex("11") });
   addArtwork(w12, { face: "-z", center: [-10.2, 1.62, -55.0], size: [1.8, 2.4], texture: loadTex("12") });
+  addArtwork(w13, { face: "+x", center: [-32.8, 1.62, -62.0], size: [1.8, 2.4], texture: loadTex("13") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -2012,6 +2316,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
   addMark(w10, "-z", [7.7, 1.62, -71.212], 1.0);
   addMark(w11, "-x", [-3.812, 1.62, -82.4], 1.0);
   addMark(w12, "-z", [-12.45, 1.62, -55.012], 1.0);
+  addMark(w13, "+x", [-32.788, 1.62, -64.25], 1.0);
 
   /* ================================================================ LIGHTS */
 
@@ -2208,6 +2513,31 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, i
     const R2 = new THREE.SpotLight(0xfff0dc, 120, 22, 0.9, 0.75, 2);
     R2.position.set(-15.8, 1.3, -57.4);
     R2.target.position.set(-8.8, 0.0, -65.0);
+    scene.add(R2); scene.add(R2.target);
+  }
+
+  // link 1213 — a dim warm glow
+  L = new THREE.PointLight(0xffe6c8, 1.4, 6, 2); L.position.set(-18.3, 2.3, -62.0); scene.add(L);
+
+  // room 13 — the deeper morning sun: a warm fill from the waterline slits overhead, one focused
+  // wash on the work, and two low raking lights from the door corners that run along the dry bed
+  L = new THREE.PointLight(0xfff1dc, 9, 22, 2); L.position.set(-26.4, 4.3, -62.0); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-30.7, 4.9, -62.0);
+    S.target.position.set(-32.8, 1.78, -62.0);
+    scene.add(S); scene.add(S.target);
+  }
+  {
+    const R = new THREE.SpotLight(0xffe9c8, 240, 24, 0.92, 0.72, 2);
+    R.position.set(-21.4, 1.25, -67.6);
+    R.target.position.set(-28.6, 0.0, -56.8);
+    scene.add(R); scene.add(R.target);
+  }
+  {
+    const R2 = new THREE.SpotLight(0xfff0dc, 120, 22, 0.9, 0.75, 2);
+    R2.position.set(-31.0, 1.3, -56.8);
+    R2.target.position.set(-23.0, 0.0, -66.6);
     scene.add(R2); scene.add(R2.target);
   }
 
