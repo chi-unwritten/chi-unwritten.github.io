@@ -514,6 +514,32 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "19",
+    slug: "work-19",
+    en: "Where the Light Overflowed",
+    ko: "빛이 넘쳐 흐른 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, digital archival image.",
+      ko: "코드 회화, 디지털 아카이벌 이미지.",
+    },
+    dims: { en: "1800 × 2400 px", ko: "1800 × 2400 px" },
+    image: "assets/work_19.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the eighteenth I painted the inside of the rift as the brightest place. From the place where two lights had erased each other a third light came out, and that light was neither cool nor warm. A verdigris grey passing to pearl — a light without temperature. Looking at that painting, I knew the light could not stay there. A light that stays inside a rift is still a light inside a rift. For a light without temperature to become something else, it has to leave the place where it stands.",
+        "So in the nineteenth that light overflows. It crosses the edge of the rift and pours out over the outer lattice, covers the lattice and goes far. I wanted to paint what remains where light has overflowed. When water overflows, it leaves waterlines where it went and receded. Perhaps light is the same. How far it went, where it paused for a while, where it reached last — light leaves traces of that too. In the twelfth and thirteenth water drew waterlines; now light draws them in water's place.",
+        "And while it overflows, the light takes on another temperature for the first time. It is the fourth temperature — not the cool light of the seventeenth, not its amber, not the pearl of the eighteenth. Only the light that has flowed to the farthest place wears that colour. I thought of it as the colour light takes on when it touches the world.",
+      ],
+      ko: [
+        "열여덟 번째에서 나는 틈의 안쪽이 가장 밝은 그림을 그렸다. 두 빛이 서로를 지운 자리에서 세 번째 빛이 나왔고, 그 빛은 차가운 빛도 따뜻한 빛도 아니었다. 회록빛을 지나 진주빛으로 가는, 온도가 없는 빛이었다. 나는 그 그림을 보면서 그 빛이 계속 거기 있을 수 없다는 것을 알았다. 틈 안에 머무는 빛은 끝까지 틈 안의 빛이다. 온도가 없던 빛이 무언가 다른 것이 되려면, 그것이 있던 자리를 벗어나야 한다.",
+        "그래서 열아홉 번째에서 그 빛은 넘쳐 나온다. 틈의 가장자리를 넘어 바깥 격자 위로 흘러, 격자를 덮고 멀리까지 간다. 나는 빛이 넘쳐 흐른 자리에 무엇이 남는지 그리고 싶었다. 물이 넘쳐 흐르면 빠져나간 자리에 물가선이 남는다. 빛도 그런 것이 아닐까. 어디까지 갔었는지, 어디서 잠시 멈추었는지, 가장 멀리 닿은 곳이 어디인지 빛도 자국을 남긴다. 열두 번째와 열세 번째에서 물이 그은 물가선을 빛이 대신 그리는 것이다.",
+        "그리고 넘쳐 흐르는 동안 빛은 처음으로 다른 온도를 얻는다. 열일곱 번째의 차가운 빛도, 호박빛도, 열여덟 번째의 진주빛도 아닌 네 번째 온도다. 가장 먼 곳까지 흘러 도착한 빛만이 그 색을 띤다. 빛이 세상에 닿아서 얻는 색이라고 생각했다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -548,12 +574,13 @@ export const ZONES = {
   r16: { en: "XXII · The Echo Room", ko: "XXII · 빛이 메아리친 방" },
   r17: { en: "XXIII · The Erasure Room", ko: "XXIII · 빛이 스스로를 지운 방" },
   r18: { en: "XXIV · The Rift Room", ko: "XXIV · 틈이 빛이 된 방" },
+  r19: { en: "XXV · The Overflow Room", ko: "XXV · 빛이 넘쳐 흐른 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Eighteen works in space · 2026", ko: "공간 속의 열여덟 점 · 2026" },
+  veilLine: { en: "Nineteen works in space · 2026", ko: "공간 속의 열아홉 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -612,4 +639,5 @@ export const VIEWS = {
   work16: { pos: [-26.4, 1.58, -105.1], yaw: 0, pitch: 0.03 },
   work17: { pos: [-26.4, 1.58, -117.7], yaw: 0, pitch: 0.03 },
   work18: { pos: [-26.4, 1.58, -129.9], yaw: 0, pitch: 0.03 },
+  work19: { pos: [-26.4, 1.58, -142.1], yaw: 0, pitch: 0.03 },
 };

@@ -368,6 +368,8 @@ export const NAV_CELLS = [
   { id: "r17", zone: "r17", rect: [-32.0, -20.8, -121.2, -109.0] },
   { id: "d_l1724", zone: "r18", rect: [-23.6, -22.0, -121.75, -121.05] },
   { id: "r18", zone: "r18", rect: [-32.0, -20.8, -133.4, -121.2] },
+  { id: "d_l1825", zone: "r19", rect: [-23.6, -22.0, -133.95, -133.25] },
+  { id: "r19", zone: "r19", rect: [-32.0, -20.8, -145.6, -133.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -493,7 +495,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, images = {} }) {
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
   scene.environment = tex.env;
@@ -2467,7 +2469,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H18, -133.8, -121.6, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H18, -133.8, -121.6, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H18, -133.8, -133.4, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -133.8, -133.4, H18, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — plate wall, doorway to room 19
   // the room-18 side of the shared wall with room 17, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -121.22, -121.20, H18, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H18, H18 + 0.4, -133.8, -121.2, [], M.blackWall);   // ceiling
@@ -2514,6 +2516,68 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -127.3, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -127.3, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -133.39, 0, 1, 11.2, 0.72, 0.45);
+
+
+  /* ============================================ XXV. ROOM 19 — THE OVERFLOW ROOM */
+  // North of the rift room: the pearl light no longer stays inside the rift. It crosses the rift and pours
+  // out over the outer lattice, laying a leaf-shaped flood that is widest at the centre of the room and curls
+  // back toward the doorway and the plate. The flood steps down a level at a time from the rift to its shore;
+  // three thin tide lines mark where the light paused; the farthest shoreline is a pale lilac — a fourth
+  // temperature, neither cool blue nor amber — and a few small leaks run past the shore into the dark lattice
+  // beyond. The floor is the live field of the nineteenth work; on either side wall the tide lines rise as
+  // three thin horizontal bands of pale light.
+  const R19 = { x0: -32.0, x1: -20.8, z0: -145.6, z1: -133.4, cx: -26.4, cz: -139.5 };
+  const H19 = 5.4;
+
+  // threshold through the doorway from room 18's north wall
+  addFloor(-23.6, -22.0, -133.8, -133.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H19, -146.0, -133.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H19, -146.0, -133.8, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H19, -146.0, -145.6, M.blackWall);                // north — the plate wall
+  // the room-19 side of the shared wall with room 18, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -133.42, -133.40, H19, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H19, H19 + 0.4, -146.0, -133.4, [], M.blackWall);   // ceiling
+
+  // the floor — the light overflowed, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R19.x1 - R19.x0, R19.z1 - R19.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture19, toneMapped: false }));
+    m.position.set(R19.cx, 0.006, R19.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // three thin tide lines on each side wall — the light's pause lines climbing the walls
+  for (const [side, by, bw, bh, op] of [
+    [-1, 0.92, 11.0, 0.045, 0.18],
+    [-1, 1.26, 9.2, 0.045, 0.15],
+    [-1, 1.58, 7.6, 0.045, 0.22],
+    [1, 0.92, 11.0, 0.045, 0.18],
+    [1, 1.26, 9.2, 0.045, 0.15],
+    [1, 1.58, 7.6, 0.045, 0.22],
+  ]) {
+    const bx = side < 0 ? R19.x0 + 0.012 : R19.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    planeMesh(G.prop, bw, bh, M.bladeLilac, { pos: [bx, by, R19.cz], rot: [0, ry, 0], rawUv: true });
+    planeMesh(G.decal, 1.6, bw, glowRectMaterial(0xe6c8de, op, 0.5, 0.5), {
+      pos: [side < 0 ? R19.x0 + 0.9 : R19.x1 - 0.9, 0.018, R19.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, bw, 1.0, glowRectMaterial(0xe6c8de, op * 1.5, 0.5, 0.5, 2.0), {
+      pos: [side < 0 ? R19.x0 + 0.02 : R19.x1 - 0.02, by, R19.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // light on work 19 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xf8f3f2, 0.30, 1.8), { pos: [R19.cx, 2.0, -145.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 19
+  ao(-26.4, -133.41, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -139.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -139.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -145.59, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -2599,7 +2663,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return t;
   };
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -2618,6 +2682,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w16, { face: "+z", center: [-26.4, 1.62, -108.6], size: [1.8, 2.4], texture: loadTex("16") });
   addArtwork(w17, { face: "+z", center: [-26.4, 1.62, -121.2], size: [1.8, 2.4], texture: loadTex("17") });
   addArtwork(w18, { face: "+z", center: [-26.4, 1.62, -133.4], size: [1.8, 2.4], texture: loadTex("18") });
+  addArtwork(w19, { face: "+z", center: [-26.4, 1.62, -145.6], size: [1.8, 2.4], texture: loadTex("19") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -2644,6 +2709,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w16, "+z", [-28.9, 1.62, -108.588], 1.0, true);
   addMark(w17, "+z", [-28.9, 1.62, -121.188], 1.0, true);
   addMark(w18, "+z", [-28.9, 1.62, -133.388], 1.0, true);
+  addMark(w19, "+z", [-28.9, 1.62, -145.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -2929,6 +2995,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xfaf5e6, 40, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -130.1);
     S.target.position.set(-26.4, 1.78, -133.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+
+  // room 19 — the overflow room: a pale lilac fill, lights at the tide bands, one wash on the plate
+  L = new THREE.PointLight(0xe4dbe6, 5.0, 20, 2); L.position.set(-26.4, 2.4, -139.5); scene.add(L);
+  L = new THREE.PointLight(0xeedfe8, 2.6, 10, 2); L.position.set(-31.3, 2.0, -139.5); scene.add(L);
+  L = new THREE.PointLight(0xeedfe8, 2.6, 10, 2); L.position.set(-21.5, 2.0, -139.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xf8f3f2, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -142.3);
+    S.target.position.set(-26.4, 1.78, -145.6);
     scene.add(S); scene.add(S.target);
   }
 
