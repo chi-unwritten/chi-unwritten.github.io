@@ -918,7 +918,7 @@ export class Inwardfold {
             let em = 0;
             for (let t = a; t < b; t++) if (es[t] > em) em = es[t];
             if (em <= GHOST_KEEP) continue;
-            const alpha = Math.min(0.16, em * 0.90 * k2);
+            const alpha = Math.min(0.085, em * 0.095 * k2);
             g.strokeStyle = `rgba(${rgb},${alpha.toFixed(3)})`;
             g.beginPath();
             g.moveTo(xs[a], ys[a]);
