@@ -777,6 +777,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "30",
+    slug: "work-30",
+    en: "Where the Light Folded Into Itself",
+    ko: "빛이 제 안에 접힌 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_30.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The folded constellation of the twenty-ninth turns inward once more: the same nodes, threads and membranes fold from every side toward their centre in layer after layer, each face folding its outer side in toward the middle.",
+        "Light thickens as the layers stack while the outer rim closes quietly into the dark, and a pearl and pale amber warmth condenses in the deepest centre into one quiet core — a room of light folded into itself.",
+      ],
+      ko: [
+        "스물아홉 번째의 별자리가 사방에서 안쪽을 향해 한 번 더 접혀 들어온다. 같은 결절과 실과 막이 중심을 향해 겹겹이 포개지고, 모든 면이 제 바깥을 접어 안쪽 위에 얹힌다.",
+        "빛은 겹이 두꺼워질수록 층을 이루어 차오르고 바깥 테두리는 어둠 속으로 고요히 닫히며, 한가운데 깊은 곳에는 진주빛·연한 호박빛 온기가 하나의 고요한 빛으로 응축된다 — 안쪽으로 첩첩이 접힌 빛의 방.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -822,12 +846,13 @@ export const ZONES = {
   r27: { en: "XXXIII · The Eddy-Rings Room", ko: "XXXIII · 소용돌이가 남긴 고리의 방" },
   r28: { en: "XXXIV · The Cooled-Nodes Room", ko: "XXXIV · 결절이 식은 방" },
   r29: { en: "XXXV · The Folded-Constellation Room", ko: "XXXV · 별자리가 접힌 방" },
+  r30: { en: "XXXVI · The Inward-Folded Room", ko: "XXXVI · 빛이 제 안에 접힌 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-nine works in space · 2026", ko: "공간 속의 스물아홉 점 · 2026" },
+  veilLine: { en: "Thirty works in space · 2026", ko: "공간 속의 서른 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -897,4 +922,5 @@ export const VIEWS = {
   work27: { pos: [-26.4, 1.58, -240.1], yaw: 0, pitch: 0.03 },
   work28: { pos: [-26.4, 1.58, -252.3], yaw: 0, pitch: 0.03 },
   work29: { pos: [-26.4, 1.58, -264.5], yaw: 0, pitch: 0.03 },
+  work30: { pos: [-26.4, 1.58, -276.7], yaw: 0, pitch: 0.03 },
 };

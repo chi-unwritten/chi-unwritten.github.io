@@ -390,6 +390,8 @@ export const NAV_CELLS = [
   { id: "r28", zone: "r28", rect: [-32.0, -20.8, -255.4, -243.4] },
   { id: "d_l2829", zone: "r29", rect: [-23.6, -22.0, -255.95, -255.25] },
   { id: "r29", zone: "r29", rect: [-32.0, -20.8, -267.6, -255.6] },
+  { id: "d_l2930", zone: "r30", rect: [-23.6, -22.0, -268.15, -267.45] },
+  { id: "r30", zone: "r30", rect: [-32.0, -20.8, -279.8, -267.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -515,7 +517,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -3186,7 +3188,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H29, -268.0, -255.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H29, -268.0, -255.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H29, -268.0, -267.6, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -268.0, -267.6, H29, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 30
   // the room-29 side of the shared wall with room 28, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -255.62, -255.60, H29, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H29, H29 + 0.4, -268.0, -255.4, [], M.blackWall);   // ceiling
@@ -3264,6 +3266,106 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -261.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -261.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -267.59, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ================================ XXXVI. ROOM 30 — THE INWARD-FOLDED ROOM */
+  // North of the folded-constellation room: the whole mesh folds inward once more. The same nodes, threads
+  // and closed faces narrow toward their centre in ten layers, each layer turned a little as it folds in,
+  // and every face folds its outer side in toward the middle. Light thickens as the layers stack while the
+  // outer rim closes quietly into the dark, and a pearl and pale amber warmth condenses deep in the centre
+  // into one quiet core — a room of light folded into itself. The floor is the live field of the thirtieth
+  // work; on either side wall nested translucent sheets fold inward to a small warm pearl core, with a few
+  // hair-thin boundary threads and node lights.
+  const R30 = { x0: -32.0, x1: -20.8, z0: -279.8, z1: -267.6, cx: -26.4, cz: -273.7 };
+  const H30 = 5.4;
+
+  // threshold through the doorway from room 29's north wall
+  addFloor(-23.6, -22.0, -268.0, -267.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H30, -280.2, -267.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H30, -280.2, -267.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H30, -280.2, -279.8, M.blackWall);                // north — the plate wall
+  // the room-30 side of the shared wall with room 29, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -267.82, -267.80, H30, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H30, H30 + 0.4, -280.2, -267.6, [], M.blackWall);   // ceiling
+
+  // the floor — the inward-folded layers, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R30.x1 - R30.x0, R30.z1 - R30.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture30, toneMapped: false }));
+    m.position.set(R30.cx, 0.006, R30.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the nested sheets on each side wall — translucent layers folding inward toward a small warm pearl core
+  for (const side of [-1, 1]) {
+    const bx = side < 0 ? R30.x0 + 0.012 : R30.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R30.x0 + 0.02 : R30.x1 - 0.02;
+    const sgn = side < 0 ? 1 : -1;
+    // the outermost sheet boundary threads, hair-thin
+    for (const [by, bw, bh, mat, col, op] of [
+      [0.60, 10.2, 0.016, M.bladeJade, 0x6fbfae, 0.12],
+      [2.64, 10.2, 0.016, M.bladeJade, 0x6fbfae, 0.12],
+      [1.62, 10.2, 0.011, M.bladePearl, 0xf2e6c8, 0.14],
+    ]) {
+      planeMesh(G.prop, bw, bh, mat, { pos: [bx, by, R30.cz], rot: [0, ry, 0], rawUv: true });
+      planeMesh(G.decal, bw, 0.6, glowRectMaterial(col, op, 0.5, 0.5, 2.0), {
+        pos: [wx, by, R30.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+      });
+    }
+    // six nested translucent sheets, each turned a quarter and narrowing toward the centre
+    for (const [nz, ny, nw, nh, tilt, col, op] of [
+      [0.0, 1.62, 6.4, 3.2, 0.80, 0x4fbf9f, 0.070],
+      [0.0, 1.62, 5.2, 2.6, -0.74, 0x9fd3e0, 0.060],
+      [0.0, 1.62, 4.2, 2.1, 0.68, 0xf2e2c0, 0.065],
+      [0.0, 1.62, 3.2, 1.6, -0.62, 0xf6ead0, 0.075],
+      [0.0, 1.62, 2.3, 1.15, 0.55, 0xffdca8, 0.085],
+      [0.0, 1.62, 1.5, 0.75, -0.48, 0xffe6bc, 0.10],
+    ]) {
+      planeMesh(G.decal, nw, nh, glowRectMaterial(col, op, 0.24, 0.28, 1.6), {
+        pos: [wx, ny, R30.cz + nz * sgn], rot: [0, ry, tilt * sgn], rawUv: true, order: 2,
+      });
+    }
+    // the creases where the sheets fold — a hair-thin light across the inner sheets
+    for (const [ny, nw, tilt] of [
+      [1.72, 2.0, 0.55],
+      [1.56, 1.2, -0.48],
+    ]) {
+      planeMesh(G.prop, nw, 0.012, M.bladePearl, {
+        pos: [bx, ny, R30.cz], rot: [0, ry, tilt * sgn], rawUv: true,
+      });
+    }
+    // the small node lights of the inner folds, and the warm pearl core at the centre
+    for (const [nz, ny, col, op, sz] of [
+      [-1.55, 1.30, 0xf4ecd6, 0.24, 0.36],
+      [1.50, 1.95, 0xf4ecd6, 0.22, 0.34],
+      [0.0, 2.42, 0xe6f2f4, 0.18, 0.30],
+      [0.0, 0.86, 0xe6f2f4, 0.16, 0.28],
+    ]) {
+      planeMesh(G.decal, sz, sz, glowSpotMaterial(col, op, 2.2), {
+        pos: [wx, ny, R30.cz + nz * sgn], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+    }
+    planeMesh(G.decal, 0.62, 0.62, glowSpotMaterial(0xffe8c4, 0.42, 2.4), {
+      pos: [wx, 1.62, R30.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+  }
+
+  // the condensed centre glow on the floor — warm pearl at the middle, a wider cooler halo around it
+  planeMesh(G.decal, 5.2, 5.2, glowRectMaterial(0x7fd4c2, 0.07, 0.5, 0.5, 2.2), { pos: [R30.cx, 0.02, R30.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.3, 2.3, glowRectMaterial(0xffd8a0, 0.10, 0.5, 0.5, 2.2), { pos: [R30.cx, 0.02, R30.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 30 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R30.cx, 2.0, -279.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 30
+  ao(-26.4, -267.61, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -273.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -273.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -279.79, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -3375,7 +3477,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -3405,6 +3507,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w27, { face: "+z", center: [-26.4, 1.62, -243.2], size: [1.8, 2.4], texture: loadTex("27") });
   addArtwork(w28, { face: "+z", center: [-26.4, 1.62, -255.4], size: [1.8, 2.4], texture: loadTex("28") });
   addArtwork(w29, { face: "+z", center: [-26.4, 1.62, -267.6], size: [1.8, 2.4], texture: loadTex("29") });
+  addArtwork(w30, { face: "+z", center: [-26.4, 1.62, -279.8], size: [1.8, 2.4], texture: loadTex("30") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -3442,6 +3545,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w27, "+z", [-28.9, 1.62, -243.188], 1.0, true);
   addMark(w28, "+z", [-28.9, 1.62, -255.388], 1.0, true);
   addMark(w29, "+z", [-28.9, 1.62, -267.588], 1.0, true);
+  addMark(w30, "+z", [-28.9, 1.62, -279.788], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -3861,6 +3965,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 46, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -264.2);
     S.target.position.set(-26.4, 1.78, -267.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 30 — the inward-folded room: a warm pearl core in the middle, cooler jade lights at the side sheets, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xffe0b4, 3.8, 20, 2); L.position.set(-26.4, 2.4, -273.7); scene.add(L);
+  L = new THREE.PointLight(0x88c2b8, 1.8, 10, 2); L.position.set(-31.3, 1.6, -273.7); scene.add(L);
+  L = new THREE.PointLight(0x88c2b8, 1.8, 10, 2); L.position.set(-21.5, 1.6, -273.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 46, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -276.4);
+    S.target.position.set(-26.4, 1.78, -279.8);
     scene.add(S); scene.add(S.target);
   }
 

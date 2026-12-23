@@ -25,6 +25,7 @@ import { Turneddepth } from "./turneddepth.js";
 import { Eddyrings } from "./eddyrings.js";
 import { Nodescooled } from "./nodescooled.js";
 import { Foldedmesh } from "./foldedmesh.js";
+import { Inwardfold } from "./inwardfold.js";
 import { buildExhibition, NAV_CELLS, BLOCK_RECTS } from "./architecture.js";
 import { Ambience } from "./ambience.js";
 
@@ -167,7 +168,8 @@ const turneddepth = new Turneddepth({ anisotropy: Math.min(8, renderer.capabilit
 const eddyrings = new Eddyrings({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const nodescooled = new Nodescooled({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const foldedmesh = new Foldedmesh({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, liveTexture21: ashgrain.texture, liveTexture22: beneath.texture, liveTexture23: windmet.texture, liveTexture24: windleft.texture, liveTexture25: sunkensky.texture, liveTexture26: turneddepth.texture, liveTexture27: eddyrings.texture, liveTexture28: nodescooled.texture, liveTexture29: foldedmesh.texture, images });
+const inwardfold = new Inwardfold({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, liveTexture21: ashgrain.texture, liveTexture22: beneath.texture, liveTexture23: windmet.texture, liveTexture24: windleft.texture, liveTexture25: sunkensky.texture, liveTexture26: turneddepth.texture, liveTexture27: eddyrings.texture, liveTexture28: nodescooled.texture, liveTexture29: foldedmesh.texture, liveTexture30: inwardfold.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
@@ -232,7 +234,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -33.6, BX1 = 23.8, BZ0 = -269.2, BZ1 = 14.2;
+const BX0 = -33.6, BX1 = 23.8, BZ0 = -281.4, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -777,7 +779,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20", r21: "21", r22: "22", r23: "23", r24: "24", r25: "25", r26: "26", r27: "27", r28: "28", r29: "29" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20", r21: "21", r22: "22", r23: "23", r24: "24", r25: "25", r26: "26", r27: "27", r28: "28", r29: "29", r30: "30" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -911,6 +913,7 @@ function simulate(dt) {
   eddyrings.update(elapsed, z === "r27");
   nodescooled.update(elapsed, z === "r28");
   foldedmesh.update(elapsed, z === "r29");
+  inwardfold.update(elapsed, z === "r30");
   const in9 = inGallery09();
   if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
   if (in9 && !paint.active && !hover09) {
@@ -994,6 +997,7 @@ window.__CHI3D__ = {
   eddyrings,
   nodescooled,
   foldedmesh,
+  inwardfold,
   paint,
   renderer,
   camera,

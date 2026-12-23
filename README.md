@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -46,6 +46,7 @@ chi_exhibition/
     work_27.jpg           작품 27, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_28.jpg           작품 28, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_29.jpg           작품 29, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_30.jpg           작품 30, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -55,7 +56,7 @@ chi_exhibition/
     index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
-                          조명은 방마다 저작된 소스(포인트 88·스포트 38)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
+                          조명은 방마다 저작된 소스(포인트 91·스포트 39)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
     vendor/               three.module.min.js
     assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘
 ```
@@ -108,3 +109,4 @@ python3 -m http.server 8000
 - 작품 27(「소용돌이가 남긴 고리」)은 26번의 거대한 대류가 한 바퀴 돌고 지나간 뒤, 회전의 힘이 잦아든 깊은 물속에 중심이 조금씩 어긋난 세 가족의 고리가 남아 서로 겹치고 간섭하는 자리다. 깊은 남청·검은 비취색 격자 위로 얇고 선명한 비취빛·청백빛 파동 고리들이 퍼져 나가며, 고리가 거의 포개지는 자리에서는 빛이 굵어지고 어긋나는 자리에서는 고리가 갈라져 렌즈 모양의 틈과 무아레를 만든다. 고리가 닿는 칸마다 고리를 보내온 중심을 등지고 바깥으로 빛이 차오르며, 가장 세게 겹치는 몇십 개의 교차점에만 진주빛·연한 호박빛 온기가 맺힌다. 3D 전시관 27실(XXXIII · The Eddy-Rings Room, 26실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 고리들은 제자리에 남은 채 빛의 굵은 띠가 고리를 따라 천천히 바깥으로 지나가고 칸들이 호흡하며 입자와 진주가 반짝이고, 좌우 벽에는 고리가 비취빛 띠 한 겹과 연한 청백빛 띠 한 겹, 가느다란 진주빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 28(「결절이 식은 뒤」)은 스물일곱 번째에서 빛나던 고리들이 물속으로 물러나 거의 희미한 윤곽만 남긴 뒤, 고리들이 가장 세게 겹쳤던 교차점(결절)들과 그 점들을 서로 잇는 아주 가느다란 빛의 실만 어두운 깊은 물 격자 위에 떠오르는 자리다. 40여 개의 결절점이 작은 진주 핵과 옅은 빛무리로 흩어져 있고, 그 사이를 팽팽하게 혹은 물결에 살짝 휘어지며 잇는 극세사 같은 비취빛·청백빛·진주빛 연결선들이 비대칭의 다각형 망(별자리·신경망 같은 조용한 구조)을 이룬다. 실이나 결절이 지나가는 칸마다 가장 가까운 결절에서 바깥으로 빛이 차오르며, 가장 큰 일곱 곳의 결절에만 식어 가는 연한 호박빛 잔온이 남는다. 3D 전시관 28실(XXXIV · The Cooled-Nodes Room, 27실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 빛의 맥동이 결절에서 결절로 실을 따라 천천히 흐르고 결절들이 호흡하며 입자와 이슬이 반짝이고, 좌우 벽에는 실이 비취빛·연한 청백빛·진주빛의 가느다란 가로줄 세 겹과 결절을 닮은 작은 빛 점 몇 곳으로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 29(「별자리가 접힌 자리」)는 스물여덟 번째의 결절과 실을 그대로 이어받아, 그 선과 점 사이의 닫힌 삼각형·사각형 면들에 얇고 반투명한 빛의 막이 스며들며 일부 면이 안쪽으로 접히듯 겹쳐지는 자리다. 깊은 남청·검은 비취색 격자 위에서 얇은 비취빛·청백빛·진주빛 반투명 면들이 한 모서리에서 스며들어 반대편으로 옅어지고, 일부 면은 주름을 따라 안쪽으로 접혀 제 면 위에 두 번째 겹으로 얹히며, 일부는 두 번 접혀 세 겹이 겹친다. 빛은 막들이 서로 겹쳐 접힌 자리에만 층을 이루어 두꺼워지고(종이나 유리 막이 겹친 듯한 깊이), 가장 두껍게 접힌 모서리와 결절 몇 곳에만 희미한 진주빛·연한 호박빛 온기가 남는다. 3D 전시관 29실(XXXV · The Folded-Constellation Room, 28실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 막의 겹이 호흡하고 접힌 주름에서 접힌 면 위로 빛의 물결이 천천히 지나가며 결절들이 반짝이고, 좌우 벽에는 비스듬히 겹쳐 놓인 얇은 반투명 막 세 겹과 그 주름, 가느다란 실 두 줄, 결절을 닮은 작은 빛 점 몇 곳으로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 30(「빛이 제 안에 접힌 자리」)은 스물아홉 번째의 별자리가 사방에서 안쪽을 향해 한 번 더 접혀 들어와 스스로를 닫고, 안쪽에 고요하고 깊은 빛을 품은 하나의 다층 결정체가 되는 자리다. 같은 결절과 실과 막이 중심을 향해 차례로 좁아지며 열 겹으로 포개지고, 한 겹씩 조금씩 돌아 접히며, 모든 면이 제 바깥을 접어 안쪽 위에 얹힌다. 빛은 겹이 두꺼워질수록 층을 이루어 차오르되 포화되어 깊이를 가진 층이 되고, 바깥 테두리는 어둠 속으로 고요히 닫히며, 한가운데 깊은 곳에서는 진주빛·연한 호박빛 온기가 하나의 고요한 빛으로 응축된다. 결절마다 한 겹에서 다음 겹으로 이어지는 접힘선이 놓이고, 칸마다 바깥에서 안쪽을 향해 빛이 차오른다. 3D 전시관 30실(XXXVI · The Inward-Folded Room, 29실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 겹들이 호흡하고 바깥 겹에서 중심을 향해 빛의 고리가 안으로 흘러 모이며 중심의 빛이 천천히 숨 쉬고, 좌우 벽에는 안쪽을 향해 포개지는 반투명한 마름모 껍질 여섯 겹과 그 주름, 가느다란 경계의 실 세 줄, 안쪽 겹의 작은 빛 점들, 한가운데의 작은 진주빛 핵으로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번·29번처럼 브라우저에서 실시간으로 계산된다.
