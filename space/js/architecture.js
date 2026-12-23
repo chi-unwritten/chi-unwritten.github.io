@@ -372,6 +372,8 @@ export const NAV_CELLS = [
   { id: "r19", zone: "r19", rect: [-32.0, -20.8, -145.6, -133.4] },
   { id: "d_l1926", zone: "r20", rect: [-23.6, -22.0, -146.15, -145.45] },
   { id: "r20", zone: "r20", rect: [-32.0, -20.8, -157.8, -145.6] },
+  { id: "d_l2027", zone: "r21", rect: [-23.6, -22.0, -158.35, -157.65] },
+  { id: "r21", zone: "r21", rect: [-32.0, -20.8, -170.0, -158.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -497,7 +499,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -2599,7 +2601,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H20, -158.2, -146.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H20, -158.2, -146.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H20, -158.2, -157.8, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -158.2, -157.8, H20, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — plate wall, doorway to room 21
   // the room-20 side of the shared wall with room 19, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -145.62, -145.60, H20, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H20, H20 + 0.4, -158.2, -145.6, [], M.blackWall);   // ceiling
@@ -2643,6 +2645,67 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -151.7, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -151.7, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -157.79, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================ XXVII. ROOM 21 — THE ASH GRAIN ROOM */
+  // North of the light-cooled room: the light has become ash. Ash comes down from above, filling each cell
+  // from its top edge, deepest along the three tide lines and the shore, where it lies a layer thicker like a
+  // low bank; two families of hair-thin grain lines run across the leaf and break at the rift; small six-fold
+  // crystal stars and short frost needles have settled again in the coldest places; the last gold thread of
+  // the rift is now a silver thread without temperature; beyond the shore the lattice keeps only its outline
+  // under ash. The floor is the live field of the twenty-first work; on either side wall two pale ash bands
+  // and one hair-thin silver line stand for the tide lines that lie under the ash.
+  const R21 = { x0: -32.0, x1: -20.8, z0: -170.0, z1: -157.8, cx: -26.4, cz: -163.9 };
+  const H21 = 5.4;
+
+  // threshold through the doorway from room 20's north wall
+  addFloor(-23.6, -22.0, -158.2, -157.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H21, -170.4, -158.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H21, -170.4, -158.2, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H21, -170.4, -170.0, M.blackWall);                // north — the plate wall
+  // the room-21 side of the shared wall with room 20, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -158.22, -158.20, H21, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H21, H21 + 0.4, -170.4, -157.8, [], M.blackWall);   // ceiling
+
+  // the floor — the ash and its grain, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R21.x1 - R21.x0, R21.z1 - R21.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture21, toneMapped: false }));
+    m.position.set(R21.cx, 0.006, R21.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the tide lines under the ash on each side wall — two pale ash bands and one hair-thin silver line
+  for (const [side, by, bw, bh, mat, col, op] of [
+    [-1, 0.92, 11.0, 0.032, M.bladeAsh, 0xbccbd8, 0.12],
+    [-1, 1.26, 9.2, 0.032, M.bladeAsh, 0xbccbd8, 0.10],
+    [-1, 1.58, 7.6, 0.016, M.bladeRime, 0xe6f0f8, 0.24],
+    [1, 0.92, 11.0, 0.032, M.bladeAsh, 0xbccbd8, 0.12],
+    [1, 1.26, 9.2, 0.032, M.bladeAsh, 0xbccbd8, 0.10],
+    [1, 1.58, 7.6, 0.016, M.bladeRime, 0xe6f0f8, 0.24],
+  ]) {
+    const bx = side < 0 ? R21.x0 + 0.012 : R21.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    planeMesh(G.prop, bw, bh, mat, { pos: [bx, by, R21.cz], rot: [0, ry, 0], rawUv: true });
+    planeMesh(G.decal, 1.6, bw, glowRectMaterial(col, op, 0.5, 0.5), {
+      pos: [side < 0 ? R21.x0 + 0.9 : R21.x1 - 0.9, 0.018, R21.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, bw, 1.0, glowRectMaterial(col, op * 1.4, 0.5, 0.5, 2.0), {
+      pos: [side < 0 ? R21.x0 + 0.02 : R21.x1 - 0.02, by, R21.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // light on work 21 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xdce7f0, 0.26, 1.8), { pos: [R21.cx, 2.0, -169.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 21
+  ao(-26.4, -157.81, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -163.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -163.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -169.99, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -2754,7 +2817,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -2775,6 +2838,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w18, { face: "+z", center: [-26.4, 1.62, -133.4], size: [1.8, 2.4], texture: loadTex("18") });
   addArtwork(w19, { face: "+z", center: [-26.4, 1.62, -145.6], size: [1.8, 2.4], texture: loadTex("19") });
   addArtwork(w20, { face: "+z", center: [-26.4, 1.62, -157.8], size: [1.8, 2.4], texture: loadTex("20") });
+  addArtwork(w21, { face: "+z", center: [-26.4, 1.62, -170.0], size: [1.8, 2.4], texture: loadTex("21") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -2803,6 +2867,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w18, "+z", [-28.9, 1.62, -133.388], 1.0, true);
   addMark(w19, "+z", [-28.9, 1.62, -145.588], 1.0, true);
   addMark(w20, "+z", [-28.9, 1.62, -157.788], 1.0, true);
+  addMark(w21, "+z", [-28.9, 1.62, -169.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -3112,6 +3177,19 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xeef0f2, 36, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -154.5);
     S.target.position.set(-26.4, 1.78, -157.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+
+  // room 21 — the ash grain room: a dim cold-grey centre, pale ash lights at the sides, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xc6cfd8, 3.6, 20, 2); L.position.set(-26.4, 2.4, -163.9); scene.add(L);
+  L = new THREE.PointLight(0xb6c8d8, 2.0, 10, 2); L.position.set(-31.3, 2.0, -163.9); scene.add(L);
+  L = new THREE.PointLight(0xb6c8d8, 2.0, 10, 2); L.position.set(-21.5, 2.0, -163.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe6eff7, 36, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -166.7);
+    S.target.position.set(-26.4, 1.78, -170.0);
     scene.add(S); scene.add(S.target);
   }
 

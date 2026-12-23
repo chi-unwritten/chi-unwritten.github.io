@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Twenty works in space", 88, 356);
+  ctx.fillText("Twenty-one works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("스무 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("스물한 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -325,6 +325,7 @@ function titleWallTexture() {
     ["18", "Where the Rift Became Light", "틈이 빛이 된 자리"],
     ["19", "Where the Light Overflowed", "빛이 넘쳐 흐른 자리"],
     ["20", "Where the Light Cooled", "빛이 식은 자리"],
+    ["21", "Grain Left on the Ash", "재 위에 남은 결"],
   ];
   let y = 450;
   for (const [n, en, ko] of rows) {
@@ -777,6 +778,8 @@ export function createMaterials(renderer, t) {
   m.bladeLilac = new THREE.MeshBasicMaterial({ color: 0xe6c4dc, toneMapped: false, side: THREE.DoubleSide });
   m.bladeSlate = new THREE.MeshBasicMaterial({ color: 0x9fb8cc, toneMapped: false, side: THREE.DoubleSide });
   m.bladeGold = new THREE.MeshBasicMaterial({ color: 0xd8b070, toneMapped: false, side: THREE.DoubleSide });
+  m.bladeAsh = new THREE.MeshBasicMaterial({ color: 0xc4d2de, toneMapped: false, side: THREE.DoubleSide });
+  m.bladeRime = new THREE.MeshBasicMaterial({ color: 0xeaf3fa, toneMapped: false, side: THREE.DoubleSide });
 
   m.frame = new THREE.MeshStandardMaterial({ color: 0x1b1a1a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.6 });
   m.bench = std(t.darkConcrete, { color: 0x8a8782, roughness: 0.55, envMapIntensity: 0.4 });

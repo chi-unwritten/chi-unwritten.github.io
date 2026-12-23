@@ -564,6 +564,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "21",
+    slug: "work-21",
+    en: "Grain Left on the Ash",
+    ko: "재 위에 남은 결",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_21.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the twentieth work the light cooled completely where it had overflowed. Gold and slate sediment settled, crystal branches grew, and the lattice went out cell by cell. I had thought that painting was the end. The light had cooled, so nothing more would happen there — it had gone back to the first darkness.",
+        "But ash is not the same as darkness. It is not a place where nothing was; it is the surface left by something that was once hot. Long after a fire has gone out, very small things come down again onto the ash. The cold air of night passes across the surface and draws hair-thin grain into it, and where a little moisture remains, frost-like crystals grow back here and there. Not being hot, they last longer. So the twenty-first paints the second stillness left on the ash: if the first stillness was the sound of heat leaving, the second is something very thin coming down quietly onto ash that makes no sound at all.",
+      ],
+      ko: [
+        "스무 번째에서 빛은 넘쳐 흐른 자리에서 완전히 식었다. 금빛과 회청빛 침전이 가라앉고, 결정 가지가 자라고, 격자가 한 칸씩 꺼져 갔다. 나는 그 그림이 끝이라고 생각했었다. 빛이 식었으니 이제 아무 일도 일어나지 않는 자리, 처음의 어둠으로 돌아간 것이라고.",
+        "그런데 재는 어둠과 다르다. 아무것도 없던 곳이 아니라, 한때 뜨거웠던 것이 남긴 표면이다. 불이 꺼지고 한참이 지난 재 위에는 다시 아주 작은 것이 내려앉는다. 밤의 찬 공기가 재 표면을 스치며 가느다란 결을 긋고, 물기가 남아 있던 자리에는 서리 같은 결정이 드문드문 다시 돋는다. 뜨겁지 않아서 오히려 오래가는 것들이다. 그래서 스물한 번째는 재 위에 남는 두 번째 고요를 그렸다. 첫 번째 고요가 열이 빠져나가는 소리였다면, 두 번째 고요는 아무 소리도 없는 재 위로 아주 얇은 것이 조용히 내려앉는 것이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -600,12 +624,13 @@ export const ZONES = {
   r18: { en: "XXIV · The Rift Room", ko: "XXIV · 틈이 빛이 된 방" },
   r19: { en: "XXV · The Overflow Room", ko: "XXV · 빛이 넘쳐 흐른 방" },
   r20: { en: "XXVI · The Light Cooled Room", ko: "XXVI · 빛이 식은 방" },
+  r21: { en: "XXVII · The Ash Grain Room", ko: "XXVII · 재 위에 남은 결의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty works in space · 2026", ko: "공간 속의 스무 점 · 2026" },
+  veilLine: { en: "Twenty-one works in space · 2026", ko: "공간 속의 스물한 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -666,4 +691,5 @@ export const VIEWS = {
   work18: { pos: [-26.4, 1.58, -129.9], yaw: 0, pitch: 0.03 },
   work19: { pos: [-26.4, 1.58, -142.1], yaw: 0, pitch: 0.03 },
   work20: { pos: [-26.4, 1.58, -154.3], yaw: 0, pitch: 0.03 },
+  work21: { pos: [-26.4, 1.58, -166.5], yaw: 0, pitch: 0.03 },
 };

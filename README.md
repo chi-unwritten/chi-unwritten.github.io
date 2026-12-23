@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -36,6 +36,8 @@ chi_exhibition/
     work_17.jpg           작품 17, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_18.jpg           작품 18, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_19.jpg           작품 19, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_20.jpg           작품 20, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_21.jpg           작품 21, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -89,3 +91,4 @@ python3 -m http.server 8000
 - 작품 18(「틈이 빛이 된 자리」)은 17번에서 두 빛이 서로를 지워 남긴 검은 틈의 안쪽을 그린 작업이다. 어두운 격자가 가운데에서 세로로 갈라져 열리고, 틈의 가장자리는 칸을 따라 한 칸씩 어긋나 부러지며 몇 가닥의 짧은 곁금이 갈라져 나간다. 틈 안쪽에는 바깥 격자보다 작고 촘촘한 격자가 한 겹 더 있고, 그 안쪽에서 온도 없는 진주빛이 나온다. 17번에서 가장 어두웠던 한 줄이 18번에서는 가장 밝은 자리이고, 틈에 맞닿은 바깥 칸들은 안쪽 빛을 등으로 받아 회록빛을 지나 진주빛으로 번지다 어둠 속으로 잦아든다. 3D 전시관 18실(XXIV · The Rift Room, 17실 북쪽 벽의 문에서 이어짐)은 그 격자를 바닥 전체의 살아 있는 빛으로 삼아 가운데로 길게 열린 틈에서 진주빛이 여울치고, 바닥 가운데에는 그 틈을 닮아 양끝이 좁고 가운데가 넓은 가느다란 빛의 틈이 놓이며, 좌우 벽에는 이제 같은 진주빛이 된 두 날이 나란히 선 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 19(「빛이 넘쳐 흐른 자리」)는 18번에서 틈 안쪽의 작은 격자가 내던 진주빛이 그 자리에 머물지 않고 바깥 격자로 넘쳐 흐르는 장면이다. 틈은 18번 그대로이고 안쪽의 진주빛도 그대로 가장 밝다. 넘친 빛은 틈의 양옆에 이파리 모양의 층을 이루어 화면 가운데에서 가장 멀리 나가고 위아래 끝에서 빠르게 돌아 들어오며, 틈에서 물가로 한 단씩 낮아진다. 빛이 잠시 멈추었던 세 자리에는 가느다란 물결선이 남고, 가장 먼 물가선은 이제까지 없던 옅은 자줏빛(네 번째 온도)이다. 물가선 네 군데에서는 빛이 한 번 더 새어 나가 어둠 속으로 몇 칸 이어지고, 물가 너머의 격자는 아직 어둠 속에 희미하게 남아 있다. 3D 전시관 19실(XXV · The Overflow Room, 18실 북쪽 벽의 문에서 이어짐)은 그 격자를 바닥 전체의 살아 있는 빛으로 삼아, 틈에서 넘쳐 흐른 빛의 물가선이 바닥 가운데를 감싸고 물결선과 함께 천천히 호흡하며, 좌우 벽에는 물결선이 벽 위의 가느다란 가로 띠로 이어진 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 20(「빛이 식은 자리」)은 19번에서 넘쳐 흘렀던 빛과 열기가 식어 가라앉은 뒤에 남는 자리다. 이파리 모양의 범위는 19번 그대로이지만 그 안을 채우던 빛은 빠져나갔고, 물결선과 물가선에는 칸 바닥부터 가라앉은 얇은 침전(물결선은 오래된 금빛, 가장 먼 물가선은 회청빛)이 남는다. 물가선과 물결선에서 안쪽을 향해 미세한 결정 가지가 육각의 각도로 자라다가 아직 따뜻한 틈 곁에서 멎고, 틈 안쪽의 작은 격자에는 마지막 열기가 한가운데의 가느다란 금빛 실로 남아 가장자리부터 재로 식어 있다. 물가 너머의 격자는 채워진 칸이 아니라 윤곽선만 남아 먼 곳부터 한 칸씩 꺼져 간다. 3D 전시관 20실(XXVI · The Light Cooled Room, 19실 북쪽 벽의 문에서 이어짐)은 그 자리를 바닥 전체의 살아 있는 결로 삼아 침전이 머문 줄을 따라 아주 천천히 가라앉고 결정이 호흡하며 마지막 금빛 실이 식어 가며, 좌우 벽에는 물결선이 회청빛 띠 두 겹과 얇은 금빛 띠로 놓인 어두운 방이다. 바닥의 결은 2번·9번·14번·15번·16번·17번·18번·19번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 21(「재 위에 남은 결」)은 20번에서 빛이 완전히 식어 재가 된 자리 위에 아주 차가운 은백·회청의 가느다란 선과 잔여 결정이 다시 얇게 내려앉는 두 번째 고요다. 이파리 모양의 범위와 틈은 20번 그대로이고, 이제 재가 칸의 위 가장자리부터 차오르며 물결선과 물가, 물가 안쪽의 둔덕에서 깊게 쌓인다. 이파리 전체에는 굵은 층과 고운 층 두 벌의 가느다란 결이 가로로 흐르고, 틈에 닿으면 끊겼다가 건너편에서 다시 이어지며, 물결선·물가·틈가에서 밝아진다. 가장 차가운 자리에는 작은 육각의 결정 별과 짧은 서리 바늘이 드문드문 다시 돋고, 틈 한가운데에는 마지막 금빛 실 대신 온도 없는 은빛 실 한 줄이 남아 있다. 물가 너머의 격자는 윤곽만 재로 덮인 채 꺼져 간다. 3D 전시관 21실(XXVII · The Ash Grain Room, 20실 북쪽 벽의 문에서 이어짐)은 그 자리를 바닥 전체의 살아 있는 결로 삼아 재가 줄을 따라 아주 천천히 내려앉고 결이 호흡하며 은빛 실이 차갑게 명멸하고, 좌우 벽에는 물결선이 회백빛 띠 두 겹과 가느다란 은빛 선 한 줄로 놓인 어두운 방이다. 바닥의 결은 2번·9번·14번·15번·16번·17번·18번·19번·20번처럼 브라우저에서 실시간으로 계산된다.
