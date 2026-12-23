@@ -311,10 +311,12 @@ html[data-lang="ko"] .lang-en{ display:none !important; }
   #navrail{
     left:10px; right:10px; bottom:calc(12px + env(safe-area-inset-bottom));
     transform:none; max-width:none; justify-content:space-between;
+    overflow-x:auto; scrollbar-width:none;
   }
-  .rail-btn{ flex:1 1 0; justify-content:center; padding:12px 4px; gap:0; }
+  #navrail::-webkit-scrollbar{ display:none; }
+  .rail-btn{ flex:1 1 0; justify-content:center; padding:12px 2px; gap:0; }
   .rail-t{ display:none; }
-  .rail-n{ font-size:11px; letter-spacing:.08em; }
+  .rail-n{ font-size:10px; letter-spacing:.02em; }
   .rail-sep{ margin:6px 2px; }
   .rail-next{ padding:12px 12px 12px 10px; font-size:9.5px; letter-spacing:.1em; gap:5px; }
 

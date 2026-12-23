@@ -540,6 +540,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "20",
+    slug: "work-20",
+    en: "Where the Light Cooled",
+    ko: "빛이 식은 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_20.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the nineteenth work the light crossed the rift and poured over the outer lattice, and at its farthest shore it took on a pale lilac — a fourth temperature. Looking at that painting, I felt that overflowing cannot last. The light that went far shared its heat with the lattice, and the light that shares its heat cools. I wanted to paint what remains after the overflow has cooled: not a darkness in which nothing happened, but a place where heat has been and settled.",
+        "When a heated thing cools, things happen. What was dissolved settles out into a thin sediment at the bottom, and fine crystals grow first at the edges, where the temperature fell earliest. Perhaps light is the same. Light leaves a thin film where it rested, and along each place where it cools it draws crystal lines as fine as hair. And the lattice that once received the light goes out cell by cell, until in the end it keeps only its own outline.",
+      ],
+      ko: [
+        "열아홉 번째에서 빛은 틈을 넘어 바깥 격자로 넘쳐 흐르고, 가장 먼 물가에서 옅은 자줏빛이라는 네 번째 온도를 얻었다. 나는 그 그림을 보고 나서 넘쳐 흐르는 것은 오래갈 수 없다는 생각이 들었다. 멀리까지 간 빛은 격자에 열기를 나누어 주었고, 열기를 나누어 준 빛은 식는다. 넘쳐 흐른 뒤에 무엇이 남는지 그리고 싶었다. 아무 일도 없었던 어둠이 아니라, 열기가 있었다가 가라앉은 자리를.",
+        "뜨거웠던 것이 식을 때 일어나는 일이 있다. 물에 녹아 있던 것은 가라앉아 바닥에 얇은 침전을 만들고, 온도가 먼저 내려간 가장자리부터 가느다란 결정이 자란다. 빛도 그런 것이 아닐까. 빛은 머물렀던 자리에 얇은 막을 남기고, 식는 자리마다 머리카락처럼 가는 결정선을 긋는다. 그리고 그 빛을 받았던 격자는 한 칸씩 꺼져 가면서, 마지막에는 자기 윤곽만 남긴다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -575,12 +599,13 @@ export const ZONES = {
   r17: { en: "XXIII · The Erasure Room", ko: "XXIII · 빛이 스스로를 지운 방" },
   r18: { en: "XXIV · The Rift Room", ko: "XXIV · 틈이 빛이 된 방" },
   r19: { en: "XXV · The Overflow Room", ko: "XXV · 빛이 넘쳐 흐른 방" },
+  r20: { en: "XXVI · The Light Cooled Room", ko: "XXVI · 빛이 식은 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Nineteen works in space · 2026", ko: "공간 속의 열아홉 점 · 2026" },
+  veilLine: { en: "Twenty works in space · 2026", ko: "공간 속의 스무 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -640,4 +665,5 @@ export const VIEWS = {
   work17: { pos: [-26.4, 1.58, -117.7], yaw: 0, pitch: 0.03 },
   work18: { pos: [-26.4, 1.58, -129.9], yaw: 0, pitch: 0.03 },
   work19: { pos: [-26.4, 1.58, -142.1], yaw: 0, pitch: 0.03 },
+  work20: { pos: [-26.4, 1.58, -154.3], yaw: 0, pitch: 0.03 },
 };

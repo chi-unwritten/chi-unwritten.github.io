@@ -15,6 +15,7 @@ import { Echo } from "./echo.js";
 import { Erase } from "./erase.js";
 import { Rift } from "./rift.js";
 import { Overflow } from "./overflow.js";
+import { Cooled } from "./cooled.js";
 import { buildExhibition, NAV_CELLS, BLOCK_RECTS } from "./architecture.js";
 import { Ambience } from "./ambience.js";
 
@@ -147,7 +148,8 @@ const echo = new Echo({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnis
 const erase = new Erase({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const rift = new Rift({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const overflow = new Overflow({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, images });
+const cooled = new Cooled({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
@@ -212,7 +214,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -33.6, BX1 = 23.8, BZ0 = -147.0, BZ1 = 14.2;
+const BX0 = -33.6, BX1 = 23.8, BZ0 = -159.4, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -757,7 +759,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -881,6 +883,7 @@ function simulate(dt) {
   erase.update(elapsed, z === "r17");
   rift.update(elapsed, z === "r18");
   overflow.update(elapsed, z === "r19");
+  cooled.update(elapsed, z === "r20");
   const in9 = inGallery09();
   if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
   if (in9 && !paint.active && !hover09) {
@@ -954,6 +957,7 @@ window.__CHI3D__ = {
   erase,
   rift,
   overflow,
+  cooled,
   paint,
   renderer,
   camera,
