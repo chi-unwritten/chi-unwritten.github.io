@@ -380,6 +380,8 @@ export const NAV_CELLS = [
   { id: "r23", zone: "r23", rect: [-32.0, -20.8, -194.4, -182.4] },
   { id: "d_l2324", zone: "r24", rect: [-23.6, -22.0, -194.95, -194.25] },
   { id: "r24", zone: "r24", rect: [-32.0, -20.8, -206.6, -194.6] },
+  { id: "d_l2425", zone: "r25", rect: [-23.6, -22.0, -207.15, -206.45] },
+  { id: "r25", zone: "r25", rect: [-32.0, -20.8, -218.8, -206.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -505,7 +507,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -2851,7 +2853,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H24, -207.0, -194.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H24, -207.0, -194.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H24, -207.0, -206.6, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -207.0, -206.6, H24, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — plate wall, doorway to room 25
   // the room-24 side of the shared wall with room 23, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -194.62, -194.60, H24, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H24, H24 + 0.4, -207.0, -194.4, [], M.blackWall);   // ceiling
@@ -2895,6 +2897,67 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -200.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -200.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -206.59, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================ XXXI. ROOM 25 — THE SUNKEN-SKY ROOM */
+  // North of the wind-left room: the horizon is raised a little and the water below it is a deeper, clearer
+  // mirror than the darkness above. Only a few faint traces of afterlight and air remain above; in the dark
+  // lattice of the water the currents that rose in the twenty-second and bent at the wind in the twenty-third
+  // hang upside down — each cell takes the light at its top edge and sinks, fine pearl and pale blue-white
+  // and jade particles drift, and long horizontal reflection ripples lie quietly glowing. The floor is the
+  // live field of the twenty-fifth work; on either side wall two pale blue-white bands and one hair-thin
+  // pearl line stand for the ripples and the sunken horizon light.
+  const R25 = { x0: -32.0, x1: -20.8, z0: -218.8, z1: -206.6, cx: -26.4, cz: -212.7 };
+  const H25 = 5.4;
+
+  // threshold through the doorway from room 24's north wall
+  addFloor(-23.6, -22.0, -207.0, -206.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H25, -219.2, -206.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H25, -219.2, -206.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H25, -219.2, -218.8, M.blackWall);                // north — the plate wall
+  // the room-25 side of the shared wall with room 24, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -206.82, -206.80, H25, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H25, H25 + 0.4, -219.2, -206.6, [], M.blackWall);   // ceiling
+
+  // the floor — the sunken sky reflected, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R25.x1 - R25.x0, R25.z1 - R25.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture25, toneMapped: false }));
+    m.position.set(R25.cx, 0.006, R25.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the ripples and the sunken horizon light on each side wall — two pale blue-white bands and one hair-thin pearl line
+  for (const [side, by, bw, bh, mat, col, op] of [
+    [-1, 0.92, 11.0, 0.046, M.bladeSlate, 0x9fd3e0, 0.14],
+    [-1, 1.26, 9.4, 0.034, M.bladeSlate, 0x9fd3e0, 0.10],
+    [-1, 1.58, 8.2, 0.016, M.bladePearl, 0xf4efe2, 0.24],
+    [1, 0.92, 11.0, 0.046, M.bladeSlate, 0x9fd3e0, 0.14],
+    [1, 1.26, 9.4, 0.034, M.bladeSlate, 0x9fd3e0, 0.10],
+    [1, 1.58, 8.2, 0.016, M.bladePearl, 0xf4efe2, 0.24],
+  ]) {
+    const bx = side < 0 ? R25.x0 + 0.012 : R25.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    planeMesh(G.prop, bw, bh, mat, { pos: [bx, by, R25.cz], rot: [0, ry, 0], rawUv: true });
+    planeMesh(G.decal, 1.6, bw, glowRectMaterial(col, op, 0.5, 0.5), {
+      pos: [side < 0 ? R25.x0 + 0.9 : R25.x1 - 0.9, 0.018, R25.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, bw, 1.0, glowRectMaterial(col, op * 1.4, 0.5, 0.5, 2.0), {
+      pos: [side < 0 ? R25.x0 + 0.02 : R25.x1 - 0.02, by, R25.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // light on work 25 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xd6e8f2, 0.24, 1.8), { pos: [R25.cx, 2.0, -218.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 25
+  ao(-26.4, -206.81, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -212.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -212.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -218.79, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -3006,7 +3069,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -3031,6 +3094,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w22, { face: "+z", center: [-26.4, 1.62, -182.2], size: [1.8, 2.4], texture: loadTex("22") });
   addArtwork(w23, { face: "+z", center: [-26.4, 1.62, -194.4], size: [1.8, 2.4], texture: loadTex("23") });
   addArtwork(w24, { face: "+z", center: [-26.4, 1.62, -206.6], size: [1.8, 2.4], texture: loadTex("24") });
+  addArtwork(w25, { face: "+z", center: [-26.4, 1.62, -218.8], size: [1.8, 2.4], texture: loadTex("25") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -3063,6 +3127,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w22, "+z", [-28.9, 1.62, -182.188], 1.0, true);
   addMark(w23, "+z", [-28.9, 1.62, -194.388], 1.0, true);
   addMark(w24, "+z", [-28.9, 1.62, -206.588], 1.0, true);
+  addMark(w25, "+z", [-28.9, 1.62, -218.788], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -3422,6 +3487,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xdcecf4, 36, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -203.3);
     S.target.position.set(-26.4, 1.78, -206.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 25 — the sunken-sky room: a deep water-blue centre, cooler slate lights at the side bands, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x9fd6e6, 3.2, 20, 2); L.position.set(-26.4, 2.4, -212.7); scene.add(L);
+  L = new THREE.PointLight(0x77b9d0, 1.9, 10, 2); L.position.set(-31.3, 1.5, -212.7); scene.add(L);
+  L = new THREE.PointLight(0x77b9d0, 1.9, 10, 2); L.position.set(-21.5, 1.5, -212.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xdcf0f6, 36, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -215.5);
+    S.target.position.set(-26.4, 1.78, -218.8);
     scene.add(S); scene.add(S.target);
   }
 

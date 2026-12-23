@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Twenty-four works in space", 88, 356);
+  ctx.fillText("Twenty-five works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("스물네 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("스물다섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -329,8 +329,9 @@ function titleWallTexture() {
     ["22", "What Grew Beneath the Ash", "재 아래서 자란 것"],
     ["23", "Where the Jade Met the Wind", "비취가 바람을 만난 자리"],
     ["24", "What the Wind Left Behind", "바람이 남긴 것"],
+    ["25", "Where the Sunken Sky Reflected", "가라앉은 하늘이 비친 자리"],
   ];
-  let y = 440;
+  let y = 436;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
     ctx.font = `400 21px ${SANS}`;
@@ -346,7 +347,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 21); ctx.lineTo(936, y + 21); ctx.stroke();
-    y += 29.6;
+    y += 28.3;
   }
 
   ctx.fillStyle = soft;

@@ -20,6 +20,7 @@ import { AshGrain } from "./ashgrain.js";
 import { Beneath } from "./beneath.js";
 import { Windmet } from "./windmet.js";
 import { Windleft } from "./windleft.js";
+import { Sunkensky } from "./sunkensky.js";
 import { buildExhibition, NAV_CELLS, BLOCK_RECTS } from "./architecture.js";
 import { Ambience } from "./ambience.js";
 
@@ -157,7 +158,8 @@ const ashgrain = new AshGrain({ anisotropy: Math.min(8, renderer.capabilities.ge
 const beneath = new Beneath({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const windmet = new Windmet({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 const windleft = new Windleft({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, liveTexture21: ashgrain.texture, liveTexture22: beneath.texture, liveTexture23: windmet.texture, liveTexture24: windleft.texture, images });
+const sunkensky = new Sunkensky({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, liveTexture21: ashgrain.texture, liveTexture22: beneath.texture, liveTexture23: windmet.texture, liveTexture24: windleft.texture, liveTexture25: sunkensky.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
@@ -222,7 +224,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -33.6, BX1 = 23.8, BZ0 = -208.2, BZ1 = 14.2;
+const BX0 = -33.6, BX1 = 23.8, BZ0 = -220.4, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -767,7 +769,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20", r21: "21", r22: "22", r23: "23", r24: "24" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20", r21: "21", r22: "22", r23: "23", r24: "24", r25: "25" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -896,6 +898,7 @@ function simulate(dt) {
   beneath.update(elapsed, z === "r22");
   windmet.update(elapsed, z === "r23");
   windleft.update(elapsed, z === "r24");
+  sunkensky.update(elapsed, z === "r25");
   const in9 = inGallery09();
   if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
   if (in9 && !paint.active && !hover09) {
@@ -974,6 +977,7 @@ window.__CHI3D__ = {
   beneath,
   windmet,
   windleft,
+  sunkensky,
   paint,
   renderer,
   camera,

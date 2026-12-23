@@ -657,6 +657,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "25",
+    slug: "work-25",
+    en: "Where the Sunken Sky Reflected",
+    ko: "가라앉은 하늘이 비친 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_25.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "After the wind has passed and the dew and waves have settled, the horizon is raised a little and the water below it has become a deeper, clearer mirror than the darkness above. Above, only a few faint traces of afterlight and air remain among the dark ash lattice.",
+        "Below the horizon, in the dark lattice of the water, the currents that rose in the twenty-second and bent at the wind in the twenty-third hang upside down as a sunken reflection; each cell takes the light at its top edge and sinks downward, pearl and pale blue-white and jade particles drift through the water, and long horizontal reflection ripples lie quietly glowing, with the horizon echoed once more inside the water.",
+      ],
+      ko: [
+        "바람이 지나가고 이슬과 물결이 가라앉은 뒤, 지평을 조금 올려 물에 자리를 내주니 지평 아래의 수면이 위쪽 어둠보다 더 깊고 맑은 거울이 된다. 지평 위에는 어두운 재 격자 사이로 아주 희미한 몇 가닥의 잔광과 대기만 남았다.",
+        "지평 아래 어두운 격자 수면 속에는 스물두 번째에 솟아오르고 스물세 번째에 바람을 만나 꺾였던 기류가 거꾸로 뒤집힌 잔영이 되어 가라앉아 있다. 수면의 칸은 위 가장자리부터 빛을 받아 아래로 가라앉고, 진주빛·청백빛·비취빛의 미세한 입자들이 떠 있으며, 길게 늘어진 수평 반사 물결이 고요히 잠겨 빛난다. 지평선은 수면 속에 한 번 더 비친다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -697,12 +721,13 @@ export const ZONES = {
   r22: { en: "XXVIII · The Under-Ash Room", ko: "XXVIII · 재 아래서 자란 방" },
   r23: { en: "XXIX · The Wind-Met Room", ko: "XXIX · 바람을 만난 방" },
   r24: { en: "XXX · The Wind-Left Room", ko: "XXX · 바람이 남긴 방" },
+  r25: { en: "XXXI · The Sunken-Sky Room", ko: "XXXI · 가라앉은 하늘의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-four works in space · 2026", ko: "공간 속의 스물네 점 · 2026" },
+  veilLine: { en: "Twenty-five works in space · 2026", ko: "공간 속의 스물다섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -767,4 +792,5 @@ export const VIEWS = {
   work22: { pos: [-26.4, 1.58, -178.7], yaw: 0, pitch: 0.03 },
   work23: { pos: [-26.4, 1.58, -190.9], yaw: 0, pitch: 0.03 },
   work24: { pos: [-26.4, 1.58, -203.1], yaw: 0, pitch: 0.03 },
+  work25: { pos: [-26.4, 1.58, -215.3], yaw: 0, pitch: 0.03 },
 };

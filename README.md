@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -41,6 +41,7 @@ chi_exhibition/
     work_22.jpg           작품 22, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_23.jpg           작품 23, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_24.jpg           작품 24, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_25.jpg           작품 25, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -50,7 +51,7 @@ chi_exhibition/
     index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
-                          조명은 방마다 저작된 소스(포인트 73·스포트 33)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
+                          조명은 방마다 저작된 소스(포인트 76·스포트 34)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
     vendor/               three.module.min.js
     assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘
 ```
@@ -98,3 +99,4 @@ python3 -m http.server 8000
 - 작품 22(「재 아래서 자란 것」)는 21번에서 재가 두 번째 고요로 닫힌 뒤, 그 차가운 재 아래에서 다시 결이 자라는 새 장의 시작이다. 화면은 세로의 이파리를 벗어나 수평의 낮은 지평이 되었고, 지평을 아주 가느다란 빛의 선 한 가닥이 가로지른다. 지평 위의 격자는 윗면에 재를 얹은 채 빛이 닿는 칸부터 아래 가장자리에서 하나씩 깨어나(빛이 강할수록 높이 차오르고, 꽉 찬 칸은 윗면에 빛의 선이 걸린다), 지평 아래 바닥에는 빛이 수평의 층을 이루며 그 가느다란 수평선들이 상승 기류를 만나 부드럽게 부풀어 오른다. 수백 가닥의 비취빛 결이 모인 대칭 아닌 다섯, 여섯 줄기가 지평에서 피어오르고(왼쪽 안쪽 줄기가 가장 높고 오른쪽으로 기울며 오른쪽 안쪽 줄기는 더 낮게 왼쪽으로 기운다), 가장 뜨거운 자리인 기둥 한가운데와 지평의 몇 가닥에만 미세한 진주빛·연한 호박빛 온기가 섞인다. 3D 전시관 22실(XXVIII · The Under-Ash Room, 21실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 깨어남의 물결이 줄을 따라 천천히 오르고 결과 층이 호흡하며, 좌우 벽에는 낮은 층이 비취빛 띠 두 겹과 가느다란 호박빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 23(「비취가 바람을 만난 자리」)은 22번에서 낮은 지평 위로 솟아오른 비취빛 기류가 더 높이 올라가며 보이지 않던 가로의 기류(바람)를 만난 장면이다. 낮은 지평과 그 아래 수평의 층, 지평 위의 재 격자는 22번 그대로이고 빛이 닿는 칸은 여전히 아래 가장자리부터 깨어나지만, 기류는 바람의 높이에서 꺾인다. 왼쪽 안쪽의 가장 굵은 줄기가 오른쪽으로 크게 기울며 화면 위쪽 모서리까지 길게 뻗고, 오른쪽 안쪽 줄기는 더 높은 곳에서 늦게 조금만 오른쪽으로 기우는 한편 오른쪽 가장자리 줄기는 반대로 왼쪽으로 휘어 두 줄기를 가로지른다. 왼쪽 가장자리 줄기와 오른쪽 끝의 작은 줄기는 왼쪽으로 풀리고, 수백 가닥의 결이 줄기마다 다른 각도로 꺾여 흩어지며 오른쪽 위에서 겹쳐 넓은 빛의 장막이 된다. 아주 가느다란 수평의 실들이 화면 위쪽을 가로질러 바람을 그리고 기류를 만나면 부드럽게 그 위로 솟았다가 다시 가로로 흐르며, 가장 굵게 겹치는 자리에만 은은한 진주빛·연한 호박빛 온기가 남는다. 3D 전시관 23실(XXIX · The Wind-Met Room, 22실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 깨어남의 물결이 줄을 따라 비스듬히 오르고 바람의 실이 이는 대로 밝아졌다 가라앉으며 결이 호흡하고, 좌우 벽에는 장막이 비취빛 띠 두 겹과 가느다란 호박빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 24(「바람이 남긴 것」)는 23번에서 바람을 만나 공중으로 흩어졌던 비취빛 결들이 바람이 지나간 뒤 천천히 내려앉는 자리다. 낮은 지평과 그 아래 수평의 층, 지평 위의 어두운 재 격자는 22·23번 그대로이지만 이번에는 위쪽 격자에 빛이 닿는 자리가 거의 없고, 기류가 솟아오르던 자리에 다시 어둠이 가득 찼다. 위로 치솟는 굵은 줄기 대신 위쪽 어둠에서 비스듬히 내려오는 가느다란 빗금 같은 낙하 결들이 비취빛과 청백빛으로 흩어지며, 위로 갈수록 옅어지다가 지평 가까이에 이르러서야 보인다. 지평에 닿는 자리에는 작은 방울들이 진주빛·연한 호박빛 점묘로 무리 지어 맺히고, 지평선 위의 어둠 쪽에도 몇 방울이 남는다. 지평 아래로는 닿는 자리마다 납작한 동그라미들이 한 겹씩 넓어지는 물결과 잔물결의 가느다란 수평선들이 퍼지며 고요한 잔광을 남기고, 화면 위쪽에는 바람이 지나간 높이의 아주 옅은 가로의 흔적이 남아 있다. 3D 전시관 24실(XXX · The Wind-Left Room, 23실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 물결 고리가 격자 위로 퍼져 나가고 낙하 결이 호흡하며 이슬이 반짝이고, 좌우 벽에는 파동이 연한 청백빛 띠 두 겹과 가느다란 진주빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 25(「가라앉은 하늘이 비친 자리」)는 24번에서 바람이 지나가고 이슬과 물결이 가라앉은 뒤, 윗부분의 어둠보다 지평 아래의 수면이 더 깊고 맑은 거울이 되는 자리다. 지평선을 조금 올려 물에 자리를 내주었고, 지평 위의 어두운 재 격자에는 아주 희미한 몇 가닥의 잔광과 대기만 남는다. 지평 아래 어두운 격자 수면 속에는 스물두 번째에 솟아오르고 스물세 번째에 바람을 만나 꺾였던 기류가 거꾸로 뒤집힌 잔영이 되어 가라앉아 있다. 수면의 칸은 위 가장자리부터 빛을 받아 아래로 가라앉고, 잔영은 깊어질수록 옆으로 일렁이며 가로의 잔물결마다 잘게 끊기고, 진주빛·청백빛·비취빛의 미세한 입자들이 떠 있으며, 길게 늘어진 수평 반사 물결이 고요히 잠겨 빛난다. 지평선은 수면 속에 한 번 더 메아리로 놓인다. 3D 전시관 25실(XXXI · The Sunken-Sky Room, 24실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 수평 잔물결이 잔영 위를 천천히 흐르고 잠긴 하늘의 띠가 호흡하며 입자들이 반짝이고, 좌우 벽에는 물결이 연한 청백빛 띠 두 겹과 가느다란 진주빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번처럼 브라우저에서 실시간으로 계산된다.
