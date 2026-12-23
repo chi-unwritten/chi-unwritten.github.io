@@ -2951,7 +2951,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   }
 
   // light on work 25 — one focused wash from above the plate
-  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xd6e8f2, 0.24, 1.8), { pos: [R25.cx, 2.0, -218.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xd6e8f2, 0.30, 1.8), { pos: [R25.cx, 2.0, -218.785], rot: [0, 0, 0], rawUv: true, order: 3 });
 
   // AO room 25
   ao(-26.4, -206.81, 0, -1, 10.4, 0.72, 0.45);
@@ -3492,11 +3492,11 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   // room 25 — the sunken-sky room: a deep water-blue centre, cooler slate lights at the side bands, one wash on the plate.
   // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
-  L = new THREE.PointLight(0x9fd6e6, 3.2, 20, 2); L.position.set(-26.4, 2.4, -212.7); scene.add(L);
-  L = new THREE.PointLight(0x77b9d0, 1.9, 10, 2); L.position.set(-31.3, 1.5, -212.7); scene.add(L);
-  L = new THREE.PointLight(0x77b9d0, 1.9, 10, 2); L.position.set(-21.5, 1.5, -212.7); scene.add(L);
+  L = new THREE.PointLight(0x9fd6e6, 3.6, 20, 2); L.position.set(-26.4, 2.4, -212.7); scene.add(L);
+  L = new THREE.PointLight(0x77b9d0, 2.1, 10, 2); L.position.set(-31.3, 1.5, -212.7); scene.add(L);
+  L = new THREE.PointLight(0x77b9d0, 2.1, 10, 2); L.position.set(-21.5, 1.5, -212.7); scene.add(L);
   {
-    const S = new THREE.SpotLight(0xdcf0f6, 36, 16, 0.5, 0.9, 2);
+    const S = new THREE.SpotLight(0xdcf0f6, 48, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -215.5);
     S.target.position.set(-26.4, 1.78, -218.8);
     scene.add(S); scene.add(S.target);
