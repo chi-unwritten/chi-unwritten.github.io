@@ -753,6 +753,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "29",
+    slug: "work-29",
+    en: "Where the Constellation Folded",
+    ko: "별자리가 접힌 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_29.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The nodes and the ultra-fine threads of the twenty-eighth remain, and a thin translucent membrane of jade, pale blue-white and pearl light seeps into the closed triangular and quadrilateral faces between them.",
+        "Some of those faces fold inward along a crease and lie over themselves; light thickens into layers only where the membranes overlap and fold, a depth like stacked paper or glass, and only the most thickly folded edges and a few nodes keep a faint pearl and pale amber warmth.",
+      ],
+      ko: [
+        "스물여덟 번째의 결절과 실은 그대로인 채, 그 선과 점 사이의 닫힌 삼각형·사각형 면들에 얇고 반투명한 비취빛·청백빛·진주빛 빛의 막이 스며든다.",
+        "일부 면은 주름을 따라 안쪽으로 접혀 제 위에 겹치고, 빛은 막들이 서로 겹쳐 접힌 자리에만 층을 이루어 두꺼워지며, 가장 두껍게 접힌 모서리와 결절 몇 곳에만 희미한 진주빛·연한 호박빛 온기가 남는다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -797,12 +821,13 @@ export const ZONES = {
   r26: { en: "XXXII · The Turned-Depth Room", ko: "XXXII · 물밑이 뒤집힌 방" },
   r27: { en: "XXXIII · The Eddy-Rings Room", ko: "XXXIII · 소용돌이가 남긴 고리의 방" },
   r28: { en: "XXXIV · The Cooled-Nodes Room", ko: "XXXIV · 결절이 식은 방" },
+  r29: { en: "XXXV · The Folded-Constellation Room", ko: "XXXV · 별자리가 접힌 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-eight works in space · 2026", ko: "공간 속의 스물여덟 점 · 2026" },
+  veilLine: { en: "Twenty-nine works in space · 2026", ko: "공간 속의 스물아홉 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -871,4 +896,5 @@ export const VIEWS = {
   work26: { pos: [-26.4, 1.58, -227.5], yaw: 0, pitch: 0.03 },
   work27: { pos: [-26.4, 1.58, -240.1], yaw: 0, pitch: 0.03 },
   work28: { pos: [-26.4, 1.58, -252.3], yaw: 0, pitch: 0.03 },
+  work29: { pos: [-26.4, 1.58, -264.5], yaw: 0, pitch: 0.03 },
 };
