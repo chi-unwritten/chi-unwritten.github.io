@@ -16,14 +16,14 @@
 
 import * as THREE from "../vendor/three.module.min.js";
 
-const COLS = 96, ROWS = 120;
+const COLS = 120, ROWS = 160;
 const PITCH = 6, GAP = 2;
 const CELL = PITCH - GAP;                    // 4 × 4 cell inside each 6 px block
-const W = COLS * PITCH, H = ROWS * PITCH;    // 576 × 720
+const W = COLS * PITCH, H = ROWS * PITCH;    // 720 × 960
 const FRAMES = 32;
 const LOOP = 9.0;                            // seconds per slow rising of the light
 
-// the plate is 1800 × 2400; the canvas maps it to 576 × 720
+// the plate is 1800 × 2400; the canvas maps it to 720 × 960
 const SX = W / 1800, SY = H / 2400;
 const HZ = 1710;                             // the low horizon, in plate units
 
@@ -194,7 +194,7 @@ export class Beneath {
   _strandLayer(sseed) {
     const [cv, g] = this._layer();
     const rng = mulberry32(sseed);
-    const counts = [150, 82, 44, 44, 34, 34];
+    const counts = [210, 114, 60, 60, 46, 46];
     for (let pi = 0; pi < PLUMES.length; pi++) {
       const pl = PLUMES[pi];
       const ncount = counts[pi];
