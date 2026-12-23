@@ -374,6 +374,8 @@ export const NAV_CELLS = [
   { id: "r20", zone: "r20", rect: [-32.0, -20.8, -157.8, -145.6] },
   { id: "d_l2027", zone: "r21", rect: [-23.6, -22.0, -158.35, -157.65] },
   { id: "r21", zone: "r21", rect: [-32.0, -20.8, -170.0, -158.2] },
+  { id: "d_l2128", zone: "r22", rect: [-23.6, -22.0, -170.55, -169.85] },
+  { id: "r22", zone: "r22", rect: [-32.0, -20.8, -182.2, -170.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -499,7 +501,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -2662,7 +2664,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H21, -170.4, -158.2, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H21, -170.4, -158.2, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H21, -170.4, -170.0, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -170.4, -170.0, H21, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — plate wall, doorway to room 22
   // the room-21 side of the shared wall with room 20, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -158.22, -158.20, H21, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H21, H21 + 0.4, -170.4, -157.8, [], M.blackWall);   // ceiling
@@ -2706,6 +2708,67 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -163.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -163.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -169.99, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================ XXVIII. ROOM 22 — THE UNDER-ASH ROOM */
+  // North of the ash grain room: the ash has closed, and beneath a low horizon light gathers and rises. A
+  // single hair-thin line of light crosses the low horizon; above it the ash lattice keeps its top edge while
+  // each cell the light reaches wakes from its bottom edge, rising higher where the light is stronger; below,
+  // light pools in horizontal layers whose thin lines swell and arch over the currents; five or six
+  // asymmetrical streams of hair-thin jade strands rise from the horizon, and only in the hottest places a
+  // faint pearl and pale amber warmth is mixed in. The floor is the live field of the twenty-second work; on
+  // either side wall two deep jade bands and one hair-thin pale amber line stand for the low layers.
+  const R22 = { x0: -32.0, x1: -20.8, z0: -182.2, z1: -170.0, cx: -26.4, cz: -176.1 };
+  const H22 = 5.4;
+
+  // threshold through the doorway from room 21's north wall
+  addFloor(-23.6, -22.0, -170.4, -170.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H22, -182.6, -170.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H22, -182.6, -170.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H22, -182.6, -182.2, M.blackWall);                // north — the plate wall
+  // the room-22 side of the shared wall with room 21, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -170.22, -170.20, H22, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H22, H22 + 0.4, -182.6, -170.0, [], M.blackWall);   // ceiling
+
+  // the floor — the light beneath the ash, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R22.x1 - R22.x0, R22.z1 - R22.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture22, toneMapped: false }));
+    m.position.set(R22.cx, 0.006, R22.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the low layers on each side wall — two deep jade bands and one hair-thin pale amber line
+  for (const [side, by, bw, bh, mat, col, op] of [
+    [-1, 0.92, 11.0, 0.050, M.bladeJade, 0x4fbf9f, 0.14],
+    [-1, 1.26, 9.2, 0.040, M.bladeJade, 0x4fbf9f, 0.11],
+    [-1, 1.58, 7.6, 0.016, M.bladeAmber, 0xf0cfa0, 0.22],
+    [1, 0.92, 11.0, 0.050, M.bladeJade, 0x4fbf9f, 0.14],
+    [1, 1.26, 9.2, 0.040, M.bladeJade, 0x4fbf9f, 0.11],
+    [1, 1.58, 7.6, 0.016, M.bladeAmber, 0xf0cfa0, 0.22],
+  ]) {
+    const bx = side < 0 ? R22.x0 + 0.012 : R22.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    planeMesh(G.prop, bw, bh, mat, { pos: [bx, by, R22.cz], rot: [0, ry, 0], rawUv: true });
+    planeMesh(G.decal, 1.6, bw, glowRectMaterial(col, op, 0.5, 0.5), {
+      pos: [side < 0 ? R22.x0 + 0.9 : R22.x1 - 0.9, 0.018, R22.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, bw, 1.0, glowRectMaterial(col, op * 1.4, 0.5, 0.5, 2.0), {
+      pos: [side < 0 ? R22.x0 + 0.02 : R22.x1 - 0.02, by, R22.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // light on work 22 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xb6ead4, 0.24, 1.8), { pos: [R22.cx, 2.0, -182.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 22
+  ao(-26.4, -170.21, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -176.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -176.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -182.19, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -2817,7 +2880,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -2839,6 +2902,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w19, { face: "+z", center: [-26.4, 1.62, -145.6], size: [1.8, 2.4], texture: loadTex("19") });
   addArtwork(w20, { face: "+z", center: [-26.4, 1.62, -157.8], size: [1.8, 2.4], texture: loadTex("20") });
   addArtwork(w21, { face: "+z", center: [-26.4, 1.62, -170.0], size: [1.8, 2.4], texture: loadTex("21") });
+  addArtwork(w22, { face: "+z", center: [-26.4, 1.62, -182.2], size: [1.8, 2.4], texture: loadTex("22") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -2868,6 +2932,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w19, "+z", [-28.9, 1.62, -145.588], 1.0, true);
   addMark(w20, "+z", [-28.9, 1.62, -157.788], 1.0, true);
   addMark(w21, "+z", [-28.9, 1.62, -169.988], 1.0, true);
+  addMark(w22, "+z", [-28.9, 1.62, -182.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -3193,6 +3258,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     scene.add(S); scene.add(S.target);
   }
 
+
+  // room 22 — the under-ash room: a low jade centre, verdigris lights at the side bands, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x8fd8c0, 3.6, 20, 2); L.position.set(-26.4, 2.4, -176.1); scene.add(L);
+  L = new THREE.PointLight(0x6fc4ab, 2.0, 10, 2); L.position.set(-31.3, 1.5, -176.1); scene.add(L);
+  L = new THREE.PointLight(0x6fc4ab, 2.0, 10, 2); L.position.set(-21.5, 1.5, -176.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xd6f2e4, 36, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -178.9);
+    S.target.position.set(-26.4, 1.78, -182.2);
+    scene.add(S); scene.add(S.target);
+  }
 
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and

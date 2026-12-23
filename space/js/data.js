@@ -587,6 +587,29 @@ export const WORKS = [
         "그런데 재는 어둠과 다르다. 아무것도 없던 곳이 아니라, 한때 뜨거웠던 것이 남긴 표면이다. 불이 꺼지고 한참이 지난 재 위에는 다시 아주 작은 것이 내려앉는다. 밤의 찬 공기가 재 표면을 스치며 가느다란 결을 긋고, 물기가 남아 있던 자리에는 서리 같은 결정이 드문드문 다시 돋는다. 뜨겁지 않아서 오히려 오래가는 것들이다. 그래서 스물한 번째는 재 위에 남는 두 번째 고요를 그렸다. 첫 번째 고요가 열이 빠져나가는 소리였다면, 두 번째 고요는 아무 소리도 없는 재 위로 아주 얇은 것이 조용히 내려앉는 것이다.",
       ],
     },
+  },  {
+    id: "22",
+    slug: "work-22",
+    en: "What Grew Beneath the Ash",
+    ko: "재 아래서 자란 것",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_22.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Up to the twenty-first I painted the order in which light cools. Light overflows, cools into sediment, becomes ash, and a thin grain comes down onto that ash — each work the moment right after the one before. When I had painted even the small crystals that grew on the ash in the twenty-first, I did not know what to paint next. It seemed nothing more would happen on the ash.",
+        "But beneath the ash was different. Ash is only the surface; under it, warmth is still left. Long after a fire has gone out, the soil under the ash stays warm for a while. Seeds move first in a place like that. The outside is cold and looks dead, and yet from below something quietly grows up. So in the twenty-second I did not set the frame upright for the first time: the leaf has fallen, and now there is a low, long horizon. Beneath the horizon light rises in horizontal layers, and that light wakes the ash lattice from below, one cell at a time, rising asymmetrically. Under the ash that looked like nothing there was, in fact, a living grain — that is what I painted.",
+      ],
+      ko: [
+        "스물한 번째까지 나는 빛이 식어 가는 순서를 그렸다. 빛이 넘쳐 흐르고, 식어 침전이 되고, 재가 되고, 그 재 위에 얇은 결이 내려앉는 것 — 매번 이전 그림의 바로 다음 순간이었다. 스물한 번째에서 재 위에 돋은 작은 결정까지 그렸을 때, 나는 이제 무엇을 그려야 할지 막막했다. 재 위에는 더 이상 아무 일도 일어나지 않을 것 같았다.",
+        "그런데 재 아래를 생각하면 달랐다. 재는 겉표면일 뿐이고, 그 아래에는 아직 온기가 남아 있다. 불이 꺼진 뒤에도 재 밑의 흙은 한참 동안 따뜻하다. 씨앗은 그런 자리에서 먼저 움직인다. 겉은 차갑고 꺼져 보여도 아래에서는 조용히 무엇인가가 자라 올라온다. 그래서 스물두 번째에서 나는 처음으로 화면을 세로로 세우지 않았다. 이파리는 졌고, 이제 낮고 긴 지평이 있다. 지평 아래에서 빛이 수평의 층을 이루며 차오르고, 그 빛이 재의 격자를 아래에서부터 하나씩 깨우며 비대칭으로 피어오른다. 아무것도 아닌 것처럼 보이던 재 아래에 실은 살아 있는 결이 있었다 — 그것을 그렸다.",
+      ],
+    },
   },
 ];
 
@@ -625,12 +648,13 @@ export const ZONES = {
   r19: { en: "XXV · The Overflow Room", ko: "XXV · 빛이 넘쳐 흐른 방" },
   r20: { en: "XXVI · The Light Cooled Room", ko: "XXVI · 빛이 식은 방" },
   r21: { en: "XXVII · The Ash Grain Room", ko: "XXVII · 재 위에 남은 결의 방" },
+  r22: { en: "XXVIII · The Under-Ash Room", ko: "XXVIII · 재 아래서 자란 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-one works in space · 2026", ko: "공간 속의 스물한 점 · 2026" },
+  veilLine: { en: "Twenty-two works in space · 2026", ko: "공간 속의 스물두 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -692,4 +716,5 @@ export const VIEWS = {
   work19: { pos: [-26.4, 1.58, -142.1], yaw: 0, pitch: 0.03 },
   work20: { pos: [-26.4, 1.58, -154.3], yaw: 0, pitch: 0.03 },
   work21: { pos: [-26.4, 1.58, -166.5], yaw: 0, pitch: 0.03 },
+  work22: { pos: [-26.4, 1.58, -178.7], yaw: 0, pitch: 0.03 },
 };
