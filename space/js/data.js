@@ -705,6 +705,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "27",
+    slug: "work-27",
+    en: "The Rings Left by the Eddy",
+    ko: "소용돌이가 남긴 고리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_27.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "After the great convection of the twenty-sixth has turned once and gone, the water where its force has faded keeps what the turn left: three families of rings from centres slightly out of step with one another.",
+        "Thin, crisp jade and pale blue-white wave rings spread across a deep navy and black-jade lattice and cross into moiré and bright nodes; each cell the rings reach opens outward from the centre that sent it, and a pearl and pale amber warmth gathers only at the crossings where the rings overlap most strongly.",
+      ],
+      ko: [
+        "스물여섯 번째의 거대한 대류가 한 바퀴 돌고 지나간 뒤, 회전의 힘이 잦아든 깊은 물속에 중심이 조금씩 어긋난 세 가족의 고리가 남는다.",
+        "깊은 남청·검은 비취색 격자 위로 얇고 선명한 비취빛·청백빛 파동 고리들이 퍼져 나가며 무아레와 밝은 결절점을 만들고, 고리가 닿는 칸마다 고리를 보내온 중심을 등지고 바깥으로 빛이 차오르며, 진주빛·연한 호박빛 온기는 가장 세게 겹치는 고리들의 교차점에만 맺힌다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -747,12 +771,13 @@ export const ZONES = {
   r24: { en: "XXX · The Wind-Left Room", ko: "XXX · 바람이 남긴 방" },
   r25: { en: "XXXI · The Sunken-Sky Room", ko: "XXXI · 가라앉은 하늘의 방" },
   r26: { en: "XXXII · The Turned-Depth Room", ko: "XXXII · 물밑이 뒤집힌 방" },
+  r27: { en: "XXXIII · The Eddy-Rings Room", ko: "XXXIII · 소용돌이가 남긴 고리의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-six works in space · 2026", ko: "공간 속의 스물여섯 점 · 2026" },
+  veilLine: { en: "Twenty-seven works in space · 2026", ko: "공간 속의 스물일곱 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -819,4 +844,5 @@ export const VIEWS = {
   work24: { pos: [-26.4, 1.58, -203.1], yaw: 0, pitch: 0.03 },
   work25: { pos: [-26.4, 1.58, -215.3], yaw: 0, pitch: 0.03 },
   work26: { pos: [-26.4, 1.58, -227.5], yaw: 0, pitch: 0.03 },
+  work27: { pos: [-26.4, 1.58, -240.1], yaw: 0, pitch: 0.03 },
 };

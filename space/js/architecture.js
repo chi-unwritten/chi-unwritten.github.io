@@ -384,6 +384,8 @@ export const NAV_CELLS = [
   { id: "r25", zone: "r25", rect: [-32.0, -20.8, -218.8, -206.8] },
   { id: "d_l2526", zone: "r26", rect: [-23.6, -22.0, -219.35, -218.65] },
   { id: "r26", zone: "r26", rect: [-32.0, -20.8, -231.0, -219.0] },
+  { id: "d_l2627", zone: "r27", rect: [-23.6, -22.0, -231.35, -230.65] },
+  { id: "r27", zone: "r27", rect: [-32.0, -20.8, -243.2, -231.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -509,7 +511,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -2978,7 +2980,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H26, -231.4, -218.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H26, -231.4, -218.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H26, -231.4, -231.0, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -231.4, -231.0, H26, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — plate wall, doorway to room 27
   // the room-26 side of the shared wall with room 25, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -219.02, -219.00, H26, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H26, H26 + 0.4, -231.4, -218.8, [], M.blackWall);   // ceiling
@@ -3025,6 +3027,71 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -224.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -224.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -230.99, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ================================ XXXIII. ROOM 27 — THE EDDY-RINGS ROOM */
+  // North of the turned-depth room: the great convection has turned once and gone, and in the deep
+  // water where its force has faded three families of thin, crisp jade and pale blue-white rings
+  // remain from centres slightly out of step with one another and overlap and interfere. Across the
+  // deep navy and black-jade lattice the rings cross into moiré and bright nodes; each cell the rings
+  // reach opens outward from the centre that sent it; a pearl and pale amber warmth gathers only at
+  // the crossings where the rings overlap most strongly. The floor is the live field of the
+  // twenty-seventh work; on either side wall two rings of light — one jade, one pale blue-white —
+  // and one hair-thin pearl line stand for the rings and their warmth.
+  const R27 = { x0: -32.0, x1: -20.8, z0: -243.2, z1: -231.0, cx: -26.4, cz: -237.1 };
+  const H27 = 5.4;
+
+  // threshold through the doorway from room 26's north wall
+  addFloor(-23.6, -22.0, -231.4, -231.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H27, -243.6, -231.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H27, -243.6, -231.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H27, -243.6, -243.2, M.blackWall);                // north — the plate wall
+  // the room-27 side of the shared wall with room 26, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -231.22, -231.20, H27, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H27, H27 + 0.4, -243.6, -231.0, [], M.blackWall);   // ceiling
+
+  // the floor — the rings left by the eddy, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R27.x1 - R27.x0, R27.z1 - R27.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture27, toneMapped: false }));
+    m.position.set(R27.cx, 0.006, R27.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // the rings and their warmth on each side wall — a jade ring, a pale blue-white ring and one hair-thin pearl line
+  for (const [side, by, bw, bh, mat, col, op] of [
+    [-1, 0.96, 11.0, 0.042, M.bladeJade, 0x7fe0c4, 0.14],
+    [-1, 1.30, 9.4, 0.030, M.bladeSlate, 0x9fd3e0, 0.11],
+    [-1, 1.60, 8.2, 0.016, M.bladePearl, 0xf2e2c0, 0.22],
+    [1, 0.96, 11.0, 0.042, M.bladeJade, 0x7fe0c4, 0.14],
+    [1, 1.30, 9.4, 0.030, M.bladeSlate, 0x9fd3e0, 0.11],
+    [1, 1.60, 8.2, 0.016, M.bladePearl, 0xf2e2c0, 0.22],
+  ]) {
+    const bx = side < 0 ? R27.x0 + 0.012 : R27.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    planeMesh(G.prop, bw, bh, mat, { pos: [bx, by, R27.cz], rot: [0, ry, 0], rawUv: true });
+    planeMesh(G.decal, 1.6, bw, glowRectMaterial(col, op, 0.5, 0.5), {
+      pos: [side < 0 ? R27.x0 + 0.9 : R27.x1 - 0.9, 0.018, R27.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, bw, 1.0, glowRectMaterial(col, op * 1.4, 0.5, 0.5, 2.0), {
+      pos: [side < 0 ? R27.x0 + 0.02 : R27.x1 - 0.02, by, R27.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+  }
+
+  // the faint warmth of the strongest crossings on the floor, a little right of the room's middle
+  planeMesh(G.decal, 2.8, 2.8, glowRectMaterial(0xf2d8a8, 0.10, 0.5, 0.5, 2.2), { pos: [R27.cx + 1.1, 0.02, R27.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 27 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xdcf0ee, 0.28, 1.8), { pos: [R27.cx, 2.0, -243.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 27
+  ao(-26.4, -231.21, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -237.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -237.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -243.19, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -3136,7 +3203,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -3163,6 +3230,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w24, { face: "+z", center: [-26.4, 1.62, -206.6], size: [1.8, 2.4], texture: loadTex("24") });
   addArtwork(w25, { face: "+z", center: [-26.4, 1.62, -218.8], size: [1.8, 2.4], texture: loadTex("25") });
   addArtwork(w26, { face: "+z", center: [-26.4, 1.62, -231.0], size: [1.8, 2.4], texture: loadTex("26") });
+  addArtwork(w27, { face: "+z", center: [-26.4, 1.62, -243.2], size: [1.8, 2.4], texture: loadTex("27") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -3197,6 +3265,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w24, "+z", [-28.9, 1.62, -206.588], 1.0, true);
   addMark(w25, "+z", [-28.9, 1.62, -218.788], 1.0, true);
   addMark(w26, "+z", [-28.9, 1.62, -230.988], 1.0, true);
+  addMark(w27, "+z", [-28.9, 1.62, -243.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -3580,6 +3649,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xdcf0f6, 46, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -227.7);
     S.target.position.set(-26.4, 1.78, -231.0);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 27 — the eddy-rings room: a jade-cyan centre, cooler jade lights at the side rings, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x8fd6d8, 3.6, 20, 2); L.position.set(-26.4, 2.4, -237.1); scene.add(L);
+  L = new THREE.PointLight(0x6fc0c8, 2.1, 10, 2); L.position.set(-31.3, 1.5, -237.1); scene.add(L);
+  L = new THREE.PointLight(0x6fc0c8, 2.1, 10, 2); L.position.set(-21.5, 1.5, -237.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xdcf2f0, 46, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -239.9);
+    S.target.position.set(-26.4, 1.78, -243.2);
     scene.add(S); scene.add(S.target);
   }
 
