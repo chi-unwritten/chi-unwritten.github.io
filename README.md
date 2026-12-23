@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -39,6 +39,7 @@ chi_exhibition/
     work_20.jpg           작품 20, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_21.jpg           작품 21, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_22.jpg           작품 22, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_23.jpg           작품 23, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -48,7 +49,7 @@ chi_exhibition/
     index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
-                          조명은 방마다 저작된 소스(포인트 67·스포트 31)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
+                          조명은 방마다 저작된 소스(포인트 70·스포트 32)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
     vendor/               three.module.min.js
     assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘
 ```
@@ -94,3 +95,4 @@ python3 -m http.server 8000
 - 작품 20(「빛이 식은 자리」)은 19번에서 넘쳐 흘렀던 빛과 열기가 식어 가라앉은 뒤에 남는 자리다. 이파리 모양의 범위는 19번 그대로이지만 그 안을 채우던 빛은 빠져나갔고, 물결선과 물가선에는 칸 바닥부터 가라앉은 얇은 침전(물결선은 오래된 금빛, 가장 먼 물가선은 회청빛)이 남는다. 물가선과 물결선에서 안쪽을 향해 미세한 결정 가지가 육각의 각도로 자라다가 아직 따뜻한 틈 곁에서 멎고, 틈 안쪽의 작은 격자에는 마지막 열기가 한가운데의 가느다란 금빛 실로 남아 가장자리부터 재로 식어 있다. 물가 너머의 격자는 채워진 칸이 아니라 윤곽선만 남아 먼 곳부터 한 칸씩 꺼져 간다. 3D 전시관 20실(XXVI · The Light Cooled Room, 19실 북쪽 벽의 문에서 이어짐)은 그 자리를 바닥 전체의 살아 있는 결로 삼아 침전이 머문 줄을 따라 아주 천천히 가라앉고 결정이 호흡하며 마지막 금빛 실이 식어 가며, 좌우 벽에는 물결선이 회청빛 띠 두 겹과 얇은 금빛 띠로 놓인 어두운 방이다. 바닥의 결은 2번·9번·14번·15번·16번·17번·18번·19번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 21(「재 위에 남은 결」)은 20번에서 빛이 완전히 식어 재가 된 자리 위에 아주 차가운 은백·회청의 가느다란 선과 잔여 결정이 다시 얇게 내려앉는 두 번째 고요다. 이파리 모양의 범위와 틈은 20번 그대로이고, 이제 재가 칸의 위 가장자리부터 차오르며 물결선과 물가, 물가 안쪽의 둔덕에서 깊게 쌓인다. 이파리 전체에는 굵은 층과 고운 층 두 벌의 가느다란 결이 가로로 흐르고, 틈에 닿으면 끊겼다가 건너편에서 다시 이어지며, 물결선·물가·틈가에서 밝아진다. 가장 차가운 자리에는 작은 육각의 결정 별과 짧은 서리 바늘이 드문드문 다시 돋고, 틈 한가운데에는 마지막 금빛 실 대신 온도 없는 은빛 실 한 줄이 남아 있다. 물가 너머의 격자는 윤곽만 재로 덮인 채 꺼져 간다. 3D 전시관 21실(XXVII · The Ash Grain Room, 20실 북쪽 벽의 문에서 이어짐)은 그 자리를 바닥 전체의 살아 있는 결로 삼아 재가 줄을 따라 아주 천천히 내려앉고 결이 호흡하며 은빛 실이 차갑게 명멸하고, 좌우 벽에는 물결선이 회백빛 띠 두 겹과 가느다란 은빛 선 한 줄로 놓인 어두운 방이다. 바닥의 결은 2번·9번·14번·15번·16번·17번·18번·19번·20번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 22(「재 아래서 자란 것」)는 21번에서 재가 두 번째 고요로 닫힌 뒤, 그 차가운 재 아래에서 다시 결이 자라는 새 장의 시작이다. 화면은 세로의 이파리를 벗어나 수평의 낮은 지평이 되었고, 지평을 아주 가느다란 빛의 선 한 가닥이 가로지른다. 지평 위의 격자는 윗면에 재를 얹은 채 빛이 닿는 칸부터 아래 가장자리에서 하나씩 깨어나(빛이 강할수록 높이 차오르고, 꽉 찬 칸은 윗면에 빛의 선이 걸린다), 지평 아래 바닥에는 빛이 수평의 층을 이루며 그 가느다란 수평선들이 상승 기류를 만나 부드럽게 부풀어 오른다. 수백 가닥의 비취빛 결이 모인 대칭 아닌 다섯, 여섯 줄기가 지평에서 피어오르고(왼쪽 안쪽 줄기가 가장 높고 오른쪽으로 기울며 오른쪽 안쪽 줄기는 더 낮게 왼쪽으로 기운다), 가장 뜨거운 자리인 기둥 한가운데와 지평의 몇 가닥에만 미세한 진주빛·연한 호박빛 온기가 섞인다. 3D 전시관 22실(XXVIII · The Under-Ash Room, 21실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 깨어남의 물결이 줄을 따라 천천히 오르고 결과 층이 호흡하며, 좌우 벽에는 낮은 층이 비취빛 띠 두 겹과 가느다란 호박빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 23(「비취가 바람을 만난 자리」)은 22번에서 낮은 지평 위로 솟아오른 비취빛 기류가 더 높이 올라가며 보이지 않던 가로의 기류(바람)를 만난 장면이다. 낮은 지평과 그 아래 수평의 층, 지평 위의 재 격자는 22번 그대로이고 빛이 닿는 칸은 여전히 아래 가장자리부터 깨어나지만, 기류는 바람의 높이에서 꺾인다. 왼쪽 안쪽의 가장 굵은 줄기가 오른쪽으로 크게 기울며 화면 위쪽 모서리까지 길게 뻗고, 오른쪽 안쪽 줄기는 더 높은 곳에서 늦게 조금만 오른쪽으로 기우는 한편 오른쪽 가장자리 줄기는 반대로 왼쪽으로 휘어 두 줄기를 가로지른다. 왼쪽 가장자리 줄기와 오른쪽 끝의 작은 줄기는 왼쪽으로 풀리고, 수백 가닥의 결이 줄기마다 다른 각도로 꺾여 흩어지며 오른쪽 위에서 겹쳐 넓은 빛의 장막이 된다. 아주 가느다란 수평의 실들이 화면 위쪽을 가로질러 바람을 그리고 기류를 만나면 부드럽게 그 위로 솟았다가 다시 가로로 흐르며, 가장 굵게 겹치는 자리에만 은은한 진주빛·연한 호박빛 온기가 남는다. 3D 전시관 23실(XXIX · The Wind-Met Room, 22실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 깨어남의 물결이 줄을 따라 비스듬히 오르고 바람의 실이 이는 대로 밝아졌다 가라앉으며 결이 호흡하고, 좌우 벽에는 장막이 비취빛 띠 두 겹과 가느다란 호박빛 선 한 줄로 놓인 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번처럼 브라우저에서 실시간으로 계산된다.

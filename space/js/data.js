@@ -610,6 +610,29 @@ export const WORKS = [
         "그런데 재 아래를 생각하면 달랐다. 재는 겉표면일 뿐이고, 그 아래에는 아직 온기가 남아 있다. 불이 꺼진 뒤에도 재 밑의 흙은 한참 동안 따뜻하다. 씨앗은 그런 자리에서 먼저 움직인다. 겉은 차갑고 꺼져 보여도 아래에서는 조용히 무엇인가가 자라 올라온다. 그래서 스물두 번째에서 나는 처음으로 화면을 세로로 세우지 않았다. 이파리는 졌고, 이제 낮고 긴 지평이 있다. 지평 아래에서 빛이 수평의 층을 이루며 차오르고, 그 빛이 재의 격자를 아래에서부터 하나씩 깨우며 비대칭으로 피어오른다. 아무것도 아닌 것처럼 보이던 재 아래에 실은 살아 있는 결이 있었다 — 그것을 그렸다.",
       ],
     },
+  },  {
+    id: "23",
+    slug: "work-23",
+    en: "Where the Jade Met the Wind",
+    ko: "비취가 바람을 만난 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_23.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the twenty-second I painted how light rises from beneath the ash. The currents stood up from a low horizon and grew upward, straight and leaning, and above them there was still nothing.",
+        "What rises up meets, in the end, something waiting above it. There is always a grain moving horizontally in the air, unseen, and light that climbs high enough reaches a height where it meets that flow. The twenty-third is the moment of that meeting: the jade currents that climbed high meet the wind, bend slantwise to the right and to the left, and their strands come loose into a broad curtain of light — with the low horizon and the ash lattice still below, and a faint pearl and pale amber warmth only where the currents overlap most thickly.",
+      ],
+      ko: [
+        "스물두 번째에서 나는 재 아래에서 빛이 어떻게 올라오는지를 그렸다. 기류는 낮은 지평을 딛고 위로 올랐고, 그 위에는 아직 아무것도 없었다.",
+        "솟아오르는 것은 결국 위에서 기다리는 무언가를 만난다. 공중에는 늘 보이지 않는 가로의 결이 흐르고, 높이 오른 빛은 어느 높이에 이르면 그 흐름과 마주친다. 스물세 번째는 그 만남의 순간이다. 높이 오르던 비취빛 기류가 바람을 만나 오른쪽과 왼쪽으로 비스듬히 휘어지고, 가닥이 풀려 넓은 빛의 장막이 된다. 아래에는 낮은 지평과 재의 격자가 그대로 남아 있고, 가장 굵게 겹치는 자리에만 진주빛·연한 호박빛 온기가 은은하다.",
+      ],
+    },
   },
 ];
 
@@ -649,12 +672,13 @@ export const ZONES = {
   r20: { en: "XXVI · The Light Cooled Room", ko: "XXVI · 빛이 식은 방" },
   r21: { en: "XXVII · The Ash Grain Room", ko: "XXVII · 재 위에 남은 결의 방" },
   r22: { en: "XXVIII · The Under-Ash Room", ko: "XXVIII · 재 아래서 자란 방" },
+  r23: { en: "XXIX · The Wind-Met Room", ko: "XXIX · 바람을 만난 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-two works in space · 2026", ko: "공간 속의 스물두 점 · 2026" },
+  veilLine: { en: "Twenty-three works in space · 2026", ko: "공간 속의 스물세 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -717,4 +741,5 @@ export const VIEWS = {
   work20: { pos: [-26.4, 1.58, -154.3], yaw: 0, pitch: 0.03 },
   work21: { pos: [-26.4, 1.58, -166.5], yaw: 0, pitch: 0.03 },
   work22: { pos: [-26.4, 1.58, -178.7], yaw: 0, pitch: 0.03 },
+  work23: { pos: [-26.4, 1.58, -190.9], yaw: 0, pitch: 0.03 },
 };
