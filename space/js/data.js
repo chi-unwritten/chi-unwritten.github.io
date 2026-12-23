@@ -633,6 +633,29 @@ export const WORKS = [
         "솟아오르는 것은 결국 위에서 기다리는 무언가를 만난다. 공중에는 늘 보이지 않는 가로의 결이 흐르고, 높이 오른 빛은 어느 높이에 이르면 그 흐름과 마주친다. 스물세 번째는 그 만남의 순간이다. 높이 오르던 비취빛 기류가 바람을 만나 오른쪽과 왼쪽으로 비스듬히 휘어지고, 가닥이 풀려 넓은 빛의 장막이 된다. 아래에는 낮은 지평과 재의 격자가 그대로 남아 있고, 가장 굵게 겹치는 자리에만 진주빛·연한 호박빛 온기가 은은하다.",
       ],
     },
+  },  {
+    id: "24",
+    slug: "work-24",
+    en: "What the Wind Left Behind",
+    ko: "바람이 남긴 것",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_24.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "In the twenty-third the jade currents met the wind and came loose into a broad curtain of light. But the wind does not stay. The wind passes, and what was scattered in the air comes down in the end.",
+        "The twenty-fourth is the place after the wind has gone. Fine slanted strands come down from the upper darkness, jade and pale blue-white, barely seen in the dark and a little brighter as they near the low horizon; where they touch, a quiet stipple of pearl and pale amber dew settles, and calm horizontal waves spread below the horizon. The low horizon and the dark ash lattice of the twenty-second remain as they were.",
+      ],
+      ko: [
+        "스물세 번째에서 비취빛 기류는 바람을 만나 비스듬히 풀리며 넓은 빛의 장막이 되었다. 그러나 바람은 그 자리에 머무르지 않는다. 바람은 지나가고, 공중에 흩어진 것들은 결국 아래로 내려온다.",
+        "스물네 번째는 바람이 지나간 뒤의 자리다. 위쪽 어둠에서 비스듬히 내려오는 미세한 빗금 같은 낙하 결들이 비취빛과 청백빛으로, 어둠 속에서는 보일 듯 말 듯하다가 지평 가까이에서 조금씩 밝아진다. 낮은 지평에 닿는 자리에는 은은한 진주빛·호박빛 이슬 점묘가 맺히고, 지평 아래로는 맑은 수평 파동이 잔잔히 퍼진다. 낮은 지평과 어두운 재의 격자는 스물두 번째 그대로다.",
+      ],
+    },
   },
 ];
 
@@ -673,12 +696,13 @@ export const ZONES = {
   r21: { en: "XXVII · The Ash Grain Room", ko: "XXVII · 재 위에 남은 결의 방" },
   r22: { en: "XXVIII · The Under-Ash Room", ko: "XXVIII · 재 아래서 자란 방" },
   r23: { en: "XXIX · The Wind-Met Room", ko: "XXIX · 바람을 만난 방" },
+  r24: { en: "XXX · The Wind-Left Room", ko: "XXX · 바람이 남긴 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-three works in space · 2026", ko: "공간 속의 스물세 점 · 2026" },
+  veilLine: { en: "Twenty-four works in space · 2026", ko: "공간 속의 스물네 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -742,4 +766,5 @@ export const VIEWS = {
   work21: { pos: [-26.4, 1.58, -166.5], yaw: 0, pitch: 0.03 },
   work22: { pos: [-26.4, 1.58, -178.7], yaw: 0, pitch: 0.03 },
   work23: { pos: [-26.4, 1.58, -190.9], yaw: 0, pitch: 0.03 },
+  work24: { pos: [-26.4, 1.58, -203.1], yaw: 0, pitch: 0.03 },
 };
