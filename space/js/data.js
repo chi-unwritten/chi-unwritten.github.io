@@ -681,6 +681,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "26",
+    slug: "work-26",
+    en: "Where the Depth Turned Over",
+    ko: "물밑이 뒤집힌 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_26.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The low horizon is erased and the whole frame goes inside the water: a fine lattice of deep water from black navy to black jade fills the picture, with no ash lattice above it and no line dividing above from below.",
+        "From the lower centre a great slow convection blooms upward in soft asymmetrical arcs — tight curls around a small spiral eye, wider arcs rising on the right, crossing the top and sliding left. Each cell the flow reaches takes its light at its bottom edge and fills upward; the sunk pearl, pale blue-white and jade particles and hair-thin streamlined strands rise slowly along the arcs, and faint pearl and pale amber warmth lingers only at the deepest rotation centre and where the strands cross.",
+      ],
+      ko: [
+        "낮은 지평을 지우고 화면 전체가 깊은 물속으로 들어간다. 검은 남청에서 검은 비취빛까지 깊은 물의 미세한 격자가 화면 끝까지 놓이고, 위쪽의 재 격자도 위와 아래를 가르는 선도 없다.",
+        "아래쪽 중심에서 거대한 완만한 대류가 비대칭의 원호를 그리며 피어오른다. 작은 나선이 회전 중심을 감싸고, 넓은 호들이 오른쪽을 타고 올라 위쪽을 가로질러 왼쪽으로 스며든다. 흐름이 닿는 칸마다 아래 가장자리부터 빛을 받아 위로 차오르며, 가라앉아 있던 진주빛·청백빛·비취빛의 미세한 입자들과 가느다란 유선형 결들이 호들을 따라 천천히 떠오른다. 은은한 진주빛·연한 호박빛 온기는 가장 깊은 회전 중심과 결들이 엇갈리는 자리에만 감돈다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -722,12 +746,13 @@ export const ZONES = {
   r23: { en: "XXIX · The Wind-Met Room", ko: "XXIX · 바람을 만난 방" },
   r24: { en: "XXX · The Wind-Left Room", ko: "XXX · 바람이 남긴 방" },
   r25: { en: "XXXI · The Sunken-Sky Room", ko: "XXXI · 가라앉은 하늘의 방" },
+  r26: { en: "XXXII · The Turned-Depth Room", ko: "XXXII · 물밑이 뒤집힌 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Twenty-five works in space · 2026", ko: "공간 속의 스물다섯 점 · 2026" },
+  veilLine: { en: "Twenty-six works in space · 2026", ko: "공간 속의 스물여섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -793,4 +818,5 @@ export const VIEWS = {
   work23: { pos: [-26.4, 1.58, -190.9], yaw: 0, pitch: 0.03 },
   work24: { pos: [-26.4, 1.58, -203.1], yaw: 0, pitch: 0.03 },
   work25: { pos: [-26.4, 1.58, -215.3], yaw: 0, pitch: 0.03 },
+  work26: { pos: [-26.4, 1.58, -227.5], yaw: 0, pitch: 0.03 },
 };
