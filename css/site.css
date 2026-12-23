@@ -296,6 +296,8 @@ html[data-lang="ko"] .lang-en{ display:none; }
 .work{
   padding-top:clamp(56px,9vh,120px);
   scroll-margin-top:calc(var(--head) + 8px);
+  content-visibility:auto;
+  contain-intrinsic-size:auto 5600px;
 }
 .work__rule{
   height:1px;
@@ -900,6 +902,24 @@ html[data-lang="ko"] .subhead:not(.lang-en){
 @media (prefers-reduced-motion:reduce){
   html{ scroll-behavior:auto; }
   *{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
+}
+
+/* phones and touch devices: the fixed masthead sits over the whole 100k-px page,
+   so a live backdrop blur is re-rasterised on every scroll frame on iOS Safari.
+   A near-opaque paper fill reads the same and costs nothing. */
+@media (max-width:900px), (pointer:coarse){
+  .masthead.is-stuck{
+    background:rgba(243,240,233,.94);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  .masthead.is-stuck{
+    background:rgba(243,240,233,.97);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
 }
 
 /* work 14 — the GIF plate is drawn as a lattice of small squares: keep its cells crisp */

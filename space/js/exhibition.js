@@ -67,7 +67,9 @@ try {
 }
 
 const dprOverride = parseFloat(params.get("dpr"));
-const dpr = Number.isFinite(dprOverride) ? clamp(dprOverride, 0.5, 2) : Math.min(window.devicePixelRatio || 1, 2);
+// phones: cap the drawing buffer at 1.25× to cut fragment work by ~60% against DPR 2
+const dprCap = isCoarse ? 1.25 : 2;
+const dpr = Number.isFinite(dprOverride) ? clamp(dprOverride, 0.5, 2) : Math.min(window.devicePixelRatio || 1, dprCap);
 renderer.setPixelRatio(dpr);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -111,9 +113,15 @@ $("back2d").href = TWO_D_URL;
 if (veilFill) veilFill.style.width = "10%";
 
 let images = {};
+// First frame waits only for the court and the opening rooms; the other plates are
+// swapped in on the wall as they arrive (see loadRestInBackground below).
+const PRIORITY_IDS = ["01", "03", "04"];
+const stills = WORKS.filter((w) => !w.live);
+const priorityWorks = stills.filter((w) => PRIORITY_IDS.includes(w.id));
+const restWorks = stills.filter((w) => !PRIORITY_IDS.includes(w.id));
+const loadedIds = new Set();
 try {
-  const stills = WORKS.filter((w) => !w.live);
-  await Promise.all(stills.map(async (w) => { images[w.id] = await loadImage(w.image); }));
+  await Promise.all(priorityWorks.map(async (w) => { images[w.id] = await loadImage(w.image); loadedIds.add(w.id); }));
 } catch (e) {
   console.warn("image preload problem", e);
 }
@@ -142,6 +150,27 @@ const overflow = new Overflow({ anisotropy: Math.min(8, renderer.capabilities.ge
 const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
+
+let restStarted = false;
+async function loadRestInBackground() {
+  if (restStarted) return;
+  restStarted = true;
+  const queue = restWorks.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const w = queue.shift();
+      try {
+        const img = await loadImage(w.image);
+        images[w.id] = img;
+        api.setArtworkImage(w.id, img);
+        loadedIds.add(w.id);
+      } catch (e) { console.warn("image load problem", e); }
+      // let the frame breathe between uploads
+      await new Promise((r) => setTimeout(r, 24));
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
 
 /* ============================================================ NAVIGATION */
 
@@ -883,6 +912,7 @@ function frame(now) {
     firstFrame = false;
     if (veilFill) veilFill.style.width = "100%";
     setTimeout(reveal, 380);
+    setTimeout(loadRestInBackground, 60);
   }
 }
 
@@ -957,6 +987,9 @@ window.__CHI3D__ = {
       calls: renderer.info.render.calls, tris: renderer.info.render.triangles,
       texts: renderer.info.memory.textures, geometries: renderer.info.memory.geometries,
       walking: walk.active, panel: panelWork, lang,
+      pixelRatio: renderer.getPixelRatio(),
+      lights: api.lightPool.info(),
+      assets: { loaded: Array.from(loadedIds), rest: restWorks.length, allLoaded: loadedIds.size >= stills.length },
     };
   },
 };

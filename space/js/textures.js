@@ -30,7 +30,7 @@ const SANS = '"Helvetica Neue",Helvetica,"Inter","Segoe UI",Roboto,"Noto Sans CJ
 /* -------------------------------------------------------------- surfaces */
 
 function surfaceTexture(renderer, o) {
-  const S = o.size || 512;
+  const S = o.size || 384;
   const c = canvas(S, S);
   const ctx = c.getContext("2d");
   const r = rng(o.seed || 1);
@@ -274,8 +274,10 @@ function spaced(ctx, text, x, y, spacing, align) {
 
 function titleWallTexture() {
   const W = 1024, H = 1280;
-  const c = canvas(W, H);
+  const OW = 768, OH = 960;
+  const c = canvas(OW, OH);
   const ctx = c.getContext("2d");
+  ctx.scale(OW / W, OH / H);
   ctx.clearRect(0, 0, W, H);
   const ink = "rgba(17,16,19,0.90)";
   const soft = "rgba(17,16,19,0.62)";
@@ -359,8 +361,10 @@ function titleWallTexture() {
 
 function workLabelTexture(work) {
   const W = 768, H = 400;
-  const c = canvas(W, H);
+  const OW = 512, OH = 267;
+  const c = canvas(OW, OH);
   const ctx = c.getContext("2d");
+  ctx.scale(OW / W, OH / H);
   ctx.fillStyle = "#f3f0e9";
   ctx.fillRect(0, 0, W, H);
   // faint paper grain
@@ -410,8 +414,10 @@ function workLabelTexture(work) {
 
 function roomMarkTexture(work, light = false) {
   const W = 768, H = 256;
-  const c = canvas(W, H);
+  const OW = 512, OH = 171;
+  const c = canvas(OW, OH);
   const ctx = c.getContext("2d");
+  ctx.scale(OW / W, OH / H);
   ctx.clearRect(0, 0, W, H);
   const numC = light ? "rgba(255,206,150,0.95)" : "rgba(150,66,45,0.92)";
   const inkC = light ? "rgba(238,243,255,0.90)" : "rgba(18,17,20,0.82)";

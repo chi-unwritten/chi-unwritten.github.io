@@ -337,3 +337,24 @@ html[data-lang="ko"] .lang-en{ display:none !important; }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }
+
+/* phones and touch devices: the UI bars sit on top of a WebGL canvas that changes
+   every frame, so backdrop-filter re-blurs the canvas each frame on iOS Safari.
+   The translucent fills below were already behind the blur; without it they read
+   almost the same and cost nothing. */
+@media (max-width: 900px), (pointer: coarse){
+  #back2d{ background:rgba(9,9,10,.60); }
+  #zone{ background:rgba(7,7,8,.70); }
+  #hoverTip{ background:rgba(8,8,9,.86); }
+  #navrail{ background:rgba(8,8,9,.82); }
+  #back2d, #zone, #hoverTip, #navrail{
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce){
+  #back2d, #zone, #hoverTip, #navrail{
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+}

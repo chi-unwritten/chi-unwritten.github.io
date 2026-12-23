@@ -496,6 +496,7 @@ function settledValleyZ(x) {
 /* -------------------------------------------------------------- builder */
 
 export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, images = {} }) {
+  const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
   scene.environment = tex.env;
@@ -643,7 +644,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   box(G.prop, POOL.x1, POOL.x1 + 0.05, 0, 0.022, POOL.z0, POOL.z1, edgeMat);
 
   // water with real planar reflection
-  const rtSize = Math.min(768, Math.max(384, Math.floor(window.innerWidth * 0.5)));
+  const rtSize = coarse ? 256 : Math.min(768, Math.max(384, Math.floor(window.innerWidth * 0.5)));
   const waterRT = new THREE.WebGLRenderTarget(rtSize, rtSize, { depthBuffer: true });
   waterRT.texture.minFilter = THREE.LinearFilter;
   waterRT.texture.magFilter = THREE.LinearFilter;
@@ -1137,7 +1138,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   // the two basins: dark lining, water with a real planar reflection, a thin dark stone edge
   const edge7 = new THREE.MeshStandardMaterial({ color: 0x2b2a28, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.5 });
   const darkLining7 = new THREE.MeshBasicMaterial({ color: 0x05070a, toneMapped: false });
-  const rtSize7 = window.innerWidth < 760 ? 384 : 640;
+  const rtSize7 = coarse ? 256 : window.innerWidth < 760 ? 384 : 640;
   const water07RT = new THREE.WebGLRenderTarget(rtSize7, rtSize7, { depthBuffer: true });
   water07RT.texture.minFilter = THREE.LinearFilter;
   water07RT.texture.magFilter = THREE.LinearFilter;
@@ -2654,14 +2655,40 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return [nz, -nx];
   }
 
-  // textures for the three still works (images are preloaded by the gallery)
+  // textures for the still works (images arrive from the gallery; the first rooms
+  // are loaded before the first frame, the rest are swapped in as they arrive)
+  const artTextures = {};
+  const placeholderCanvas = () => {
+    const c = document.createElement("canvas");
+    c.width = 8; c.height = 8;
+    const x = c.getContext("2d");
+    x.fillStyle = "#e7e3da"; x.fillRect(0, 0, 8, 8);
+    return c;
+  };
   const loadTex = (id) => {
-    const t = new THREE.Texture(images[id]);
+    const t = new THREE.Texture(images[id] || placeholderCanvas());
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     t.needsUpdate = true;
+    artTextures[id] = t;
     return t;
   };
+  function setArtworkImage(id, img) {
+    const info = workInfo[id];
+    if (!img || !info) return false;
+    const old = artTextures[id];
+    // a fresh texture object: WebGL2 texture storage is immutable, so an image of a new
+    // size cannot be pushed into the placeholder's storage — swap the material's map and
+    // dispose the placeholder instead
+    const t = new THREE.Texture(img);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = old ? old.anisotropy : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.needsUpdate = true;
+    info.mesh.material.map = t;
+    artTextures[id] = t;
+    if (old) old.dispose();
+    return true;
+  }
 
   const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
@@ -3011,24 +3038,175 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   }
 
 
+  /* ============================================================ LIGHT POOL */
+  // The rooms above are authored with a set of lamps each (~48 point lamps and
+  // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
+  // costs every standard-material fragment a loop over every light: the phone shader
+  // grows to ~140 KB and the GPU evaluates ~80 lights per pixel, almost all of them
+  // rooms away. Here the authored lights are captured as sources and the nearest ones
+  // are mapped onto a fixed pool of 8 point + 4 spot slots. Fixed counts keep the
+  // shader programs constant; as the visitor walks, a slot fades out, is re-pointed at
+  // the nearest light of the room they are in (or the next room), and fades back in —
+  // so each room keeps its own colours, intensity and angles.
+
+  const POOL_POINTS = 8;
+  const POOL_SPOTS = 4;
+  const lightSources = { point: [], spot: [] };
+  {
+    const captured = [];
+    scene.traverse((o) => {
+      if (o.isPointLight || o.isSpotLight) captured.push(o);
+    });
+    for (const o of captured) {
+      o.updateWorldMatrix(true, false);
+      const pos = new THREE.Vector3();
+      o.getWorldPosition(pos);
+      if (o.isPointLight) {
+        lightSources.point.push({
+          pos, color: o.color.clone(), intensity: o.intensity,
+          distance: o.distance, decay: o.decay,
+        });
+      } else {
+        const target = new THREE.Vector3();
+        o.target.updateWorldMatrix(true, false);
+        o.target.getWorldPosition(target);
+        lightSources.spot.push({
+          pos, target, color: o.color.clone(), intensity: o.intensity,
+          distance: o.distance, decay: o.decay, angle: o.angle, penumbra: o.penumbra,
+        });
+      }
+      if (o.parent) o.parent.remove(o);
+      if (o.isSpotLight && o.target && o.target.parent) o.target.parent.remove(o.target);
+    }
+  }
+
+  function makeSlot(kind) {
+    let light;
+    if (kind === "point") light = new THREE.PointLight(0xffffff, 0, 10, 2);
+    else { light = new THREE.SpotLight(0xffffff, 0, 10, 0.5, 0.9, 2); scene.add(light.target); }
+    light.intensity = 0;
+    scene.add(light);
+    return { kind, light, src: null, want: null, level: 0 };
+  }
+  const pointSlots = Array.from({ length: POOL_POINTS }, () => makeSlot("point"));
+  const spotSlots = Array.from({ length: POOL_SPOTS }, () => makeSlot("spot"));
+
+  function applySource(slot, src) {
+    const l = slot.light;
+    if (!src) return;
+    l.position.copy(src.pos);
+    l.color.copy(src.color);
+    l.distance = src.distance;
+    l.decay = src.decay;
+    if (slot.kind === "spot") {
+      l.angle = src.angle;
+      l.penumbra = src.penumbra;
+      l.target.position.copy(src.target);
+      l.target.updateMatrixWorld();
+    }
+  }
+
+  // choose which sources belong to the slots: the nearest to the camera (within reach),
+  // with a small bonus for the lights already in a slot so the set does not flicker at
+  // the boundary between two rooms. Slots keep their current source when it stays in the
+  // top set, so moving through a doorway changes one slot at a time rather than all of them.
+  function assignPool(slots, sources, camPos) {
+    const curSet = new Set();
+    for (const sl of slots) if (sl.want) curSet.add(sl.want);
+    const cands = [];
+    for (const s of sources) {
+      const d = Math.hypot(s.pos.x - camPos.x, s.pos.y - camPos.y, s.pos.z - camPos.z);
+      if (d > s.distance + 4) continue;
+      cands.push({ s, score: d - (curSet.has(s) ? 0.6 : 0) });
+    }
+    cands.sort((a, b) => a.score - b.score);
+    const top = cands.slice(0, slots.length).map((c) => c.s);
+    const topSet = new Set(top);
+    const wants = new Array(slots.length).fill(null);
+    const used = new Set();
+    for (let i = 0; i < slots.length; i++) {
+      const w = slots[i].want;
+      if (w && topSet.has(w) && !used.has(w)) { wants[i] = w; used.add(w); }
+    }
+    for (let i = 0; i < slots.length; i++) {
+      if (wants[i]) continue;
+      for (const s of top) {
+        if (!used.has(s)) { wants[i] = s; used.add(s); break; }
+      }
+    }
+    return wants;
+  }
+
+  let poolLast = 0;
+  function updateLightPool(camera, time) {
+    const dt = Math.min(0.1, Math.max(0.001, time - poolLast || 0.016));
+    poolLast = time;
+    const camPos = camera.position;
+    for (const [slots, sources] of [[pointSlots, lightSources.point], [spotSlots, lightSources.spot]]) {
+      const wants = assignPool(slots, sources, camPos);
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        sl.want = wants[i];
+        if (sl.src !== sl.want && sl.level <= 0) {
+          sl.src = sl.want;
+          if (sl.src) applySource(sl, sl.src);
+        }
+        if (sl.src !== sl.want) sl.level = Math.max(0, sl.level - dt * 6);
+        else sl.level = Math.min(1, sl.level + dt * 5);
+        sl.light.intensity = sl.src ? sl.src.intensity * sl.level : 0;
+      }
+    }
+  }
+
+  const lightPool = {
+    pointSlots, spotSlots,
+    sourceCounts: { point: lightSources.point.length, spot: lightSources.spot.length },
+    update: updateLightPool,
+    info() {
+      const describe = (slots) => slots.map((s) => ({
+        level: Math.round(s.level * 100) / 100,
+        intensity: Math.round(s.light.intensity * 100) / 100,
+        pos: s.src ? [+s.src.pos.x.toFixed(2), +s.src.pos.y.toFixed(2), +s.src.pos.z.toFixed(2)] : null,
+      })).filter((s) => s.pos);
+      return {
+        pointSlots: POOL_POINTS, spotSlots: POOL_SPOTS,
+        sourcePoints: lightSources.point.length, sourceSpots: lightSources.spot.length,
+        activePoints: describe(pointSlots), activeSpots: describe(spotSlots),
+      };
+    },
+  };
+
   /* ====================================================== dynamic helpers */
 
   const REFLECT_HIDDEN = [water, water07W, water07E, water12, dust.pts, G.decal];
+  const _frustum = new THREE.Frustum();
+  const _projScreen = new THREE.Matrix4();
+  const _mirrorCenter = new THREE.Vector3();
+  let reflectionFrame = 0;
   const _n = new THREE.Vector3(), _rp = new THREE.Vector3(), _cp = new THREE.Vector3();
   const _view = new THREE.Vector3(), _look = new THREE.Vector3(), _target = new THREE.Vector3();
   const _rot = new THREE.Matrix4();
 
   // every still water surface in the building: the court's pool and the two basins of room 07
   const MIRRORS = [
-    { mesh: water, rt: waterRT, tm: textureMatrix, inRegion: (p) => !(p.x < -6.2 || p.x > 6.2 || p.z < -5.6 || p.z > 13.6) },
-    { mesh: water07W, rt: water07RT, tm: textureMatrix07, inRegion: (p) => !(p.x < 9.4 || p.x > 20.1 || p.z < -54.7 || p.z > -43.2) },
+    { mesh: water, rt: waterRT, tm: textureMatrix, radius: 4.0, sphere: new THREE.Sphere(new THREE.Vector3(), 4.0), inRegion: (p) => !(p.x < -6.2 || p.x > 6.2 || p.z < -5.6 || p.z > 13.6) },
+    { mesh: water07W, rt: water07RT, tm: textureMatrix07, radius: 5.2, sphere: new THREE.Sphere(new THREE.Vector3(), 5.2), inRegion: (p) => !(p.x < 9.4 || p.x > 20.1 || p.z < -54.7 || p.z > -43.2) },
   ];
 
   function renderReflection(camera) {
-    // only worth it while the visitor is in a room that has water
+    // only worth it while the visitor is in a room that has water and a mirror is in view;
+    // on phones every other frame (≈30 fps) keeps the pass around half as often
+    reflectionFrame++;
+    if (coarse && (reflectionFrame & 1)) return;
+    camera.updateMatrixWorld();
+    _projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    _frustum.setFromProjectionMatrix(_projScreen);
     const p = camera.position;
     for (const mir of MIRRORS) {
       if (!mir.inRegion(p)) continue;
+      mir.mesh.getWorldPosition(_mirrorCenter);
+      mir.sphere.center.copy(_mirrorCenter);
+      if (!_frustum.intersectsSphere(mir.sphere)) continue;
       camera.updateMatrixWorld();
       mir.mesh.updateMatrixWorld();
       _n.set(0, 0, 1).applyMatrix4(_rot.extractRotation(mir.mesh.matrixWorld));
@@ -3086,11 +3264,12 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     }
     dust.pts.geometry.attributes.position.needsUpdate = true;
 
+    updateLightPool(camera, time);
     renderReflection(camera);
   }
 
   return {
     root, groups: G, tex, materials: M, workInfo, floorMeshes, artMeshes,
-    tick, water, dust, skyMat,
+    tick, water, dust, skyMat, lightPool, setArtworkImage, artTextures,
   };
 }

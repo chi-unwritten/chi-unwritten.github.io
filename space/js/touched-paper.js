@@ -564,6 +564,9 @@ export class TouchedPaper {
   /* ---------------------------------------------------------------- update */
   update(dt, visible) {
     if (!this.running) return;
+    // off the room: let the water sit as it is. No simulation, no thread, no upload
+    // until the visitor is back in front of the sheet.
+    if (!visible) { this.acc = 0; return false; }
     if (dt > 0.08) dt = 0.08;
     // dwell: resting over the work wets it very slowly
     let dwelling = false;

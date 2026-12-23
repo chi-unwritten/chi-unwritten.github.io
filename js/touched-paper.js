@@ -385,6 +385,7 @@
     canvas.addEventListener("pointermove", function (e) {
       var p = toGrid(e);
       ptr.x = p[0]; ptr.y = p[1]; ptr.over = true;
+      wake();
       if (ptr.down) {
         var dist = Math.hypot(p[0] - lastPX, p[1] - lastPY);
         if (dist > 0.6) {
@@ -411,7 +412,7 @@
     canvas.addEventListener("pointerup", endDown);
     canvas.addEventListener("pointercancel", endDown);
     canvas.addEventListener("pointerleave", function () { if (!ptr.down) ptr.over = false; });
-    canvas.addEventListener("pointerenter", function (e) { ptr.over = true; });
+    canvas.addEventListener("pointerenter", function (e) { ptr.over = true; wake(); });
 
     /* ------------------------------------------------------------- render */
 
@@ -599,7 +600,8 @@
       return false;
     }
 
-    function wake() { lastRender = 0; }
+    // the loop only runs while there is something to animate; wake() restarts it
+    function wake() { lastRender = 0; start(); }
 
     function tick(now) {
       raf = 0;
@@ -643,7 +645,14 @@
         render();
       }
       active = nowActive;
-      raf = requestAnimationFrame(tick);
+      // keep ticking only while the sheet is wet, drying, dwelling, dragged, or a still
+      // pointer rests on it (so a resting hand can begin to seep). Once dry and idle the
+      // loop stops and is woken again by a pointer event or reset().
+      if (nowActive || (ptr.over && !ptr.down && ptr.still < 4.5)) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        last = 0;
+      }
     }
 
     function pause() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
