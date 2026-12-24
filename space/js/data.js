@@ -801,6 +801,30 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "31",
+    slug: "work-31",
+    en: "First Breath After the Fold",
+    ko: "접힌 뒤의 첫 숨",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_31.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "After the thirtieth folded shut and the old lattice is gone, a clearer, deeper emptiness is left. At the seam where it folded lies one hair-thin horizontal thread with the warmth of the breath still on it, and from it a faint first breath goes out level as delicate horizontal ripples.",
+        "One sheet of light rather than stacked layers: the ripples widen and cool from warm rose-pearl through silver-sky to pale jade, scatter into fine dust at their ends, and the empty dark around them trembles with an almost invisible hair-fine shimmer.",
+      ],
+      ko: [
+        "서른 번째가 스스로를 닫고 오래된 격자가 사라진 뒤, 한결 맑고 깊은 여백만 남았다. 접혀 닫힌 자리 이음매에 아직 숨의 온기가 남은 가느다란 가로의 실 하나가 놓이고, 거기서 아주 옅은 첫 숨이 수평의 잔물결이 되어 퍼져 나간다.",
+        "겹겹이 쌓인 빛이 아니라 한 겹의 옅은 숨이다. 물결은 나아갈수록 넓게 번지고 따뜻한 장미빛 진주에서 맑은 은빛 하늘과 옅은 비취빛으로 식어 가다 양옆에서 가는 먼지처럼 흩어지며, 그 너머의 맑고 깊은 여백은 눈으로 겨우 붙잡히는 미세한 가로의 결로 조용히 떨린다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -847,12 +871,13 @@ export const ZONES = {
   r28: { en: "XXXIV · The Cooled-Nodes Room", ko: "XXXIV · 결절이 식은 방" },
   r29: { en: "XXXV · The Folded-Constellation Room", ko: "XXXV · 별자리가 접힌 방" },
   r30: { en: "XXXVI · The Inward-Folded Room", ko: "XXXVI · 빛이 제 안에 접힌 방" },
+  r31: { en: "XXXVII · The First-Breath Room", ko: "XXXVII · 접힌 뒤의 첫 숨의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Thirty works in space · 2026", ko: "공간 속의 서른 점 · 2026" },
+  veilLine: { en: "Thirty-one works in space · 2026", ko: "공간 속의 서른한 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -923,4 +948,5 @@ export const VIEWS = {
   work28: { pos: [-26.4, 1.58, -252.3], yaw: 0, pitch: 0.03 },
   work29: { pos: [-26.4, 1.58, -264.5], yaw: 0, pitch: 0.03 },
   work30: { pos: [-26.4, 1.58, -276.7], yaw: 0, pitch: 0.03 },
+  work31: { pos: [-26.4, 1.58, -288.9], yaw: 0, pitch: 0.03 },
 };

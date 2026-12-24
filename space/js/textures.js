@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Thirty works in space", 88, 356);
+  ctx.fillText("Thirty-one works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("서른 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("서른한 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -335,6 +335,7 @@ function titleWallTexture() {
     ["28", "After the Nodes Cooled", "결절이 식은 뒤"],
     ["29", "Where the Constellation Folded", "별자리가 접힌 자리"],
     ["30", "Where the Light Folded Into Itself", "빛이 제 안에 접힌 자리"],
+    ["31", "First Breath After the Fold", "접힌 뒤의 첫 숨"],
   ];
   let y = 433;
   for (const [n, en, ko] of rows) {
