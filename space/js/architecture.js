@@ -394,6 +394,8 @@ export const NAV_CELLS = [
   { id: "r30", zone: "r30", rect: [-32.0, -20.8, -279.8, -267.8] },
   { id: "d_l3031", zone: "r31", rect: [-23.6, -22.0, -280.15, -279.45] },
   { id: "r31", zone: "r31", rect: [-32.0, -20.8, -292.0, -280.0] },
+  { id: "d_l3132", zone: "r32", rect: [-23.6, -22.0, -292.35, -291.65] },
+  { id: "r32", zone: "r32", rect: [-32.0, -20.8, -304.2, -292.0] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -519,7 +521,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -3385,7 +3387,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H31, -292.4, -279.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H31, -292.4, -279.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H31, -292.4, -292.0, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -292.4, -292.0, H31, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 32
   // the room-31 side of the shared wall with room 30, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -280.02, -280.00, H31, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H31, H31 + 0.4, -292.4, -279.8, [], M.blackWall);   // ceiling
@@ -3460,6 +3462,101 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -285.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -285.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -291.99, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XXXVIII. ROOM 32 — THE BREATH-TOUCHED ROOM */
+  // North of the first-breath room: the first breath has spread out into the dark and touched the very fine grain
+  // that lay hidden there. Where it has reached, the grain wakes in a shallow light — warm rose-pearl at the centre,
+  // cooling through silver-sky to pale jade — and level rhythms lie over one another: the ripples from the fold, a
+  // slow swell and two fine rhythms slipping out of step. The floor is the live field of the thirty-second work; on
+  // either side wall the awakened grain sits at eye height as many hair-thin level lines over the breath's wide band.
+  const R32 = { x0: -32.0, x1: -20.8, z0: -304.2, z1: -292.0, cx: -26.4, cz: -298.1 };
+  const H32 = 5.4;
+
+  // threshold through the doorway from room 31's north wall
+  addFloor(-23.6, -22.0, -292.4, -292.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H32, -304.6, -292.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H32, -304.6, -292.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H32, -304.6, -304.2, M.blackWall);                // north — the plate wall
+  // the room-32 side of the shared wall with room 31, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -292.02, -292.00, H32, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H32, H32 + 0.4, -304.6, -292.0, [], M.blackWall);   // ceiling
+
+  // the floor — the grain touched by breath, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R32.x1 - R32.x0, R32.z1 - R32.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture32, toneMapped: false }));
+    m.position.set(R32.cx, 0.006, R32.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // on each side wall the grain sits at eye height: the breath's wide band behind many hair-thin level lines —
+  // warm near the middle, cooling to silver-sky and pale jade outward, thinner and fainter the further they lie
+  for (const side of [-1, 1]) {
+    const bx = side < 0 ? R32.x0 + 0.012 : R32.x1 - 0.012;
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R32.x0 + 0.02 : R32.x1 - 0.02;
+    // the wide breath lying along the grain
+    planeMesh(G.decal, 10.6, 2.7, glowRectMaterial(0x6a9ea6, 0.055, 0.34, 0.42, 1.8), {
+      pos: [wx, 1.62, R32.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, 6.4, 1.15, glowRectMaterial(0xffcfb0, 0.06, 0.36, 0.46, 1.8), {
+      pos: [wx, 1.62, R32.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+    // the thread of the fold, still warm but quieter than in the thirty-first
+    planeMesh(G.decal, 7.6, 0.10, glowRectMaterial(0xffe0c8, 0.40, 0.46, 0.46, 1.5), {
+      pos: [wx, 1.62, R32.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    planeMesh(G.decal, 7.6, 0.022, glowRectMaterial(0xfff0e2, 0.62, 0.47, 0.42, 1.6), {
+      pos: [wx, 1.62, R32.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    // the level rhythms above and below — thinner and fainter the further they lie
+    for (const [dy, bw, bh, col, op] of [
+      [0.30, 8.0, 0.034, 0xffd8c4, 0.34],
+      [-0.32, 7.8, 0.032, 0xffd6c2, 0.30],
+      [0.62, 8.6, 0.028, 0xd8e4ee, 0.26],
+      [-0.66, 8.4, 0.026, 0xd0e2ee, 0.22],
+      [0.95, 9.0, 0.022, 0xc0e2e6, 0.20],
+      [-1.00, 8.8, 0.022, 0xb8e2e0, 0.17],
+      [1.30, 9.4, 0.018, 0x9ad6c6, 0.14],
+      [-1.36, 9.2, 0.018, 0x9ad6c6, 0.12],
+      [1.66, 9.8, 0.014, 0x8fd0c0, 0.10],
+      [-1.72, 9.6, 0.014, 0x8fd0c0, 0.085],
+    ]) {
+      planeMesh(G.decal, bw, bh * 5.0, glowRectMaterial(col, op * 0.22, 0.42, 0.44, 1.6), {
+        pos: [wx, 1.62 + dy, R32.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+      });
+      planeMesh(G.decal, bw, bh, glowRectMaterial(col, op, 0.42, 0.44, 1.5), {
+        pos: [wx, 1.62 + dy, R32.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+    }
+    // the fine grain of the empty dark — many ultra-thin hairlines
+    for (const [dy, bw, op] of [
+      [0.14, 8.8, 0.05], [-0.18, 9.0, 0.045], [0.46, 9.2, 0.045], [-0.50, 9.0, 0.04],
+      [0.78, 9.6, 0.035], [-0.84, 9.4, 0.032], [1.12, 9.8, 0.03], [-1.18, 9.6, 0.028],
+      [1.48, 10.0, 0.024], [-1.54, 9.8, 0.022], [1.86, 10.2, 0.02], [-1.92, 10.0, 0.018],
+    ]) {
+      planeMesh(G.decal, bw, 0.013, glowRectMaterial(0x86c4c8, op, 0.40, 0.45, 1.4), {
+        pos: [wx, 1.62 + dy, R32.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+    }
+  }
+
+  // the breath's faint warmth on the floor at the room's middle
+  planeMesh(G.decal, 5.8, 1.6, glowRectMaterial(0xffd6ba, 0.08, 0.5, 0.5, 2.0), { pos: [R32.cx, 0.02, R32.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.2, 0.6, glowRectMaterial(0xffe2cc, 0.10, 0.5, 0.5, 2.0), { pos: [R32.cx, 0.02, R32.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 32 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R32.cx, 2.0, -304.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 32
+  ao(-26.4, -292.01, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -298.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -298.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -304.01, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -3571,7 +3668,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -3603,6 +3700,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w29, { face: "+z", center: [-26.4, 1.62, -267.6], size: [1.8, 2.4], texture: loadTex("29") });
   addArtwork(w30, { face: "+z", center: [-26.4, 1.62, -279.8], size: [1.8, 2.4], texture: loadTex("30") });
   addArtwork(w31, { face: "+z", center: [-26.4, 1.62, -292.0], size: [1.8, 2.4], texture: loadTex("31") });
+  addArtwork(w32, { face: "+z", center: [-26.4, 1.62, -304.2], size: [1.8, 2.4], texture: loadTex("32") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -3642,6 +3740,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w29, "+z", [-28.9, 1.62, -267.588], 1.0, true);
   addMark(w30, "+z", [-28.9, 1.62, -279.788], 1.0, true);
   addMark(w31, "+z", [-28.9, 1.62, -291.988], 1.0, true);
+  addMark(w32, "+z", [-28.9, 1.62, -304.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -4085,6 +4184,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -288.6);
     S.target.position.set(-26.4, 1.78, -292.0);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 32 — the breath-touched room: a warm rose-pearl centre on the awakened grain, cooler sky-jade lights at the sides, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xffd8c4, 3.5, 20, 2); L.position.set(-26.4, 2.4, -298.1); scene.add(L);
+  L = new THREE.PointLight(0x8cc8cc, 1.7, 10, 2); L.position.set(-31.3, 1.6, -298.1); scene.add(L);
+  L = new THREE.PointLight(0x8cc8cc, 1.7, 10, 2); L.position.set(-21.5, 1.6, -298.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -300.8);
+    S.target.position.set(-26.4, 1.78, -304.2);
     scene.add(S); scene.add(S.target);
   }
 
