@@ -924,3 +924,5 @@ html[data-lang="ko"] .subhead:not(.lang-en){
 
 /* work 14 — the GIF plate is drawn as a lattice of small squares: keep its cells crisp */
 #work-14 .plate__zoom img{ image-rendering:pixelated; }
+/* work 34 — the looping GIF plate: keep the swirl's steps crisp */
+#work-34 .plate__zoom img{ image-rendering:pixelated; }

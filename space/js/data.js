@@ -849,6 +849,54 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "33",
+    slug: "work-33",
+    en: "Where the Breath Became Colour",
+    ko: "숨이 색이 된 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_33.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The breath that until now had been only light soaks into the paper and becomes pigment. A deep sea of indigo covers the sheet — pale above, where the grain of the paper shows, sinking to near-black blue below — and only where the breath passed does a thin path of bare paper lie open, ringed by hair-fine waterlines, with two drops of pigment left like small islands.",
+        "Where the wave arrived, the moment it reached hardens into the sediment pattern of the pigment: concentric rings around each drop, and rings that slip past one another where two waves meet. Pigment settles into the valleys of the paper's fibres, and only along the edge of the breath's path a thin warmth of burnt sienna remains. The painting is not switched off now; colour stays on the paper.",
+      ],
+      ko: [
+        "지금까지 빛으로만 남아 있던 숨이 종이에 스며들어 안료가 되었다. 깊은 남색 안료의 바다가 종이를 덮고, 맨 위는 옅어 종이의 결이 비치며 아래로 갈수록 거의 검푸른 남색으로 가라앉는다. 숨이 지나간 자리만 가느다란 종이의 길로 열려 있고, 그 가장자리를 물가선 고리가 겹겹이 감싸며 안쪽에는 안료 방울이 작은 섬처럼 두 점 남아 있다.",
+        "물결이 닿은 시각의 윤곽은 안료의 침전 무늬로 굳었다. 방울마다 동심의 고리를 이루고, 두 물결이 마주치는 자리에서는 고리가 어긋나 마디를 만든다. 안료는 종이 섬유의 골에 낟알이 되어 앉으며, 숨의 길 가장자리에만 붉은 갈색 안료의 온기가 아주 얇게 남아 있다. 그림은 이제 꺼지지 않는다. 색은 종이에 남는다.",
+      ],
+    },
+  },
+  {
+    id: "34",
+    slug: "work-34",
+    en: "Where the Colour Turns",
+    ko: "색이 도는 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting, looping GIF.",
+      ko: "코드 회화, 루핑 GIF.",
+    },
+    dims: { en: "Looping GIF, representative still", ko: "루핑 GIF, 대표 스틸" },
+    image: "assets/work_34.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "After the pigment settled into the paper, one turn of that same pigment while it was still adrift in water. On a dark indigo ground, two arms of a swirl turn against each other while round rings push outward from the centre. Where a ring meets an arm the pigment gathers into a bright crescent; only the hottest core turns to warm gold.",
+        "Where a turn ends the picture is exactly the same as at its start — the step from the last frame to the first is laid down at the same size as any other step, so the turn has neither seam nor end. It does not repeat; it continues.",
+      ],
+      ko: [
+        "안료가 종이에 가라앉기 전, 물속에 떠 있던 때의 한 바퀴. 어두운 남색 바탕 위에서 안료의 두 소용돌이팔이 서로 어긋나 돌고, 둥근 고리가 가운데에서 바깥으로 밀려 나간다. 고리와 팔이 만나는 자리마다 안료가 몰려 밝은 초승달이 되고, 가장 뜨거운 안쪽만 따뜻한 금빛이 된다.",
+        "한 바퀴가 끝나는 곳에서 그림은 시작과 정확히 같아진다. 마지막 프레임에서 첫 프레임으로 가는 걸음이 다른 프레임 사이의 걸음과 똑같이 놓여 있어, 넘어가는 자리에 이음매도 끊김도 없다. 반복되지 않고 이어진다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -897,12 +945,14 @@ export const ZONES = {
   r30: { en: "XXXVI · The Inward-Folded Room", ko: "XXXVI · 빛이 제 안에 접힌 방" },
   r31: { en: "XXXVII · The First-Breath Room", ko: "XXXVII · 접힌 뒤의 첫 숨의 방" },
   r32: { en: "XXXVIII · The Breath-Touched Room", ko: "XXXVIII · 숨이 닿은 결의 방" },
+  r33: { en: "XXXIX · The Breath-Became-Colour Room", ko: "XXXIX · 숨이 색이 된 자리의 방" },
+  r34: { en: "XL · The Colour-Turn Room", ko: "XL · 색이 도는 자리의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Thirty-two works in space · 2026", ko: "공간 속의 서른두 점 · 2026" },
+  veilLine: { en: "Thirty-four works in space · 2026", ko: "공간 속의 서른네 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -975,4 +1025,6 @@ export const VIEWS = {
   work30: { pos: [-26.4, 1.58, -276.7], yaw: 0, pitch: 0.03 },
   work31: { pos: [-26.4, 1.58, -288.9], yaw: 0, pitch: 0.03 },
   work32: { pos: [-26.4, 1.58, -300.9], yaw: 0, pitch: 0.03 },
+  work33: { pos: [-26.4, 1.58, -313.3], yaw: 0, pitch: 0.03 },
+  work34: { pos: [-26.4, 1.58, -325.5], yaw: 0, pitch: 0.03 },
 };

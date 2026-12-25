@@ -396,6 +396,10 @@ export const NAV_CELLS = [
   { id: "r31", zone: "r31", rect: [-32.0, -20.8, -292.0, -280.0] },
   { id: "d_l3132", zone: "r32", rect: [-23.6, -22.0, -292.35, -291.65] },
   { id: "r32", zone: "r32", rect: [-32.0, -20.8, -304.2, -292.0] },
+  { id: "d_l3233", zone: "r33", rect: [-23.6, -22.0, -304.55, -303.85] },
+  { id: "r33", zone: "r33", rect: [-32.0, -20.8, -316.4, -304.2] },
+  { id: "d_l3334", zone: "r34", rect: [-23.6, -22.0, -316.75, -316.05] },
+  { id: "r34", zone: "r34", rect: [-32.0, -20.8, -328.6, -316.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -521,7 +525,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -3477,7 +3481,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H32, -304.6, -292.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H32, -304.6, -292.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H32, -304.6, -304.2, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -304.6, -304.2, H32, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 33
   // the room-32 side of the shared wall with room 31, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -292.02, -292.00, H32, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H32, H32 + 0.4, -304.6, -292.0, [], M.blackWall);   // ceiling
@@ -3557,6 +3561,198 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -298.1, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -298.1, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -304.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XXXIX. ROOM 33 — THE BREATH-BECAME-COLOUR ROOM */
+  // North of the breath-touched room: the breath that until now had been only light soaks into the paper and
+  // becomes pigment. A deep sea of indigo covers the sheet — thin and pale above, where the grain of the paper
+  // shows, sinking to near-black blue below — and only where the breath passed does a thin path of bare paper
+  // lie open, ringed by hair-fine waterlines, with two drops of pigment left like small islands. Where the wave
+  // arrived, the moment it reached hardens into the sediment pattern of the pigment — concentric rings around
+  // each drop, rings slipping past one another where two waves meet — and along the edge of the breath's path a
+  // thin warmth of burnt sienna remains. The floor is the same sea, quietly alive: the arrival contours drift
+  // slowly outward again, the path of paper breathes with a soft bloom, and dust glints on the pale margins. On
+  // either side wall the sea sits at eye height as the deep indigo band, the pale path of paper through its
+  // middle and the sienna warmth along the path's edge.
+  const R33 = { x0: -32.0, x1: -20.8, z0: -316.4, z1: -304.2, cx: -26.4, cz: -310.3 };
+  const H33 = 5.4;
+
+  // threshold through the doorway from room 32's north wall
+  addFloor(-23.6, -22.0, -304.6, -304.2, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H33, -316.8, -304.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H33, -316.8, -304.2, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H33, -316.8, -316.4, M.blackWall);                // north — the plate wall
+  // the room-33 side of the shared wall with room 32, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -304.22, -304.20, H33, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H33, H33 + 0.4, -316.8, -304.2, [], M.blackWall);   // ceiling
+
+  // the floor — the sea of pigment, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R33.x1 - R33.x0, R33.z1 - R33.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture33, toneMapped: false }));
+    m.position.set(R33.cx, 0.006, R33.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // on each side wall the sea sits at eye height: deep indigo over and under the pale path of bare paper,
+  // with the fine waterlines ringing the path and the sienna warmth left at its edge
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R33.x0 + 0.02 : R33.x1 - 0.02;
+    // the deep sea — wide indigo, a little brighter toward the middle band
+    planeMesh(G.decal, 10.6, 2.9, glowRectMaterial(0x1b3478, 0.30, 0.34, 0.42, 1.8), {
+      pos: [wx, 1.62, R33.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, 6.6, 1.7, glowRectMaterial(0x2e56a8, 0.16, 0.38, 0.46, 1.8), {
+      pos: [wx, 1.62, R33.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+    // the path of bare paper — a hairline of paper light, widest at the middle and tapering at both ends
+    planeMesh(G.decal, 7.8, 0.22, glowRectMaterial(0xf4efe2, 0.20, 0.46, 0.46, 1.5), {
+      pos: [wx, 1.62, R33.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    planeMesh(G.decal, 7.8, 0.085, glowRectMaterial(0xf8f4ea, 0.62, 0.47, 0.44, 1.5), {
+      pos: [wx, 1.62, R33.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    planeMesh(G.decal, 7.8, 0.024, glowRectMaterial(0xfffaf0, 0.86, 0.47, 0.42, 1.6), {
+      pos: [wx, 1.62, R33.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    // the sienna warmth left at the water's edge, above and below the path
+    for (const dy of [0.085, -0.085]) {
+      planeMesh(G.decal, 7.6, 0.05, glowRectMaterial(0xd28a58, 0.22, 0.44, 0.46, 1.5), {
+        pos: [wx, 1.62 + dy, R33.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+      planeMesh(G.decal, 7.6, 0.018, glowRectMaterial(0xe8a070, 0.34, 0.46, 0.44, 1.5), {
+        pos: [wx, 1.62 + dy, R33.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+    }
+    // the waterlines ringing the path — hair-fine level lines, paler near the path, fading into the sea
+    for (const [dy, bw, bh, col, op] of [
+      [0.20, 7.4, 0.026, 0xd6e4f6, 0.34],
+      [-0.21, 7.3, 0.024, 0xcfe0f4, 0.30],
+      [0.40, 7.8, 0.020, 0xbcd6f2, 0.24],
+      [-0.42, 7.6, 0.020, 0xb4d0f0, 0.22],
+      [0.64, 8.2, 0.016, 0x9cc2ec, 0.18],
+      [-0.68, 8.0, 0.016, 0x94bce8, 0.16],
+      [0.92, 8.8, 0.014, 0x7eacea, 0.13],
+      [-0.96, 8.6, 0.012, 0x78a8e6, 0.11],
+      [1.22, 9.4, 0.010, 0x6a9ce0, 0.09],
+      [-1.28, 9.2, 0.010, 0x6a9ce0, 0.08],
+    ]) {
+      planeMesh(G.decal, bw, bh * 5.0, glowRectMaterial(col, op * 0.22, 0.42, 0.44, 1.6), {
+        pos: [wx, 1.62 + dy, R33.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+      });
+      planeMesh(G.decal, bw, bh, glowRectMaterial(col, op, 0.42, 0.44, 1.5), {
+        pos: [wx, 1.62 + dy, R33.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+    }
+  }
+
+  // the pale path's faint warmth on the floor at the room's middle
+  planeMesh(G.decal, 6.0, 1.6, glowRectMaterial(0xf2ecdc, 0.10, 0.5, 0.5, 2.0), { pos: [R33.cx, 0.02, R33.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.2, 0.5, glowRectMaterial(0xfbf6ea, 0.12, 0.5, 0.5, 2.0), { pos: [R33.cx, 0.02, R33.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 33 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R33.cx, 2.0, -316.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 33
+  ao(-26.4, -304.21, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -310.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -310.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -316.39, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XL. ROOM 34 — THE COLOUR-TURN ROOM */
+  // North of the breath-became-colour room: after the pigment settled into the paper, one turn of that same
+  // pigment while it was still adrift in water. On a dark indigo ground, two arms of a swirl turn against each
+  // other while round rings push outward from the centre; where a ring meets an arm the pigment gathers into a
+  // bright crescent, and only the hottest core turns to warm gold. The floor is the live turning of the
+  // thirty-fourth work — the last frame is the first, so the turn has neither seam nor end. On either side wall
+  // the turn sits at eye height as the dark ground, the azure and porcelain arcs and the warm gold at their
+  // heart.
+  const R34 = { x0: -32.0, x1: -20.8, z0: -328.6, z1: -316.4, cx: -26.4, cz: -322.5 };
+  const H34 = 5.4;
+
+  // threshold through the doorway from room 33's north wall
+  addFloor(-23.6, -22.0, -316.8, -316.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H34, -329.0, -316.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H34, -329.0, -316.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H34, -329.0, -328.6, M.blackWall);                // north — the plate wall
+  // the room-34 side of the shared wall with room 33, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -316.42, -316.40, H34, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H34, H34 + 0.4, -329.0, -316.4, [], M.blackWall);   // ceiling
+
+  // the floor — the colour turning, a live field
+  {
+    const geo = new THREE.PlaneGeometry(R34.x1 - R34.x0, R34.z1 - R34.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture34, toneMapped: false }));
+    m.position.set(R34.cx, 0.006, R34.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // on each side wall the turn sits at eye height: the dark indigo ground, the azure and porcelain arcs that
+  // turn around the centre, the rings above and below them, and the warm gold only at the heart
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R34.x0 + 0.02 : R34.x1 - 0.02;
+    // the dark indigo ground
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x162b6a, 0.34, 0.34, 0.42, 1.8), {
+      pos: [wx, 1.62, R34.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+    // the arms — ultramarine and azure bands curving either side of the heart
+    planeMesh(G.decal, 8.6, 1.7, glowRectMaterial(0x2c55a6, 0.22, 0.40, 0.46, 1.8), {
+      pos: [wx, 1.62, R34.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+    });
+    planeMesh(G.decal, 6.0, 0.9, glowRectMaterial(0x4f86c8, 0.26, 0.42, 0.46, 1.6), {
+      pos: [wx, 1.62, R34.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    planeMesh(G.decal, 3.6, 0.42, glowRectMaterial(0xb4cdea, 0.40, 0.44, 0.46, 1.6), {
+      pos: [wx, 1.62, R34.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    // the gold only at the heart
+    planeMesh(G.decal, 1.9, 0.16, glowRectMaterial(0xffdca6, 0.50, 0.44, 0.44, 1.5), {
+      pos: [wx, 1.62, R34.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    planeMesh(G.decal, 1.1, 0.05, glowRectMaterial(0xfff0c8, 0.88, 0.46, 0.42, 1.6), {
+      pos: [wx, 1.62, R34.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+    });
+    // the rings pushed out from the heart — azure and pale porcelain lines, fading into the dark
+    for (const [dy, bw, bh, col, op] of [
+      [0.32, 4.6, 0.030, 0x8fbce8, 0.34],
+      [-0.33, 4.5, 0.028, 0x86b6e6, 0.30],
+      [0.62, 5.8, 0.022, 0x6ea4dc, 0.24],
+      [-0.64, 5.6, 0.022, 0x6a9fda, 0.22],
+      [0.94, 7.0, 0.016, 0x4f86c8, 0.18],
+      [-0.97, 6.8, 0.016, 0x4a82c4, 0.16],
+      [1.26, 8.0, 0.012, 0x3a6cb4, 0.13],
+      [-1.30, 7.8, 0.012, 0x3860ac, 0.11],
+    ]) {
+      planeMesh(G.decal, bw, bh * 5.0, glowRectMaterial(col, op * 0.22, 0.42, 0.44, 1.6), {
+        pos: [wx, 1.62 + dy, R34.cz], rot: [0, ry, 0], rawUv: true, order: 2,
+      });
+      planeMesh(G.decal, bw, bh, glowRectMaterial(col, op, 0.42, 0.44, 1.5), {
+        pos: [wx, 1.62 + dy, R34.cz], rot: [0, ry, 0], rawUv: true, order: 3,
+      });
+    }
+  }
+
+  // the warm heart's faint glow on the floor at the room's middle
+  planeMesh(G.decal, 3.6, 1.4, glowRectMaterial(0xffd8a0, 0.10, 0.5, 0.5, 2.0), { pos: [R34.cx, 0.02, R34.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 1.8, 0.5, glowRectMaterial(0xffe6bc, 0.12, 0.5, 0.5, 2.0), { pos: [R34.cx, 0.02, R34.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 34 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R34.cx, 2.0, -328.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 34
+  ao(-26.4, -316.41, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -322.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -322.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -328.59, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -3668,7 +3864,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -3701,6 +3897,8 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w30, { face: "+z", center: [-26.4, 1.62, -279.8], size: [1.8, 2.4], texture: loadTex("30") });
   addArtwork(w31, { face: "+z", center: [-26.4, 1.62, -292.0], size: [1.8, 2.4], texture: loadTex("31") });
   addArtwork(w32, { face: "+z", center: [-26.4, 1.62, -304.2], size: [1.8, 2.4], texture: loadTex("32") });
+  addArtwork(w33, { face: "+z", center: [-26.4, 1.62, -316.4], size: [1.8, 2.4], texture: loadTex("33") });
+  addArtwork(w34, { face: "+z", center: [-26.4, 1.62, -328.6], size: [1.8, 2.4], texture: loadTex("34") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -3741,6 +3939,8 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w30, "+z", [-28.9, 1.62, -279.788], 1.0, true);
   addMark(w31, "+z", [-28.9, 1.62, -291.988], 1.0, true);
   addMark(w32, "+z", [-28.9, 1.62, -304.188], 1.0, true);
+  addMark(w33, "+z", [-28.9, 1.62, -316.388], 1.0, true);
+  addMark(w34, "+z", [-28.9, 1.62, -328.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -4196,6 +4396,30 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -300.8);
     S.target.position.set(-26.4, 1.78, -304.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 33 — the breath-became-colour room: a pale paper light over the thin sea, cooler indigo lights at the sides, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xc2d2f0, 3.4, 20, 2); L.position.set(-26.4, 2.4, -310.3); scene.add(L);
+  L = new THREE.PointLight(0x647cc4, 1.8, 10, 2); L.position.set(-31.3, 1.6, -310.3); scene.add(L);
+  L = new THREE.PointLight(0x647cc4, 1.8, 10, 2); L.position.set(-21.5, 1.6, -310.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -313.0);
+    S.target.position.set(-26.4, 1.78, -316.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 34 — the colour-turn room: the warm gold at the heart of the swirl, cooler azure lights at the sides, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xffe2b4, 3.8, 20, 2); L.position.set(-26.4, 2.4, -322.5); scene.add(L);
+  L = new THREE.PointLight(0x6484d4, 1.9, 10, 2); L.position.set(-31.3, 1.6, -322.5); scene.add(L);
+  L = new THREE.PointLight(0x6484d4, 1.9, 10, 2); L.position.set(-21.5, 1.6, -322.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -325.2);
+    S.target.position.set(-26.4, 1.78, -328.6);
     scene.add(S); scene.add(S.target);
   }
 

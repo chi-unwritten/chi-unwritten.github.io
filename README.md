@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself / First Breath After the Fold / Grain Touched by Breath**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself / First Breath After the Fold / Grain Touched by Breath / Where the Breath Became Colour / Where the Colour Turns**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -49,6 +49,10 @@ chi_exhibition/
     work_30.jpg           작품 30, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_31.jpg           작품 31, 표시·확대용 (1800 × 2400, q94 4:4:4)
     work_32.jpg           작품 32, 표시·확대용 (1800 × 2400, q94 4:4:4)
+    work_33.jpg           작품 33, 표시·확대용 (1800 × 2400, q92 4:4:4)
+    work_34.jpg           작품 34 대표 스틸, 표시·확대용 (1800 × 2400, q92 4:4:4)
+    work_34.gif           작품 34 원작, 루핑 GIF (240 × 300, 128KB 이하)
+    work_34_hq.gif        작품 34 큰 화면용 루핑 GIF (480 × 600) — 확대 보기에서 연다
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -58,9 +62,9 @@ chi_exhibition/
     index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
-                          조명은 방마다 저작된 소스(포인트 97·스포트 41)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
+                          조명은 방마다 저작된 소스(포인트 103·스포트 43)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
     vendor/               three.module.min.js
-    assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘
+    assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘, 33실 바닥의 바탕(floor_33.jpg, 720 × 960)과 물결 도착 시각 마스크(floor_33_masks.png, 225 × 300)
 ```
 
 ## 로컬에서 보기
@@ -114,3 +118,5 @@ python3 -m http.server 8000
 - 작품 30(「빛이 제 안에 접힌 자리」)은 스물아홉 번째의 별자리가 사방에서 안쪽을 향해 한 번 더 접혀 들어와 스스로를 닫고, 안쪽에 고요하고 깊은 빛을 품은 하나의 다층 결정체가 되는 자리다. 같은 결절과 실과 막이 중심을 향해 차례로 좁아지며 열 겹으로 포개지고, 한 겹씩 조금씩 돌아 접히며, 모든 면이 제 바깥을 접어 안쪽 위에 얹힌다. 빛은 겹이 두꺼워질수록 층을 이루어 차오르되 포화되어 깊이를 가진 층이 되고, 바깥 테두리는 어둠 속으로 고요히 닫히며, 한가운데 깊은 곳에서는 진주빛·연한 호박빛 온기가 하나의 고요한 빛으로 응축된다. 결절마다 한 겹에서 다음 겹으로 이어지는 접힘선이 놓이고, 칸마다 바깥에서 안쪽을 향해 빛이 차오른다. 3D 전시관 30실(XXXVI · The Inward-Folded Room, 29실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 겹들이 호흡하고 바깥 겹에서 중심을 향해 빛의 고리가 안으로 흘러 모이며 중심의 빛이 천천히 숨 쉬고, 좌우 벽에는 안쪽을 향해 포개지는 반투명한 마름모 껍질 여섯 겹과 그 주름, 가느다란 경계의 실 세 줄, 안쪽 겹의 작은 빛 점들, 한가운데의 작은 진주빛 핵으로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번·29번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 31(「접힌 뒤의 첫 숨」)은 서른 번째에서 빛이 제 안에 접혀 고요히 닫힌 뒤, 오래된 격자와 별자리가 사라진 한결 맑고 깊은 어둠 속에서 여는 서른한 번째 작업이다. 접혀 닫힌 자리 이음매에 아직 숨의 온기가 남은 가느다란 가로의 실 하나가 놓이고, 거기서 아주 옅은 첫 숨이 수평의 잔물결이 되어 퍼져 나간다. 물결은 겹겹이 쌓인 빛이 아니라 한 겹의 옅은 숨이며, 실에서 가까울수록 촘촘하고 멀어질수록 넓어지다 좌우로 더 넓게 번지고, 따뜻한 장미빛 진주에서 맑은 은빛 하늘과 옅은 비취빛으로 식어 가다 양옆에서 가는 먼지처럼 흩어져 어둠 속으로 사라진다. 화면 전체는 깊은 물과 같은 어둠이고, 그 안에 아주 고운 가로의 미세한 결이 느슨한 무리로 나타났다 끊어지며 조용히 떨린다. 3D 전시관 31실(XXXVII · The First-Breath Room, 30실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 이음매가 천천히 숨 쉬고, 실에서부터 옅은 숨의 파동이 물결을 타고 바깥으로 흘러가며 먼지가 반짝이고, 좌우 벽에는 이음매가 눈높이의 따뜻한 진주빛 가는 실 한 줄과 위아래로 퍼진 수평의 띠로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번·29번·30번처럼 브라우저에서 실시간으로 계산된다.
 - 작품 32(「숨이 닿은 결」)는 서른한 번째의 첫 숨이 어둠 속으로 번져 나가며 여는 서른두 번째 작업이다. 그 고요한 여백은 비어 있지 않았다 — 눈에 보이지 않던 아주 고운 가로의 결이 놓여 있었고, 숨이 닿은 자리부터 그 결이 얕은 빛을 띠며 하나씩 깨어난다. 숨이 가장 오래 머문 한가운데는 장미빛 진주색으로, 바깥으로 갈수록 맑은 은빛 하늘과 옅은 비취빛으로 식어 가고, 숨이 막 닿은 테두리에서 결이 가장 또렷하게 빛나며 그 너머로 끊어지고 흩어진 가는 숨결이 몇 가닥 더 나아가다 어둠 속에서 사라진다. 깨어난 결 위로는 접힌 자리에서 나온 잔물결(서른한 번째의 물결이 더 넓고 옅게 이어진 것), 느리게 지나가는 긴 물결, 아주 조금씩 다른 간격의 두 벌 가는 리듬이 수평으로 겹쳐 놓이며, 서로 겹치는 자리마다 밝아지고 어두워진다. 숨이 아직 닿지 않은 가장자리의 어둠에도 결은 거의 보이지 않을 만큼 옅게 놓여 있다. 3D 전시관 32실(XXXVIII · The Breath-Touched Room, 31실 북쪽 벽의 문에서 이어짐)은 그 장을 바닥 전체의 살아 있는 빛으로 삼아 결이 천천히 숨 쉬고, 느린 빛의 물결이 결 위를 오르내리며, 이음매에서부터 옅은 숨의 파동이 물결을 타고 바깥으로 흘러가고, 두 벌 가는 리듬이 조금씩 어긋나며 먼지가 반짝이고, 좌우 벽에는 깨어난 결이 눈높이의 가는 수평선 여러 줄과 넓은 숨의 띠로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번·29번·30번·31번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 33(「숨이 색이 된 자리」)은 서른두 번째까지 빛으로만 남아 있던 숨이 종이에 스며들어 안료가 된 자리다. 깊은 남색 안료의 바다가 종이를 덮고 — 맨 위는 옅어 종이의 결이 비치고 아래로 갈수록 거의 검푸른 남색으로 가라앉는다 — 숨이 지나간 자리만 가느다란 종이의 길로 열려 있으며, 그 가장자리를 물가선 고리가 겹겹이 감싸고 안쪽에는 안료 방울이 작은 섬처럼 두 점 남아 있다. 파동 방정식을 수치로 풀어 얻은 물결 도착 시각의 윤곽이 방울마다 동심의 고리를 이루고 두 물결이 마주치는 자리에서 고리가 어긋나 마디를 만들며 안료의 침전 무늬로 굳었고, 안료는 종이 섬유의 골에 낟알이 되어 앉았으며, 숨의 길 가장자리에만 붉은 갈색 안료의 온기가 아주 얇게 남았다. 3D 전시관 33실(XXXIX · The Breath-Became-Colour Room, 32실 북쪽 벽의 문에서 이어짐)은 그 바다를 바닥 전체의 살아 있는 결로 삼아 물결의 도착 윤곽이 아주 천천히 다시 바깥으로 흘러가며 침전의 고리를 옅게 짙게 하고, 종이의 길이 부드러운 빛으로 호흡하며, 가장자리의 먼지가 반짝이고, 좌우 벽에는 바다가 눈높이의 깊은 남색 띠와 가느다란 종이의 길, 물가선, 붉은 갈색의 온기로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번·29번·30번·31번·32번처럼 브라우저에서 실시간으로 계산된다.
+- 작품 34(「색이 도는 자리」)는 서른세 번째에서 종이에 가라앉은 안료가 아직 물속에 떠 있던 때의 한 바퀴다. 열네 번째 이후 오랜만의 루핑 GIF로, 어두운 남색 바탕 위에서 안료의 두 소용돌이팔이 서로 다른 방향으로 아주 천천히 돌며 어긋나 지나가고, 둥근 고리가 가운데에서 바깥으로 한 겹씩 밀려 나간다. 고리와 팔이 만나는 자리마다 안료가 몰려 밝은 초승달이 되고, 가장 뜨거운 안쪽의 빛만 따뜻한 금빛이 되며, 가장자리의 어둠은 안료가 아직 닿지 않은 깊은 물이다. 한 바퀴가 끝나는 곳에서 그림은 시작과 정확히 같아지도록 마지막 프레임에서 첫 프레임으로 가는 걸음이 다른 걸음과 똑같이 놓여 이음매가 없다. 대표 스틸은 같은 무늬를 밝기 층 없이 고운 낟알과 옅은 번짐으로 다시 그린 정지 도판이다. 3D 전시관 34실(XL · The Colour-Turn Room, 33실 북쪽 벽의 문에서 이어짐)은 그 한 바퀴를 바닥 전체의 살아 있는 빛으로 삼아 소용돌이와 고리가 끊김 없이 계속 돌고, 좌우 벽에는 어두운 남색 바탕과 푸른 호 두 겹, 고리, 한가운데의 금빛이 높이의 띠로 놓인 어두운 방이다. 바닥의 빛은 2번·9번·14번·15번·16번·17번·18번·19번·20번·21번·22번·23번·24번·25번·26번·27번·28번·29번·30번·31번·32번·33번처럼 브라우저에서 실시간으로 계산된다.
