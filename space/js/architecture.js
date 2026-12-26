@@ -400,6 +400,26 @@ export const NAV_CELLS = [
   { id: "r33", zone: "r33", rect: [-32.0, -20.8, -316.4, -304.2] },
   { id: "d_l3334", zone: "r34", rect: [-23.6, -22.0, -316.75, -316.05] },
   { id: "r34", zone: "r34", rect: [-32.0, -20.8, -328.6, -316.4] },
+  { id: "d_l3435", zone: "r35", rect: [-23.6, -22.0, -328.95, -328.25] },
+  { id: "r35", zone: "r35", rect: [-32.0, -20.8, -340.8, -328.6] },
+  { id: "d_l3536", zone: "r36", rect: [-23.6, -22.0, -341.15, -340.45] },
+  { id: "r36", zone: "r36", rect: [-32.0, -20.8, -353.0, -340.8] },
+  { id: "d_l3637", zone: "r37", rect: [-23.6, -22.0, -353.35, -352.65] },
+  { id: "r37", zone: "r37", rect: [-32.0, -20.8, -365.2, -353.0] },
+  { id: "d_l3738", zone: "r38", rect: [-23.6, -22.0, -365.55, -364.85] },
+  { id: "r38", zone: "r38", rect: [-32.0, -20.8, -377.4, -365.2] },
+  { id: "d_l3839", zone: "r39", rect: [-23.6, -22.0, -377.75, -377.05] },
+  { id: "r39", zone: "r39", rect: [-32.0, -20.8, -389.6, -377.4] },
+  { id: "d_l3940", zone: "r40", rect: [-23.6, -22.0, -389.95, -389.25] },
+  { id: "r40", zone: "r40", rect: [-32.0, -20.8, -401.8, -389.6] },
+  { id: "d_l4041", zone: "r41", rect: [-23.6, -22.0, -402.15, -401.45] },
+  { id: "r41", zone: "r41", rect: [-32.0, -20.8, -414.0, -401.8] },
+  { id: "d_l4142", zone: "r42", rect: [-23.6, -22.0, -414.35, -413.65] },
+  { id: "r42", zone: "r42", rect: [-32.0, -20.8, -426.2, -414.0] },
+  { id: "d_l4243", zone: "r43", rect: [-23.6, -22.0, -426.55, -425.85] },
+  { id: "r43", zone: "r43", rect: [-32.0, -20.8, -438.4, -426.2] },
+  { id: "d_l4344", zone: "r44", rect: [-23.6, -22.0, -438.75, -438.05] },
+  { id: "r44", zone: "r44", rect: [-32.0, -20.8, -450.6, -438.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -525,7 +545,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -3679,7 +3699,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H34, -329.0, -316.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H34, -329.0, -316.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H34, -329.0, -328.6, M.blackWall);                // north — the plate wall
+  wallZ(G.shell, -32.4, -20.4, -329.0, -328.6, H34, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 35
   // the room-34 side of the shared wall with room 33, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -316.42, -316.40, H34, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H34, H34 + 0.4, -329.0, -316.4, [], M.blackWall);   // ceiling
@@ -3753,6 +3773,644 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -322.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -322.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -328.59, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLI. ROOM 35 — THE POOLED-BREATH ROOM */
+  // North of the colour-turn room: after the first breath left the fold it did not vanish into the dark — it
+  // settled into the lowest hollow, where the horizontal currents slow down and overlap. Pale level bands of
+  // mist lie across a dark slate ground, a hair-fine red thread stays taut across the middle — not a border
+  // that separates but a quiet witness to what pooled below — and above it the higher mist thins into the
+  // dark. The floor is the same field, quietly alive; on either side wall the pooled bands sit at eye height,
+  // the red thread between them.
+  const R35 = { x0: -32.0, x1: -20.8, z0: -340.8, z1: -328.6, cx: -26.4, cz: -334.7 };
+  const H35 = 5.4;
+
+  // threshold through the doorway from room 34's north wall
+  addFloor(-23.6, -22.0, -329.0, -328.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H35, -341.2, -328.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H35, -341.2, -328.6, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -341.2, -340.8, H35, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 36
+  // the room-35 side of the shared wall with room 34, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -328.62, -328.60, H35, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H35, H35 + 0.4, -341.2, -328.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 35
+  {
+    const geo = new THREE.PlaneGeometry(R35.x1 - R35.x0, R35.z1 - R35.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture35, toneMapped: false }));
+    m.position.set(R35.cx, 0.006, R35.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R35.x0 + 0.02 : R35.x1 - 0.02;
+    // the dark slate of the low hollow
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x1a2028, 0.30, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R35.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the pooled breath — two wide horizontal bands of pale mist, the lower one fuller
+    planeMesh(G.decal, 8.8, 0.62, glowRectMaterial(0x4a5a70, 0.24, 0.42, 0.46, 1.6), { pos: [wx, 1.90, R35.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 7.6, 0.24, glowRectMaterial(0x7c8ea6, 0.20, 0.44, 0.46, 1.6), { pos: [wx, 1.90, R35.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, 9.2, 0.80, glowRectMaterial(0x566680, 0.26, 0.42, 0.46, 1.6), { pos: [wx, 1.44, R35.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 8.0, 0.28, glowRectMaterial(0x8e9fb6, 0.22, 0.44, 0.46, 1.6), { pos: [wx, 1.44, R35.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    // the red thread across the middle — not a border, a quiet witness
+    planeMesh(G.decal, 8.6, 0.06, glowRectMaterial(0xc0392e, 0.16, 0.44, 0.46, 1.5), { pos: [wx, 1.66, R35.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, 8.6, 0.018, glowRectMaterial(0xe05a48, 0.60, 0.44, 0.44, 1.5), { pos: [wx, 1.66, R35.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    // the higher and lower mist, thinning into the dark
+    for (const [dy, bw, bh, col, op] of [
+      [0.44, 6.8, 0.018, 0x5f7088, 0.22],
+      [0.76, 7.6, 0.014, 0x4e5e74, 0.16],
+      [1.10, 8.2, 0.012, 0x40506a, 0.12],
+      [-0.50, 7.0, 0.020, 0x5a6a82, 0.20],
+      [-0.84, 7.8, 0.016, 0x4a5a72, 0.15],
+      [-1.18, 8.4, 0.012, 0x3e4e66, 0.11],
+    ]) {
+      planeMesh(G.decal, bw, bh * 4.0, glowRectMaterial(col, op * 0.3, 0.42, 0.44, 1.6), { pos: [wx, 1.66 + dy, R35.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+      planeMesh(G.decal, bw, bh, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.66 + dy, R35.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+  }
+
+  // the pooled breath's faint light on the floor at the room's middle
+  planeMesh(G.decal, 9.6, 1.8, glowRectMaterial(0x3e4d62, 0.10, 0.5, 0.5, 2.0), { pos: [R35.cx, 0.02, R35.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 10.2, 0.035, glowRectMaterial(0xd24a38, 0.40, 0.5, 0.5, 1.6), { pos: [R35.cx, 0.022, R35.cz - 0.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 35 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R35.cx, 2.0, -340.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 35
+  ao(-26.4, -328.61, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -334.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -334.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -340.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLII. ROOM 36 — THE NIGHT-LINE ROOM */
+  // North of the pooled-breath room: the night that the first breath settled into. Concentric echoes measure
+  // the stillness like ripples on an unseen surface, and across them a single pale diagonal line passes from
+  // upper left to lower right without breaking a single ring — two orders of time sharing the same dark
+  // paper. The floor is the same field, quietly alive; on either side wall the rings cross as level echoes
+  // and one pale line tilts across them.
+  const R36 = { x0: -32.0, x1: -20.8, z0: -353.0, z1: -340.8, cx: -26.4, cz: -346.9 };
+  const H36 = 5.4;
+
+  // threshold through the doorway from room 35's north wall
+  addFloor(-23.6, -22.0, -341.2, -340.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H36, -353.4, -340.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H36, -353.4, -340.8, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -353.4, -353.0, H36, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 37
+  // the room-36 side of the shared wall with room 35, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -340.82, -340.80, H36, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H36, H36 + 0.4, -353.4, -340.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 36
+  {
+    const geo = new THREE.PlaneGeometry(R36.x1 - R36.x0, R36.z1 - R36.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture36, toneMapped: false }));
+    m.position.set(R36.cx, 0.006, R36.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R36.x0 + 0.02 : R36.x1 - 0.02;
+    // the night — near-black navy
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x0e1420, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R36.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the concentric echoes, level where the rings cross the wall
+    for (const [dy, bw, col, op] of [
+      [0.16, 3.0, 0x4c5c78, 0.28], [-0.16, 3.0, 0x4c5c78, 0.28],
+      [0.34, 3.8, 0x3e4e6a, 0.22], [-0.34, 3.8, 0x3e4e6a, 0.22],
+      [0.56, 4.6, 0x34435e, 0.18], [-0.56, 4.6, 0x34435e, 0.18],
+      [0.82, 5.4, 0x2c3a54, 0.14], [-0.82, 5.4, 0x2c3a54, 0.14],
+      [1.10, 6.2, 0x26324a, 0.11], [-1.10, 6.2, 0x26324a, 0.11],
+      [1.40, 7.0, 0x212c42, 0.08], [-1.40, 7.0, 0x212c42, 0.08],
+    ]) {
+      planeMesh(G.decal, bw, 0.024, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R36.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // the single line that crossed the night — one pale diagonal, unbroken
+    planeMesh(G.decal, 9.4, 0.09, glowRectMaterial(0xd8cfb4, 0.14, 0.44, 0.46, 1.5), { pos: [wx, 1.62, R36.cz], rot: [0, ry, -0.36], rawUv: true, order: 3 });
+    planeMesh(G.decal, 9.4, 0.030, glowRectMaterial(0xe8dcc0, 0.52, 0.44, 0.44, 1.5), { pos: [wx, 1.62, R36.cz], rot: [0, ry, -0.36], rawUv: true, order: 3 });
+    // a single still centre where the line passes the rings
+    planeMesh(G.decal, 1.1, 1.1, glowSpotMaterial(0xd8cfb4, 0.10, 1.8), { pos: [wx, 1.62, R36.cz - 0.85], rot: [0, ry, 0], rawUv: true, order: 3 });
+  }
+
+  // the rings' dim centre on the floor and the crossing line's faint echo
+  planeMesh(G.decal, 5.0, 5.0, glowSpotMaterial(0x4a5a78, 0.10, 1.8), { pos: [R36.cx, 0.02, R36.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 13.0, 0.04, glowRectMaterial(0xd8cfb4, 0.16, 0.5, 0.5, 1.6), { pos: [R36.cx, 0.022, R36.cz], rot: [-PI / 2, 0, 0.62], rawUv: true, order: 3 });
+
+  // light on work 36 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R36.cx, 2.0, -352.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 36
+  ao(-26.4, -340.81, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -346.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -346.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -353.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLIII. ROOM 37 — THE DENSITY-OF-SILENCE ROOM */
+  // North of the night-line room: the paper comes back pale, and on it dark sediment gathers where no sound
+  // was made. Around the heaviest pools a faint vermilion waterline remembers the exact contour where the
+  // weight stopped moving — silence here is not emptiness but what remains after everything loud has
+  // evaporated. The floor is the same field, quietly alive; on either side wall the pale paper sits at eye
+  // height with the vermilion waterlines and the dark pools.
+  const R37 = { x0: -32.0, x1: -20.8, z0: -365.2, z1: -353.0, cx: -26.4, cz: -359.1 };
+  const H37 = 5.4;
+
+  // threshold through the doorway from room 36's north wall
+  addFloor(-23.6, -22.0, -353.4, -353.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H37, -365.6, -353.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H37, -365.6, -353.0, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -365.6, -365.2, H37, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 38
+  // the room-37 side of the shared wall with room 36, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -353.02, -353.00, H37, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H37, H37 + 0.4, -365.6, -353.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 37
+  {
+    const geo = new THREE.PlaneGeometry(R37.x1 - R37.x0, R37.z1 - R37.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture37, toneMapped: false }));
+    m.position.set(R37.cx, 0.006, R37.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R37.x0 + 0.02 : R37.x1 - 0.02;
+    // the pale paper ground — a soft wash, dimmer than the plate so the room stays low
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0xcdc7c1, 0.16, 0.36, 0.44, 1.8), { pos: [wx, 1.62, R37.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 7.0, 1.5, glowRectMaterial(0xd8d2cb, 0.10, 0.42, 0.46, 1.8), { pos: [wx, 1.62, R37.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the pools where no sound was made — soft dark sediment left in the paper
+    for (const [dz, dy, bw, bh] of [[-2.3, 0.18, 1.9, 1.1], [0.5, -0.22, 2.1, 1.2], [2.5, 0.30, 1.6, 0.9], [-0.8, -0.86, 1.5, 0.6]]) {
+      planeMesh(G.decal, bw, bh, glowSpotMaterial(0x2c2825, 0.30, 1.6), { pos: [wx, 1.62 + dy, R37.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // the vermilion waterline round the heaviest pools — where weight stopped moving
+    for (const [dz, dy, bw, col, op] of [
+      [-2.3, 0.72, 1.7, 0xc4472f, 0.34], [-2.3, -0.36, 1.6, 0xc4472f, 0.28],
+      [0.5, 0.40, 1.9, 0xc4472f, 0.36], [0.5, -0.86, 1.8, 0xbc412d, 0.30],
+      [2.5, 0.78, 1.4, 0xb83f2c, 0.24], [2.5, -0.18, 1.3, 0xb83f2c, 0.22],
+    ]) {
+      planeMesh(G.decal, bw, 0.05, glowRectMaterial(col, op, 0.44, 0.46, 1.5), { pos: [wx, 1.62 + dy, R37.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+      planeMesh(G.decal, bw * 0.9, 0.018, glowRectMaterial(col, op * 0.7, 0.44, 0.44, 1.5), { pos: [wx, 1.62 + dy, R37.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+  }
+
+  // the pale paper's faint warmth on the floor at the room's middle
+  planeMesh(G.decal, 6.0, 1.8, glowRectMaterial(0xd2cbc0, 0.10, 0.5, 0.5, 2.0), { pos: [R37.cx, 0.02, R37.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.2, 1.2, glowSpotMaterial(0xc4472f, 0.08, 1.6), { pos: [R37.cx, 0.022, R37.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 37 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R37.cx, 2.0, -365.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 37
+  ao(-26.4, -353.01, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -359.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -359.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -365.21, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLIV. ROOM 38 — THE TWO-WAVES ROOM */
+  // North of the density-of-silence room: two separate ripples travel across the dark from opposite origins.
+  // Neither erases the other — where their crests and troughs cross, a quiet lattice of bright nodes surfaces
+  // briefly before returning to water. The floor is the same field, quietly alive; on either side wall the
+  // two ring centres sit at eye height and the level lines of both families cross between them.
+  const R38 = { x0: -32.0, x1: -20.8, z0: -377.4, z1: -365.2, cx: -26.4, cz: -371.3 };
+  const H38 = 5.4;
+
+  // threshold through the doorway from room 37's north wall
+  addFloor(-23.6, -22.0, -365.6, -365.2, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H38, -377.8, -365.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H38, -377.8, -365.2, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -377.8, -377.4, H38, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 39
+  // the room-38 side of the shared wall with room 37, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -365.22, -365.20, H38, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H38, H38 + 0.4, -377.8, -365.2, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 38
+  {
+    const geo = new THREE.PlaneGeometry(R38.x1 - R38.x0, R38.z1 - R38.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture38, toneMapped: false }));
+    m.position.set(R38.cx, 0.006, R38.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R38.x0 + 0.02 : R38.x1 - 0.02;
+    // the dark teal water
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x16232a, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R38.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the two origins, each a still centre with its own rings
+    for (const [dz, col] of [[-1.7, 0x8fb8b8], [1.7, 0x6fa0a4]]) {
+      planeMesh(G.decal, 1.7, 1.7, glowSpotMaterial(col, 0.20, 1.8), { pos: [wx, 1.62, R38.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+      planeMesh(G.decal, 0.5, 0.5, glowSpotMaterial(col, 0.30, 1.6), { pos: [wx, 1.62, R38.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // the level lines of the two families crossing
+    for (const [dy, bw, col, op] of [
+      [0.14, 5.6, 0xa6c8c6, 0.26], [-0.15, 5.4, 0x9ac0c0, 0.24],
+      [0.38, 6.8, 0x7fa8a8, 0.20], [-0.40, 6.6, 0x78a2a4, 0.18],
+      [0.68, 8.0, 0x5e8a8e, 0.15], [-0.71, 7.8, 0x5a8588, 0.14],
+      [1.02, 8.8, 0x487476, 0.11], [-1.06, 8.6, 0x446f72, 0.10],
+    ]) {
+      planeMesh(G.decal, bw, 0.028, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R38.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // where the two crests cross — a brief diamond lattice of light
+    for (const tilt of [0.62, -0.62]) {
+      planeMesh(G.decal, 7.4, 0.05, glowRectMaterial(0xb4d4d0, 0.13, 0.42, 0.44, 1.5), { pos: [wx, 1.62, R38.cz], rot: [0, ry, tilt], rawUv: true, order: 3 });
+    }
+  }
+
+  // the two origins' faint light on the floor at the room's middle
+  planeMesh(G.decal, 4.2, 2.2, glowRectMaterial(0x6fa0a4, 0.08, 0.5, 0.5, 2.0), { pos: [R38.cx, 0.02, R38.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 1.2, 1.2, glowSpotMaterial(0xb4d4d0, 0.12, 1.8), { pos: [R38.cx, 0.022, R38.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 38 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R38.cx, 2.0, -377.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 38
+  ao(-26.4, -365.21, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -371.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -371.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -377.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLV. ROOM 39 — THE TEMPERATURE-BEFORE-THE-FOLD ROOM */
+  // North of the two-waves room: before anything cooled or folded inward, a warm horizon held its layered
+  // strata together in quiet tension. The glow is not a light source from outside but the memory of heat
+  // still lingering inside the paper. The floor is the same field, quietly alive; on either side wall the
+  // warm horizon sits at eye height with the strata lines above and below it.
+  const R39 = { x0: -32.0, x1: -20.8, z0: -389.6, z1: -377.4, cx: -26.4, cz: -383.5 };
+  const H39 = 5.4;
+
+  // threshold through the doorway from room 38's north wall
+  addFloor(-23.6, -22.0, -377.8, -377.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H39, -390.0, -377.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H39, -390.0, -377.4, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -390.0, -389.6, H39, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 40
+  // the room-39 side of the shared wall with room 38, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -377.42, -377.40, H39, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H39, H39 + 0.4, -390.0, -377.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 39
+  {
+    const geo = new THREE.PlaneGeometry(R39.x1 - R39.x0, R39.z1 - R39.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture39, toneMapped: false }));
+    m.position.set(R39.cx, 0.006, R39.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R39.x0 + 0.02 : R39.x1 - 0.02;
+    // the dark warm brown of the unlit paper
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x1c1210, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R39.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the warm horizon, bright at its centre and cooling to the sides
+    planeMesh(G.decal, 9.6, 1.15, glowRectMaterial(0xc2703f, 0.26, 0.42, 0.46, 1.6), { pos: [wx, 1.62, R39.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 8.2, 0.54, glowRectMaterial(0xe89458, 0.26, 0.42, 0.46, 1.6), { pos: [wx, 1.62, R39.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, 6.0, 0.16, glowRectMaterial(0xffcf9c, 0.36, 0.44, 0.44, 1.5), { pos: [wx, 1.62, R39.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    // the strata lines — level layers held together by the horizon's tension
+    for (const [dy, bw, col, op] of [
+      [0.70, 8.6, 0x9a5c3c, 0.22], [-0.72, 8.4, 0x8f5436, 0.20],
+      [1.02, 9.2, 0x7a4630, 0.16], [-1.04, 9.0, 0x73422e, 0.15],
+      [1.34, 9.6, 0x5c3526, 0.12], [-1.36, 9.4, 0x563124, 0.11],
+    ]) {
+      planeMesh(G.decal, bw, 0.026, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R39.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+  }
+
+  // the warm horizon's faint glow on the floor at the room's middle
+  planeMesh(G.decal, 9.0, 1.6, glowRectMaterial(0xe89458, 0.09, 0.5, 0.5, 2.0), { pos: [R39.cx, 0.02, R39.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 4.2, 0.5, glowRectMaterial(0xffcf9c, 0.10, 0.5, 0.5, 2.0), { pos: [R39.cx, 0.022, R39.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 39 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R39.cx, 2.0, -389.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 39
+  ao(-26.4, -377.41, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -383.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -383.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -389.61, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLVI. ROOM 40 — THE LIGHT-RESTED-STRATA ROOM */
+  // North of the temperature room: slow currents bend and fold across the dark field until they settle into
+  // geological strata of light — every curve records a direction that was once in motion and chose to rest.
+  // The floor is the same field, quietly alive; on either side wall the strata bend at eye height as warm
+  // cream and cool grey bands.
+  const R40 = { x0: -32.0, x1: -20.8, z0: -401.8, z1: -389.6, cx: -26.4, cz: -395.7 };
+  const H40 = 5.4;
+
+  // threshold through the doorway from room 39's north wall
+  addFloor(-23.6, -22.0, -390.0, -389.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H40, -402.2, -389.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H40, -402.2, -389.6, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -402.2, -401.8, H40, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 41
+  // the room-40 side of the shared wall with room 39, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -389.62, -389.60, H40, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H40, H40 + 0.4, -402.2, -389.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 40
+  {
+    const geo = new THREE.PlaneGeometry(R40.x1 - R40.x0, R40.z1 - R40.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture40, toneMapped: false }));
+    m.position.set(R40.cx, 0.006, R40.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R40.x0 + 0.02 : R40.x1 - 0.02;
+    // the dark grey field
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x1c1c1e, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R40.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the soft folds of light — warm cream and cool grey lying one over the other
+    planeMesh(G.decal, 8.4, 1.5, glowRectMaterial(0xc4b8a4, 0.16, 0.42, 0.46, 1.6), { pos: [wx, 1.62, R40.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 5.6, 0.7, glowRectMaterial(0x6c7a88, 0.14, 0.44, 0.46, 1.6), { pos: [wx, 1.36, R40.cz - 0.8], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the strata lines
+    for (const [dy, bw, col, op] of [
+      [0.0, 7.6, 0xd8cdbc, 0.30],
+      [0.30, 8.2, 0xb8ab96, 0.22], [-0.34, 8.0, 0xaa9d8a, 0.20],
+      [0.64, 8.8, 0x8f8474, 0.16], [-0.68, 8.6, 0x867b6c, 0.15],
+      [1.02, 9.2, 0x6e6558, 0.12], [-1.06, 9.0, 0x685f54, 0.11],
+      [1.38, 9.6, 0x544d44, 0.09], [-1.42, 9.4, 0x4f4941, 0.08],
+    ]) {
+      planeMesh(G.decal, bw, 0.028, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R40.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+  }
+
+  // the strata's faint warmth on the floor at the room's middle
+  planeMesh(G.decal, 7.0, 1.8, glowRectMaterial(0xc4b8a4, 0.10, 0.5, 0.5, 2.0), { pos: [R40.cx, 0.02, R40.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.4, 0.5, glowRectMaterial(0xe0d6c6, 0.10, 0.5, 0.5, 2.0), { pos: [R40.cx, 0.022, R40.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 40 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R40.cx, 2.0, -401.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 40
+  ao(-26.4, -389.61, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -395.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -395.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -401.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLVII. ROOM 41 — THE BREATH-WITHOUT-EDGE ROOM */
+  // North of the strata room: warm and cool resonances overlap without a sharp contour, breathing in and out
+  // of the paper's grain like a slow tide beneath twilight. Nothing in the frame has an edge. The floor is
+  // the same field, quietly alive; on either side wall the warm and cool lights overlap as soft clouds
+  // without a single line.
+  const R41 = { x0: -32.0, x1: -20.8, z0: -414.0, z1: -401.8, cx: -26.4, cz: -407.9 };
+  const H41 = 5.4;
+
+  // threshold through the doorway from room 40's north wall
+  addFloor(-23.6, -22.0, -402.2, -401.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H41, -414.4, -401.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H41, -414.4, -401.8, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -414.4, -414.0, H41, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 42
+  // the room-41 side of the shared wall with room 40, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -401.82, -401.80, H41, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H41, H41 + 0.4, -414.4, -401.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 41
+  {
+    const geo = new THREE.PlaneGeometry(R41.x1 - R41.x0, R41.z1 - R41.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture41, toneMapped: false }));
+    m.position.set(R41.cx, 0.006, R41.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R41.x0 + 0.02 : R41.x1 - 0.02;
+    // the dark twilight ground
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x17181b, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R41.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the cool resonance — wide, soft, no edge
+    planeMesh(G.decal, 10.0, 2.6, glowRectMaterial(0x2a3a55, 0.22, 0.48, 0.48, 1.6), { pos: [wx, 1.62, R41.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 6.0, 1.5, glowRectMaterial(0x4f6a96, 0.14, 0.48, 0.48, 1.6), { pos: [wx, 1.58, R41.cz - 0.7], rot: [0, ry, 0], rawUv: true, order: 3 });
+    // the warm resonance — small, softer still
+    planeMesh(G.decal, 3.6, 1.2, glowRectMaterial(0x9c8c74, 0.12, 0.48, 0.48, 1.6), { pos: [wx, 1.56, R41.cz + 0.9], rot: [0, ry, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, 2.0, 0.8, glowRectMaterial(0xc8ad88, 0.10, 0.48, 0.48, 1.6), { pos: [wx, 1.70, R41.cz + 0.2], rot: [0, ry, 0], rawUv: true, order: 3 });
+  }
+
+  // the two resonances' faint glow on the floor at the room's middle
+  planeMesh(G.decal, 6.4, 2.2, glowRectMaterial(0x4f5f80, 0.09, 0.5, 0.5, 2.0), { pos: [R41.cx, 0.02, R41.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.8, 1.4, glowRectMaterial(0xc8ad88, 0.08, 0.5, 0.5, 2.0), { pos: [R41.cx, 0.022, R41.cz + 0.4], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 41 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R41.cx, 2.0, -413.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 41
+  ao(-26.4, -401.81, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -407.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -407.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -414.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLVIII. ROOM 42 — THE RED-THREAD-ANGLE ROOM */
+  // North of the breath-without-edge room: across a softly trembling grid on pale paper, one red thread
+  // tilts at an angle that resists alignment, remembering a gesture that refused to stay vertical or
+  // horizontal. The floor is the same field, quietly alive; on either side wall the pale paper sits at eye
+  // height with its grid and the one red thread laid across it at an angle.
+  const R42 = { x0: -32.0, x1: -20.8, z0: -426.2, z1: -414.0, cx: -26.4, cz: -420.1 };
+  const H42 = 5.4;
+
+  // threshold through the doorway from room 41's north wall
+  addFloor(-23.6, -22.0, -414.4, -414.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H42, -426.6, -414.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H42, -426.6, -414.0, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -426.6, -426.2, H42, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 43
+  // the room-42 side of the shared wall with room 41, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -414.02, -414.00, H42, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H42, H42 + 0.4, -426.6, -414.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 42
+  {
+    const geo = new THREE.PlaneGeometry(R42.x1 - R42.x0, R42.z1 - R42.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture42, toneMapped: false }));
+    m.position.set(R42.cx, 0.006, R42.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R42.x0 + 0.02 : R42.x1 - 0.02;
+    // the pale paper ground
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0xe3e3d8, 0.17, 0.36, 0.44, 1.8), { pos: [wx, 1.62, R42.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the softly trembling grid — level lines and upright lines crossing
+    for (const [dy, bw, col, op] of [
+      [0.30, 8.8, 0x9fb0ae, 0.22], [-0.30, 8.8, 0x9fb0ae, 0.22],
+      [0.62, 9.0, 0x93a4a2, 0.19], [-0.62, 9.0, 0x93a4a2, 0.19],
+      [0.94, 9.2, 0x879896, 0.16], [-0.94, 9.2, 0x879896, 0.16],
+      [1.26, 9.4, 0x7c8c8a, 0.13], [-1.26, 9.4, 0x7c8c8a, 0.13],
+    ]) {
+      planeMesh(G.decal, bw, 0.022, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R42.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    for (const dz of [-3.9, -2.9, -1.9, -0.9, 0.1, 1.1, 2.1, 3.1, 4.1]) {
+      planeMesh(G.decal, 0.022, 3.0, glowRectMaterial(0x9fb0ae, 0.18, 0.42, 0.44, 1.5), { pos: [wx, 1.62, R42.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // the one red thread, tilted at the angle that refuses to stay level
+    planeMesh(G.decal, 8.8, 0.12, glowRectMaterial(0xd94b3a, 0.15, 0.44, 0.46, 1.5), { pos: [wx, 1.62, R42.cz], rot: [0, ry, -0.27], rawUv: true, order: 3 });
+    planeMesh(G.decal, 8.8, 0.036, glowRectMaterial(0xe25a44, 0.60, 0.44, 0.44, 1.5), { pos: [wx, 1.62, R42.cz], rot: [0, ry, -0.27], rawUv: true, order: 3 });
+  }
+
+  // the pale paper's faint warmth on the floor and the red thread's echo
+  planeMesh(G.decal, 6.0, 1.8, glowRectMaterial(0xe0dfd2, 0.09, 0.5, 0.5, 2.0), { pos: [R42.cx, 0.02, R42.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 12.4, 0.035, glowRectMaterial(0xe25a44, 0.28, 0.5, 0.5, 1.6), { pos: [R42.cx, 0.022, R42.cz], rot: [-PI / 2, 0, 0.56], rawUv: true, order: 3 });
+
+  // light on work 42 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R42.cx, 2.0, -426.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 42
+  ao(-26.4, -414.01, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -420.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -420.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -426.21, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== XLIX. ROOM 43 — THE LATTICE-BENEATH-DARK-WATER ROOM */
+  // North of the red-thread room: what looks like a rigid grid from afar bends gently under dark water —
+  // even structure yields to the current that carries it. The floor is the same field, quietly alive; on
+  // either side wall the dark water sits at eye height and the pale lattice bends across it.
+  const R43 = { x0: -32.0, x1: -20.8, z0: -438.4, z1: -426.2, cx: -26.4, cz: -432.3 };
+  const H43 = 5.4;
+
+  // threshold through the doorway from room 42's north wall
+  addFloor(-23.6, -22.0, -426.6, -426.2, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H43, -438.8, -426.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H43, -438.8, -426.2, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -438.8, -438.4, H43, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 44
+  // the room-43 side of the shared wall with room 42, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -426.22, -426.20, H43, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H43, H43 + 0.4, -438.8, -426.2, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 43
+  {
+    const geo = new THREE.PlaneGeometry(R43.x1 - R43.x0, R43.z1 - R43.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture43, toneMapped: false }));
+    m.position.set(R43.cx, 0.006, R43.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R43.x0 + 0.02 : R43.x1 - 0.02;
+    // the dark water
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x0d1218, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R43.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the lattice — level lines bending like the grid under water
+    for (const [dy, bw, col, op] of [
+      [0.26, 8.6, 0xa8bcc8, 0.26], [-0.26, 8.4, 0x9eb4c2, 0.24],
+      [0.56, 9.0, 0x8aa2b2, 0.20], [-0.58, 8.8, 0x849caa, 0.19],
+      [0.88, 9.4, 0x728a9a, 0.16], [-0.92, 9.2, 0x6c8494, 0.15],
+      [1.22, 9.8, 0x5c7484, 0.12], [-1.26, 9.6, 0x587080, 0.11],
+    ]) {
+      planeMesh(G.decal, bw, 0.028, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R43.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    for (const [dz, op] of [[-3.4, 0.14], [-2.4, 0.16], [-1.3, 0.18], [-0.2, 0.20], [0.9, 0.18], [2.0, 0.16], [3.1, 0.14]]) {
+      planeMesh(G.decal, 0.028, 2.8, glowRectMaterial(0x8aa2b2, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62, R43.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // a few crossings keep a soft glint under the water
+    for (const [dz, dy] of [[-1.3, 0.26], [0.9, -0.26], [2.0, 0.56]]) {
+      planeMesh(G.decal, 0.5, 0.5, glowSpotMaterial(0xc8d8e0, 0.14, 1.6), { pos: [wx, 1.62 + dy, R43.cz + dz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+  }
+
+  // the lattice's faint light on the floor at the room's middle
+  planeMesh(G.decal, 6.0, 2.0, glowRectMaterial(0x42586a, 0.08, 0.5, 0.5, 2.0), { pos: [R43.cx, 0.02, R43.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 1.0, 1.0, glowSpotMaterial(0xb8c8d4, 0.08, 1.8), { pos: [R43.cx, 0.022, R43.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 43 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R43.cx, 2.0, -438.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 43
+  ao(-26.4, -426.21, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -432.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -432.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -438.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== L. ROOM 44 — THE REVERBERATION ROOM */
+  // North of the lattice-beneath-dark-water room, and the last room of the gallery: long after the centre
+  // has dimmed, concentric rings continue to echo outward into the dark, keeping the memory of where light
+  // once stood. The floor is the same field, quietly alive; on either side wall the rings cross at eye
+  // height around the warm still centre whose light has all but gone.
+  const R44 = { x0: -32.0, x1: -20.8, z0: -450.6, z1: -438.4, cx: -26.4, cz: -444.5 };
+  const H44 = 5.4;
+
+  // threshold through the doorway from room 43's north wall
+  addFloor(-23.6, -22.0, -438.8, -438.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H44, -451.0, -438.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H44, -451.0, -438.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H44, -451.0, -450.6, M.blackWall);                // north — the plate wall (the last room)
+  // the room-44 side of the shared wall with room 43, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -438.42, -438.40, H44, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H44, H44 + 0.4, -451.0, -438.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 44
+  {
+    const geo = new THREE.PlaneGeometry(R44.x1 - R44.x0, R44.z1 - R44.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture44, toneMapped: false }));
+    m.position.set(R44.cx, 0.006, R44.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R44.x0 + 0.02 : R44.x1 - 0.02;
+    // the warm near-black after the light has gone
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0x14100e, 0.34, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R44.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the still centre — the memory of where the light stood
+    planeMesh(G.decal, 2.2, 2.2, glowRectMaterial(0x8a6038, 0.16, 0.46, 0.46, 1.6), { pos: [wx, 1.62, R44.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 1.2, 1.2, glowSpotMaterial(0xe8b070, 0.24, 1.8), { pos: [wx, 1.62, R44.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, 0.5, 0.5, glowSpotMaterial(0xffd8a4, 0.18, 1.6), { pos: [wx, 1.62, R44.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    // the concentric rings continuing outward into the dark
+    for (const [dy, bw, col, op] of [
+      [0.17, 3.0, 0xc89a68, 0.34], [-0.17, 3.0, 0xc89a68, 0.34],
+      [0.36, 4.0, 0xb08a5c, 0.27], [-0.36, 4.0, 0xb08a5c, 0.27],
+      [0.58, 5.0, 0x94724c, 0.21], [-0.58, 5.0, 0x94724c, 0.21],
+      [0.84, 6.0, 0x7a5c3c, 0.16], [-0.84, 6.0, 0x7a5c3c, 0.16],
+      [1.14, 7.0, 0x604830, 0.12], [-1.14, 7.0, 0x604830, 0.12],
+      [1.46, 8.0, 0x4c3826, 0.09], [-1.46, 8.0, 0x4c3826, 0.09],
+    ]) {
+      planeMesh(G.decal, bw, 0.026, glowRectMaterial(col, op, 0.42, 0.44, 1.5), { pos: [wx, 1.62 + dy, R44.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+  }
+
+  // the reverberation's faint warmth on the floor at the room's middle
+  planeMesh(G.decal, 4.6, 2.2, glowRectMaterial(0x8a6038, 0.10, 0.5, 0.5, 2.0), { pos: [R44.cx, 0.02, R44.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 1.2, 1.2, glowSpotMaterial(0xffd8a4, 0.10, 1.8), { pos: [R44.cx, 0.022, R44.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // light on work 44 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R44.cx, 2.0, -450.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 44
+  ao(-26.4, -438.41, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -444.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -444.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -450.61, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -3864,7 +4522,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -3899,6 +4557,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w32, { face: "+z", center: [-26.4, 1.62, -304.2], size: [1.8, 2.4], texture: loadTex("32") });
   addArtwork(w33, { face: "+z", center: [-26.4, 1.62, -316.4], size: [1.8, 2.4], texture: loadTex("33") });
   addArtwork(w34, { face: "+z", center: [-26.4, 1.62, -328.6], size: [1.8, 2.4], texture: loadTex("34") });
+  addArtwork(w35, { face: "+z", center: [-26.4, 1.62, -340.8], size: [1.8, 2.4], texture: loadTex("35") });
+  addArtwork(w36, { face: "+z", center: [-26.4, 1.62, -353.0], size: [1.8, 2.4], texture: loadTex("36") });
+  addArtwork(w37, { face: "+z", center: [-26.4, 1.62, -365.2], size: [1.8, 2.4], texture: loadTex("37") });
+  addArtwork(w38, { face: "+z", center: [-26.4, 1.62, -377.4], size: [1.8, 2.4], texture: loadTex("38") });
+  addArtwork(w39, { face: "+z", center: [-26.4, 1.62, -389.6], size: [1.8, 2.4], texture: loadTex("39") });
+  addArtwork(w40, { face: "+z", center: [-26.4, 1.62, -401.8], size: [1.8, 2.4], texture: loadTex("40") });
+  addArtwork(w41, { face: "+z", center: [-26.4, 1.62, -414.0], size: [1.8, 2.4], texture: loadTex("41") });
+  addArtwork(w42, { face: "+z", center: [-26.4, 1.62, -426.2], size: [1.8, 2.4], texture: loadTex("42") });
+  addArtwork(w43, { face: "+z", center: [-26.4, 1.62, -438.4], size: [1.8, 2.4], texture: loadTex("43") });
+  addArtwork(w44, { face: "+z", center: [-26.4, 1.62, -450.6], size: [1.8, 2.4], texture: loadTex("44") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -3941,6 +4609,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w32, "+z", [-28.9, 1.62, -304.188], 1.0, true);
   addMark(w33, "+z", [-28.9, 1.62, -316.388], 1.0, true);
   addMark(w34, "+z", [-28.9, 1.62, -328.588], 1.0, true);
+  addMark(w35, "+z", [-28.9, 1.62, -340.788], 1.0, true);
+  addMark(w36, "+z", [-28.9, 1.62, -352.988], 1.0, true);
+  addMark(w37, "+z", [-28.9, 1.62, -365.188], 1.0, true);
+  addMark(w38, "+z", [-28.9, 1.62, -377.388], 1.0, true);
+  addMark(w39, "+z", [-28.9, 1.62, -389.588], 1.0, true);
+  addMark(w40, "+z", [-28.9, 1.62, -401.788], 1.0, true);
+  addMark(w41, "+z", [-28.9, 1.62, -413.988], 1.0, true);
+  addMark(w42, "+z", [-28.9, 1.62, -426.188], 1.0, true);
+  addMark(w43, "+z", [-28.9, 1.62, -438.388], 1.0, true);
+  addMark(w44, "+z", [-28.9, 1.62, -450.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -4423,6 +5101,125 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     scene.add(S); scene.add(S.target);
   }
 
+  // room 35 — the pooled-breath room: the pooled-breath room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x93a0b6, 3.2, 20, 2); L.position.set(-26.4, 2.4, -334.7); scene.add(L);
+  L = new THREE.PointLight(0x566a88, 1.75, 10, 2); L.position.set(-31.3, 1.6, -334.7); scene.add(L);
+  L = new THREE.PointLight(0x566a88, 1.75, 10, 2); L.position.set(-21.5, 1.6, -334.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -337.4);
+    S.target.position.set(-26.4, 1.78, -340.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 36 — the night-line room: the night-line room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x8a94ac, 2.8, 20, 2); L.position.set(-26.4, 2.4, -346.9); scene.add(L);
+  L = new THREE.PointLight(0x35415c, 1.5, 10, 2); L.position.set(-31.3, 1.6, -346.9); scene.add(L);
+  L = new THREE.PointLight(0x35415c, 1.5, 10, 2); L.position.set(-21.5, 1.6, -346.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -349.6);
+    S.target.position.set(-26.4, 1.78, -353.0);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 37 — the density-of-silence room: the density-of-silence room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xd2cbc0, 2.9, 20, 2); L.position.set(-26.4, 2.4, -359.1); scene.add(L);
+  L = new THREE.PointLight(0xc6c0b8, 1.5, 10, 2); L.position.set(-31.3, 1.6, -359.1); scene.add(L);
+  L = new THREE.PointLight(0xc6c0b8, 1.5, 10, 2); L.position.set(-21.5, 1.6, -359.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -361.8);
+    S.target.position.set(-26.4, 1.78, -365.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 38 — the two-waves room: the two-waves room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x86a8ac, 3.0, 20, 2); L.position.set(-26.4, 2.4, -371.3); scene.add(L);
+  L = new THREE.PointLight(0x3f6068, 1.7, 10, 2); L.position.set(-31.3, 1.6, -371.3); scene.add(L);
+  L = new THREE.PointLight(0x3f6068, 1.7, 10, 2); L.position.set(-21.5, 1.6, -371.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -374.0);
+    S.target.position.set(-26.4, 1.78, -377.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 39 — the temperature-before-the-fold room: the temperature-before-the-fold room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xe8a070, 3.6, 20, 2); L.position.set(-26.4, 2.4, -383.5); scene.add(L);
+  L = new THREE.PointLight(0x9c5a3c, 1.9, 10, 2); L.position.set(-31.3, 1.6, -383.5); scene.add(L);
+  L = new THREE.PointLight(0x9c5a3c, 1.9, 10, 2); L.position.set(-21.5, 1.6, -383.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -386.2);
+    S.target.position.set(-26.4, 1.78, -389.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 40 — the light-rested-strata room: the light-rested-strata room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xd8cdbc, 3.2, 20, 2); L.position.set(-26.4, 2.4, -395.7); scene.add(L);
+  L = new THREE.PointLight(0x8a8078, 1.8, 10, 2); L.position.set(-31.3, 1.6, -395.7); scene.add(L);
+  L = new THREE.PointLight(0x8a8078, 1.8, 10, 2); L.position.set(-21.5, 1.6, -395.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -398.4);
+    S.target.position.set(-26.4, 1.78, -401.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 41 — the breath-without-edge room: the breath-without-edge room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x98a0b8, 3.0, 20, 2); L.position.set(-26.4, 2.4, -407.9); scene.add(L);
+  L = new THREE.PointLight(0x4a5a80, 1.7, 10, 2); L.position.set(-31.3, 1.6, -407.9); scene.add(L);
+  L = new THREE.PointLight(0x4a5a80, 1.7, 10, 2); L.position.set(-21.5, 1.6, -407.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -410.6);
+    S.target.position.set(-26.4, 1.78, -414.0);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 42 — the red-thread-angle room: the red-thread-angle room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xdcd8cc, 2.9, 20, 2); L.position.set(-26.4, 2.4, -420.1); scene.add(L);
+  L = new THREE.PointLight(0xcfd2cc, 1.5, 10, 2); L.position.set(-31.3, 1.6, -420.1); scene.add(L);
+  L = new THREE.PointLight(0xcfd2cc, 1.5, 10, 2); L.position.set(-21.5, 1.6, -420.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -422.8);
+    S.target.position.set(-26.4, 1.78, -426.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 43 — the lattice-beneath-dark-water room: the lattice-beneath-dark-water room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0x7a8fa2, 2.8, 20, 2); L.position.set(-26.4, 2.4, -432.3); scene.add(L);
+  L = new THREE.PointLight(0x33475a, 1.6, 10, 2); L.position.set(-31.3, 1.6, -432.3); scene.add(L);
+  L = new THREE.PointLight(0x33475a, 1.6, 10, 2); L.position.set(-21.5, 1.6, -432.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -435.0);
+    S.target.position.set(-26.4, 1.78, -438.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 44 — the reverberation room: the reverberation room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xc89664, 3.0, 20, 2); L.position.set(-26.4, 2.4, -444.5); scene.add(L);
+  L = new THREE.PointLight(0x6a5040, 1.6, 10, 2); L.position.set(-31.3, 1.6, -444.5); scene.add(L);
+  L = new THREE.PointLight(0x6a5040, 1.6, 10, 2); L.position.set(-21.5, 1.6, -444.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -447.2);
+    S.target.position.set(-26.4, 1.78, -450.6);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene

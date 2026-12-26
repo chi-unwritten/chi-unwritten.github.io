@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Thirty-four works in space", 88, 356);
+  ctx.fillText("Forty-four works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("서른네 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("마흔네 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -339,24 +339,34 @@ function titleWallTexture() {
     ["32", "Grain Touched by Breath", "숨이 닿은 결"],
     ["33", "Where the Breath Became Colour", "숨이 색이 된 자리"],
     ["34", "Where the Colour Turns", "색이 도는 자리"],
+    ["35", "Where the Breath Pooled", "숨이 고인 틈"],
+    ["36", "The Line That Crossed the Night", "밤을 건넌 선"],
+    ["37", "Density of Silence", "침묵의 밀도"],
+    ["38", "Where Two Waves Passed", "두 물결이 비껴간 자리"],
+    ["39", "Temperature Before the Fold", "접히기 전의 온도"],
+    ["40", "Strata Where Light Rested", "빛이 머문 지층"],
+    ["41", "Breath Without Edge", "경계 없는 호흡"],
+    ["42", "The Angle the Red Thread Remembers", "붉은 실이 기억하는 각도"],
+    ["43", "Lattice Beneath Dark Water", "검은 수면 아래의 격자"],
+    ["44", "Reverberation After Light", "빛이 떠난 뒤의 잔향"],
   ];
-  let y = 420;
+  let y = 442;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
-    ctx.font = `400 21px ${SANS}`;
-    spaced(ctx, n, 88, y, 3);
+    ctx.font = `400 16px ${SANS}`;
+    spaced(ctx, n, 88, y, 2);
     ctx.fillStyle = ink;
-    ctx.font = `400 29px ${SERIF}`;
-    ctx.fillText(en, 160, y);
+    ctx.font = `400 17px ${SERIF}`;
+    ctx.fillText(en, 148, y);
     ctx.fillStyle = soft;
-    ctx.font = `400 23px ${SERIF}`;
+    ctx.font = `400 14px ${SERIF}`;
     ctx.textAlign = "right";
     ctx.fillText(ko, 936, y);
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 20); ctx.lineTo(936, y + 20); ctx.stroke();
-    y += 21.6;
+    ctx.beginPath(); ctx.moveTo(88, y + 14); ctx.lineTo(936, y + 14); ctx.stroke();
+    y += 16.2;
   }
 
   ctx.fillStyle = soft;

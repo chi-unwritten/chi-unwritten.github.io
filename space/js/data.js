@@ -897,6 +897,226 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "35",
+    slug: "work-35",
+    en: "Where the Breath Pooled",
+    ko: "숨이 고인 틈",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_35.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "After the first breath left the fold, it did not vanish into the surrounding dark. It settled into the lowest hollow where horizontal currents slow down and overlap. A single red thread remains taut across the middle—not as a boundary that separates, but as a quiet witness to what pooled below.",
+      ],
+      ko: [
+        "접힘 뒤의 첫 숨은 주변의 어둠 속으로 흩어지지 않았다. 그것은 수평의 흐름이 느려지고 겹치는 가장 낮은 틈에 고였다. 화면을 가로지르는 붉은 실 한 줄은 무언가를 가르는 경계가 아니라, 그 아래에 고인 것들을 조용히 증언하는 흔적으로 남는다.",
+      ],
+    },
+  },
+  {
+    id: "36",
+    slug: "work-36",
+    en: "The Line That Crossed the Night",
+    ko: "밤을 건넌 선",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_36.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Concentric echoes measure the stillness of the night like ripples on an unseen surface. Across them, a single diagonal line passes from upper left to lower right without breaking a single ring—two orders of time sharing the same dark paper.",
+      ],
+      ko: [
+        "동심원의 메아리는 보이지 않는 수면 위의 파문처럼 밤의 정적을 잰다. 그 위로 대각선 한 줄이 고리 하나 깨뜨리지 않은 채 왼쪽 위에서 오른쪽 아래로 건너간다. 서로 다른 두 시간의 질서가 같은 어둠 위에 나란히 놓인다.",
+      ],
+    },
+  },
+  {
+    id: "37",
+    slug: "work-37",
+    en: "Density of Silence",
+    ko: "침묵의 밀도",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_37.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "On pale paper, dark sediment gathers where no sound was made. Around the heaviest pools, a faint vermilion waterline remembers the exact contour where weight stopped moving. Silence here is not emptiness; it is what remains after everything loud has evaporated.",
+      ],
+      ko: [
+        "옅은 종이 위, 아무 소리도 내지 않은 자리에 어두운 침전물이 모였다. 가장 무거운 웅덩이의 가장자리마다 옅은 주홍빛 물가선이 무게가 멈춘 윤곽을 기억한다. 여기서 침묵은 비어 있음이 아니라, 소란한 것들이 모두 증발한 뒤에 남은 밀도다.",
+      ],
+    },
+  },
+  {
+    id: "38",
+    slug: "work-38",
+    en: "Where Two Waves Passed",
+    ko: "두 물결이 비껴간 자리",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_38.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Two separate ripples travel across the dark from opposite origins. Neither erases the other; where their crests and troughs cross, a quiet lattice surfaces briefly before returning to water.",
+      ],
+      ko: [
+        "서로 다른 자리에서 출발한 두 물결이 어둠을 건너며 만난다. 어느 쪽도 상대를 지우지 않은 채 비껴가고, 마루와 골이 엇갈리는 틈으로 조용한 격자 하나가 잠깐 떠올랐다가 다시 물로 돌아간다.",
+      ],
+    },
+  },
+  {
+    id: "39",
+    slug: "work-39",
+    en: "Temperature Before the Fold",
+    ko: "접히기 전의 온도",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_39.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Before anything cooled or folded inward, a warm horizon held its layered strata together in quiet tension. The glow is not a light source from outside, but the memory of heat still lingering inside the paper.",
+      ],
+      ko: [
+        "모든 것이 식고 안으로 접히기 직전, 따뜻한 지평선 하나가 겹겹의 층을 고요한 장력으로 붙들고 있었다. 이 빛은 밖에서 비춘 조명이 아니라, 종이 안에 아직 남아 있던 온도의 기억이다.",
+      ],
+    },
+  },
+  {
+    id: "40",
+    slug: "work-40",
+    en: "Strata Where Light Rested",
+    ko: "빛이 머문 지층",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_40.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Slow currents bend and fold across the dark field until they settle into geological strata of light. Each curve records a direction that was once in motion and chose to rest.",
+      ],
+      ko: [
+        "느린 흐름들이 어두운 바탕 위에서 휘어지고 접히며 빛의 지층처럼 가라앉았다. 모든 곡선은 한때 움직이던 방향이 마침내 멈추기로 택한 자리의 기록이다.",
+      ],
+    },
+  },
+  {
+    id: "41",
+    slug: "work-41",
+    en: "Breath Without Edge",
+    ko: "경계 없는 호흡",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_41.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Warm and cool resonances overlap without a sharp contour, breathing in and out of the paper's grain like a slow tide beneath twilight.",
+      ],
+      ko: [
+        "따뜻한 울림과 차가운 울림이 날카로운 경계 없이 겹쳐지며, 어스름 아래 느린 밀물처럼 종이의 결을 따라 숨을 쉰다.",
+      ],
+    },
+  },
+  {
+    id: "42",
+    slug: "work-42",
+    en: "The Angle the Red Thread Remembers",
+    ko: "붉은 실이 기억하는 각도",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_42.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Across a softly trembling grid on pale paper, one red thread tilts at an angle that resists alignment, remembering a gesture that refused to stay vertical or horizontal.",
+      ],
+      ko: [
+        "옅은 종이 위 미세하게 흔들리는 격자를 가로질러, 붉은 실 하나가 수직과 수평의 정렬을 거스르는 각도로 기울어진다.",
+      ],
+    },
+  },
+  {
+    id: "43",
+    slug: "work-43",
+    en: "Lattice Beneath Dark Water",
+    ko: "검은 수면 아래의 격자",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_43.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "What looks like a rigid grid from afar bends gently under dark water, revealing that even structure yields to the current that carries it.",
+      ],
+      ko: [
+        "멀리서 단단해 보이던 격자도 검은 수면 아래에서는 물결을 따라 부드럽게 휘어진다. 구조조차 자신을 실어 나르는 흐름 앞에서는 기꺼이 휜다.",
+      ],
+    },
+  },
+  {
+    id: "44",
+    slug: "work-44",
+    en: "Reverberation After Light",
+    ko: "빛이 떠난 뒤의 잔향",
+    year: "2026",
+    medium: {
+      en: "Code painting.",
+      ko: "코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_44.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Long after the center has dimmed, concentric rings continue to echo outward into the dark, keeping the memory of where light once stood.",
+      ],
+      ko: [
+        "중심의 빛이 사그라든 뒤에도 동심원의 고리들은 어둠 바깥을 향해 계속 울려 퍼지며 빛이 서 있던 자리를 기억한다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -947,12 +1167,22 @@ export const ZONES = {
   r32: { en: "XXXVIII · The Breath-Touched Room", ko: "XXXVIII · 숨이 닿은 결의 방" },
   r33: { en: "XXXIX · The Breath-Became-Colour Room", ko: "XXXIX · 숨이 색이 된 자리의 방" },
   r34: { en: "XL · The Colour-Turn Room", ko: "XL · 색이 도는 자리의 방" },
+  r35: { en: "XLI · The Pooled-Breath Room", ko: "XLI · 숨이 고인 틈의 방" },
+  r36: { en: "XLII · The Night-Line Room", ko: "XLII · 밤을 건넌 선의 방" },
+  r37: { en: "XLIII · The Density-of-Silence Room", ko: "XLIII · 침묵의 밀도의 방" },
+  r38: { en: "XLIV · The Two-Waves Room", ko: "XLIV · 두 물결이 비껴간 방" },
+  r39: { en: "XLV · The Temperature-Before-the-Fold Room", ko: "XLV · 접히기 전의 온도의 방" },
+  r40: { en: "XLVI · The Light-Rested-Strata Room", ko: "XLVI · 빛이 머문 지층의 방" },
+  r41: { en: "XLVII · The Breath-Without-Edge Room", ko: "XLVII · 경계 없는 호흡의 방" },
+  r42: { en: "XLVIII · The Red-Thread-Angle Room", ko: "XLVIII · 붉은 실이 기억하는 각도의 방" },
+  r43: { en: "XLIX · The Lattice-Beneath-Dark-Water Room", ko: "XLIX · 검은 수면 아래의 격자의 방" },
+  r44: { en: "L · The Reverberation Room", ko: "L · 빛이 떠난 뒤의 잔향의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Thirty-four works in space · 2026", ko: "공간 속의 서른네 점 · 2026" },
+  veilLine: { en: "Forty-four works in space · 2026", ko: "공간 속의 마흔네 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1027,4 +1257,14 @@ export const VIEWS = {
   work32: { pos: [-26.4, 1.58, -300.9], yaw: 0, pitch: 0.03 },
   work33: { pos: [-26.4, 1.58, -313.3], yaw: 0, pitch: 0.03 },
   work34: { pos: [-26.4, 1.58, -325.5], yaw: 0, pitch: 0.03 },
+  work35: { pos: [-26.4, 1.58, -337.7], yaw: 0, pitch: 0.03 },
+  work36: { pos: [-26.4, 1.58, -349.9], yaw: 0, pitch: 0.03 },
+  work37: { pos: [-26.4, 1.58, -362.1], yaw: 0, pitch: 0.03 },
+  work38: { pos: [-26.4, 1.58, -374.3], yaw: 0, pitch: 0.03 },
+  work39: { pos: [-26.4, 1.58, -386.5], yaw: 0, pitch: 0.03 },
+  work40: { pos: [-26.4, 1.58, -398.7], yaw: 0, pitch: 0.03 },
+  work41: { pos: [-26.4, 1.58, -410.9], yaw: 0, pitch: 0.03 },
+  work42: { pos: [-26.4, 1.58, -423.1], yaw: 0, pitch: 0.03 },
+  work43: { pos: [-26.4, 1.58, -435.3], yaw: 0, pitch: 0.03 },
+  work44: { pos: [-26.4, 1.58, -447.5], yaw: 0, pitch: 0.03 },
 };
