@@ -420,6 +420,8 @@ export const NAV_CELLS = [
   { id: "r43", zone: "r43", rect: [-32.0, -20.8, -438.4, -426.2] },
   { id: "d_l4344", zone: "r44", rect: [-23.6, -22.0, -438.75, -438.05] },
   { id: "r44", zone: "r44", rect: [-32.0, -20.8, -450.6, -438.4] },
+  { id: "d_l4445", zone: "r45", rect: [-23.6, -22.0, -450.95, -450.25] },
+  { id: "r45", zone: "r45", rect: [-32.0, -20.8, -462.8, -450.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -545,7 +547,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -4349,7 +4351,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -438.41, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== L. ROOM 44 — THE REVERBERATION ROOM */
-  // North of the lattice-beneath-dark-water room, and the last room of the gallery: long after the centre
+  // North of the lattice-beneath-dark-water room: long after the centre
   // has dimmed, concentric rings continue to echo outward into the dark, keeping the memory of where light
   // once stood. The floor is the same field, quietly alive; on either side wall the rings cross at eye
   // height around the warm still centre whose light has all but gone.
@@ -4361,7 +4363,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H44, -451.0, -438.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H44, -451.0, -438.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H44, -451.0, -450.6, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -451.0, -450.6, H44, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 45
   // the room-44 side of the shared wall with room 43, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -438.42, -438.40, H44, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H44, H44 + 0.4, -451.0, -438.4, [], M.blackWall);   // ceiling
@@ -4411,6 +4413,81 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -444.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -444.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -450.61, 0, 1, 11.2, 0.72, 0.45);
+
+
+  /* ============================================== LI. ROOM 45 — THE PAPER-LEFT-BY-SOUND ROOM */
+  // North of the reverberation room, and the last room of the gallery: a sound passed across a sheet of
+  // hanji — where the plate stood still pigment settled into a coral-like sediment, where it shook the
+  // pigment was combed away along the fibres; one chord in three voices, umber black, indigo and cinnabar.
+  // The floor is the same field, quietly alive; on either side wall the warm hanji sits at eye height with
+  // its dark nodal bands, the ochre combed between them, the thin indigo voice and the cinnabar threads.
+  const R45 = { x0: -32.0, x1: -20.8, z0: -462.8, z1: -450.6, cx: -26.4, cz: -456.7 };
+  const H45 = 5.4;
+
+  // threshold through the doorway from room 44's north wall
+  addFloor(-23.6, -22.0, -451.0, -450.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H45, -463.2, -450.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H45, -463.2, -450.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H45, -463.2, -462.8, M.blackWall);                // north — the plate wall (the last room)
+  // the room-45 side of the shared wall with room 44, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -450.62, -450.60, H45, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H45, H45 + 0.4, -463.2, -450.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 45
+  {
+    const geo = new THREE.PlaneGeometry(R45.x1 - R45.x0, R45.z1 - R45.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture45, toneMapped: false }));
+    m.position.set(R45.cx, 0.006, R45.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R45.x0 + 0.02 : R45.x1 - 0.02;
+    // the warm hanji ground
+    planeMesh(G.decal, 10.6, 3.0, glowRectMaterial(0xd6c7a4, 0.15, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R45.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 7.6, 1.7, glowRectMaterial(0xe4d5b2, 0.10, 0.40, 0.46, 1.8), { pos: [wx, 1.62, R45.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the ochre wash combed between the nodes
+    planeMesh(G.decal, 8.6, 0.42, glowRectMaterial(0xc79f66, 0.11, 0.42, 0.46, 1.6), { pos: [wx, 1.62 + 0.46, R45.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 8.2, 0.34, glowRectMaterial(0xc79f66, 0.09, 0.42, 0.46, 1.6), { pos: [wx, 1.62 - 0.52, R45.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the dark nodal bands — pigment settled where the plate stood still (soft, broken sediment)
+    for (const [dy, bw, bh, op] of [
+      [0.78, 8.8, 0.46, 0.82], [-0.10, 9.4, 0.52, 0.86], [-0.86, 8.4, 0.40, 0.78],
+    ]) {
+      planeMesh(G.decal, bw, bh, sedimentLineMaterial(0x120f0c, op), { pos: [wx, 1.62 + dy, R45.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+      // the fine labyrinth breathing inside each band
+      planeMesh(G.decal, bw * 0.82, 0.05, glowRectMaterial(0x8a7c66, 0.30, 0.44, 0.46, 1.5), { pos: [wx, 1.62 + dy + 0.05, R45.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+      planeMesh(G.decal, bw * 0.74, 0.03, glowRectMaterial(0xa79678, 0.24, 0.44, 0.46, 1.5), { pos: [wx, 1.62 + dy - 0.06, R45.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    }
+    // the standing nodes — pigment pooled where the vertical lines of the field cross the bands
+    for (const dz of [-3.1, 0.4, 2.9]) {
+      planeMesh(G.decal, 1.92, 0.44, sedimentLineMaterial(0x120f0c, 0.66), { pos: [wx, 1.62, R45.cz + dz], rot: [0, ry, PI / 2], rawUv: true, order: 3 });
+    }
+    // the second voice — a thin indigo band crossing the sheet
+    planeMesh(G.decal, 8.8, 0.10, glowRectMaterial(0x35588e, 0.26, 0.42, 0.44, 1.5), { pos: [wx, 1.62, R45.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    planeMesh(G.decal, 8.8, 0.03, glowRectMaterial(0x5d86c4, 0.34, 0.42, 0.44, 1.5), { pos: [wx, 1.62, R45.cz], rot: [0, ry, 0], rawUv: true, order: 3 });
+    // the third voice — a cinnabar thread, thin and breaking where the black is heaviest
+    planeMesh(G.decal, 8.6, 0.09, threadMaterial(0xb63a24, 0.86), { pos: [wx, 1.62, R45.cz], rot: [0, ry, -0.14], rawUv: true, order: 3 });
+    planeMesh(G.decal, 8.6, 0.022, glowRectMaterial(0xe05a40, 0.55, 0.44, 0.44, 1.5), { pos: [wx, 1.62, R45.cz], rot: [0, ry, -0.14], rawUv: true, order: 3 });
+    planeMesh(G.decal, 6.4, 0.075, threadMaterial(0xa83420, 0.78), { pos: [wx, 1.62, R45.cz], rot: [0, ry, 0.21], rawUv: true, order: 3 });
+  }
+
+  // the warm paper's faint glow on the floor and the cinnabar thread's echo
+  planeMesh(G.decal, 6.0, 2.0, glowRectMaterial(0xd6c7a4, 0.09, 0.5, 0.5, 2.0), { pos: [R45.cx, 0.02, R45.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 11.6, 0.035, glowRectMaterial(0xe05a40, 0.26, 0.5, 0.5, 1.6), { pos: [R45.cx, 0.022, R45.cz], rot: [-PI / 2, 0, 0.42], rawUv: true, order: 3 });
+
+  // light on work 45 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R45.cx, 2.0, -462.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 45
+  ao(-26.4, -451.01, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -456.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -456.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -462.81, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -4522,7 +4599,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -4567,6 +4644,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w42, { face: "+z", center: [-26.4, 1.62, -426.2], size: [1.8, 2.4], texture: loadTex("42") });
   addArtwork(w43, { face: "+z", center: [-26.4, 1.62, -438.4], size: [1.8, 2.4], texture: loadTex("43") });
   addArtwork(w44, { face: "+z", center: [-26.4, 1.62, -450.6], size: [1.8, 2.4], texture: loadTex("44") });
+  addArtwork(w45, { face: "+z", center: [-26.4, 1.62, -462.8], size: [1.8, 2.4], texture: loadTex("45") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -4619,6 +4697,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w42, "+z", [-28.9, 1.62, -426.188], 1.0, true);
   addMark(w43, "+z", [-28.9, 1.62, -438.388], 1.0, true);
   addMark(w44, "+z", [-28.9, 1.62, -450.588], 1.0, true);
+  addMark(w45, "+z", [-28.9, 1.62, -462.788], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -5218,6 +5297,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -447.2);
     S.target.position.set(-26.4, 1.78, -450.6);
+    scene.add(S); scene.add(S.target);
+  }
+  // room 45 — the paper-left-by-sound room: the paper-left-by-sound room room; one centre light, cooler side lights, one wash on the plate.
+  // These are authored like every other room lamp; the pool below maps the nearest ones onto its 8 + 4 slots.
+  L = new THREE.PointLight(0xd8c9a8, 3.0, 20, 2); L.position.set(-26.4, 2.4, -456.7); scene.add(L);
+  L = new THREE.PointLight(0x8e7c62, 1.7, 10, 2); L.position.set(-31.3, 1.6, -456.7); scene.add(L);
+  L = new THREE.PointLight(0x8e7c62, 1.7, 10, 2); L.position.set(-21.5, 1.6, -456.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -459.4);
+    S.target.position.set(-26.4, 1.78, -462.8);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

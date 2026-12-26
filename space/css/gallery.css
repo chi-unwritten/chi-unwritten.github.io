@@ -181,8 +181,10 @@ html[data-lang="ko"] .lang-en{ display:none !important; }
   background:rgba(8,8,9,.62); border:1px solid rgba(243,240,233,.16);
   backdrop-filter:blur(16px) saturate(1.15); -webkit-backdrop-filter:blur(16px) saturate(1.15);
   max-width:calc(100vw - 24px);
+  overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
   transition:opacity .3s ease, transform .45s var(--ease);
 }
+#navrail::-webkit-scrollbar{ display:none; }
 .rail-btn{
   display:inline-flex; align-items:baseline; gap:8px; padding:10px 14px;
   background:none; border:0; cursor:pointer; color:var(--ui-70); white-space:nowrap;
@@ -314,7 +316,7 @@ html[data-lang="ko"] .lang-en{ display:none !important; }
     overflow-x:auto; scrollbar-width:none;
   }
   #navrail::-webkit-scrollbar{ display:none; }
-  .rail-btn{ flex:1 1 0; justify-content:center; padding:12px 1px; gap:0; min-width:0; }
+  .rail-btn{ flex:0 0 auto; justify-content:center; padding:12px 7px; gap:0; }
   .rail-t{ display:none; }
   .rail-n{ font-size:9.5px; letter-spacing:.01em; }
   .rail-sep{ margin:6px 1px; }

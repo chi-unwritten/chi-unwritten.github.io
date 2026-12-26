@@ -1117,6 +1117,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "45",
+    slug: "work-45",
+    en: "Paper Left by Sound",
+    ko: "소리가 남긴 종이",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_45.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "A sound passed across a sheet of hanji. Wherever it lingered, pigment settled into a coral-like sediment; wherever the sheet shook, the pigment was combed away along the direction of the vibration. Work no. 45 is one work in two media: a still plate and a living real-time canvas.",
+        "A sound leaves nothing behind once it has passed. And yet the paper it passed over is not empty. Sand scattered on a struck plate finds its way to the lines where the plate stands still — the nodes — and draws a figure there. When the sound has ended the plate falls silent, but on that silence it stays written, very precisely, where the sound had lingered. The sound disappears; the place where it lingered does not.",
+        "While making the forty-four works before this one I drew dispersal, frost, light and embers, one after another. The forty-fifth stands on that current and tries something else. It does not raise a single plate but two media together. The still plate is the sheet after the sound has ceased, and the living canvas is the sheet while the sound is still sounding. One title, one chord, two eyes on the same hanji.",
+        "And paper does not remember only one note. When a sound has passed, the sheet remembers not only the fundamental but the overtones that lay over it. So instead of drawing the figure in one voice as I had up to the forty-second, I laid a cool indigo second voice over a warm umber-black fundamental, and a cinnabar third voice over that, and let them stand as one chord. The figure that fills the frame is not the drawing of any one sound; it is the place where several sounds lingered together on one sheet of paper.",
+      ],
+      ko: [
+        "한 장의 한지 위로 소리가 지나갔다. 소리가 머문 자리마다 안료가 가라앉아 산호처럼 자란 침전이 되었고, 소리가 떨친 자리에서는 안료가 진동의 방향을 따라 빗질되어 밀려났다. 제45번은 정지 도판과 살아 있는 실시간 캔버스, 두 매체로 이루어진 하나의 작품이다.",
+        "소리는 지나가고 나면 아무것도 남기지 않는다. 그러나 소리가 지나간 종이는 비어 있지 않다. 북을 울린 판 위에 모래를 뿌리면 모래는 판이 멈춘 선 — 마디 — 를 따라 제자리를 찾아 그림을 그린다. 소리가 끝나고 나면 판은 고요해지지만, 그 고요함 위에는 소리가 어디에 머물렀는지가 아주 정확하게 남아 있다. 소리는 사라져도 소리가 머문 자리는 사라지지 않는다.",
+        "마흔네 점을 그리는 동안 나는 흩어짐과 서리와 빛과 잿불을 하나씩 그려 왔다. 마흔다섯 번째는 그 흐름 위에 서 있으면서, 다른 것을 시도한다. 한 장의 판이 아니라 두 개의 매체를 함께 세운다. 정지 도판은 소리가 멎은 뒤의 종이이고, 살아 있는 캔버스는 소리가 아직 나고 있는 동안의 종이다. 같은 제목, 같은 화음, 같은 한지 위에 놓인 두 눈이다.",
+        "그리고 종이는 한 음만 기억하지 않는다. 어떤 소리가 지나갔을 때 종이는 기본음뿐 아니라 그 위에 겹친 배음들까지 함께 기억한다. 그래서 마흔두 번째까지처럼 한 가지 목소리로 무늬를 그리지 않고, 따뜻한 흑갈의 기본음 위에 쪽빛의 두 번째 목소리를, 그 위에 주홍의 세 번째 목소리를 겹쳐 하나의 화음을 세웠다. 화면 가득한 무늬는 어느 한 소리의 그림이 아니라, 여러 소리가 한 장의 종이 위에서 함께 머문 자리다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1177,12 +1205,13 @@ export const ZONES = {
   r42: { en: "XLVIII · The Red-Thread-Angle Room", ko: "XLVIII · 붉은 실이 기억하는 각도의 방" },
   r43: { en: "XLIX · The Lattice-Beneath-Dark-Water Room", ko: "XLIX · 검은 수면 아래의 격자의 방" },
   r44: { en: "L · The Reverberation Room", ko: "L · 빛이 떠난 뒤의 잔향의 방" },
+  r45: { en: "LI · The Paper-Left-by-Sound Room", ko: "LI · 소리가 남긴 종이의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Forty-four works in space · 2026", ko: "공간 속의 마흔네 점 · 2026" },
+  veilLine: { en: "Forty-five works in space · 2026", ko: "공간 속의 마흔다섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1267,4 +1296,5 @@ export const VIEWS = {
   work42: { pos: [-26.4, 1.58, -423.1], yaw: 0, pitch: 0.03 },
   work43: { pos: [-26.4, 1.58, -435.3], yaw: 0, pitch: 0.03 },
   work44: { pos: [-26.4, 1.58, -447.5], yaw: 0, pitch: 0.03 },
+  work45: { pos: [-26.4, 1.58, -459.7], yaw: 0, pitch: 0.03 },
 };

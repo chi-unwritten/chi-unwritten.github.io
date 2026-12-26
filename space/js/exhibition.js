@@ -194,8 +194,9 @@ const floor41 = floorBase(41, { gain: 1.0, amp: 0.045, swell: 0.045, rate: 0.7 }
 const floor42 = floorBase(42, { gain: 0.72, amp: 0.03, swell: 0.025, rate: 0.8 });
 const floor43 = floorBase(43, { gain: 1.0, amp: 0.05, swell: 0.045, rate: 0.8 });
 const floor44 = floorBase(44, { gain: 1.0, amp: 0.05, swell: 0.04, mode: "radial", rate: 0.7 });
-const platefloors = { 35: floor35, 36: floor36, 37: floor37, 38: floor38, 39: floor39, 40: floor40, 41: floor41, 42: floor42, 43: floor43, 44: floor44 };
-const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, liveTexture21: ashgrain.texture, liveTexture22: beneath.texture, liveTexture23: windmet.texture, liveTexture24: windleft.texture, liveTexture25: sunkensky.texture, liveTexture26: turneddepth.texture, liveTexture27: eddyrings.texture, liveTexture28: nodescooled.texture, liveTexture29: foldedmesh.texture, liveTexture30: inwardfold.texture, liveTexture31: firstbreath.texture, liveTexture32: grainbreath.texture, liveTexture33: breathcolour.texture, liveTexture34: colourturns.texture, liveTexture35: floor35.texture, liveTexture36: floor36.texture, liveTexture37: floor37.texture, liveTexture38: floor38.texture, liveTexture39: floor39.texture, liveTexture40: floor40.texture, liveTexture41: floor41.texture, liveTexture42: floor42.texture, liveTexture43: floor43.texture, liveTexture44: floor44.texture, images });
+const floor45 = floorBase(45, { gain: 1.0, amp: 0.05, swell: 0.04, rate: 0.75 });
+const platefloors = { 35: floor35, 36: floor36, 37: floor37, 38: floor38, 39: floor39, 40: floor40, 41: floor41, 42: floor42, 43: floor43, 44: floor44, 45: floor45 };
+const api = buildExhibition({ scene, renderer, liveTexture: grid.texture, liveTexture09: paper09.texture, liveTexture14: afterglow.texture, liveTexture15: afterimage.texture, liveTexture16: echo.texture, liveTexture17: erase.texture, liveTexture18: rift.texture, liveTexture19: overflow.texture, liveTexture20: cooled.texture, liveTexture21: ashgrain.texture, liveTexture22: beneath.texture, liveTexture23: windmet.texture, liveTexture24: windleft.texture, liveTexture25: sunkensky.texture, liveTexture26: turneddepth.texture, liveTexture27: eddyrings.texture, liveTexture28: nodescooled.texture, liveTexture29: foldedmesh.texture, liveTexture30: inwardfold.texture, liveTexture31: firstbreath.texture, liveTexture32: grainbreath.texture, liveTexture33: breathcolour.texture, liveTexture34: colourturns.texture, liveTexture35: floor35.texture, liveTexture36: floor36.texture, liveTexture37: floor37.texture, liveTexture38: floor38.texture, liveTexture39: floor39.texture, liveTexture40: floor40.texture, liveTexture41: floor41.texture, liveTexture42: floor42.texture, liveTexture43: floor43.texture, liveTexture44: floor44.texture, liveTexture45: floor45.texture, images });
 const mesh09 = api.artMeshes.find((a) => a.id === "09").mesh;
 if (veilFill) veilFill.style.width = "78%";
 
@@ -260,7 +261,7 @@ function zoneAt(x, z) {
 /* ------------------------------------------------------------ A* grid map */
 
 const GC = 0.22;
-const BX0 = -33.6, BX1 = 23.8, BZ0 = -452.0, BZ1 = 14.2;
+const BX0 = -33.6, BX1 = 23.8, BZ0 = -464.6, BZ1 = 14.2;
 const GW = Math.ceil((BX1 - BX0) / GC);
 const GH = Math.ceil((BZ1 - BZ0) / GC);
 const GN = GW * GH;
@@ -756,7 +757,14 @@ let panelWork = null;
 let currentZone = "corridor";
 
 function setActiveNav(id) {
-  navButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.work === id));
+  let active = null;
+  navButtons.forEach((b) => { const on = b.dataset.work === id; b.classList.toggle("is-active", on); if (on) active = b; });
+  const rail = $("navrail");
+  if (active && rail && rail.scrollWidth > rail.clientWidth + 1) {
+    // keep the current work's button in sight on a narrow rail
+    const left = active.offsetLeft - rail.clientWidth / 2 + active.clientWidth / 2;
+    rail.scrollLeft = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, left));
+  }
 }
 
 function buildPanelHTML(work) {
@@ -805,7 +813,7 @@ function closePanel() {
 }
 
 function zoneToWork(z) {
-  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20", r21: "21", r22: "22", r23: "23", r24: "24", r25: "25", r26: "26", r27: "27", r28: "28", r29: "29", r30: "30", r31: "31", r32: "32", r33: "33", r34: "34", r35: "35", r36: "36", r37: "37", r38: "38", r39: "39", r40: "40", r41: "41", r42: "42", r43: "43", r44: "44" }[z] || null;
+  return { r01: "01", r02: "02", r03: "03", r04: "04", r05: "05", r06: "06", r07: "07", r08: "08", r09: "09", r10: "10", r11: "11", r12: "12", r13: "13", r14: "14", r15: "15", r16: "16", r17: "17", r18: "18", r19: "19", r20: "20", r21: "21", r22: "22", r23: "23", r24: "24", r25: "25", r26: "26", r27: "27", r28: "28", r29: "29", r30: "30", r31: "31", r32: "32", r33: "33", r34: "34", r35: "35", r36: "36", r37: "37", r38: "38", r39: "39", r40: "40", r41: "41", r42: "42", r43: "43", r44: "44", r45: "45" }[z] || null;
 }
 
 function updateZoneUI(z) {
@@ -944,7 +952,7 @@ function simulate(dt) {
   grainbreath.update(elapsed, z === "r32");
   breathcolour.update(elapsed, z === "r33");
   colourturns.update(elapsed, z === "r34");
-  for (const k of ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44"]) platefloors[k].update(elapsed, z === "r" + k);
+  for (const k of ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"]) platefloors[k].update(elapsed, z === "r" + k);
   const in9 = inGallery09();
   if (in9 !== prevIn9) { if (!in9) { hover09 = false; paper09.hover(null); canvas.style.cursor = ""; } prevIn9 = in9; }
   if (in9 && !paint.active && !hover09) {

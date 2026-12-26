@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Forty-four works in space", 88, 356);
+  ctx.fillText("Forty-five works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("마흔네 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("마흔다섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -349,24 +349,25 @@ function titleWallTexture() {
     ["42", "The Angle the Red Thread Remembers", "붉은 실이 기억하는 각도"],
     ["43", "Lattice Beneath Dark Water", "검은 수면 아래의 격자"],
     ["44", "Reverberation After Light", "빛이 떠난 뒤의 잔향"],
+    ["45", "Paper Left by Sound", "소리가 남긴 종이"],
   ];
-  let y = 442;
+  let y = 440;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
-    ctx.font = `400 16px ${SANS}`;
+    ctx.font = `400 15.5px ${SANS}`;
     spaced(ctx, n, 88, y, 2);
     ctx.fillStyle = ink;
-    ctx.font = `400 17px ${SERIF}`;
+    ctx.font = `400 16.5px ${SERIF}`;
     ctx.fillText(en, 148, y);
     ctx.fillStyle = soft;
-    ctx.font = `400 14px ${SERIF}`;
+    ctx.font = `400 13.5px ${SERIF}`;
     ctx.textAlign = "right";
     ctx.fillText(ko, 936, y);
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 14); ctx.lineTo(936, y + 14); ctx.stroke();
-    y += 16.2;
+    ctx.beginPath(); ctx.moveTo(88, y + 13); ctx.lineTo(936, y + 13); ctx.stroke();
+    y += 15.9;
   }
 
   ctx.fillStyle = soft;

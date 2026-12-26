@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself / First Breath After the Fold / Grain Touched by Breath / Where the Breath Became Colour / Where the Colour Turns / Where the Breath Pooled / The Line That Crossed the Night / Density of Silence / Where Two Waves Passed / Temperature Before the Fold / Strata Where Light Rested / Breath Without Edge / The Angle the Red Thread Remembers / Lattice Beneath Dark Water / Reverberation After Light**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself / First Breath After the Fold / Grain Touched by Breath / Where the Breath Became Colour / Where the Colour Turns / Where the Breath Pooled / The Line That Crossed the Night / Density of Silence / Where Two Waves Passed / Temperature Before the Fold / Strata Where Light Rested / Breath Without Edge / The Angle the Red Thread Remembers / Lattice Beneath Dark Water / Reverberation After Light / Paper Left by Sound**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -15,6 +15,7 @@ chi_exhibition/
   js/breathing-grid.js    작품 02의 Canvas 2D 엔진 (외부 라이브러리 없음)
   js/touched-paper.js     작품 09의 인터랙티브 엔진 — 손이 닿은 자리에서만 물이 스며 마름 (외부 라이브러리 없음)
   js/site.js              언어 전환 · 확대 보기 · 전체 화면 · 작품 09 캔버스 연결
+  live_45_paper_left_by_sound.html  작품 45의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — 2D #work-45 안의 iframe이 이 파일을 그대로 불러오고, 새 창으로도 열 수 있다
   assets/
     work_01.jpg           작품 01, 표시·확대용 (1800 × 2400, q93 4:4:4, 505 KB)
     work_01.png           작품 01 원본 복사 (1800 × 2400, 3.0 MB) — 보존용
@@ -63,6 +64,7 @@ chi_exhibition/
     work_42.jpg           작품 42, 표시·확대용 (1800 × 2400, q92 4:4:4)
     work_43.jpg           작품 43, 표시·확대용 (1800 × 2400, q92 4:4:4)
     work_44.jpg           작품 44, 표시·확대용 (1800 × 2400, q92 4:4:4)
+    work_45.jpg           작품 45, 표시·확대용 (1800 × 2400, q92 4:4:4)
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -72,9 +74,9 @@ chi_exhibition/
     index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
-                          조명은 방마다 저작된 소스(포인트 133·스포트 53)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
+                          조명은 방마다 저작된 소스(포인트 136·스포트 54)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
     vendor/               three.module.min.js
-    assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘, 33실 바닥의 바탕(floor_33.jpg, 720 × 960)과 물결 도착 시각 마스크(floor_33_masks.png, 225 × 300), 35~44실 바닥의 바탕(floor_35.jpg ~ floor_44.jpg, 300 × 400 — platefloor.js가 살아 있는 결로 그린다)
+    assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘, 33실 바닥의 바탕(floor_33.jpg, 720 × 960)과 물결 도착 시각 마스크(floor_33_masks.png, 225 × 300), 35~45실 바닥의 바탕(floor_35.jpg ~ floor_45.jpg, 300 × 400 — platefloor.js가 살아 있는 결로 그린다)
 ```
 
 ## 로컬에서 보기
@@ -140,3 +142,4 @@ python3 -m http.server 8000
 - 작품 42(「붉은 실이 기억하는 각도」)는 옅은 종이 위 미세하게 흔들리는 격자를 가로질러, 붉은 실 하나가 수직과 수평의 정렬을 거스르는 각도로 기울어진 자리다. 3D 전시관 42실(XLVIII · The Red-Thread-Angle Room, 41실 북쪽 벽의 문에서 이어짐)은 그 판을 바닥 전체의 살아 있는 결로 삼아 옅은 종이의 빛이 숨 쉬고, 좌우 벽에는 떨리는 격자와 비스듬히 기울어진 붉은 실 한 줄이 놓인 방이다.
 - 작품 43(「검은 수면 아래의 격자」)은 멀리서 단단해 보이던 격자도 검은 수면 아래에서는 물결을 따라 부드럽게 휘어진다는 것을 보여 주는 자리다. 구조조차 자신을 실어 나르는 흐름 앞에서는 기꺼이 휜다. 3D 전시관 43실(XLIX · The Lattice-Beneath-Dark-Water Room, 42실 북쪽 벽의 문에서 이어짐)은 그 판을 바닥 전체의 살아 있는 결로 삼아 격자가 물결 따라 천천히 흔들리고, 좌우 벽에는 검은 물속의 옅은 격자선과 교차점의 빛이 놓인 어두운 방이다.
 - 작품 44(「빛이 떠난 뒤의 잔향」)는 중심의 빛이 사그라든 뒤에도 동심원의 고리들은 어둠 바깥을 향해 계속 울려 퍼지며 빛이 서 있던 자리를 기억하는 자리다. 3D 전시관 44실(L · The Reverberation Room, 43실 북쪽 벽의 문에서 이어짐)은 그 판을 바닥 전체의 살아 있는 결로 삼아 고리가 가운데에서 바깥으로 천천히 울려 퍼지고, 좌우 벽에는 어두워진 따뜻한 중심과 바깥으로 잦아드는 동심의 고리선이 놓인 마지막 방이다.
+- 작품 45(「소리가 남긴 종이」)는 한 장의 한지 위로 소리가 지나간 자리다. 판이 멈춘 선(마디)을 따라 안료가 가라앉아 산호 같은 미로의 침전이 자라고, 판이 세게 떨친 자리에서는 안료가 진동의 방향을 따라 빗질되어 밀려났으며, 따뜻한 흑갈의 기본음 위에 쪽빛의 두 번째 목소리와 주홍의 세 번째 목소리가 한 화음을 이룬다. 정지 도판과 살아 있는 실시간 캔버스, 두 매체로 이루어진 하나의 작품이다. 2D 도록 #work-45에는 정지 도판과 함께 `live_45_paper_left_by_sound.html`을 iframe으로 불러온 살아 있는 캔버스가 있어, 종이를 누르거나 끌면 닿은 자리에서 진동의 파동과 먹방울이 피어오르고 오른쪽 아래의 SOUND로 낮은 공명을 켤 수 있다(기본 꺼짐). 3D 전시관 45실(LI · The Paper-Left-by-Sound Room, 44실 북쪽 벽의 문에서 이어짐)은 그 판을 바닥 전체의 살아 있는 결로 삼아 빛이 천천히 숨 쉬고, 좌우 벽에는 따뜻한 한지 바탕 위에 어두운 마디 띠와 그 안의 고운 미로, 빗질된 황갈색, 가느다란 쪽빛 띠와 기울어진 주홍 실 두 줄이 놓인 마지막 방이다.

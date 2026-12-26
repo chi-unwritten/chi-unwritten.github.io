@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>소리가 남긴 종이 — Paper Left by Sound · CHI</title>
+<style>
+  :root {
+    --floor: #16130f;
+    --ink: #2a1e15;
+    --dim: #7d6d58;
+    --accent: #a23a22;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .62), 0 2px 8px rgba(0, 0, 0, .5);
+    background: #f2ead9;
+    overflow: hidden;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(58, 44, 30, .62);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .75; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .16em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 8.4%;
+    transform: translateX(-50%);
+    font-size: 11px; letter-spacing: .14em; line-height: 1.8;
+    color: rgba(78, 62, 44, .72); text-align: center;
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.2s ease;
+  }
+  #hint-en { position: absolute; left: 50%; bottom: 6.5%; transform: translateX(-50%); font-size: 9.5px; letter-spacing: .14em; color: rgba(78, 62, 44, .55); pointer-events: none; white-space: nowrap; transition: opacity 2.2s ease; }
+  #hint.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.4%; bottom: 2.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(80, 64, 46, .66);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .2em; text-transform: uppercase;
+    padding: 9px 9px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: var(--ink); }
+  .tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 7px; vertical-align: 1px;
+    background: rgba(125, 109, 88, .45);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: var(--accent); }
+  .tool[aria-pressed="true"]::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(162, 58, 34, .16);
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 10px; letter-spacing: .06em; bottom: 9.5%; }
+    #hint-en { display: none; }
+    #tools { right: 1%; bottom: 1.8%; }
+    .tool { padding: 8px 5px; letter-spacing: .12em; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Paper Left by Sound: a sheet of hanji paper on which ink settles along the nodal lines of a slowly shifting chord. Touch or drag the sheet and a new vibration wave and ink bloom spread from your finger."></canvas>
+  <div id="title">
+    <div class="num">CHI — 45</div>
+    <div class="nm">소리가 남긴 종이 <span>· Paper Left by Sound</span></div>
+  </div>
+  <div id="hint">종이를 눌러 보세요 — 닿은 자리에서 진동이 피어오릅니다</div>
+  <div id="hint-en">press, drag, or rest on the sheet</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Paper Left by Sound (소리가 남긴 종이), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A sheet of hanji carries a slowly breathing chord of two standing
+     vibrations. Where the sheet stands still (the nodes) pigment settles
+     and a reaction-diffusion bloom grows through it; where the sheet shakes
+     (the antinodes) the pigment is pushed away and the paper stays pale.
+     Press the sheet: a wave runs out from your finger, the standing wave
+     reorganises into new nodes around it, and a drop of ink begins to bloom.
+     SOUND (off by default) lets the paper's low resonances be heard.
+     ====================================================================== */
+
+  // ------------------------------------------------------------ grid
+  var GW = 360, GH = 480, N = GW * GH;
+
+  // Gray-Scott (labyrinth) — same chemistry as the still plate
+  var F = 0.029, K = 0.057, DU = 0.12, DV = 0.06;
+  // damped wave equation (5-point stencil)
+  var C2 = 0.30, DAMP = 0.9915;
+  // ambient chord — the same three voices as the still plate
+  var MODE1 = [8, 5], MODE2 = [7, 4], MODE3 = [5, 4];   // umber · indigo · cinnabar
+  var WAVE_GAIN = 1.8;      // displacement → vibration strength
+  var SIG_A = 0.150, SIG_B = 0.098, SIG_C = 0.052;      // nodal band width of each voice
+  var WT_B = 0.55, WT_C = 0.50;       // the overtones speak more softly
+  var PREWARM = 1600;       // reaction-diffusion steps before the first look
+  var W_SIG = GW * 0.011;   // pointer wave radius (grid cells)
+
+  var PI = Math.PI, TAU = Math.PI * 2;
+
+  // ------------------------------------------------------------ fields
+  var U = new Float32Array(N), V = new Float32Array(N);
+  var Un = new Float32Array(N), Vn = new Float32Array(N);
+  var w = new Float32Array(N), wv = new Float32Array(N), wn = new Float32Array(N);
+  var dep = new Float32Array(N);
+  var m1 = new Float32Array(N), m2 = new Float32Array(N), m3 = new Float32Array(N);
+  var sedA = new Float32Array(N), sedB = new Float32Array(N), sedC = new Float32Array(N);
+  var tmpA = new Float32Array(N), haloA = new Float32Array(N);
+
+  var T = 0;              // painting time (seconds)
+  var a1 = 1, a2 = 0.6, a3 = 0.4;   // ambient voice amplitudes
+
+  // ------------------------------------------------------------ dom
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+
+  var W = 0, H = 0, DPR = 1;
+  var paperCanvas = document.createElement("canvas");
+  var fiberCanvas = document.createElement("canvas");
+  var simCanvas = document.createElement("canvas");
+  simCanvas.width = GW; simCanvas.height = GH;
+  var simCtx = simCanvas.getContext("2d");
+  var simImg = simCtx.createImageData(GW, GH);
+  var pix = simImg.data;
+
+  // ------------------------------------------------------------ rng
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ geometry fields
+  function buildModes() {
+    for (var j = 0; j < GH; j++) {
+      var y = (j + 0.5) / GH;
+      for (var i = 0; i < GW; i++) {
+        var x = (i + 0.5) / GW;
+        // a slight warp so the figure is organic, as if the sheet buckled
+        var xw = x + 0.017 * Math.sin(TAU * y * 1.05 + 0.6) + 0.008 * Math.sin(TAU * y * 2.6 + 1.7);
+        var yw = y + 0.017 * Math.sin(TAU * x * 0.95 + 2.2) + 0.008 * Math.sin(TAU * x * 2.4 + 0.3);
+        var k = j * GW + i;
+        m1[k] = 0.5 * (Math.cos(MODE1[0] * PI * xw) * Math.cos(MODE1[1] * PI * yw)
+                     + Math.cos(MODE1[1] * PI * xw) * Math.cos(MODE1[0] * PI * yw));
+        m2[k] = 0.5 * (Math.cos(MODE2[0] * PI * xw) * Math.cos(MODE2[1] * PI * yw)
+                     + Math.cos(MODE2[1] * PI * xw) * Math.cos(MODE2[0] * PI * yw));
+        m3[k] = 0.5 * (Math.cos(MODE3[0] * PI * xw) * Math.cos(MODE3[1] * PI * yw)
+                     + Math.cos(MODE3[1] * PI * xw) * Math.cos(MODE3[0] * PI * yw));
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ reaction-diffusion
+  function rdStep() {
+    var u = U, v = V, un = Un, vn = Vn;
+    var i, x, y;
+    for (y = 1; y < GH - 1; y++) {
+      i = y * GW + 1;
+      for (x = 1; x < GW - 1; x++, i++) {
+        // 9-point isotropic stencil so the colony grows round, like coral
+        var uo = u[i - 1] + u[i + 1] + u[i - GW] + u[i + GW];
+        var vo = v[i - 1] + v[i + 1] + v[i - GW] + v[i + GW];
+        var ud = u[i - GW - 1] + u[i - GW + 1] + u[i + GW - 1] + u[i + GW + 1];
+        var vd = v[i - GW - 1] + v[i - GW + 1] + v[i + GW - 1] + v[i + GW + 1];
+        var lu = (uo + 0.5 * ud - 6 * u[i]) * 0.5;
+        var lv = (vo + 0.5 * vd - 6 * v[i]) * 0.5;
+        var uvv = u[i] * v[i] * v[i];
+        un[i] = u[i] + (DU * lu - uvv + F * (1 - u[i]));
+        vn[i] = v[i] + (DV * lv + uvv - (F + K) * v[i]);
+      }
+    }
+    // keep the very edge clean (fresh paper margin)
+    for (x = 0; x < GW; x++) { un[x] = 1; vn[x] = 0; un[(GH - 1) * GW + x] = 1; vn[(GH - 1) * GW + x] = 0; }
+    for (y = 0; y < GH; y++) { un[y * GW] = 1; vn[y * GW] = 0; un[y * GW + GW - 1] = 1; vn[y * GW + GW - 1] = 0; }
+    U = un; V = vn; Un = u; Vn = v;
+  }
+
+  function seedDrop(gi, gj, r) {
+    var x0 = Math.max(2, gi - r), x1 = Math.min(GW - 3, gi + r);
+    var y0 = Math.max(2, gj - r), y1 = Math.min(GH - 3, gj + r);
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var dx = x - gi, dy = y - gj;
+        if (dx * dx + dy * dy <= r * r) {
+          var k = y * GW + x;
+          V[k] = 1; if (U[k] > 0.5) U[k] = 0.5;
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ wave
+  function waveStep() {
+    var w0 = w, v0 = wv, wn0 = wn;
+    var i, x, y;
+    for (y = 1; y < GH - 1; y++) {
+      i = y * GW + 1;
+      for (x = 1; x < GW - 1; x++, i++) {
+        var lap = w0[i - 1] + w0[i + 1] + w0[i - GW] + w0[i + GW] - 4 * w0[i];
+        var nv = (v0[i] + C2 * lap) * DAMP;
+        v0[i] = nv;
+        wn0[i] = w0[i] + nv;
+      }
+    }
+    for (x = 0; x < GW; x++) { wn0[x] = 0; wn0[(GH - 1) * GW + x] = 0; }
+    for (y = 0; y < GH; y++) { wn0[y * GW] = 0; wn0[y * GW + GW - 1] = 0; }
+    w = wn0; wn = w0;
+  }
+
+  function waveBump(gi, gj, amp, sig) {
+    var r = Math.ceil(sig * 3);
+    var x0 = Math.max(1, Math.floor(gi - r)), x1 = Math.min(GW - 2, Math.ceil(gi + r));
+    var y0 = Math.max(1, Math.floor(gj - r)), y1 = Math.min(GH - 2, Math.ceil(gj + r));
+    var inv = 1 / (2 * sig * sig);
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var dx = x - gi, dy = y - gj;
+        var g = Math.exp(-(dx * dx + dy * dy) * inv);
+        w[y * GW + x] += amp * g;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ state
+  var ptr = { down: false, gx: 0, gy: 0, px: 0, py: 0, lastEmit: 0, moved: 0 };
+  var simTime = 0;     // seconds of simulated painting
+  var frameNo = 0;
+
+  function ambient(t) {
+    // three voices breathing against each other — the bands swell and thin
+    a1 = 0.95 * (0.70 + 0.30 * Math.sin(t * 0.232 + 0.55));
+    a2 = 0.80 * (0.66 + 0.34 * Math.sin(t * 0.171 + 2.10));
+    a3 = 0.70 * (0.64 + 0.36 * Math.sin(t * 0.129 + 4.00));
+  }
+
+  function initSheet(seed) {
+    var rng = mulberry32(seed | 0);
+    U.fill(1); V.fill(0); Un.fill(1); Vn.fill(0);
+    w.fill(0); wv.fill(0); wn.fill(0); dep.fill(0);
+    // a loose constellation of first ink drops
+    var pts = [], tries = 0, want = 40;
+    while (pts.length < want && tries < 4000) {
+      tries++;
+      var gx = 8 + rng() * (GW - 16), gy = 8 + rng() * (GH - 16);
+      var ok = true;
+      for (var q = 0; q < pts.length; q++) {
+        var ddx = pts[q][0] - gx, ddy = pts[q][1] - gy;
+        if (ddx * ddx + ddy * ddy < 30 * 30) { ok = false; break; }
+      }
+      if (ok) pts.push([gx, gy]);
+    }
+    for (var p = 0; p < pts.length; p++) seedDrop(Math.round(pts[p][0]), Math.round(pts[p][1]), Math.round(GW / 80));
+    for (var s = 0; s < PREWARM; s++) rdStep();
+    T = 0; simTime = 0;
+    ambient(0);
+    render();
+  }
+
+  // ------------------------------------------------------------ render
+  function render() {
+    var i, x, y, k;
+    // 1) three nodal bands → sediment of each voice
+    for (y = 0; y < GH; y++) {
+      k = y * GW;
+      for (x = 0; x < GW; x++, k++) {
+        var cv = V[k] * 3.4; if (cv > 1) cv = 1;
+        var wv = WAVE_GAIN * w[k];
+
+        var gr = 0.16 + 0.84 * cv;       // smooth sediment ground + reaction-diffusion lace
+
+        var q = (a1 * m1[k] + wv) / SIG_A;
+        var b = 1 / ((1 + q * q) * (1 + q * q));
+        var sa = b * gr;
+
+        q = (a2 * m2[k] + wv) / SIG_B;
+        b = 1 / ((1 + q * q) * (1 + q * q));
+        var sb = b * gr;
+
+        q = (a3 * m3[k] + wv) / SIG_C;
+        b = 1 / ((1 + q * q) * (1 + q * q));
+        var sc = b * gr;
+
+        sedA[k] = sa; sedB[k] = sb; sedC[k] = sc;
+        var tot = sa + WT_B * sb + WT_C * sc;
+        sedA[k] = tot;
+
+        // dried memory: pigment keeps a faint trace where the band once stood
+        var target = tot > 0.30 ? tot * 0.50 : 0;
+        dep[k] += (target - dep[k]) * 0.0009;
+      }
+    }
+
+    // 2) soft halo — capillary bleed around the sediment
+    var a = sedA, t = tmpA, hb = haloA;
+    for (y = 1; y < GH - 1; y++) {
+      k = y * GW + 1;
+      for (x = 1; x < GW - 1; x++, k++) t[k] = (a[k - 1] + a[k] * 2 + a[k + 1]) * 0.25;
+    }
+    for (y = 1; y < GH - 1; y++) {
+      k = y * GW + 1;
+      for (x = 1; x < GW - 1; x++, k++) hb[k] = (t[k - GW] + t[k] * 2 + t[k + GW]) * 0.25;
+    }
+
+    // 3) pixels
+    var inkR = 24, inkG = 17, inkB = 12;        // umber black — first voice
+    var indR = 30, indG = 43, indB = 70;        // indigo — second voice
+    var cndR = 150, cndG = 38, cndB = 21;       // cinnabar — third voice
+
+    for (y = 0; y < GH; y++) {
+      k = y * GW;
+      for (x = 0; x < GW; x++, k++) {
+        var sa = sedA[k];
+        // voice weights for colour (sedB / sedC before they were folded into sedA)
+        var sbv = WT_B * sedB[k], scv = WT_C * sedC[k];
+        var sum = sa + 1e-6;
+        var cb = sbv / sum; if (cb > 1) cb = 1;
+        var cc = scv / sum; if (cc > 1) cc = 1;
+        cb *= 0.80; cc *= 0.88;
+
+        var rw = Math.abs(w[k]) * 2.6; if (rw > 1) rw = 1;
+        rw *= 0.78;
+
+        var dI = sa * 0.98 + dep[k] * 0.30 + haloA[k] * 0.22;
+        var al = 1 - Math.exp(-2.6 * dI);
+        if (rw > 0.02) al = al + (1 - al) * 0.15 * rw;
+
+        var r = inkR, g = inkG, b2 = inkB;
+        if (cb > 0.001) { r += (indR - r) * cb; g += (indG - g) * cb; b2 += (indB - b2) * cb; }
+        if (cc > 0.001) { r += (cndR - r) * cc; g += (cndG - g) * cc; b2 += (cndB - b2) * cc; }
+        if (rw > 0.001) { r += (cndR - r) * rw; g += (cndG - g) * rw; b2 += (cndB - b2) * rw; }
+
+        var p = k * 4;
+        pix[p] = r; pix[p + 1] = g; pix[p + 2] = b2;
+        pix[p + 3] = al > 0.002 ? (al > 1 ? 255 : (al * 255) | 0) : 0;
+      }
+    }
+    simCtx.putImageData(simImg, 0, 0);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(paperCanvas, 0, 0);
+    ctx.drawImage(simCanvas, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(fiberCanvas, 0, 0);
+  }
+
+  // ------------------------------------------------------------ loop
+  var raf = 0, last = 0, acc = 0;
+
+  function step() {
+    simTime += 1 / 60;
+    ambient(simTime);
+    rdStep();
+    waveStep();
+
+    // resting finger keeps feeding the sheet
+    if (ptr.down) {
+      var now = simTime;
+      if (now - ptr.lastEmit > 0.085) {
+        ptr.lastEmit = now;
+        waveBump(ptr.gx, ptr.gy, 0.42 + ptr.moved * 0.25, W_SIG * 0.8);
+        seedDrop(Math.round(ptr.gx), Math.round(ptr.gy), Math.round(GW / 180) + (ptr.moved > 0.5 ? 1 : 0));
+        ptr.moved *= 0.55;
+      }
+    }
+    // slow metre for audio
+    frameNo++;
+    if (Sound.on && frameNo % 6 === 0) Sound.tick(a1, a2, a3, ptr.down);
+  }
+
+  var lastRender = 0;
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var dt = Math.min(0.09, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var n = 0;
+    while (acc >= 1 / 60 && n < 3) { step(); acc -= 1 / 60; n++; }
+    if (n === 3) acc = 0;
+    if (now - lastRender > 28) { lastRender = now; render(); }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ pointer
+  function toGrid(e) {
+    var r = canvas.getBoundingClientRect();
+    return [
+      Math.min(GW - 1.01, Math.max(0.01, ((e.clientX - r.left) / r.width) * GW)),
+      Math.min(GH - 1.01, Math.max(0.01, ((e.clientY - r.top) / r.height) * GH))
+    ];
+  }
+
+  function hideHint() {
+    hint.classList.add("gone");
+    hintEn.style.opacity = "0";
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var g = toGrid(e);
+    ptr.down = true; ptr.gx = g[0]; ptr.gy = g[1];
+    ptr.px = g[0]; ptr.py = g[1];
+    ptr.lastEmit = simTime; ptr.moved = 1;
+    waveBump(g[0], g[1], 1.15, W_SIG);
+    seedDrop(Math.round(g[0]), Math.round(g[1]), Math.round(GW / 80));
+    Sound.touch();
+    hideHint();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    if (!raf) start();
+  }, { passive: false });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    var g = toGrid(e);
+    var dx = g[0] - ptr.px, dy = g[1] - ptr.py;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > 1.6) {
+      var steps = Math.min(8, Math.max(1, Math.round(dist / 3)));
+      for (var s = 1; s <= steps; s++) {
+        var xx = ptr.px + dx * s / steps, yy = ptr.py + dy * s / steps;
+        if (s === steps) {
+          waveBump(xx, yy, 0.40, W_SIG * 0.75);
+          seedDrop(Math.round(xx), Math.round(yy), Math.round(GW / 180));
+        } else {
+          seedDrop(Math.round(xx), Math.round(yy), Math.round(GW / 180));
+        }
+      }
+      ptr.moved = Math.min(1.5, ptr.moved + dist * 0.03);
+      ptr.px = g[0]; ptr.py = g[1];
+    }
+    ptr.gx = g[0]; ptr.gy = g[1];
+    e.preventDefault();
+  }, { passive: false });
+
+  function endPointer(e) {
+    if (!ptr.down) return;
+    ptr.down = false;
+    Sound.release();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ------------------------------------------------------------ sound
+  var Sound = (function () {
+    var ac = null, master = null, lp = null;
+    var voices = [];       // {gain, base, phase}
+    var touchGain = null;
+    var api = { on: false };
+
+    function ensure() {
+      if (ac) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (err) { return false; }
+      master = ac.createGain(); master.gain.value = 0;
+      lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 780; lp.Q.value = 0.25;
+      master.connect(lp); lp.connect(ac.destination);
+
+      // low resonances of the sheet — D, A, D, A with slow beating
+      var parts = [
+        [73.42, 0.26, 0.17],
+        [110.00, 0.30, 0.23],
+        [146.83, 0.22, 0.29],
+        [220.00, 0.11, 0.37]
+      ];
+      for (var i = 0; i < parts.length; i++) {
+        var g = ac.createGain(); g.gain.value = 0;
+        var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = parts[i][0];
+        var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = parts[i][0] + parts[i][2];
+        o1.connect(g); o2.connect(g); g.connect(master);
+        o1.start(); o2.start();
+        voices.push({ g: g, base: parts[i][1] });
+      }
+      // an overtone that only sounds while the sheet is touched
+      touchGain = ac.createGain(); touchGain.gain.value = 0;
+      var t1 = ac.createOscillator(); t1.type = "sine"; t1.frequency.value = 329.63;
+      var t2 = ac.createOscillator(); t2.type = "sine"; t2.frequency.value = 493.88;
+      var tg2 = ac.createGain(); tg2.gain.value = 0.35;
+      t1.connect(touchGain); t2.connect(tg2); tg2.connect(touchGain);
+      touchGain.connect(master);
+      t1.start(); t2.start();
+      return true;
+    }
+
+    api.setOn = function (v) {
+      api.on = !!v;
+      btnSound.setAttribute("aria-pressed", api.on ? "true" : "false");
+      btnSound.textContent = api.on ? "Sound on" : "Sound off";
+      if (api.on) {
+        if (!ensure()) return;
+        if (ac.state === "suspended") ac.resume();
+        var t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(0.085, t, 0.9);
+      } else if (ac) {
+        var t2 = ac.currentTime;
+        master.gain.cancelScheduledValues(t2);
+        master.gain.setTargetAtTime(0, t2, 0.35);
+      }
+    };
+
+    api.tick = function (v1, v2, v3, touching) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      // each partial breathes with the two standing waves
+      var lv = [0.60 + 0.40 * (v1 / 0.95), 0.55 + 0.45 * (v2 / 0.80), 0.50 + 0.50 * (v1 / 0.95), 0.50 + 0.50 * (v3 / 0.70)];
+      for (var i = 0; i < voices.length; i++) {
+        voices[i].g.gain.setTargetAtTime(voices[i].base * lv[i] * 0.55, t, 0.25);
+      }
+    };
+
+    api.touch = function () {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      touchGain.gain.cancelScheduledValues(t);
+      touchGain.gain.setTargetAtTime(0.16, t, 0.07);
+    };
+    api.release = function () {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      touchGain.gain.cancelScheduledValues(t);
+      touchGain.gain.setTargetAtTime(0, t, 0.55);
+    };
+    return api;
+  })();
+
+  // ------------------------------------------------------------ paper
+  function buildPaper() {
+    var pw = canvas.width, ph = canvas.height;
+    paperCanvas.width = pw; paperCanvas.height = ph;
+    fiberCanvas.width = pw; fiberCanvas.height = ph;
+    var p = paperCanvas.getContext("2d");
+    var f = fiberCanvas.getContext("2d");
+
+    var sx = pw / W, sy = ph / H;     // css → device
+    p.setTransform(sx, 0, 0, sy, 0, 0);
+    f.setTransform(sx, 0, 0, sy, 0, 0);
+
+    // base cream
+    p.fillStyle = "#f3ecdc";
+    p.fillRect(0, 0, W, H);
+
+    var r = mulberry32(4545);
+    var j;
+    // soft cloud mottling
+    for (j = 0; j < 30; j++) {
+      var cx = r() * W, cy = r() * H, rr = (0.16 + r() * 0.42) * W;
+      var g = p.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      var warm = r() > 0.45;
+      g.addColorStop(0, warm ? "rgba(226,215,193," + (0.02 + r() * 0.05).toFixed(3) + ")"
+                             : "rgba(255,251,240," + (0.03 + r() * 0.06).toFixed(3) + ")");
+      g.addColorStop(1, warm ? "rgba(226,215,193,0)" : "rgba(255,251,240,0)");
+      p.fillStyle = g;
+      p.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    }
+
+    // ---- long hanji fibres, drawn twice: dark in the sheet, pale on top
+    var area = W * H;
+    var nLong = Math.round(area / 1150);
+    var nMed = Math.round(area / 430);
+    var nShort = Math.round(area / 1100);
+
+    function fibre(draw, x, y, ang, len, wd, bend, style, alpha) {
+      var x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+      var mx = (x + x1) * 0.5 - Math.sin(ang) * bend;
+      var my = (y + y1) * 0.5 + Math.cos(ang) * bend;
+      draw.strokeStyle = style;
+      draw.globalAlpha = alpha;
+      draw.lineWidth = wd;
+      draw.beginPath();
+      draw.moveTo(x, y);
+      draw.quadraticCurveTo(mx, my, x1, y1);
+      draw.stroke();
+    }
+
+    // dark fibres woven into the sheet
+    p.lineCap = "round";
+    for (j = 0; j < nLong; j++) {
+      var lx = r() * W, ly = r() * H, la = r() * PI, ll = (0.025 + r() * 0.10) * W;
+      var lw = 0.45 + r() * 0.8, lb = (r() - 0.5) * 0.26 * ll;
+      fibre(p, lx, ly, la, ll, lw, lb, "rgb(122,101,74)", 0.03 + r() * 0.085);
+    }
+    for (j = 0; j < nMed; j++) {
+      var mx0 = r() * W, my0 = r() * H, ma = r() * PI, ml = (0.007 + r() * 0.030) * W;
+      fibre(p, mx0, my0, ma, ml, 0.4 + r() * 0.5, (r() - 0.5) * 0.3 * ml, "rgb(110,90,64)", 0.03 + r() * 0.07);
+    }
+    for (j = 0; j < nShort; j++) {
+      var fx = r() * W, fy = r() * H, fr = 0.35 + r() * 0.8;
+      p.fillStyle = "rgba(112,92,66," + (0.04 + r() * 0.10).toFixed(3) + ")";
+      p.beginPath(); p.ellipse(fx, fy, fr, fr * (0.5 + r() * 0.5), r() * PI, 0, TAU); p.fill();
+    }
+    p.globalAlpha = 1;
+
+    // ---- pale fibres lying on top of everything (drawn into fiberCanvas)
+    f.lineCap = "round";
+    var nTop = Math.round(area / 800);
+    for (j = 0; j < nTop; j++) {
+      var tx = r() * W, ty = r() * H, ta = r() * PI;
+      var tl = (0.02 + r() * 0.10) * W, tw = 0.45 + r() * 0.85;
+      var tb = (r() - 0.5) * 0.3 * tl;
+      fibre(f, tx, ty, ta, tl, tw, tb, "rgb(255,250,238)", 0.05 + r() * 0.20);
+    }
+    for (j = 0; j < Math.round(area / 2400); j++) {
+      var qx = r() * W, qy = r() * H, qr = 0.35 + r() * 0.7;
+      f.fillStyle = "rgba(255,251,240," + (0.08 + r() * 0.20).toFixed(3) + ")";
+      f.beginPath(); f.arc(qx, qy, qr, 0, TAU); f.fill();
+    }
+    f.globalAlpha = 1;
+
+    // ---- grain + vignette on the paper
+    var gid = p.getImageData(0, 0, pw, ph);
+    var gd = gid.data;
+    var gr = mulberry32(9917);
+    for (var q = 0; q < gd.length; q += 4) {
+      var n = (gr() - 0.5) * 9;
+      gd[q] += n; gd[q + 1] += n; gd[q + 2] += n;
+    }
+    p.putImageData(gid, 0, 0);
+
+    p.setTransform(sx, 0, 0, sy, 0, 0);
+    var vg = p.createRadialGradient(W * 0.5, H * 0.46, Math.min(W, H) * 0.32, W * 0.5, H * 0.5, Math.max(W, H) * 0.80);
+    vg.addColorStop(0, "rgba(70,56,38,0)");
+    vg.addColorStop(1, "rgba(70,56,38,0.075)");
+    p.fillStyle = vg;
+    p.fillRect(0, 0, W, H);
+  }
+
+  // ------------------------------------------------------------ layout
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    if (ww === lastW && hh === lastH) return;
+    lastW = ww; lastH = hh;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    buildPaper();
+    render();
+  }
+
+  // ------------------------------------------------------------ actions
+  function newSheet() {
+    initSheet((Date.now() & 0x7fffffff) ^ 0x45);
+  }
+  function saveImage() {
+    render();
+    var name = "chi-paper-left-by-sound.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a");
+      a2.href = canvas.toDataURL("image/png"); a2.download = name;
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.on); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  // ------------------------------------------------------------ boot
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(function () { layout(); }).observe(sheet);
+  } else {
+    window.addEventListener("resize", layout);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  buildModes();
+  layout();
+  initSheet(20261226);
+  start();
+
+  // for checks and stills
+  window.ChiPaper = {
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
+    debugStep: function (n) { for (var i = 0; i < n; i++) step(); render(); },
+    touchAt: function (gx, gy, strength) {
+      waveBump(gx, gy, strength || 1.15, 2.6);
+      seedDrop(Math.round(gx), Math.round(gy), 3);
+    },
+    state: function () {
+      var vmax = 0, vmean = 0, wmax = 0;
+      for (var i = 0; i < N; i++) { if (V[i] > vmax) vmax = V[i]; vmean += V[i]; if (Math.abs(w[i]) > wmax) wmax = Math.abs(w[i]); }
+      return { t: simTime, a1: a1, a2: a2, a3: a3, rdMax: vmax, rdMean: vmean / N, waveMax: wmax, sound: Sound.on, raf: !!raf, W: W, H: H };
+    }
+  };
+})();
+</script>
+</body>
+</html>
