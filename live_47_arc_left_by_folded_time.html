@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>접힌 시간이 남긴 호 — Arc Left by Folded Time · CHI</title>
+<style>
+  :root {
+    --floor: #14130f;
+    --ink: #23201b;
+    --dim: #7d6d58;
+    --accent: #2f4a7c;
+    --accent2: #a23a22;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .62), 0 2px 8px rgba(0, 0, 0, .5);
+    background: #f2ead9;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(48, 44, 40, .64);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .75; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .16em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.2%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .10em; line-height: 1.6;
+    color: rgba(58, 50, 40, .72); text-align: center;
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.2s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.4%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .12em; color: rgba(58, 50, 40, .52);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.2s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 7.6%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(64, 54, 42, .68);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: var(--ink); }
+  .tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(125, 109, 88, .45);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: var(--accent); }
+  .tool[aria-pressed="true"]::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(47, 74, 124, .18);
+  }
+  /* ---- time axis ---- */
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.8%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(47, 74, 124, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(72, 60, 46, .42);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(72,60,46,.34) 0 1px, transparent 1px 8%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 0%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: var(--accent);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(47, 74, 124, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(72, 60, 46, .56); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(72, 60, 46, .40); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .02em; bottom: 14.2%; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 8.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Arc Left by Folded Time: a sheet of hanji on which arcs of deep navy and umber ink gather at folds and open outward. Press or drag the sheet to add a fold; drag the time axis below to shift the phase and let the arcs overlap and unfold."></canvas>
+  <div id="title">
+    <div class="num">CHI — 47</div>
+    <div class="nm">접힌 시간이 남긴 호 <span>· Arc Left by Folded Time</span></div>
+  </div>
+  <div id="hint">종이를 눌러 보세요 — 접힌 자리에서 호가 풀립니다</div>
+  <div id="hint-en">press or drag the sheet · move the time axis to shift the phase</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Time axis — shift the phase of the arcs"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Time axis</div>
+    <div class="axis-ends">phase</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Arc Left by Folded Time (접힌 시간이 남긴 호), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A sheet of hanji holds several folds. From each fold a family of arcs
+     opens outward — every arc of a fold is tangent to the same line at the
+     fold point, so the arcs gather at the fold and spread across the sheet.
+     Deep navy and umber families carry the ink; platinum and cinnabar
+     hairlines pass over them. Ink is laid down where an arc has been
+     (an afterimage) and stays when the arc has moved on.
+
+     Press or drag the sheet: a new fold is born where you touch and its arcs
+     begin to open. Drag the time axis at the bottom: every family slides by
+     its own amount, so arcs from several moments cross and unfold.
+     SOUND (off by default) lets the sheet's resonances be heard.
+     ====================================================================== */
+
+  // ------------------------------------------------------------ grid
+  var GW = 300, GH = 400, N = GW * GH;
+  var ASPECT = GH / GW;              // 4/3 — sheet height in width units
+  var PI = Math.PI, TAU = Math.PI * 2;
+
+  // ------------------------------------------------------------ voices
+  // P: fold point (u,v) · ta: tangent line at the fold, degrees (0 right, 90 down)
+  // side: which side the circles lie on · span: half-angle of each arc
+  // delta: ring spacing in radius units · w: band width (fraction of spacing)
+  // rate: how far the time axis slides this family (spacing units)
+  // drift: slow automatic breathing (spacing units per second)
+  var BASE = [
+    { name: "G1", pal: "navy",  kind: "broad", P: [ 0.00, -0.55], ta:   8, side:  1, span: 100, delta: 0.30, w: 0.55, rate:  0.6, drift: 0.008, str: 0.30 },
+    { name: "G2", pal: "navy",  kind: "broad", P: [ 0.45,  0.05], ta:  95, side: -1, span:  90, delta: 0.26, w: 0.50, rate: -0.5, drift: 0.008, str: 0.26 },
+    { name: "N1", pal: "navy",  kind: "broad", P: [ 0.05,  0.20], ta: 148, side:  1, span: 112, delta: 0.22, w: 0.40, rate:  1.6, drift: 0.020, str: 1.00 },
+    { name: "U1", pal: "umber", kind: "broad", P: [-0.12, -0.12], ta:  35, side: -1, span: 108, delta: 0.20, w: 0.40, rate: -1.2, drift: 0.016, str: 0.98 },
+    { name: "N3", pal: "navy",  kind: "broad", P: [ 0.04, -0.42], ta:  22, side: -1, span: 122, delta: 0.22, w: 0.34, rate:  0.9, drift: 0.014, str: 0.92 },
+    { name: "U3", pal: "umber", kind: "broad", P: [-0.30,  0.56], ta: -22, side: -1, span: 120, delta: 0.22, w: 0.34, rate: -0.8, drift: 0.012, str: 0.88 },
+    { name: "P1", pal: "plat",  kind: "hair",  P: [-0.34,  0.28], ta: -52, side:  1, span: 100, delta: 0.17, w: 0.075, rate:  2.2, drift: 0.030, str: 0.90 },
+    { name: "P2", pal: "plat",  kind: "hair",  P: [ 0.30, -0.30], ta:  60, side:  1, span:  95, delta: 0.17, w: 0.075, rate:  1.4, drift: 0.026, str: 0.75 },
+    { name: "R1", pal: "cinn",  kind: "hair",  P: [ 0.26, -0.40], ta:  82, side: -1, span:  95, delta: 0.17, w: 0.075, rate: -1.8, drift: 0.024, str: 0.90 },
+    { name: "R2", pal: "cinn",  kind: "hair",  P: [-0.20,  0.45], ta: -15, side:  1, span:  90, delta: 0.17, w: 0.075, rate: -1.3, drift: 0.022, str: 0.80 }
+  ];
+
+  // ------------------------------------------------------------ fields
+  var voices = [];          // all active folds (base + user)
+  var userFolds = [];       // folds born from touch
+  var sN = new Float32Array(N), sU = new Float32Array(N), sP = new Float32Array(N), sC = new Float32Array(N);
+  var depN = new Float32Array(N), depU = new Float32Array(N), depP = new Float32Array(N), depC = new Float32Array(N);
+  var mod = new Float32Array(N);        // static fibrous modulation
+  var grain = new Float32Array(N);      // paper grain × vignette
+  var xs = new Float32Array(GW), ys = new Float32Array(GH);
+
+  var simTime = 0;          // seconds of painting
+  var phasePos = 0;         // time axis position 0..1
+  var frameNo = 0;
+  var lastRender = 0;
+  var energy = 0;           // mean ink coverage (for sound)
+
+  // ------------------------------------------------------------ dom
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+
+  var W = 0, H = 0, DPR = 1;
+  var simCanvas = document.createElement("canvas");
+  simCanvas.width = GW; simCanvas.height = GH;
+  var simCtx = simCanvas.getContext("2d");
+  var simImg = simCtx.createImageData(GW, GH);
+  var pix = simImg.data;
+
+  // ------------------------------------------------------------ rng
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+
+  // ------------------------------------------------------------ paper fields
+  function buildStatics() {
+    var r = mulberry32(4747);
+    // coarse value noise for fibre modulation
+    var gw = 64, gh = 86;
+    var grid = new Float32Array((gw + 1) * (gh + 1));
+    for (var i = 0; i < grid.length; i++) grid[i] = r();
+    for (var j = 0; j < GH; j++) {
+      var fy = (j / GH) * gh, y0 = Math.floor(fy), ty = fy - y0;
+      for (var i2 = 0; i2 < GW; i2++) {
+        var fx = (i2 / GW) * gw, x0 = Math.floor(fx), tx = fx - x0;
+        var a = grid[y0 * (gw + 1) + x0], b = grid[y0 * (gw + 1) + x0 + 1];
+        var c = grid[(y0 + 1) * (gw + 1) + x0], d = grid[(y0 + 1) * (gw + 1) + x0 + 1];
+        var v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+        var k = j * GW + i2;
+        mod[k] = 0.55 + 0.45 * v * v * 3 - 0.45 * v * v * v * 2;
+        // grain × vignette
+        var nx = (i2 + 0.5) / GW - 0.5, ny = ((j + 0.5) / GH - 0.5) * ASPECT;
+        var rr = Math.sqrt(nx * nx * 0.9 + ny * ny * 0.75);
+        var vg = 1.02 - 0.055 * Math.max(0, (rr - 0.34) / 0.36) * Math.max(0, (rr - 0.34) / 0.36);
+        grain[k] = (0.955 + 0.09 * r()) * vg;
+      }
+    }
+    for (var x = 0; x < GW; x++) xs[x] = (x + 0.5) / GW - 0.5;
+    for (var y = 0; y < GH; y++) ys[y] = ((y + 0.5) / GH - 0.5) * ASPECT;
+  }
+
+  // ------------------------------------------------------------ a fold
+  // Populate v.rhoD (radius / delta) and v.win (angular window) over the grid.
+  function buildFold(v) {
+    var px = v.P[0], py = v.P[1];
+    var ta = v.ta * PI / 180;
+    var tx = Math.cos(ta), ty = Math.sin(ta);
+    var nx = -ty, ny = tx;
+    var side = v.side;
+    var span = v.span * PI / 180;
+    var cHi = Math.cos(span * 0.72), cLo = Math.cos(span);
+    var invD = 1 / v.delta;
+    var rmin = (v.kind === "hair") ? 0.10 : 0.30;
+    var rhoD = new Float32Array(N), win = new Float32Array(N);
+    var k = 0, i, j;
+    for (j = 0; j < GH; j++) {
+      var y = ys[j] - py;
+      for (i = 0; i < GW; i++, k++) {
+        var x = xs[i] - px;
+        var h = side * (x * nx + y * ny);
+        if (h <= 0.0008) { rhoD[k] = 900; win[k] = 0; continue; }
+        var rr = (x * x + y * y) / (2 * h);
+        if (rr < rmin || rr > 6) { rhoD[k] = 900; win[k] = 0; continue; }
+        // cos of the angle at the circle centre between C→P and C→Q
+        var ex = x - side * rr * nx, ey = y - side * rr * ny;
+        var cosd = (ex * (-side * nx) + ey * (-side * ny)) / (rr + 1e-6);
+        rhoD[k] = rr * invD;
+        win[k] = ss(cLo, cHi, cosd);
+      }
+    }
+    // fade where the rings crowd tighter than the grid can carry (no moiré)
+    var gHi = (v.kind === "hair") ? v.w / 1.25 : v.w / 1.8;   // band would fall below ~1–1.8 cells wide beyond this
+    var gLo = gHi * 0.45;
+    for (j = 1; j < GH - 1; j++) {
+      k = j * GW + 1;
+      for (i = 1; i < GW - 1; i++, k++) {
+        if (win[k] <= 0) continue;
+        var gx = rhoD[k + 1] - rhoD[k - 1];
+        var gy = rhoD[k + GW] - rhoD[k - GW];
+        var g = Math.sqrt(gx * gx + gy * gy) * 0.5;
+        if (g > gLo) win[k] *= 1 - ss(gLo, gHi, g);
+      }
+    }
+    for (i = 0; i < GW; i++) { win[i] = 0; win[(GH - 1) * GW + i] = 0; }
+    for (j = 0; j < GH; j++) { win[j * GW] = 0; win[j * GW + GW - 1] = 0; }
+    v.rhoD = rhoD; v.win = win;
+    return v;
+  }
+
+  function makeVoice(spec) {
+    var v = {
+      name: spec.name, pal: spec.pal, kind: spec.kind,
+      P: [spec.P[0], spec.P[1]], ta: spec.ta, side: spec.side, span: spec.span,
+      delta: spec.delta, w: spec.w, rate: spec.rate, drift: spec.drift, str: spec.str,
+      phase0: spec.phase0 || 0, user: !!spec.user, born: simTime
+    };
+    return buildFold(v);
+  }
+
+  function resetVoices() {
+    voices = []; userFolds = [];
+    for (var i = 0; i < BASE.length; i++) voices.push(makeVoice(BASE[i]));
+    for (var j = 0; j < userFolds.length; j++) voices.push(userFolds[j]);
+  }
+
+  function addUserFold(u, vv, taDeg) {
+    var pal = (userFolds.length % 2 === 0) ? "navy" : "umber";
+    // keep at most 4 folds from the hand
+    if (userFolds.length >= 4) {
+      var old = userFolds.shift();
+      var idx = voices.indexOf(old);
+      if (idx >= 0) voices.splice(idx, 1);
+    }
+    var spec = {
+      name: "F", pal: pal, kind: "broad", P: [u, vv], ta: taDeg,
+      side: (userFolds.length % 2 === 0) ? 1 : -1,
+      span: 96, delta: 0.20, w: 0.30, rate: (pal === "navy" ? 1.0 : -1.0), drift: 0.085,
+      str: 1.0, user: true
+    };
+    var f = makeVoice(spec);
+    userFolds.push(f);
+    voices.push(f);
+    if (userFolds.length > 4) userFolds.shift();
+    return f;
+  }
+
+  // ------------------------------------------------------------ clear (new sheet)
+  function newSheet() {
+    depN.fill(0); depU.fill(0); depP.fill(0); depC.fill(0);
+    resetVoices();
+    simTime = 0;
+    energy = 0;
+    render();
+  }
+
+  // ------------------------------------------------------------ render
+  function render() {
+    var k, i, v, ph, rd, wn, th, invW, str, pal, kind;
+    sN.fill(0); sU.fill(0); sP.fill(0); sC.fill(0);
+
+    for (var vi = 0; vi < voices.length; vi++) {
+      v = voices[vi];
+      rd = v.rhoD; wn = v.win;
+      th = 1 - v.w; invW = 1 / v.w;
+      ph = v.phase0 + phasePos * v.rate + simTime * v.drift;
+      str = v.str;
+      // a newly born fold opens up as it ages
+      if (v.user) { var age = simTime - v.born; str *= (0.55 + 0.45 * Math.min(1, age / 0.8)); }
+      pal = v.pal; kind = v.kind;
+      var acc = (pal === "navy") ? sN : (pal === "umber") ? sU : (pal === "plat") ? sP : sC;
+      for (k = 0; k < N; k++) {
+        var x = rd[k] + ph;
+        x = x - Math.floor(x);
+        var t = 1 - (x < 0.5 ? (0.5 - x) * 2 : (x - 0.5) * 2);   // triangle, peaks at x = 0.5
+        if (t > th) {
+          var b = (t - th) * invW;
+          b = b * b * (3 - 2 * b) * wn[k] * mod[k] * str;
+          if (b > 0) acc[k] += b;
+        }
+      }
+    }
+
+    // ---- pixels
+    var p = 0, tot = 0;
+    for (k = 0; k < N; k++, p += 4) {
+      var n = sN[k], u = sU[k], pl = sP[k], ci = sC[k];
+      depN[k] += (n - depN[k]) * 0.030;
+      depU[k] += (u - depU[k]) * 0.030;
+      depP[k] += (pl - depP[k]) * 0.030;
+      depC[k] += (ci - depC[k]) * 0.030;
+
+      var Ntot = n + depN[k] * 0.72, Utot = u + depU[k] * 0.72;
+      var aN = 1 - 1 / (1 + 4.2 * Ntot + 1.5 * Ntot * Ntot), aU = 1 - 1 / (1 + 4.2 * Utot + 1.5 * Utot * Utot);
+      var aT = 1 - (1 - aN) * (1 - aU);
+      var sum = aN + aU + 1e-6, tn = aN / sum;
+      var cr = 0.060 * tn + 0.118 * (1 - tn);
+      var cg = 0.096 * tn + 0.084 * (1 - tn);
+      var cb = 0.190 * tn + 0.058 * (1 - tn);
+
+      // umber-black and navy ink over warm hanji (250, 243, 228)
+      var r = 0.980, g = 0.955, b = 0.898;
+      // pale wash bleeding out around the pigment
+      var wash = (depN[k] + depU[k]);
+      wash = wash / (wash + 1.1);
+      var wr = 0.78 * tn + 0.83 * (1 - tn), wg = 0.80 * tn + 0.78 * (1 - tn), wb = 0.85 * tn + 0.68 * (1 - tn);
+      var wA = wash * 0.30;
+      r += (wr - r) * wA; g += (wg - g) * wA; b += (wb - b) * wA;
+      r += (cr - r) * aT; g += (cg - g) * aT; b += (cb - b) * aT;
+
+      // platinum hairline and cinnabar hairline sit over the ink
+      var aP = pl * 1.15 + depP[k] * 0.45; if (aP > 1) aP = 1;
+      if (aP > 0) { r += (0.995 - r) * aP; g += (0.985 - g) * aP; b += (0.945 - b) * aP; }
+      var aC = ci * 1.15 + depC[k] * 0.5; if (aC > 1) aC = 1;
+      if (aC > 0) { r += (0.705 - r) * aC; g += (0.165 - g) * aC; b += (0.088 - b) * aC; }
+
+      var gr = grain[k];
+      r *= gr; g *= gr; b *= gr;
+      pix[p]     = r > 1 ? 255 : (r < 0 ? 0 : (r * 255) | 0);
+      pix[p + 1] = g > 1 ? 255 : (g < 0 ? 0 : (g * 255) | 0);
+      pix[p + 2] = b > 1 ? 255 : (b < 0 ? 0 : (b * 255) | 0);
+      pix[p + 3] = 255;
+      tot += aT;
+    }
+    energy = tot / N;
+
+    simCtx.putImageData(simImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(simCanvas, 0, 0, canvas.width, canvas.height);
+  }
+
+  // ------------------------------------------------------------ loop
+  var raf = 0, last = 0, acc = 0;
+
+  function step() {
+    simTime += 1 / 60;
+    frameNo++;
+    if (Sound.on && frameNo % 6 === 0) Sound.tick(energy, phasePos);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var dt = Math.min(0.09, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var n = 0;
+    while (acc >= 1 / 60 && n < 3) { step(); acc -= 1 / 60; n++; }
+    if (n === 3) acc = 0;
+    if (now - lastRender > 30) { lastRender = now; render(); }
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ pointer on sheet
+  var ptr = { down: false, u: 0, v: 0, lu: 0, lv: 0 };
+
+  function toUV(e) {
+    var r = canvas.getBoundingClientRect();
+    var u = ((e.clientX - r.left) / r.width) - 0.5;
+    var v = (((e.clientY - r.top) / r.height) - 0.5) * ASPECT;
+    return [u, v];
+  }
+  function clampUV(u, v) {
+    u = Math.max(-0.5, Math.min(0.5, u));
+    v = Math.max(-ASPECT / 2, Math.min(ASPECT / 2, v));
+    return [u, v];
+  }
+
+  function hideHint() {
+    hint.classList.add("gone");
+    hintEn.classList.add("gone");
+  }
+
+  function foldAngleAt(u, v) {
+    // tangent line runs around the centre of the sheet at the touched point
+    var ang = Math.atan2(v, u) * 180 / PI + 90;
+    if (ang > 180) ang -= 360;
+    if (ang < -180) ang += 360;
+    return ang;
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var p = clampUV.apply(null, toUV(e));
+    ptr.down = true; ptr.u = p[0]; ptr.v = p[1]; ptr.lu = p[0]; ptr.lv = p[1];
+    addUserFold(p[0], p[1], foldAngleAt(p[0], p[1]));
+    Sound.touch();
+    hideHint();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    if (!raf) start();
+  }, { passive: false });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    var p = clampUV.apply(null, toUV(e));
+    var du = p[0] - ptr.lu, dv = p[1] - ptr.lv;
+    var dist = Math.sqrt(du * du + dv * dv);
+    if (dist > 0.075) {
+      var ang = Math.atan2(dv, du) * 180 / PI;
+      addUserFold(p[0], p[1], ang);
+      Sound.touch(0.5);
+      ptr.lu = p[0]; ptr.lv = p[1];
+    }
+    ptr.u = p[0]; ptr.v = p[1];
+    e.preventDefault();
+  }, { passive: false });
+
+  function endPointer() {
+    if (!ptr.down) return;
+    ptr.down = false;
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ------------------------------------------------------------ time axis
+  function setPhase(p) {
+    p = Math.max(0, Math.min(1, p));
+    phasePos = p;
+    axisKnob.style.left = (p * 100).toFixed(2) + "%";
+    axis.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+    if (Sound.on) Sound.axisMoved(p);
+  }
+
+  var axisDrag = false;
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setPhase((clientX - r.left) / Math.max(1, r.width));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    axisDrag = true;
+    axisFromX(e.clientX);
+    try { axis.setPointerCapture(e.pointerId); } catch (err) {}
+    hideHint();
+    e.preventDefault();
+  }, { passive: false });
+  axis.addEventListener("pointermove", function (e) {
+    if (!axisDrag) return;
+    axisFromX(e.clientX);
+    e.preventDefault();
+  }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setPhase(phasePos - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setPhase(phasePos + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setPhase(0); e.preventDefault(); }
+    else if (e.key === "End") { setPhase(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ sound
+  var Sound = (function () {
+    var ac = null, master = null, lp = null;
+    var parts = [];       // { gain, base }
+    var bellGain = null;
+    var api = { on: false };
+
+    function ensure() {
+      if (ac) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (err) { return false; }
+      master = ac.createGain(); master.gain.value = 0;
+      lp = ac.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.value = 760; lp.Q.value = 0.3;
+      master.connect(lp); lp.connect(ac.destination);
+
+      // low resonances of the folded sheet — G, D, G, B-flat, D with slow beating
+      var spec = [
+        [ 98.00, 0.22, 0.15],
+        [146.83, 0.26, 0.21],
+        [196.00, 0.18, 0.27],
+        [233.08, 0.10, 0.33],
+        [293.66, 0.08, 0.41]
+      ];
+      for (var i = 0; i < spec.length; i++) {
+        var g = ac.createGain(); g.gain.value = 0;
+        var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = spec[i][0];
+        var o2 = ac.createOscillator(); o2.type = "triangle"; o2.frequency.value = spec[i][0] + spec[i][2];
+        var g2 = ac.createGain(); g2.gain.value = 0.30;
+        o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+        o1.start(); o2.start();
+        parts.push({ g: g, base: spec[i][1], f: spec[i][0] });
+      }
+      // a small resonance bell struck when a fold is born
+      bellGain = ac.createGain(); bellGain.gain.value = 0;
+      var b1 = ac.createOscillator(); b1.type = "sine"; b1.frequency.value = 392.00;
+      var b2 = ac.createOscillator(); b2.type = "sine"; b2.frequency.value = 587.33;
+      var bg2 = ac.createGain(); bg2.gain.value = 0.35;
+      b1.connect(bellGain); b2.connect(bg2); bg2.connect(bellGain);
+      bellGain.connect(master);
+      b1.start(); b2.start();
+      return true;
+    }
+
+    api.setOn = function (v) {
+      api.on = !!v;
+      btnSound.setAttribute("aria-pressed", api.on ? "true" : "false");
+      btnSound.textContent = api.on ? "Sound on" : "Sound off";
+      if (api.on) {
+        if (!ensure()) return;
+        if (ac.state === "suspended") ac.resume();
+        var t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(0.085, t, 0.9);
+      } else if (ac) {
+        var t2 = ac.currentTime;
+        master.gain.cancelScheduledValues(t2);
+        master.gain.setTargetAtTime(0, t2, 0.35);
+      }
+    };
+
+    api.tick = function (en, ph) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var lvl = 0.45 + 0.55 * Math.min(1, en * 6);
+      for (var i = 0; i < parts.length; i++) {
+        var breathe = 0.62 + 0.38 * Math.sin(simTime * (0.19 + 0.05 * i) + i * 1.7);
+        parts[i].g.gain.setTargetAtTime(parts[i].base * lvl * breathe * 0.55, t, 0.25);
+      }
+      lp.frequency.setTargetAtTime(700 + 380 * ph, t, 0.4);
+    };
+
+    api.axisMoved = function (ph) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      for (var i = 0; i < parts.length; i++) {
+        parts[i].f.setTargetAtTime(parts[i].f * (0.94 + 0.12 * ph), t, 0.5);
+      }
+    };
+
+    api.touch = function (amt) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var a = 0.14 * (amt || 1);
+      bellGain.gain.cancelScheduledValues(t);
+      bellGain.gain.setTargetAtTime(a, t, 0.05);
+      bellGain.gain.setTargetAtTime(0, t + 0.08, 0.6);
+    };
+    return api;
+  })();
+
+  // ------------------------------------------------------------ layout
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    if (ww === lastW && hh === lastH) return;
+    lastW = ww; lastH = hh;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    render();
+  }
+
+  // ------------------------------------------------------------ actions
+  function saveImage() {
+    render();
+    var name = "chi-arc-left-by-folded-time.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a");
+      a2.href = canvas.toDataURL("image/png"); a2.download = name;
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.on); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  // ------------------------------------------------------------ boot
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(function () { layout(); }).observe(sheet);
+  } else {
+    window.addEventListener("resize", layout);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  buildStatics();
+  layout();
+  newSheet();
+  setPhase(0);
+  start();
+
+  // for checks and stills
+  window.ChiArc = {
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
+    setPhase: setPhase,
+    getPhase: function () { return phasePos; },
+    foldAt: function (u, v, ta) { return addUserFold(u, v, ta === undefined ? foldAngleAt(u, v) : ta); },
+    debugStep: function (n) { for (var i = 0; i < n; i++) step(); render(); },
+    state: function () {
+      var dn = 0, du = 0, dp = 0, dc = 0;
+      for (var i = 0; i < N; i++) { dn += depN[i]; du += depU[i]; dp += depP[i]; dc += depC[i]; }
+      return {
+        t: simTime, phase: phasePos, energy: energy,
+        voices: voices.length, userFolds: userFolds.length,
+        depN: dn / N, depU: du / N, depP: dp / N, depC: dc / N,
+        sound: Sound.on, raf: !!raf, W: W, H: H
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

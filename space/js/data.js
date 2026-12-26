@@ -1173,6 +1173,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "47",
+    slug: "work-47",
+    en: "Arc Left by Folded Time",
+    ko: "접힌 시간이 남긴 호",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_47.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Fold a sheet of paper once and, along the fold line, the front and the back look at each other. There every layer meets at a single line, and away from that line each layer opens in its own direction. I think time folds in the same way. Time that only flows on never comes back; but if time is folded at some moment, the time before and the time after face each other at the same place and lean away at the angle of the fold. The forty-seventh work draws the trace that folded time leaves on the paper — the arc.",
+        "Within this series the fold has been a place I return to. In the twenty-ninth the constellation folded; in the thirtieth the light folded into itself; the thirty-first was the first breath after the fold; the thirty-ninth was about the temperature before folding. Each time the fold was something like a seed of the pattern. In the forty-seventh I took the fold itself as the skeleton of the picture. Fold points are set here and there across the sheet, and from each of them a family of arcs opens like a fan. At one point navy opens; at another umber; at another a thread of platinum and a thread of cinnabar.",
+        "I also kept thinking that light is what is folded. When waves of light overlap, there appear the places of the fold — the lines where the crests gather. Only along that line does the eye stay, and beside it everything is quiet. The arcs of this painting gather in the same way: dense near a point, sparse and scattered farther off.",
+        "There are three layers of colour. The broadest and heaviest are deep navy and umber-black. Navy is the water-colour where time has settled; umber-black is the soot held by old paper. Over them pass pale platinum hairlines — like the light that touches the ridge of a fold first. And cinnabar hairlines lie thinly, only in a few places — the latest, the least, and yet a mark that is not forgotten once it has passed.",
+      ],
+      ko: [
+        "종이를 한 번 접으면 접힌 선 위에서 앞면과 뒷면이 서로를 마주 본다. 그 선에서 모든 층이 한 점에 모이고, 선을 벗어나면 층마다 다른 방향으로 열린다. 시간도 그렇게 접힌다고 생각했다. 흘러가기만 하는 시간은 되돌아오지 않지만, 어느 한 순간에 시간을 접으면 그 전의 시간과 그 후의 시간이 같은 자리에서 마주 보고, 접힌 각도만큼씩 다른 방향으로 기운다. 마흔일곱 번째는 그 접힌 시간이 종이에 남긴 자국 — 호(弧) — 을 그린다.",
+        "연작 안에서 접힘은 여러 번 돌아온 자리다. 스물아홉 번째에서는 별자리가 접혔고, 서른 번째에서는 빛이 제 안에 접혔고, 서른한 번째는 접힌 뒤의 첫 숨이었고, 서른아홉 번째는 접기 전의 온도를 다뤘다. 그때마다 접힘은 무늬의 씨앗 같은 것이었다. 마흔일곱 번째에서는 접힘 자체를 화면의 뼈대로 삼았다. 접힌 점이 화면 여기저기에 놓이고, 그 점마다에서 호의 가족이 부채처럼 열린다. 어느 한 점에서는 남청이, 다른 점에서는 흑갈이, 또 다른 점에서는 백금의 실과 주홍의 실이 열린다.",
+        "빛이야말로 접힌 것이라는 생각도 했다. 빛의 파동이 겹치면 접힌 자리 — 마루들이 모이는 선 — 가 생긴다. 그 선 위에만 눈이 머물고, 그 옆은 조용하다. 이 그림의 호들도 그렇게 모이고, 한 점에서 빽빽하다가 멀어지면 드문드문 흩어진다.",
+        "색은 세 겹이다. 가장 넓고 무거운 것은 깊은 남청과 흑갈이다. 남청은 시간이 가라앉은 물빛이고, 흑갈은 오래된 종이가 품은 그을음이다. 그 위에 옅은 백금의 실선이 지나간다 — 접힌 자리의 능선에 가장 먼저 닿는 빛처럼. 그리고 주홍의 실선이 가늘게, 몇 군데에만 놓인다. 가장 늦게, 가장 적게, 그러나 한 번 지나가면 잊히지 않는 표시처럼.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1235,12 +1263,13 @@ export const ZONES = {
   r44: { en: "L · The Reverberation Room", ko: "L · 빛이 떠난 뒤의 잔향의 방" },
   r45: { en: "LI · The Paper-Left-by-Sound Room", ko: "LI · 소리가 남긴 종이의 방" },
   r46: { en: "LII · The Architecture-of-Passed-Light Room", ko: "LII · 빛이 지나간 뼈대의 방" },
+  r47: { en: "LIII · The Arc-Left-by-Folded-Time Room", ko: "LIII · 접힌 시간이 남긴 호의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Forty-six works in space · 2026", ko: "공간 속의 마흔여섯 점 · 2026" },
+  veilLine: { en: "Forty-seven works in space · 2026", ko: "공간 속의 마흔일곱 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1327,4 +1356,5 @@ export const VIEWS = {
   work44: { pos: [-26.4, 1.58, -447.5], yaw: 0, pitch: 0.03 },
   work45: { pos: [-26.4, 1.58, -459.7], yaw: 0, pitch: 0.03 },
   work46: { pos: [-26.4, 1.58, -471.9], yaw: 0, pitch: 0.03 },
+  work47: { pos: [-26.4, 1.58, -484.1], yaw: 0, pitch: 0.03 },
 };

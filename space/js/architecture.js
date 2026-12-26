@@ -424,6 +424,8 @@ export const NAV_CELLS = [
   { id: "r45", zone: "r45", rect: [-32.0, -20.8, -462.8, -450.6] },
   { id: "d_l4546", zone: "r46", rect: [-23.6, -22.0, -463.42, -462.42] },
   { id: "r46", zone: "r46", rect: [-32.0, -20.8, -475.0, -463.2] },
+  { id: "d_l4647", zone: "r47", rect: [-23.6, -22.0, -475.62, -474.62] },
+  { id: "r47", zone: "r47", rect: [-32.0, -20.8, -487.2, -475.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -549,7 +551,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -4492,7 +4494,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -462.81, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LII. ROOM 46 — THE ARCHITECTURE-OF-PASSED-LIGHT ROOM */
-  // North of the paper-left-by-sound room, and the last room of the gallery: light passed across a
+  // North of the paper-left-by-sound room: light passed across a
   // sheet of hanji at several angles and left the skeleton of a long rib-vaulted nave — piers, pointed
   // arches gathering to one point of light, a rib vault, the same skeleton cast again toward other
   // vanishing points in indigo, gold and cinnabar. The floor is the same sheet, quietly alive; on
@@ -4506,7 +4508,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H46, -475.4, -462.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H46, -475.4, -462.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H46, -475.4, -475.0, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -475.4, -475.0, H46, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 47
   // the room-46 side of the shared wall with room 45, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -463.22, -463.20, H46, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H46, H46 + 0.4, -475.4, -462.8, [], M.blackWall);   // ceiling
@@ -4583,6 +4585,156 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -468.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -468.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -475.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LIII. ROOM 47 — THE ARC-LEFT-BY-FOLDED-TIME ROOM */
+  // North of the architecture-of-passed-light room, and the last room of the gallery: a time axis is one
+  // straight line laid open; fold it and at the crease every moment gathers, and each layer opens its arc at
+  // its own angle. Deep navy and umber arcs gather at fold points and fan outward across warm hanji, fine
+  // parallel arcs stacked inside each broad band, pale platinum hairlines and a few thin cinnabar threads
+  // passing over the ink. The floor is the same sheet, quietly alive; on either side wall the warm hanji
+  // holds the folded arc families and their platinum and cinnabar threads.
+  const R47 = { x0: -32.0, x1: -20.8, z0: -487.2, z1: -475.0, cx: -26.4, cz: -481.1 };
+  const H47 = 5.4;
+
+  // threshold through the doorway from room 46's north wall
+  addFloor(-23.6, -22.0, -475.4, -475.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H47, -487.6, -475.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H47, -487.6, -475.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H47, -487.6, -487.2, M.blackWall);                // north — the plate wall (the last room)
+  // the room-47 side of the shared wall with room 46, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -475.42, -475.40, H47, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H47, H47 + 0.4, -487.6, -475.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 47
+  {
+    const geo = new THREE.PlaneGeometry(R47.x1 - R47.x0, R47.z1 - R47.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture47, toneMapped: false }));
+    m.position.set(R47.cx, 0.006, R47.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // a family of arcs on a side wall: every arc is tangent to one line at the fold point (hz, hy) and opens
+  // toward the normal on one side, so the arcs meet at the fold and spread apart as their radius grows.
+  // One ribbon mesh per arc: vertices follow the circle, the uv runs along the arc (u) and across its width (v).
+  function wallArc(side, wx, hz, hy, r, tdeg, span, thick, mat, order = 3) {
+    const t = tdeg * PI / 180, sp = span * PI / 180;
+    const ux = Math.cos(t), uy = Math.sin(t);      // tangent line through the fold (z, y)
+    const nx = -Math.sin(t), ny = Math.cos(t);     // normal: the arcs bow toward this side
+    const nSeg = Math.max(8, Math.ceil(span / 6));
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i <= nSeg; i++) {
+      const th = (sp * i) / nSeg;
+      const zc = hz + r * (nx * (1 - Math.cos(th)) + ux * Math.sin(th));
+      const yc = hy + r * (ny * (1 - Math.cos(th)) + uy * Math.sin(th));
+      const rx = -nx * Math.cos(th) + ux * Math.sin(th);   // radial direction outward from the arc's centre
+      const ry2 = -ny * Math.cos(th) + uy * Math.sin(th);
+      const half = thick / 2;
+      pos.push(wx, yc + ry2 * half, zc + rx * half);
+      pos.push(wx, yc - ry2 * half, zc - rx * half);
+      uv.push(i / nSeg, 1, i / nSeg, 0);
+    }
+    for (let i = 0; i < nSeg; i++) {
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const mesh = new THREE.Mesh(geo, mat);
+    if (order != null) mesh.renderOrder = order;
+    G.decal.add(mesh);
+    return mesh;
+  }
+
+  for (const side of [-1, 1]) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? R47.x0 + 0.02 : R47.x1 - 0.02;
+    // the warm hanji ground
+    planeMesh(G.decal, 10.8, 3.2, glowRectMaterial(0xd8c9a6, 0.16, 0.34, 0.42, 1.8), { pos: [wx, 1.62, R47.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    planeMesh(G.decal, 7.9, 1.9, glowRectMaterial(0xe6d8b6, 0.11, 0.40, 0.46, 1.8), { pos: [wx, 1.62, R47.cz], rot: [0, ry, 0], rawUv: true, order: 2 });
+    // the pale far arcs behind the ink — broad, soft washes
+    planeMesh(G.decal, 8.4, 1.15, glowRectMaterial(0x33456b, 0.10, 0.42, 0.46, 1.6), { pos: [wx, 2.62, R47.cz], rot: [0, ry, 0.10], rawUv: true, order: 2 });
+    planeMesh(G.decal, 7.0, 0.95, glowRectMaterial(0x5a4028, 0.08, 0.42, 0.46, 1.6), { pos: [wx, 1.08, R47.cz], rot: [0, ry, -0.16], rawUv: true, order: 2 });
+    // creases of the sheet — hair-fine straight folds across the paper
+    planeMesh(G.decal, 10.2, 0.030, glowRectMaterial(0xf4eedc, 0.30, 0.45, 0.45, 1.4), { pos: [wx, 1.62, R47.cz], rot: [0, ry, 0.055], rawUv: true, order: 3 });
+    planeMesh(G.decal, 9.4, 0.024, glowRectMaterial(0xf4eedc, 0.24, 0.45, 0.45, 1.4), { pos: [wx, 2.12, R47.cz], rot: [0, ry, -0.10], rawUv: true, order: 3 });
+
+    const PLAT = 0xf2ecd8, CINN = 0xb63a24;
+    const arc = (h, hy, r, tg, sp, th, mat, order) => wallArc(side, wx, h, hy, r, tg, sp, th, mat, order);
+    const sed = sedimentLineMaterial, thr = threadMaterial, glw = glowRectMaterial;
+    // a broad arc of ink as it reads on the dark wall: a soft halo, the glowing core band, and two fine
+    // parallel arcs stacked inside it (the leaves of the folded sheet); navy 0x46689f / 0x33528a,
+    // umber 0x8b6240 / 0x6e4a2c, and a paler fine arc in the colour of the band
+    const band = (h, hy, r, tg, sp, w, core, halo, fine) => {
+      arc(h, hy, r, tg, sp, w * 1.75, glw(halo, 0.24, 0.45, 0.48, 1.6));
+      arc(h, hy, r, tg, sp, w, glw(core, 0.62, 0.42, 0.46, 1.5));
+      arc(h, hy, r - w * 0.20, tg, sp, 0.05, sed(fine, 0.62));
+      arc(h, hy, r + w * 0.20, tg, sp, 0.05, sed(fine, 0.50));
+    };
+
+    // F1 — fold at the left of the wall; the family opens to the left and up
+    const f1z = R47.cz - 2.4, f1y = 1.35, f1t = 80, f1s = 120;
+    band(f1z, f1y, 0.90, f1t, f1s, 0.26, 0x93683f, 0x553a22, 0xdcb98c);
+    band(f1z, f1y, 1.30, f1t, f1s, 0.30, 0x5273ad, 0x2a4578, 0xc2d6f2);
+    band(f1z, f1y, 1.80, f1t, f1s, 0.34, 0x77502d, 0x4a311c, 0xdcb98c);
+    band(f1z, f1y, 2.40, f1t, f1s, 0.42, 0x3d5b96, 0x243a68, 0xa9c4e8);
+    arc(f1z, f1y, 0.55, f1t, f1s, 0.034, sed(PLAT, 0.82));
+    arc(f1z, f1y, 1.05, f1t, f1s, 0.030, sed(PLAT, 0.70));
+    arc(f1z, f1y, 2.06, f1t, f1s, 0.030, sed(PLAT, 0.76));
+    arc(f1z, f1y, 1.52, f1t, f1s, 0.042, thr(CINN, 0.86));
+    arc(f1z, f1y, 1.52, f1t, f1s, 0.020, glw(0xe05a40, 0.46, 0.44, 0.44, 1.5));
+    arc(f1z, f1y, 2.20, f1t, f1s, 0.036, thr(CINN, 0.72));
+
+    // F2 — fold above the middle, arcs opening toward the door (+z) and down
+    const f2z = R47.cz + 1.7, f2y = 2.55, f2t = -82, f2s = 115;
+    band(f2z, f2y, 0.95, f2t, f2s, 0.26, 0x93683f, 0x553a22, 0xdcb98c);
+    band(f2z, f2y, 1.40, f2t, f2s, 0.30, 0x5273ad, 0x2a4578, 0xc2d6f2);
+    band(f2z, f2y, 1.95, f2t, f2s, 0.32, 0x77502d, 0x4a311c, 0xdcb98c);
+    band(f2z, f2y, 2.34, f2t, f2s, 0.36, 0x3d5b96, 0x243a68, 0xa9c4e8);
+    arc(f2z, f2y, 0.60, f2t, f2s, 0.034, sed(PLAT, 0.82));
+    arc(f2z, f2y, 1.12, f2t, f2s, 0.030, sed(PLAT, 0.70));
+    arc(f2z, f2y, 2.16, f2t, f2s, 0.030, sed(PLAT, 0.74));
+    arc(f2z, f2y, 1.68, f2t, f2s, 0.042, thr(CINN, 0.86));
+    arc(f2z, f2y, 1.68, f2t, f2s, 0.020, glw(0xe05a40, 0.46, 0.44, 0.44, 1.5));
+
+    // F3 — fold near the work wall, arcs opening back toward the middle and up
+    const f3z = R47.cz + 3.9, f3y = 1.15, f3t = 68, f3s = 135;
+    band(f3z, f3y, 0.80, f3t, f3s, 0.22, 0x93683f, 0x553a22, 0xdcb98c);
+    band(f3z, f3y, 1.20, f3t, f3s, 0.26, 0x5273ad, 0x2a4578, 0xc2d6f2);
+    band(f3z, f3y, 1.65, f3t, f3s, 0.30, 0x77502d, 0x4a311c, 0xdcb98c);
+    band(f3z, f3y, 2.15, f3t, f3s, 0.34, 0x3d5b96, 0x243a68, 0xa9c4e8);
+    arc(f3z, f3y, 0.50, f3t, f3s, 0.032, sed(PLAT, 0.80));
+    arc(f3z, f3y, 1.45, f3t, f3s, 0.028, sed(PLAT, 0.68));
+    arc(f3z, f3y, 1.90, f3t, f3s, 0.028, sed(PLAT, 0.72));
+    arc(f3z, f3y, 1.00, f3t, f3s, 0.038, thr(CINN, 0.84));
+    arc(f3z, f3y, 1.00, f3t, f3s, 0.018, glw(0xe05a40, 0.44, 0.44, 0.44, 1.5));
+
+    // F4 — a small fold low at the far left
+    const f4z = R47.cz - 4.2, f4y = 1.00, f4t = 100, f4s = 130;
+    band(f4z, f4y, 0.60, f4t, f4s, 0.18, 0x93683f, 0x553a22, 0xdcb98c);
+    band(f4z, f4y, 0.78, f4t, f4s, 0.20, 0x5273ad, 0x2a4578, 0xc2d6f2);
+    arc(f4z, f4y, 0.45, f4t, f4s, 0.030, sed(PLAT, 0.78));
+    arc(f4z, f4y, 0.52, f4t, f4s, 0.032, thr(CINN, 0.78));
+  }
+
+  // the warm paper's faint glow on the floor, a platinum thread and a cinnabar thread lying across it
+  planeMesh(G.decal, 6.2, 2.0, glowRectMaterial(0xd8c9a6, 0.10, 0.5, 0.5, 2.0), { pos: [R47.cx, 0.02, R47.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 11.4, 0.032, glowRectMaterial(0xece4cf, 0.26, 0.5, 0.5, 1.6), { pos: [R47.cx, 0.022, R47.cz], rot: [-PI / 2, 0, 0.10], rawUv: true, order: 3 });
+  planeMesh(G.decal, 9.2, 0.050, threadMaterial(0xb63a24, 0.55), { pos: [R47.cx, 0.024, R47.cz], rot: [-PI / 2, 0, -0.22], rawUv: true, order: 3 });
+
+  // light on work 47 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R47.cx, 2.0, -487.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 47
+  ao(-26.4, -475.43, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -481.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -481.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -487.21, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================================== ARTWORKS */
 
@@ -4694,7 +4846,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -4741,6 +4893,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w44, { face: "+z", center: [-26.4, 1.62, -450.6], size: [1.8, 2.4], texture: loadTex("44") });
   addArtwork(w45, { face: "+z", center: [-26.4, 1.62, -462.8], size: [1.8, 2.4], texture: loadTex("45") });
   addArtwork(w46, { face: "+z", center: [-26.4, 1.62, -475.0], size: [1.8, 2.4], texture: loadTex("46") });
+  addArtwork(w47, { face: "+z", center: [-26.4, 1.62, -487.2], size: [1.8, 2.4], texture: loadTex("47") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -4795,6 +4948,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w44, "+z", [-28.9, 1.62, -450.588], 1.0, true);
   addMark(w45, "+z", [-28.9, 1.62, -462.788], 1.0, true);
   addMark(w46, "+z", [-28.9, 1.62, -474.988], 1.0, true);
+  addMark(w47, "+z", [-28.9, 1.62, -487.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -5415,6 +5569,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -471.6);
     S.target.position.set(-26.4, 1.78, -475.0);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 47 — the arc-left-by-folded-time room; one warm centre light, cool indigo side lights, one wash on the plate.
+  L = new THREE.PointLight(0xd8c9a8, 3.0, 20, 2); L.position.set(-26.4, 2.4, -481.1); scene.add(L);
+  L = new THREE.PointLight(0x8a97b0, 1.7, 10, 2); L.position.set(-31.3, 1.6, -481.1); scene.add(L);
+  L = new THREE.PointLight(0x8a97b0, 1.7, 10, 2); L.position.set(-21.5, 1.6, -481.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -483.8);
+    S.target.position.set(-26.4, 1.78, -487.2);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */
