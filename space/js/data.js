@@ -1145,6 +1145,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "46",
+    slug: "work-46",
+    en: "Architecture of Passed Light",
+    ko: "빛이 지나간 뼈대",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_46.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Light leaves behind the shape of what it passed through. Across one sheet of hanji, light passed at several angles. Where the light went there stand piers; upon the piers a pointed arch rises, and arch after arch grows smaller until they gather at a single point at the end of the long hall. Over them the ribs of the vault run on, opening their thin straight lines like fans. The forty-sixth work is the skeleton left that way.",
+        "This is not one building seen from one angle. At every angle at which the light brushed the paper, the same skeleton was cast toward a slightly different vanishing point. Where the cold light passed it lies in indigo; where the warm light passed, in earth; where a later light passed, in gold and cinnabar. The overlapping skeletons do not erase one another — they stay together on one sheet, so that a single architecture seems to be seen by several eyes at once. The light at the centre, where all the lines meet, is the place every gaze arrives at.",
+        "At the edges of the skeleton the light bends. Alongside each dark bone the indigo diffraction line travels in small waves; on the crests the light touched, a fine gold sediment settles; at every crossing where the ribs meet, a small cinnabar ring comes to rest. Water stands on the floor, and in it the whole architecture is turned over and reflected, and its reflection trembles a little whenever a ripple goes by.",
+        "If the forty-fifth was the paper a sound had left, the forty-sixth is the paper light has left. A sound left a chord on a single sheet; light raised an architecture on one. The still plate is the sheet after all the light has passed, and the living canvas is the sheet while the light is still going by. One title, one skeleton, two eyes on the same hanji.",
+      ],
+      ko: [
+        "빛은 지나가면서 자기가 통과한 것의 모양을 남긴다. 한 장의 한지 위로 빛이 여러 각도로 지나갔다. 빛이 지나간 자리에는 수직으로 선 기둥들이 있고, 그 기둥 위로 첨두 아치가 하나씩 작아지며 긴 홀의 끝, 가운데의 한 점으로 모여든다. 그 위로는 늑골 볼트가 가느다란 직선들을 부채처럼 펼치며 이어진다. 마흔여섯 번째 작품은 그렇게 남은 하나의 골격이다.",
+        "이 작업은 하나의 건축을 한 각도에서 본 것이 아니다. 빛이 스친 각도마다 같은 골격이 조금씩 다른 소실점을 향해 비쳤다. 차가운 빛이 지나간 자리에는 쪽빛으로, 따뜻한 빛이 지나간 자리에는 흙빛으로, 더 늦은 빛이 지나간 자리에는 금빛과 주홍빛으로. 겹쳐진 골격들은 서로를 지우지 않고 한 장의 종이 위에 함께 남아, 하나의 건축이 여러 눈으로 본 것처럼 보인다. 한 점으로 모이는 가운데의 빛은 그 모든 시선이 도착하는 자리다.",
+        "골격의 가장자리에서는 빛이 꺾인다. 어두운 먹빛 뼈의 옆을 따라 쪽빛의 회절선이 물결치며 지나가고, 빛이 스친 능선 위에는 금빛의 고운 침전선이, 볼트가 모이는 마디마다에는 주홍빛의 작은 고리가 내려앉는다. 바닥에는 물이 고여 있어 건축이 아래로 뒤집혀 비치고, 물결이 지날 때마다 그 반사가 조금씩 흔들린다.",
+        "마흔다섯 번째가 소리가 지나간 종이였다면, 마흔여섯 번째는 빛이 지나간 종이다. 소리는 한 장의 종이 위에 화음을 남겼고, 빛은 종이 위에 건축을 세웠다. 정지 도판은 빛이 모두 지나간 뒤의 종이고, 살아 있는 캔버스는 빛이 아직 지나가고 있는 동안의 종이다. 같은 제목, 같은 골격, 같은 한지 위에 놓인 두 눈이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1206,12 +1234,13 @@ export const ZONES = {
   r43: { en: "XLIX · The Lattice-Beneath-Dark-Water Room", ko: "XLIX · 검은 수면 아래의 격자의 방" },
   r44: { en: "L · The Reverberation Room", ko: "L · 빛이 떠난 뒤의 잔향의 방" },
   r45: { en: "LI · The Paper-Left-by-Sound Room", ko: "LI · 소리가 남긴 종이의 방" },
+  r46: { en: "LII · The Architecture-of-Passed-Light Room", ko: "LII · 빛이 지나간 뼈대의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Forty-five works in space · 2026", ko: "공간 속의 마흔다섯 점 · 2026" },
+  veilLine: { en: "Forty-six works in space · 2026", ko: "공간 속의 마흔여섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1297,4 +1326,5 @@ export const VIEWS = {
   work43: { pos: [-26.4, 1.58, -435.3], yaw: 0, pitch: 0.03 },
   work44: { pos: [-26.4, 1.58, -447.5], yaw: 0, pitch: 0.03 },
   work45: { pos: [-26.4, 1.58, -459.7], yaw: 0, pitch: 0.03 },
+  work46: { pos: [-26.4, 1.58, -471.9], yaw: 0, pitch: 0.03 },
 };

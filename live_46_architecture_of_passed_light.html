@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>빛이 지나간 뼈대 — Architecture of Passed Light · CHI</title>
+<style>
+  :root {
+    --floor: #16130f;
+    --ink: #2a1e15;
+    --dim: #7d6d58;
+    --accent: #a23a22;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .62), 0 2px 8px rgba(0, 0, 0, .5);
+    background: #f2ead9;
+    overflow: hidden;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(58, 44, 30, .62);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .75; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .16em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 8.4%;
+    transform: translateX(-50%);
+    font-size: 11px; letter-spacing: .10em; line-height: 1.8;
+    color: rgba(78, 62, 44, .72); text-align: center;
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.2s ease;
+  }
+  #hint-en { position: absolute; left: 50%; bottom: 6.3%; transform: translateX(-50%); font-size: 9.5px; letter-spacing: .14em; color: rgba(78, 62, 44, .55); pointer-events: none; white-space: nowrap; transition: opacity 2.2s ease; }
+  #hint.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.4%; bottom: 2.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(80, 64, 46, .66);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .2em; text-transform: uppercase;
+    padding: 9px 9px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: var(--ink); }
+  .tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 7px; vertical-align: 1px;
+    background: rgba(125, 109, 88, .45);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: var(--accent); }
+  .tool[aria-pressed="true"]::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(162, 58, 34, .16);
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 10px; letter-spacing: .04em; bottom: 9.5%; }
+    #hint-en { display: none; }
+    #tools { right: 1%; bottom: 1.8%; }
+    .tool { padding: 8px 5px; letter-spacing: .12em; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Architecture of Passed Light: a sheet of hanji on which the skeleton of a long rib-vaulted nave appears wherever light has passed. Press, drag, or rest on the sheet; the angle of your hand turns the light, and holding lengthens its resonance until the bones in the paper come out."></canvas>
+  <div id="title">
+    <div class="num">CHI — 46</div>
+    <div class="nm">빛이 지나간 뼈대 <span>· Architecture of Passed Light</span></div>
+  </div>
+  <div id="hint">종이를 누르거나 끌어 보세요 — 빛이 지나간 자리에서 뼈대가 드러납니다</div>
+  <div id="hint-en">press, drag, or rest — the light at your hand reveals the skeleton in the paper</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Architecture of Passed Light (빛이 지나간 뼈대), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A sheet of hanji holds the skeleton of a long rib-vaulted nave — piers,
+     pointed arches, a rib vault — hidden in the paper. Light passes across
+     the sheet at the angle of your hand: where its wave fronts sweep, the
+     bones surface and slowly sink again. Press and hold and the wave's
+     resonance lengthens until the coldest layer (ink, then gold, then
+     cinnabar) gives itself up; drag to turn the light's angle and draw its
+     trail. SOUND (off by default) lets the five voices of the sheet be heard.
+     ====================================================================== */
+
+  // ------------------------------------------------------------ grid
+  var GW = 300, GH = 400, N = GW * GH;
+  var HU = 4 / 3;              // sheet height in width-units
+
+  // camera (same construction as the still plate)
+  var FOCAL = 0.78, VH = 0.665, EYE = 1.6;
+
+  var PI = Math.PI, TAU = Math.PI * 2;
+
+  // ------------------------------------------------------------ state
+  var FIELD = new Float32Array(N);        // light reveal field (how much light passed, recent)
+  var rngS = 1;                            // sheet seed
+
+  var period = 0.24;                       // resonance period (sheet units) — lengthens while held
+  var periodTarget = 0.24;
+  var theta = Math.PI * 0.5;               // incidence angle of the light
+  var thetaTarget = Math.PI * 0.5;
+  var holdT = 0;                           // seconds held
+  var simT = 0;
+  var introT = 0;
+  var frameNo = 0;
+  var moved = 0;
+
+  var ptr = { down: false, has: false, gx: 0.5, gy: 0.70, px: 0.5, py: 0.70 };
+
+  // ------------------------------------------------------------ dom
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+
+  var W = 0, H = 0, DPR = 1, CW = 0, CH = 0;
+
+  // offscreen canvases
+  var paperCanvas = document.createElement("canvas");
+  var coolLayer = document.createElement("canvas");
+  var inkLayer = document.createElement("canvas");
+  var warmLayer = document.createElement("canvas");
+  var compCanvas = document.createElement("canvas");
+  var compCtx = compCanvas.getContext("2d");
+  var maskCool = document.createElement("canvas");
+  var maskInk = document.createElement("canvas");
+  var maskWarm = document.createElement("canvas");
+  maskCool.width = GW; maskCool.height = GH;
+  maskInk.width = GW; maskInk.height = GH;
+  maskWarm.width = GW; maskWarm.height = GH;
+  var mCoolCtx = maskCool.getContext("2d");
+  var mInkCtx = maskInk.getContext("2d");
+  var mWarmCtx = maskWarm.getContext("2d");
+  var mCoolImg = mCoolCtx.createImageData(GW, GH);
+  var mInkImg = mInkCtx.createImageData(GW, GH);
+  var mWarmImg = mWarmCtx.createImageData(GW, GH);
+
+  // ------------------------------------------------------------ rng
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ======================================================================
+     THE BUILDING — the same construction as the still plate, in 3D lines
+     ====================================================================== */
+
+  function pointedArch(s, h, n) {
+    var R = (s * s + h * h) / (2 * s), c = -s + R;
+    var th0 = Math.PI, th1 = Math.atan2(h, -c);
+    var pts = [], i, th;
+    for (i = 0; i < n; i++) {
+      th = th0 + (th1 - th0) * i / (n - 1);
+      pts.push([c + R * Math.cos(th), R * Math.sin(th)]);
+    }
+    for (i = 1; i < n; i++) {
+      th = th1 + (th0 - th1) * i / (n - 1);
+      pts.push([-(c + R * Math.cos(th)), R * Math.sin(th)]);
+    }
+    return pts;
+  }
+
+  function buildModel(rng) {
+    var HW = 6.1 + rng() * 0.9;
+    var PIER_H = 10.3 + rng() * 0.9;
+    var APEX_H = PIER_H + 5.2 + rng() * 0.7;
+    var RIDGE_H = APEX_H - 0.95;
+    var BAY = 4.4 + rng() * 0.8;
+    var nBays = 22;
+    var zs = [], k, side, i;
+    for (k = 0; k <= nBays; k++) zs.push(4.6 + BAY * k);
+    var S = [];
+    function add(pts, w, a, kind) { S.push({ pts: pts, w: w, a: a, kind: kind }); }
+
+    // transverse pointed arches across the nave
+    for (k = 0; k < nBays; k++) {
+      var z = zs[k];
+      if (z > 110) break;
+      var arch = pointedArch(HW, APEX_H - PIER_H, 20);
+      var q1 = [];
+      for (i = 0; i < arch.length; i++) q1.push([arch[i][0], PIER_H + arch[i][1], z]);
+      add(q1, 0.00120, k % 2 === 0 ? 232 : 205, "arch");
+      var arch2 = pointedArch(HW - 0.32, APEX_H - PIER_H - 0.42, 18);
+      var q2 = [];
+      for (i = 0; i < arch2.length; i++) q2.push([arch2[i][0], PIER_H + arch2[i][1], z]);
+      add(q2, 0.00062, 172, "arch");
+    }
+
+    // arcade arches along the two side walls
+    for (k = 0; k < nBays; k++) {
+      var zc = zs[k] + BAY * 0.5;
+      for (side = -1; side <= 1; side += 2) {
+        var ar = pointedArch(BAY * 0.5, 3.05 + rng() * 0.2, 14);
+        var p1 = [];
+        for (i = 0; i < ar.length; i++) p1.push([side * HW, PIER_H + ar[i][1], zc + ar[i][0]]);
+        add(p1, 0.00102, 220, "arcade");
+        var ar2 = pointedArch(BAY * 0.5 - 0.28, 2.65, 12);
+        var p2 = [];
+        for (i = 0; i < ar2.length; i++) p2.push([side * HW, PIER_H + ar2[i][1], zc + ar2[i][0]]);
+        add(p2, 0.00055, 160, "arcade");
+      }
+    }
+
+    // piers
+    for (k = 0; k < nBays; k++) {
+      var zp = zs[k];
+      if (zp > 110) break;
+      var near = zp < 42;
+      for (side = -1; side <= 1; side += 2) {
+        var x0 = side * HW;
+        var shafts = [[-0.46, 0.0011, 205], [-0.14, 0.0022, 236], [0.14, 0.0022, 236], [0.46, 0.0011, 205]];
+        if (near) shafts.push([-0.86, 0.00065, 150], [0.88, 0.00065, 150]);
+        for (i = 0; i < shafts.length; i++) {
+          add([[x0 + shafts[i][0], 0.0, zp], [x0 + shafts[i][0], PIER_H, zp]], shafts[i][1], shafts[i][2], "pier");
+        }
+        add([[x0 - 0.95, PIER_H - 0.40, zp], [x0 + 0.95, PIER_H - 0.40, zp]], 0.0009, 200, "band");
+        add([[x0 - 0.95, PIER_H - 0.85, zp], [x0 + 0.95, PIER_H - 0.85, zp]], 0.0006, 150, "band");
+        add([[x0 - 0.95, 0.46, zp], [x0 + 0.95, 0.46, zp]], 0.0009, 190, "band");
+        add([[x0 - 0.95, 0.92, zp], [x0 + 0.95, 0.92, zp]], 0.0006, 140, "band");
+      }
+    }
+
+    // string courses along the walls
+    for (k = 0; k < nBays; k++) {
+      var za = zs[k], zb = zs[k + 1];
+      for (side = -1; side <= 1; side += 2) {
+        add([[side * HW, PIER_H, za], [side * HW, PIER_H, zb]], 0.0010, 214, "course");
+        add([[side * HW, PIER_H + 0.34, za], [side * HW, PIER_H + 0.34, zb]], 0.00055, 150, "course");
+        add([[side * HW, 4.10, za], [side * HW, 4.10, zb]], 0.0008, 176, "course");
+        add([[side * HW, 0.0, za], [side * HW, 0.0, zb]], 0.0009, 170, "course");
+        add([[side * (HW - 0.55), PIER_H + 0.34, za], [side * (HW - 0.55), PIER_H + 0.34, zb]], 0.00045, 128, "course");
+        // triforium arcade
+        add([[side * HW, PIER_H + 3.45, za], [side * HW, PIER_H + 3.45, zb]], 0.00052, 150, "course");
+        add([[side * HW, PIER_H + 4.50, za], [side * HW, PIER_H + 4.50, zb]], 0.00062, 172, "course");
+      }
+      var zcm = zs[k] + BAY * 0.5;
+      for (side = -1; side <= 1; side += 2) {
+        var tr = pointedArch(1.35, 1.02, 10);
+        var pt3 = [];
+        for (i = 0; i < tr.length; i++) pt3.push([side * HW, PIER_H + 3.45 + tr[i][1], zcm + tr[i][0]]);
+        add(pt3, 0.00062, 168, "trif");
+      }
+    }
+
+    // the rib vault
+    for (k = 0; k < nBays - 1; k++) {
+      var z0 = zs[k], z1 = zs[k + 1];
+      var zc2 = (z0 + z1) * 0.5;
+      for (side = -1; side <= 1; side += 2) {
+        add([[side * HW, PIER_H, z0], [0.0, RIDGE_H, zc2]], 0.00086, 208, "rib");
+        add([[side * HW, PIER_H, z1], [0.0, RIDGE_H, zc2]], 0.00086, 208, "rib");
+        add([[side * HW, PIER_H + 3.15, zc2], [0.0, RIDGE_H, zc2]], 0.00058, 158, "rib");
+        add([[side * HW, PIER_H, z0], [0.0, RIDGE_H, zc2 - 0.24 * BAY]], 0.00058, 168, "rib");
+        add([[side * HW, PIER_H, z0], [0.0, RIDGE_H, zc2 + 0.24 * BAY]], 0.00058, 168, "rib");
+        add([[side * HW, PIER_H, z1], [0.0, RIDGE_H, zc2 - 0.24 * BAY]], 0.00058, 168, "rib");
+        add([[side * HW, PIER_H, z1], [0.0, RIDGE_H, zc2 + 0.24 * BAY]], 0.00058, 168, "rib");
+      }
+      add([[0.0, APEX_H, z0], [0.0, RIDGE_H, zc2]], 0.00072, 180, "rib");
+      add([[0.0, APEX_H, z1], [0.0, RIDGE_H, zc2]], 0.00072, 180, "rib");
+      add([[0.0, RIDGE_H, z0], [0.0, RIDGE_H, z1]], 0.00105, 218, "ridge");
+    }
+
+    // floor joints
+    for (k = 0; k < nBays; k++) {
+      var zf0 = zs[k], zf1 = zs[k + 1];
+      add([[0.0, 0.0, zf0], [0.0, 0.0, zf1]], 0.00085, 168, "floor");
+      add([[-2.3, 0.0, zf0], [-2.3, 0.0, zf1]], 0.00055, 128, "floor");
+      add([[2.3, 0.0, zf0], [2.3, 0.0, zf1]], 0.00055, 128, "floor");
+      add([[-HW, 0.0, zf0], [HW, 0.0, zf0]], 0.00055, 118, "floor");
+    }
+    add([[-HW, 0.0, zs[0]], [-HW, 0.0, zs[nBays - 1]]], 0.0008, 160, "floor");
+    add([[HW, 0.0, zs[0]], [HW, 0.0, zs[nBays - 1]]], 0.0008, 160, "floor");
+
+    return { S: S, HW: HW, PIER_H: PIER_H, APEX_H: APEX_H, RIDGE_H: RIDGE_H, BAY: BAY, zs: zs, nBays: nBays };
+  }
+
+  function project(M, yaw, dvh, kinds, mirror, amul, wmul) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw);
+    var out = [], i, j;
+    amul = amul == null ? 1 : amul;
+    wmul = wmul == null ? 1 : wmul;
+    for (i = 0; i < M.S.length; i++) {
+      var s = M.S[i];
+      if (kinds && kinds.indexOf(s.kind) < 0) continue;
+      var pts = [], zsum = 0, ok = true;
+      for (j = 0; j < s.pts.length; j++) {
+        var X = s.pts[j][0], Y = mirror ? -s.pts[j][1] : s.pts[j][1], Z = s.pts[j][2];
+        var Xr = X * cy + Z * sy, Zr = -X * sy + Z * cy;
+        if (Zr < 2.4) { ok = false; break; }
+        pts.push([0.5 + FOCAL * Xr / Zr, VH - FOCAL * (Y - EYE) / Zr]);
+        zsum += Zr;
+      }
+      if (!ok) continue;
+      var zm = zsum / pts.length;
+      out.push({
+        pts: pts,
+        w: s.w * Math.min(2.3, Math.max(0.26, 11 / zm)) * 2.15 * wmul,
+        a: (s.a / 255) * amul * (0.60 + 0.40 * Math.min(1, 26 / zm)),
+        kind: s.kind
+      });
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ painting lines on a layer
+  function drawLines(g, lines, rgb, alpha, halo, wmul) {
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i], pts = L.pts;
+      g.beginPath();
+      g.moveTo(pts[0][0] * CW, pts[0][1] * CH);
+      for (var j = 1; j < pts.length; j++) g.lineTo(pts[j][0] * CW, pts[j][1] * CH);
+      var w = Math.max(0.7, L.w * (wmul || 1) * CW);
+      if (halo) {
+        g.strokeStyle = "rgba(" + rgb + "," + (L.a * alpha * 0.15).toFixed(4) + ")";
+        g.lineWidth = w * 2.8; g.stroke();
+      }
+      g.strokeStyle = "rgba(" + rgb + "," + Math.min(1, L.a * alpha).toFixed(4) + ")";
+      g.lineWidth = w; g.stroke();
+    }
+  }
+
+  /* ======================================================================
+     BUILDING THE SHEET — layers for the current seed
+     ====================================================================== */
+
+  function buildSheet(seed) {
+    var rng = mulberry32(seed | 0);
+    var M = buildModel(rng);
+    var cwc = coolLayer.getContext("2d"), iwc = inkLayer.getContext("2d"), wwc = warmLayer.getContext("2d");
+    [cwc, iwc, wwc].forEach(function (g) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, CW, CH);
+    });
+
+    // ---- INK: the primary skeleton, and its dark mirror in the water -----
+    var main = project(M, 0, 0);
+    drawLines(iwc, main, "24,18,13", 0.97, true);
+    var refl = project(M, 0, 0, ["arch", "arcade", "rib", "ridge", "pier", "course", "trif"], true, 0.86, 0.92);
+    drawLines(cwc, refl, "58,82,116", 0.92, true);
+
+    // ---- COOL: ghosts of the same skeleton at other angles of light -----
+    var ghostCols = [
+      [58, 82, 118], [116, 86, 54], [138, 62, 44], [162, 128, 74],
+      [86, 78, 68], [74, 90, 112]
+    ];
+    var nG = 4 + (rng() < 0.5 ? 1 : 0);
+    var yaws = [0.15, -0.16, 0.075, -0.085, 0.26, -0.27];
+    for (var gi = 0; gi < nG; gi++) {
+      var yy = (yaws[gi] + (rng() - 0.5) * 0.03) * (gi % 2 === 0 ? 1 : 1);
+      var dv = (rng() - 0.5) * 0.05;
+      var gs = project(M, yy, dv, null, false, 0.72, 0.92);
+      drawLines(cwc, gs, ghostCols[gi % ghostCols.length].join(","), 0.80, false);
+    }
+
+    // ---- COOL: the indigo diffraction threads, wavy beside the arches ---
+    var ind = [];
+    for (var i = 0; i < main.length; i++) {
+      var L = main[i];
+      if (L.kind !== "arch" && L.kind !== "arcade" && L.kind !== "rib") continue;
+      if (rng() > (L.kind === "arch" ? 0.70 : 0.55)) continue;
+      var P = L.pts;
+      var lx = 0, ly = 0, k;
+      var cum = [0];
+      for (k = 1; k < P.length; k++) { lx = P[k][0] - P[k - 1][0]; ly = P[k][1] - P[k - 1][1]; cum.push(cum[k - 1] + Math.sqrt(lx * lx + ly * ly)); }
+      if (cum[cum.length - 1] < 0.015) continue;
+      var d0 = (0.0022 + rng() * 0.0034) * (rng() < 0.5 ? -1 : 1);
+      var amp = 0.0011 + rng() * 0.0019;
+      var wl = 0.018 + rng() * 0.04;
+      var ph = rng() * TAU;
+      var q = [];
+      for (k = 0; k < P.length; k++) {
+        var a0 = Math.max(0, k - 1), a1 = Math.min(P.length - 1, k + 1);
+        var tx = P[a1][0] - P[a0][0], ty = P[a1][1] - P[a0][1];
+        var tn = Math.sqrt(tx * tx + ty * ty) + 1e-9;
+        var nx = -ty / tn, ny = tx / tn;
+        var off = d0 + amp * Math.sin(TAU * cum[k] / wl + ph) * Math.min(1, cum[k] / 0.03);
+        q.push([P[k][0] + nx * off, P[k][1] + ny * off]);
+      }
+      ind.push({ pts: q, w: 0.00050 + rng() * 0.00036, a: 0.68 + rng() * 0.28, kind: "ind" });
+    }
+    drawLines(cwc, ind, "46,72,124", 0.92, true);
+
+    // ---- the light at the vanishing point: rays (indigo, gold, red) ------
+    var nRays = 120;
+    var raysCool = [], raysWarm = [];
+    for (i = 0; i < nRays; i++) {
+      var up = rng() < 0.82;
+      var ang = up ? Math.PI + rng() * Math.PI : rng() * Math.PI;
+      var r0 = 0.004 + rng() * 0.03;
+      var r1 = 0.06 + 0.72 * Math.pow(rng(), 1.7);
+      if (!up) r1 *= 0.7;
+      var dx = Math.cos(ang), dy = Math.sin(ang) * HU * 0 + Math.sin(ang);  // screen dir (normalised y)
+      var dyy = Math.sin(ang) / HU;   // keep circle round in sheet units
+      var nxx = -dyy, nyy = dx;
+      var amp2 = 0.0008 + rng() * 0.0020, wl2 = 0.02 + rng() * 0.055, ph2 = rng() * TAU;
+      var npts = 14, pts2 = [];
+      for (var jj = 0; jj <= npts; jj++) {
+        var t = jj / npts;
+        var rr = r0 + (r1 - r0) * t;
+        var of = amp2 * Math.sin(TAU * rr / wl2 + ph2) * (0.25 + 0.75 * t);
+        pts2.push([0.5 + dx * rr + nxx * of, VH + dyy * rr + nyy * of]);
+      }
+      var warmRay = (i % 6 === 2);
+      var chunks = 4, step = npts / chunks;
+      for (var c = 0; c < chunks; c++) {
+        var seg = pts2.slice(Math.round(c * step), Math.round((c + 1) * step) + 1);
+        var f = 1 - c / chunks;
+        var a3 = (0.62 + rng() * 0.3) * Math.pow(f, 1.35);
+        var w3 = (0.00038 + rng() * 0.00026) * (0.62 + 0.5 * f);
+        var ro = { pts: seg, w: w3, a: a3, kind: "ray" };
+        if (warmRay) raysWarm.push(ro); else raysCool.push(ro);
+      }
+    }
+    drawLines(cwc, raysCool, "70,100,150", 0.86, false);
+
+    // ---- WARM: gold along the crests, cinnabar at the bosses -----------
+    var gold = [];
+    for (i = 0; i < main.length; i++) {
+      var Lg = main[i];
+      if (Lg.kind === "arch") {
+        var qg = Lg.pts.map(function (p) { return [p[0], p[1] - 0.0026]; });
+        gold.push({ pts: qg, w: 0.00078, a: 0.85, kind: "gold" });
+      } else if (Lg.kind === "ridge") {
+        gold.push({ pts: Lg.pts, w: 0.00092, a: 0.9, kind: "gold" });
+      } else if (Lg.kind === "rib" && rng() < 0.66) {
+        gold.push({ pts: Lg.pts.map(function (p) { return [p[0], p[1] - 0.0018]; }), w: 0.00058, a: 0.68, kind: "gold" });
+      } else if (Lg.kind === "floor") {
+        gold.push({ pts: Lg.pts, w: 0.00062, a: 0.58, kind: "gold" });
+      }
+    }
+    drawLines(wwc, gold, "178,130,54", 0.92, true);
+    var goldFaint = gold.map(function (g2) { return { pts: g2.pts.map(function (p) { return [p[0], p[1] - 0.0012]; }), w: g2.w * 0.5, a: g2.a * 0.8, kind: "gold" }; });
+    drawLines(wwc, goldFaint, "232,196,124", 0.62, false);
+
+    // cinnabar: bosses on the ridge and at the arcade apexes, springing thread
+    var red = [];
+    for (var kb = 0; kb < M.nBays - 1; kb++) {
+      var zc = (M.zs[kb] + M.zs[kb + 1]) * 0.5;
+      var ub = 0.5, vb = VH - FOCAL * (M.RIDGE_H - EYE) / zc;
+      var r = 0.0125 * Math.pow(12 / zc, 0.86) + 0.0016;
+      var cpts = [];
+      for (var a2 = 0; a2 <= 14; a2++) cpts.push([ub + r * Math.cos(a2 / 14 * TAU), vb + r * Math.sin(a2 / 14 * TAU)]);
+      red.push({ pts: cpts, w: 0.00086, a: 0.92, kind: "boss" });
+      if (r > 0.006) {
+        var cpts2 = [];
+        for (a2 = 0; a2 <= 9; a2++) cpts2.push([ub + r * 0.36 * Math.cos(a2 / 9 * TAU), vb + r * 0.36 * Math.sin(a2 / 9 * TAU)]);
+        red.push({ pts: cpts2, w: 0.0011, a: 0.95, kind: "dot" });
+      }
+    }
+    for (kb = 0; kb < M.nBays; kb++) {
+      var zc3 = M.zs[kb] + M.BAY * 0.5;
+      for (var side = -1; side <= 1; side += 2) {
+        var ua = 0.5 + FOCAL * (side * M.HW) / zc3;
+        var va = VH - FOCAL * (M.PIER_H + 3.15 - EYE) / zc3;
+        var ra = 0.0060 * Math.pow(12 / zc3, 0.86) + 0.0008;
+        var cpts3 = [];
+        for (a2 = 0; a2 <= 10; a2++) cpts3.push([ua + ra * Math.cos(a2 / 10 * TAU), va + ra * Math.sin(a2 / 10 * TAU)]);
+        red.push({ pts: cpts3, w: 0.00062, a: 0.78, kind: "boss" });
+      }
+    }
+    for (side = -1; side <= 1; side += 2) {
+      var tp = [];
+      for (var tz = 0; tz < 22; tz++) {
+        var Z = 6.0 * Math.pow(116 / 6.0, tz / 21);
+        tp.push([0.5 + FOCAL * (side * M.HW) / Z, VH - FOCAL * (M.PIER_H + 0.07 - EYE) / Z]);
+      }
+      red.push({ pts: tp, w: 0.00060, a: 0.72, kind: "thread" });
+    }
+    drawLines(wwc, red, "158,44,26", 0.92, true);
+    drawLines(wwc, raysWarm, "170,52,30", 0.86, false);
+
+    return M;
+  }
+
+  /* ======================================================================
+     THE PAPER — hanji, fibres, grain (drawn once per layout)
+     ====================================================================== */
+
+  function buildPaper() {
+    var pw = canvas.width, ph = canvas.height;
+    paperCanvas.width = pw; paperCanvas.height = ph;
+    var p = paperCanvas.getContext("2d");
+
+    var sx = pw / W, sy = ph / H;     // css → device
+    p.setTransform(sx, 0, 0, sy, 0, 0);
+
+    p.fillStyle = "#f3ecdc";
+    p.fillRect(0, 0, W, H);
+
+    var r = mulberry32(4646);
+    var j;
+    for (j = 0; j < 30; j++) {
+      var cx = r() * W, cy = r() * H, rr = (0.16 + r() * 0.42) * W;
+      var g = p.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      var warm = r() > 0.45;
+      g.addColorStop(0, warm ? "rgba(226,215,193," + (0.02 + r() * 0.05).toFixed(3) + ")"
+                             : "rgba(255,251,240," + (0.03 + r() * 0.06).toFixed(3) + ")");
+      g.addColorStop(1, warm ? "rgba(226,215,193,0)" : "rgba(255,251,240,0)");
+      p.fillStyle = g;
+      p.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    }
+
+    var area = W * H;
+    var nLong = Math.round(area / 1150);
+    var nMed = Math.round(area / 430);
+    var nShort = Math.round(area / 1100);
+
+    function fibre(draw, x, y, ang, len, wd, bend, style, alpha) {
+      var x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+      var mx = (x + x1) * 0.5 - Math.sin(ang) * bend;
+      var my = (y + y1) * 0.5 + Math.cos(ang) * bend;
+      draw.strokeStyle = style;
+      draw.globalAlpha = alpha;
+      draw.lineWidth = wd;
+      draw.beginPath();
+      draw.moveTo(x, y);
+      draw.quadraticCurveTo(mx, my, x1, y1);
+      draw.stroke();
+    }
+
+    p.lineCap = "round";
+    for (j = 0; j < nLong; j++) {
+      var lx = r() * W, ly = r() * H, la = r() * PI, ll = (0.025 + r() * 0.10) * W;
+      var lw = 0.45 + r() * 0.8, lb = (r() - 0.5) * 0.26 * ll;
+      fibre(p, lx, ly, la, ll, lw, lb, "rgb(122,101,74)", 0.03 + r() * 0.085);
+    }
+    for (j = 0; j < nMed; j++) {
+      var mx0 = r() * W, my0 = r() * H, ma = r() * PI, ml = (0.007 + r() * 0.030) * W;
+      fibre(p, mx0, my0, ma, ml, 0.4 + r() * 0.5, (r() - 0.5) * 0.3 * ml, "rgb(110,90,64)", 0.03 + r() * 0.07);
+    }
+    for (j = 0; j < nShort; j++) {
+      var fx = r() * W, fy = r() * H, fr = 0.35 + r() * 0.8;
+      p.fillStyle = "rgba(112,92,66," + (0.04 + r() * 0.10).toFixed(3) + ")";
+      p.beginPath(); p.ellipse(fx, fy, fr, fr * (0.5 + r() * 0.5), r() * PI, 0, TAU); p.fill();
+    }
+    p.globalAlpha = 1;
+
+    var gid = p.getImageData(0, 0, pw, ph);
+    var gd = gid.data;
+    var gr = mulberry32(4647);
+    for (var q = 0; q < gd.length; q += 4) {
+      var n = (gr() - 0.5) * 9;
+      gd[q] += n; gd[q + 1] += n; gd[q + 2] += n;
+    }
+    p.putImageData(gid, 0, 0);
+
+    p.setTransform(sx, 0, 0, sy, 0, 0);
+    var vg = p.createRadialGradient(W * 0.5, H * 0.46, Math.min(W, H) * 0.32, W * 0.5, H * 0.5, Math.max(W, H) * 0.80);
+    vg.addColorStop(0, "rgba(70,56,38,0)");
+    vg.addColorStop(1, "rgba(70,56,38,0.075)");
+    p.fillStyle = vg;
+    p.fillRect(0, 0, W, H);
+  }
+
+  /* ======================================================================
+     LAYOUT
+     ====================================================================== */
+
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    if (ww === lastW && hh === lastH) return;
+    lastW = ww; lastH = hh;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = CW = Math.round(W * DPR);
+    canvas.height = CH = Math.round(H * DPR);
+    coolLayer.width = CW; coolLayer.height = CH;
+    inkLayer.width = CW; inkLayer.height = CH;
+    warmLayer.width = CW; warmLayer.height = CH;
+    compCanvas.width = CW; compCanvas.height = CH;
+    buildPaper();
+    buildSheet(rngS);
+    render();
+  }
+
+  /* ======================================================================
+     THE LIGHT FIELD — where the light passed, the bones surface
+     ====================================================================== */
+
+  function smoothstep(a, b, x) {
+    var t = (x - a) / (b - a);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return t * t * (3 - 2 * t);
+  }
+
+  var sums = { cool: 0, ink: 0, warm: 0 };
+
+  // a fixed tooth of the paper — the reveal granulates like dry pigment
+  var GRAN = (function () {
+    var g = new Float32Array(N);
+    var r = mulberry32(46046);
+    function gridNoise(cx, cy) {
+      var gw = Math.ceil(GW / cx) + 2, gh = Math.ceil(GH / cy) + 2;
+      var a = new Float32Array(gw * gh), i;
+      for (i = 0; i < a.length; i++) a[i] = r();
+      for (var j = 0; j < GH; j++) {
+        var fy = j / cy, y0 = Math.floor(fy), ty = fy - y0, sy2 = ty * ty * (3 - 2 * ty);
+        for (i = 0; i < GW; i++) {
+          var fx = i / cx, x0 = Math.floor(fx), tx = fx - x0, sx2 = tx * tx * (3 - 2 * tx);
+          var v00 = a[y0 * gw + x0], v10 = a[y0 * gw + x0 + 1], v01 = a[(y0 + 1) * gw + x0], v11 = a[(y0 + 1) * gw + x0 + 1];
+          var v = (v00 * (1 - sx2) + v10 * sx2) * (1 - sy2) + (v01 * (1 - sx2) + v11 * sx2) * sy2;
+          g[j * GW + i] += v;
+        }
+      }
+    }
+    gridNoise(1.6, 1.6); gridNoise(4.2, 4.2); gridNoise(11, 11);
+    for (var i = 0; i < N; i++) g[i] = g[i] / 3;
+    return g;
+  })();
+
+  function stepField(dt) {
+    var cx = Math.cos(theta), sy = Math.sin(theta);
+    var k = 1 / period;                               // cycles per sheet unit
+    var sp = 0.34 / Math.max(0.16, period);           // wave speed
+    var ph0 = simT * sp;
+    var holdBoost = smoothstep(0, 2.0, holdT);         // 0 → 1 as the finger dwells
+    var gain = 0.30 + (ptr.has ? 0.12 : 0) + (ptr.down ? 0.14 + 0.50 * holdBoost : 0);
+    gain *= (1 + 0.90 * Math.max(0, 1 - introT / 1.7));   // first light sweeps the whole sheet
+    var touchRings = ptr.down;
+    var tpx = ptr.gx, tpy = ptr.gy * HU;
+    var dim = 1 - holdBoost * 0.32;                    // longer period → broader, softer fronts
+    var k2 = k * 1.62;
+    var decay = ptr.down ? 0.9965 : 0.9875;
+    var attack = 0.30 + 0.35 * holdBoost;
+
+    var sC = 0, sI = 0, sW = 0;
+    var dC = mCoolImg.data, dI = mInkImg.data, dW = mWarmImg.data;
+    var idx = 0, p = 0, j, i;
+    for (j = 0; j < GH; j++) {
+      var vy = (j + 0.5) / GH * HU;
+      for (i = 0; i < GW; i++, idx++) {
+        var ux = (i + 0.5) / GW;
+        p = ux * cx + vy * sy;
+        var b1 = 0.5 + 0.5 * Math.sin(TAU * (k * p - ph0));
+        b1 = b1 * b1 * b1;
+        var b2 = 0.5 + 0.5 * Math.sin(TAU * (k2 * p + ph0 * 0.73 + 1.7));
+        b2 = b2 * b2 * b2 * b2;
+        var target = (b1 * 0.92 + b2 * 0.42 * (1 - dim * 0.5)) * gain;
+        if (touchRings) {
+          var ddx = ux - tpx, ddy = vy - tpy;
+          var rr = Math.sqrt(ddx * ddx + ddy * ddy);
+          var ring = 0.5 + 0.5 * Math.sin(TAU * (rr / (0.085 + 0.05 * (1 - holdBoost)) - simT * 0.55));
+          ring = ring * ring * ring * ring * Math.exp(-rr * 2.6) * (1.1 + 0.7 * holdBoost);
+          var blob = Math.exp(-(rr * rr) / (0.0026 + 0.006 * holdBoost));
+          target += ring + blob * 0.9;
+        }
+        var v = FIELD[idx];
+        if (target > v) v += (target - v) * attack;
+        else v *= decay;
+        FIELD[idx] = v;
+
+        var o = idx * 4;
+        var tooth = 0.66 + 0.34 * GRAN[idx];
+        var aC = smoothstep(0.10, 0.34, v) * tooth;
+        var aI = smoothstep(0.24, 0.52, v) * tooth;
+        var aW = smoothstep(0.52, 0.92, v) * tooth;
+        dC[o + 3] = (aC > 1 ? 1 : aC) * 255;
+        dI[o + 3] = (aI > 1 ? 1 : aI) * 255;
+        dW[o + 3] = (aW > 1 ? 1 : aW) * 255;
+        sC += aC; sI += aI; sW += aW;
+      }
+    }
+    mCoolCtx.putImageData(mCoolImg, 0, 0);
+    mInkCtx.putImageData(mInkImg, 0, 0);
+    mWarmCtx.putImageData(mWarmImg, 0, 0);
+    sums.cool = sC / N; sums.ink = sI / N; sums.warm = sW / N;
+  }
+
+  function drawMasked(layer, mask) {
+    compCtx.setTransform(1, 0, 0, 1, 0, 0);
+    compCtx.globalCompositeOperation = "source-over";
+    compCtx.globalAlpha = 1;
+    compCtx.clearRect(0, 0, CW, CH);
+    compCtx.drawImage(layer, 0, 0);
+    compCtx.globalCompositeOperation = "destination-in";
+    compCtx.imageSmoothingEnabled = true;
+    compCtx.drawImage(mask, 0, 0, GW, GH, 0, 0, CW, CH);
+    compCtx.globalCompositeOperation = "source-over";
+    ctx.drawImage(compCanvas, 0, 0);
+  }
+
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(paperCanvas, 0, 0);
+
+    // a breath of motion: the layers tremble a hair as the light moves
+    var wob = 0.6 * Math.sin(simT * 0.9) + 0.4 * Math.sin(simT * 2.1 + 1.0);
+    ctx.save();
+    ctx.translate(wob * DPR, wob * 0.6 * DPR);
+    drawMasked(coolLayer, maskCool);
+    drawMasked(inkLayer, maskInk);
+    drawMasked(warmLayer, maskWarm);
+    ctx.restore();
+
+    // the light itself, wherever the hand rests
+    if (ptr.has) {
+      var gx = ptr.gx * CW, gy = ptr.gy * CH;
+      var rad = CW * (0.34 + 0.12 * (ptr.down ? 1 : 0));
+      var gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      var ga = ptr.down ? (0.20 + 0.14 * smoothstep(0, 2, holdT)) : 0.11;
+      gr.addColorStop(0, "rgba(255,244,220," + ga.toFixed(3) + ")");
+      gr.addColorStop(0.4, "rgba(255,236,200," + (ga * 0.35).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(255,236,200,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = gr;
+      ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  /* ======================================================================
+     POINTER — angle of incidence, dwell, trail
+     ====================================================================== */
+
+  function toSheet(e) {
+    var r = canvas.getBoundingClientRect();
+    return [
+      Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
+    ];
+  }
+
+  function pointAngle(gx, gy) {
+    // light comes from the hand toward the middle of the sheet
+    var dx = 0.5 - gx, dy = 0.6667 - gy * HU;
+    if (Math.abs(dx) + Math.abs(dy) < 0.04) return theta;
+    return Math.atan2(dy, dx);
+  }
+
+  function hideHint() {
+    hint.classList.add("gone");
+    hintEn.style.opacity = "0";
+  }
+
+  function onDown(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var g = toSheet(e);
+    ptr.down = true; ptr.has = true;
+    ptr.gx = g[0]; ptr.gy = g[1]; ptr.px = g[0]; ptr.py = g[1];
+    moved = 1;
+    thetaTarget = pointAngle(g[0], g[1]);
+    theta = thetaTarget;
+    holdT = 0;
+    Sound.touch();
+    hideHint();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    if (!raf) start();
+  }
+
+  function onMove(e) {
+    var g = toSheet(e);
+    if (!ptr.has) { ptr.has = true; ptr.gx = g[0]; ptr.gy = g[1]; }
+    if (ptr.down) {
+      var dx = g[0] - ptr.px, dy = (g[1] - ptr.py) * HU;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > 0.012) {
+        thetaTarget = Math.atan2(dy, dx);     // drag → the light turns with the hand
+        moved = Math.min(1.6, moved + dist * 3.0);
+      }
+      ptr.px = g[0]; ptr.py = g[1];
+      e.preventDefault();
+    }
+    ptr.gx = g[0]; ptr.gy = g[1];
+  }
+
+  function onUp() {
+    if (!ptr.down) return;
+    ptr.down = false;
+    Sound.release();
+  }
+
+  function onLeave() {
+    if (!ptr.down) ptr.has = false;
+  }
+
+  canvas.addEventListener("pointerdown", onDown, { passive: false });
+  canvas.addEventListener("pointermove", onMove, { passive: false });
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("pointerleave", onLeave);
+
+  /* ======================================================================
+     SOUND — five resonant voices, off until asked for
+     ====================================================================== */
+
+  var Sound = (function () {
+    var ac = null, master = null, lp = null;
+    var voices = [];
+    var touchGain = null;
+    var api = { on: false };
+
+    function ensure() {
+      if (ac) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (err) { return false; }
+      master = ac.createGain(); master.gain.value = 0;
+      lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.25;
+      master.connect(lp); lp.connect(ac.destination);
+
+      // five voices of the hall — D2, A2, D3, F3, A3, each with a slow beating twin
+      var parts = [
+        [73.42, 0.26, 0.13],
+        [110.00, 0.24, 0.19],
+        [146.83, 0.22, 0.23],
+        [174.61, 0.15, 0.31],
+        [220.00, 0.13, 0.37]
+      ];
+      for (var i = 0; i < parts.length; i++) {
+        var g = ac.createGain(); g.gain.value = 0;
+        var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = parts[i][0];
+        var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = parts[i][0] + parts[i][2];
+        var g2 = ac.createGain(); g2.gain.value = 0.55;
+        o1.connect(g); o2.connect(g2); g2.connect(g);
+        g.connect(master);
+        o1.start(); o2.start();
+        voices.push({ g: g, base: parts[i][1] });
+      }
+      // an overtone that only sounds while the sheet is held
+      touchGain = ac.createGain(); touchGain.gain.value = 0;
+      var t1 = ac.createOscillator(); t1.type = "sine"; t1.frequency.value = 293.66;
+      var t2 = ac.createOscillator(); t2.type = "sine"; t2.frequency.value = 440.00;
+      var tg2 = ac.createGain(); tg2.gain.value = 0.30;
+      t1.connect(touchGain); t2.connect(tg2); tg2.connect(touchGain);
+      touchGain.connect(master);
+      t1.start(); t2.start();
+      return true;
+    }
+
+    api.setOn = function (v) {
+      api.on = !!v;
+      btnSound.setAttribute("aria-pressed", api.on ? "true" : "false");
+      btnSound.textContent = api.on ? "Sound on" : "Sound off";
+      if (api.on) {
+        if (!ensure()) return;
+        if (ac.state === "suspended") ac.resume();
+        var t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(0.09, t, 0.9);
+      } else if (ac) {
+        var t2 = ac.currentTime;
+        master.gain.cancelScheduledValues(t2);
+        master.gain.setTargetAtTime(0, t2, 0.35);
+      }
+    };
+
+    api.tick = function (lv, touching, hold) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var g = [
+        0.55 + 0.55 * lv.cool,
+        0.55 + 0.65 * lv.ink,
+        0.50 + 0.70 * lv.warm,
+        0.40 + 0.50 * lv.cool,
+        0.40 + 0.45 * (touching ? 1 : 0) + 0.25 * hold
+      ];
+      for (var i = 0; i < voices.length; i++) {
+        var b = voices[i].base * g[i] * 0.5;
+        voices[i].g.gain.setTargetAtTime(b, t, 0.25);
+      }
+    };
+    api.touch = function () {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      touchGain.gain.cancelScheduledValues(t);
+      touchGain.gain.setTargetAtTime(0.14, t, 0.07);
+    };
+    api.release = function () {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      touchGain.gain.cancelScheduledValues(t);
+      touchGain.gain.setTargetAtTime(0, t, 0.55);
+    };
+    return api;
+  })();
+
+  /* ======================================================================
+     LOOP
+     ====================================================================== */
+
+  var raf = 0, last = 0, acc = 0, lastRender = 0;
+
+  function step(dt) {
+    simT += dt;
+    introT += dt;
+    if (ptr.down) holdT += dt;
+    else holdT = Math.max(0, holdT - dt * 1.6);
+
+    // resonance period lengthens while the hand dwells: 0.24 → 0.62
+    var dwell = smoothstep(0, 2.4, holdT);
+    periodTarget = 0.24 + 0.38 * dwell;
+    period += (periodTarget - period) * Math.min(1, dt * 3.5);
+
+    // incidence angle
+    if (!ptr.down) {
+      if (ptr.has) thetaTarget = pointAngle(ptr.gx, ptr.gy);
+      else thetaTarget = Math.PI * 0.5 + 0.55 * Math.sin(simT * 0.06) + 0.25 * Math.sin(simT * 0.017 + 1.0);
+    }
+    var da = thetaTarget - theta;
+    while (da > Math.PI) da -= TAU;
+    while (da < -Math.PI) da += TAU;
+    theta += da * Math.min(1, dt * 4.0);
+
+    stepField(dt);
+    frameNo++;
+    if (Sound.on && frameNo % 6 === 0) Sound.tick(sums, ptr.down, dwell);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var dt = Math.min(0.08, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var n = 0;
+    while (acc >= 1 / 60 && n < 3) { step(1 / 60); acc -= 1 / 60; n++; }
+    if (n === 3) acc = 0;
+    if (now - lastRender > 27) { lastRender = now; render(); }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  /* ======================================================================
+     ACTIONS
+     ====================================================================== */
+
+  function newSheet() {
+    rngS = ((Date.now() & 0x7fffffff) ^ (0x46 + Math.floor(Math.random() * 0xffff))) | 0;
+    FIELD.fill(0);
+    holdT = 0; introT = 0;
+    buildSheet(rngS);
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-architecture-of-passed-light.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a");
+      a2.href = canvas.toDataURL("image/png"); a2.download = name;
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.on); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  /* ======================================================================
+     BOOT
+     ====================================================================== */
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(function () { layout(); }).observe(sheet);
+  } else {
+    window.addEventListener("resize", layout);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  rngS = 20261226;
+  layout();
+  start();
+
+  // for checks and stills
+  window.ChiLight = {
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
+    debugStep: function (n) { for (var i = 0; i < n; i++) step(1 / 60); render(); },
+    pointer: function (gx, gy, down) {
+      ptr.has = true; ptr.gx = gx; ptr.gy = gy;
+      if (down !== undefined) { ptr.down = !!down; if (ptr.down) { ptr.px = gx; ptr.py = gy; moved = 1; } }
+      thetaTarget = pointAngle(gx, gy);
+    },
+    state: function () {
+      var mx = 0, mn = 1, sm = 0;
+      for (var i = 0; i < N; i++) { var v = FIELD[i]; if (v > mx) mx = v; if (v < mn) mn = v; sm += v; }
+      return {
+        t: simT, period: period, theta: theta, holdT: holdT, down: ptr.down,
+        max: mx, mean: sm / N, lv: { cool: sums.cool, ink: sums.ink, warm: sums.warm },
+        sound: Sound.on, raf: !!raf, W: W, H: H, CW: CW, CH: CH
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
