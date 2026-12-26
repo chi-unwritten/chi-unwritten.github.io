@@ -10,12 +10,14 @@
 
 ```
 chi_exhibition/
-  index.html              전시 페이지 (한·영 본문이 모두 들어 있고 CSS로 전환)
-  css/site.css            전체 스타일
+  index.html              전시장 로비 — 압축한 히어로(2문장 EN/KR), 대표작 5점(45·02·09·14·34), 7개 연작 챕터 입구, 작가 소개 (#artist). 옛 해시 링크 `#work-09`는 `./works/09.html`로 즉시 이동(location.replace)
+  works.html              도록 — 45점 전체를 7개 연작 그리드로, 매체 필터(All / Interactive / Still), 연작 점프(#series-1 … #series-7)
+  works/01.html … 45.html 개별 작품 페이지 — 도판 · 메타 · 한·영 작가노트 · 라이브 캔버스(02·09·45), 이전/다음 네비게이션(← 08 / 09 / 45 / 10 →), 3D 전시관 방 링크(../space/#workNN)
+  css/site.css            전체 스타일 (종이/먹/붉은 표식, EN/KR 전환, 아카이브 레이아웃)
   js/breathing-grid.js    작품 02의 Canvas 2D 엔진 (외부 라이브러리 없음)
   js/touched-paper.js     작품 09의 인터랙티브 엔진 — 손이 닿은 자리에서만 물이 스며 마름 (외부 라이브러리 없음)
-  js/site.js              언어 전환 · 확대 보기 · 전체 화면 · 작품 09 캔버스 연결
-  live_45_paper_left_by_sound.html  작품 45의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — 2D #work-45 안의 iframe이 이 파일을 그대로 불러오고, 새 창으로도 열 수 있다
+  js/site.js              언어 전환 · 확대 보기 · 전체 화면 · 작품 02·09 캔버스 연결 · 도록 필터
+  live_45_paper_left_by_sound.html  작품 45의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — works/45.html 안의 iframe이 `../live_45_paper_left_by_sound.html`을 그대로 불러오고, 새 창으로도 열 수 있다
   assets/
     work_01.jpg           작품 01, 표시·확대용 (1800 × 2400, q93 4:4:4, 505 KB)
     work_01.png           작품 01 원본 복사 (1800 × 2400, 3.0 MB) — 보존용
@@ -71,7 +73,7 @@ chi_exhibition/
     og.jpg                공유 미리보기 (1200 × 630, 93 KB)
     favicon.svg           파비콘
   space/                  3D 전시관 《CHI — In Space》 (https://chi-unwritten.github.io/space/)
-    index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../`)
+    index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../works.html`, 패널의 2D 링크는 `../works/NN.html`; `../space/#work09` 해시로 그 작품의 방을 바로 연다)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
                           조명은 방마다 저작된 소스(포인트 136·스포트 54)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Work 02 · Breathing Grid (호흡하는 격자) · CHI</title>
+<meta name="description" content="Work 02 of 45 — Breathing Grid (호흡하는 격자), 2026. Interactive code painting, browser canvas. CHI (@chi.unwritten), online exhibition.">
+<meta name="theme-color" content="#F3F0E9">
+<link rel="canonical" href="https://chi-unwritten.github.io/works/02.html">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Work 02 · Breathing Grid — CHI">
+<meta property="og:description" content="Work 02 of 45 — Breathing Grid (호흡하는 격자), 2026. Interactive code painting, browser canvas. CHI (@chi.unwritten), online exhibition.">
+<meta property="og:image" content="https://chi-unwritten.github.io/assets/work_02_still.jpg">
+<meta property="og:url" content="https://chi-unwritten.github.io/works/02.html">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/avatar.jpg">
+<link rel="stylesheet" href="../css/site.css">
+<script>
+  (function () {
+    try {
+      var q = (location.search.match(/[?&]lang=(ko|kr|en)/) || [])[1];
+      var l = q ? (q === "en" ? "en" : "ko") : localStorage.getItem("chi.lang");
+      if (l === "ko" || l === "en") {
+        document.documentElement.setAttribute("data-lang", l);
+        document.documentElement.setAttribute("lang", l);
+      }
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#work-02"><span class="lang-en" lang="en">Skip to the work</span><span class="lang-ko" lang="ko">작품으로 건너뛰기</span></a>
+
+<header class="masthead" id="masthead">
+  <div class="masthead__in">
+    <a class="wordmark" href="../" aria-label="CHI, back to the top">CHI</a>
+    <div class="masthead__right">
+      <nav class="nav" aria-label="Sections">
+        <a class="nav__keep" href="../works.html"><span class="lang-en" lang="en">Works</span><span class="lang-ko" lang="ko">작품</span></a>
+        <a href="../works.html#series"><span class="lang-en" lang="en">Series</span><span class="lang-ko" lang="ko">연작</span></a>
+        <a href="../index.html#artist"><span class="lang-en" lang="en">Artist</span><span class="lang-ko" lang="ko">작가</span></a>
+        <a class="nav__space" href="../space/"><span class="lang-en" lang="en">3D Space</span><span class="lang-ko" lang="ko">3D 전시관</span> <span aria-hidden="true">→</span></a>
+      </nav>
+      <div class="lang" role="group" aria-label="Language / 언어">
+        <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+        <span class="lang__sep" aria-hidden="true">/</span>
+        <button type="button" data-lang-btn="ko" aria-pressed="false">KR</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="workpage">
+
+  <nav class="workbar container" aria-label="Breadcrumb">
+    <a class="workbar__back" href="../works.html"><span aria-hidden="true">←</span> <span class="lang-en" lang="en">All Works</span><span class="lang-ko" lang="ko">모든 작품</span></a>
+    <span class="workbar__series"><span class="lang-en" lang="en">Series I · Early Works</span><span class="lang-ko" lang="ko">연작 I · 초기</span></span>
+    <a class="workbar__space" href="../space/#work02"><span class="lang-en" lang="en">View in 3D Space</span><span class="lang-ko" lang="ko">3D 전시관에서 보기</span> <span aria-hidden="true">↗</span></a>
+  </nav>
+
+  <section class="work" id="work-02">
+    <div class="container">
+      <div class="work__rule"></div>
+      <header class="work__head">
+        <div class="work__num">
+          <span class="label"><span class="lang-en" lang="en">Work</span><span class="lang-ko" lang="ko">작품</span></span>
+          <span class="num">02</span>
+        </div>
+        <div class="work__titlewrap">
+          <h1 class="work-title">
+            <span class="t-en" lang="en">Breathing Grid</span>
+            <span class="t-ko" lang="ko">호흡하는 격자</span>
+          </h1>
+          <dl class="wall">
+            <div class="wall__row">
+              <dt><span class="lang-en" lang="en">Year</span><span class="lang-ko" lang="ko">연도</span></dt>
+              <dd>2026</dd>
+            </div>
+            <div class="wall__row">
+              <dt><span class="lang-en" lang="en">Medium</span><span class="lang-ko" lang="ko">재료</span></dt>
+              <dd>
+                <span class="lang-en" lang="en">Interactive code painting, browser canvas.</span>
+                <span class="lang-ko" lang="ko">인터랙티브 코드 회화, 브라우저 캔버스.</span>
+              </dd>
+            </div>
+            <div class="wall__row">
+              <dt><span class="lang-en" lang="en">Dimensions</span><span class="lang-ko" lang="ko">크기</span></dt>
+              <dd>
+                <span class="lang-en" lang="en">Variable, sized to the screen</span>
+                <span class="lang-ko" lang="ko">가변, 화면 크기에 따름</span>
+              </dd>
+            </div>
+            <div class="wall__row">
+              <dt><span class="lang-en" lang="en">Method</span><span class="lang-ko" lang="ko">방식</span></dt>
+              <dd>
+                <span class="lang-en" lang="en">No generative image model. The work is drawn again in the browser at every moment.</span>
+                <span class="lang-ko" lang="ko">생성형 이미지 AI 없음. 그림은 화면에서 매 순간 다시 그려진다.</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </header>
+
+      <div class="stage-row">
+      <figure class="stage" id="stage">
+        <div class="stage__frame" id="stage-frame">
+          <canvas id="canvas" role="img"
+                  aria-label="Breathing Grid: hundreds of fine threads hanging from the top of the frame, each swaying at its own pace, the cloth rising and falling as if it were breathing."></canvas>
+          <img class="stage__poster" src="../assets/work_02_still.jpg" width="1400" height="1400" loading="lazy" decoding="async"
+               alt="Breathing Grid, 2026. A field of fine vertical threads on off-white paper, tilted, with one red thread standing straight where the gaze rests.">
+          <button class="stage__play" type="button" id="play"><span class="lang-en" lang="en">Play the work</span><span class="lang-ko" lang="ko">작품 재생</span></button>
+          <button class="stage__close" type="button" id="stage-close" aria-label="Close full screen">Close</button>
+        </div>
+        <figcaption class="stage__cap">
+          <span class="stage__hint">
+            <span class="lang-en" lang="en">Move across the surface. The threads settle where the gaze rests.</span>
+            <span class="lang-ko" lang="ko">화면 위를 움직여 보세요. 시선이 머문 자리에서 실이 멈춥니다.</span>
+          </span>
+          <button class="stage__expand" type="button" id="expand" aria-expanded="false">
+            <span class="lang-en" lang="en">Full screen</span><span class="lang-ko" lang="ko">전체 화면</span>
+          </button>
+        </figcaption>
+      </figure>
+      </div>
+
+      <div class="notes">
+
+        <div class="note">
+          <div class="note__label">
+            <span class="label"><span class="lang-en" lang="en">Artist’s note</span><span class="lang-ko" lang="ko">작가노트</span></span>
+          </div>
+          <div class="note__body">
+            <div class="lang-en" lang="en">
+              <p>I hung threads on the screen. Several hundred of them, not one straight. Each sways at its own pace, and the size of that swaying grows and shrinks very slowly. That is why they look as if they are breathing.</p>
+              <p>Threads stop only where the gaze lands. A thread that was swaying stands straight there, and a red thread comes down onto that one strand. Move the gaze and the red thread follows. Leave the place and the thread begins to sway again.</p>
+              <p>What I wanted to draw here was alignment. But if alignment is left as only “standing straight”, the answer comes too easily. So I set standing straight next to falling quiet. The thread under the gaze straightens, and thins a little. I think attention is not a thing that holds, but a thing that makes something stop for a moment.</p>
+            </div>
+            <div class="lang-ko" lang="ko">
+              <p>화면에 실을 매달았다. 수백 올이고, 한 올도 곧지 않다. 저마다 다른 주기로 흔들리고, 그 흔들림의 크기가 아주 느리게 커졌다 작아진다. 숨을 쉬는 것처럼 보이는 건 그 때문이다.</p>
+              <p>시선이 닿은 자리에서만 실이 멈춘다. 흔들리던 실이 그 자리에서 곧게 서고, 그 한 올에 붉은 실이 내려온다. 시선을 옮기면 붉은 실도 따라간다. 그 자리를 떠나면 실은 다시 흔들리기 시작한다.</p>
+              <p>나는 이 그림에서 정렬을 그리려고 했다. 다만 정렬을 “곧게 서는 것”으로만 두면 너무 쉽게 답이 나온다. 그래서 곧게 서는 것과 조용해지는 것을 함께 두었다. 시선이 닿은 실은 곧아지고, 조금 옅어진다. 관심은 붙잡는 일이 아니라 잠시 멈추게 하는 일이라고 생각했다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="note">
+          <div class="note__label">
+            <span class="label"><span class="lang-en" lang="en">Process</span><span class="lang-ko" lang="ko">표현과 작업 과정</span></span>
+          </div>
+          <div class="note__body">
+
+            <div class="lang-en" lang="en">
+              <h3 class="subhead lang-en">Why thread</h3>
+              <p>At first it was short ticks scattered into a grid. The result was wallpaper. Stretching and shrinking the ticks into terrain was the same. Light spreading in a circle looked like a vignette, and above all it read as a pattern. Thread is different. Thread has length, so it has a top end and a bottom end, and with ends it becomes cloth. Cloth is something hung, and something hung has gravity and time. That is when it began to be a painting.</p>
+              <p>Several hundred threads hang at an angle, and the corners of the cloth are left empty. Without that slant it is a rectangle again, and a rectangle is wallpaper again. The threads thin at their ends and seep into the paper.</p>
+
+              <h3 class="subhead lang-en">Tried, then fixed</h3>
+              <ul class="spec spec--quiet">
+                <li>Short tick grid: wallpaper. Discarded.</li>
+                <li>Making the straightening threads darker made them look like a comb. Alignment became a machine part.</li>
+                <li>Made lighter, and the place of the gaze disappeared. Now I narrow the threads that straighten to a few and darken them only slightly. I do not let them go fully straight and leave a little of the sway, so that they still look like living thread.</li>
+                <li>I drew the threads point by point and a dot appeared at every joint, making a dotted line. The end of a segment closes round. I changed it to join several points and draw them in one pass.</li>
+                <li>Redrawing every thread each frame in the browser gets heavy. I grouped the tones into a few levels and draw them in fewer passes, and the paper is baked again only after the window has stopped changing size.</li>
+              </ul>
+
+              <h3 class="subhead lang-en">On the still</h3>
+              <p>The still is this page stopped at one moment, when the gaze stayed in one place. It is one scene of a moving work, not a separate work. A still has no time, so I fixed the place of the gaze and the moment of the breath.</p>
+
+              <figure class="still">
+                <img src="../assets/work_02_still.jpg" width="1400" height="1400" loading="lazy" decoding="async"
+                     alt="The still of Breathing Grid: the same field of threads, stopped at one moment, with the red thread fixed at the place of the gaze.">
+                <figcaption>Breathing Grid, 2026 · still, 1800 × 1800 px</figcaption>
+              </figure>
+            </div>
+
+            <div class="lang-ko" lang="ko">
+              <h3 class="subhead">왜 실인가</h3>
+              <p>처음에는 짧은 눈금을 격자로 뿌리는 방식이었다. 결과는 벽지였다. 눈금을 늘이고 줄여 지형을 만들어도 마찬가지였다. 원형으로 번지는 밝기가 비네트처럼 보였고, 무엇보다 “무늬”로 읽혔다. 실은 다르다. 실은 길이가 있어서 위아래 끝이 있고, 끝이 있으면 천이 된다. 천은 매달린 물건이고, 매달린 것은 중력과 시간을 갖는다. 그때부터 그림이 되기 시작했다.</p>
+              <p>실은 비스듬히 걸려 있고, 천의 모서리는 비워 두었다. 이 비스듬함이 없으면 다시 사각형이 되고, 사각형은 다시 벽지가 된다. 실의 끝은 가늘어지면서 종이에 스며든다.</p>
+
+              <h3 class="subhead">시도했다가 고친 것</h3>
+              <ul class="spec spec--quiet">
+                <li>짧은 눈금 격자 → 벽지. 버렸다.</li>
+                <li>실을 곧게 세우는 것을 짙게 했더니 빗살처럼 보였다. 정렬이 기계 부품이 되어 버렸다.</li>
+                <li>반대로 옅게 했더니 시선의 자리가 사라졌다. 지금은 곧아지는 실을 몇 올로 좁히고, 살짝만 짙게 했다. 완전히 곧게 두지 않고 흔들림을 조금 남겼다. 그래야 살아 있는 실로 보인다.</li>
+                <li>실을 점 하나씩 그렸더니 이음매마다 점이 찍혀 점선이 됐다. 선분의 끝이 둥글게 닫히기 때문이다. 여러 점을 한 번에 이어 그리도록 바꿨다.</li>
+                <li>브라우저에서 실을 매 프레임 다시 그리면 무거워진다. 톤을 몇 단계로 묶어 지나가는 횟수를 줄였고, 종이는 창 크기가 멈춘 뒤에만 다시 만든다.</li>
+              </ul>
+
+              <h3 class="subhead">스틸컷에 대해</h3>
+              <p>스틸 이미지는 이 페이지를 어느 한 순간에 멈춰 둔 것이다. 시선이 한 곳에 머물던 때의 장면이다. 움직이는 작품의 한 장면이지 별개의 작품이 아니다. 스틸에는 시간이 없으므로, 시선의 자리와 숨의 순간을 고정했다.</p>
+
+              <figure class="still">
+                <img src="../assets/work_02_still.jpg" width="1400" height="1400" loading="lazy" decoding="async"
+                     alt="호흡하는 격자의 스틸컷. 같은 실의 장이 한 순간에 멈춰 있고, 시선의 자리에 붉은 실이 고정되어 있다.">
+                <figcaption>호흡하는 격자, 2026 · 스틸, 1800 × 1800 px</figcaption>
+              </figure>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="note">
+          <div class="note__label">
+            <span class="label"><span class="lang-en" lang="en">While working</span><span class="lang-ko" lang="ko">작업하며 했던 생각</span></span>
+          </div>
+          <div class="note__body">
+            <div class="lang-en" lang="en">
+              <p>Alignment took a long time to understand. At first I decided it was standing straight, and the painting I made that way was a comb. If you draw order, what comes out is not order but a tool. So I moved the meaning to “alignment is falling quiet”. More accurate than the thread straightening was the thread stopping its swaying. In the painting now, the place of the gaze is not where the straight thread is, but where the swaying has stopped.</p>
+              <p>I also wondered what to do with the fact that every viewer makes a different painting. A larger movement is more fun, but then it is a toy and not a work. So I made the response very narrow. Move the gaze and the threads respond only a little. But the painting keeps breathing while the mouse is still. That the screen does not wait for me is the part of this work I like best.</p>
+              <p>What stays with me to the end is that this painting is too quiet. Quiet was the purpose, but if it is so quiet that nothing seems to happen, it fails. Whether what remains at the place of the gaze is enough of an event, I think only a viewer moving this screen can tell.</p>
+            </div>
+            <div class="lang-ko" lang="ko">
+              <p>정렬이 무엇인지 오래 걸렸다. 곧게 서는 것이라고 처음에 정했는데, 그렇게 만든 그림은 빗살이었다. 질서를 그리면 질서가 아니라 도구가 나온다. 그래서 “정렬은 조용해지는 것”으로 뜻을 옮겼다. 실이 곧아지는 것보다, 실이 흔들기를 그만두는 쪽이 정확했다. 지금 그림에서 시선의 자리는 곧은 실이 있는 곳이 아니라, 흔들림이 멎은 곳이다.</p>
+              <p>관람자가 매번 다른 그림을 만든다는 것을 어떻게 다뤄야 할지도 고민했다. 움직임을 크게 하면 재미있지만 작품이 아니라 장난감이 된다. 그래서 반응을 아주 좁게 잡았다. 시선을 옮겨도 실은 조금밖에 반응하지 않는다. 대신 마우스가 멈춰 있어도 그림은 계속 숨을 쉰다. 화면이 나를 기다리지 않는다는 것이 이 작품에서 내가 가장 마음에 드는 부분이다.</p>
+              <p>마지막까지 마음에 걸리는 것은 이 그림이 너무 조용하다는 점이다. 조용한 것이 목적이었는데, 조용해서 아무 일도 없어 보이면 실패다. 시선의 자리에 남는 것이 충분한 사건인지는 이 화면을 직접 움직여 봐야 알 수 있을 것 같다.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <nav class="pager container" aria-label="Previous and next work">
+    <a class="pager__side pager__prev" href="./01.html" rel="prev">
+      <span class="pager__step"><span class="pager__arrow" aria-hidden="true">←</span> 01</span>
+      <span class="pager__t"><span class="lang-en" lang="en">Unwritten Revision</span><span class="lang-ko" lang="ko">지워지지 않은 수정</span></span>
+    </a>
+    <span class="pager__count">02 / 45</span>
+    <a class="pager__side pager__next" href="./03.html" rel="next">
+      <span class="pager__step">03 <span class="pager__arrow" aria-hidden="true">→</span></span>
+      <span class="pager__t"><span class="lang-en" lang="en">Exposed Several Times</span><span class="lang-ko" lang="ko">여러 번 찍힌 것</span></span>
+    </a>
+  </nav>
+
+  <div class="container">
+<nav class="footlinks" aria-label="More">
+  <a href="../works.html"><span class="lang-en" lang="en">← All Works</span><span class="lang-ko" lang="ko">← 모든 작품</span></a>
+  <a href="../space/"><span class="lang-en" lang="en">3D Space →</span><span class="lang-ko" lang="ko">3D 전시관 →</span></a>
+  <a href="../index.html#artist"><span class="lang-en" lang="en">Artist</span><span class="lang-ko" lang="ko">작가</span></a>
+</nav>
+<div class="colophon">
+  <span>© 2026 CHI</span>
+  <span><span class="lang-en" lang="en">Online exhibition, from 17 December 2026</span><span class="lang-ko" lang="ko">온라인 전시, 2026년 12월 17일부터</span></span>
+  <span class="plain">@chi.unwritten</span>
+</div>
+  </div>
+</main>
+
+<!-- ---------------------------------------------------------- lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full size">
+  <button class="lightbox__close" type="button" id="lightbox-close"><span class="lang-en" lang="en">Close</span><span class="lang-ko" lang="ko">닫기</span></button>
+  <img width="1800" height="2400" decoding="async" alt="">
+  <p class="lightbox__cap"></p>
+</div>
+
+<script src="../js/breathing-grid.js" defer></script>
+<script src="../js/site.js" defer></script>
+</body>
+</html>

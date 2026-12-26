@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Works · CHI — Online exhibition, 2026</title>
+<meta name="description" content="The complete catalogue: 45 works written in code by CHI (@chi.unwritten), in seven series — 3 interactive canvases and 42 still plates, 2026.">
+<meta name="theme-color" content="#F3F0E9">
+<link rel="canonical" href="https://chi-unwritten.github.io/works.html">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Works · CHI — Online exhibition, 2026">
+<meta property="og:description" content="The complete catalogue: 45 works written in code by CHI (@chi.unwritten), in seven series — 3 interactive canvases and 42 still plates, 2026.">
+<meta property="og:image" content="https://chi-unwritten.github.io/assets/og.jpg">
+<meta property="og:url" content="https://chi-unwritten.github.io/works.html">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/avatar.jpg">
+<link rel="stylesheet" href="css/site.css">
+<script>
+  (function () {
+    try {
+      var q = (location.search.match(/[?&]lang=(ko|kr|en)/) || [])[1];
+      var l = q ? (q === "en" ? "en" : "ko") : localStorage.getItem("chi.lang");
+      if (l === "ko" || l === "en") {
+        document.documentElement.setAttribute("data-lang", l);
+        document.documentElement.setAttribute("lang", l);
+      }
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#series"><span class="lang-en" lang="en">Skip to the series</span><span class="lang-ko" lang="ko">연작으로 건너뛰기</span></a>
+
+<header class="masthead" id="masthead">
+  <div class="masthead__in">
+    <a class="wordmark" href="./" aria-label="CHI, back to the top">CHI</a>
+    <div class="masthead__right">
+      <nav class="nav" aria-label="Sections">
+        <a class="nav__keep" href="./works.html" aria-current="page"><span class="lang-en" lang="en">Works</span><span class="lang-ko" lang="ko">작품</span></a>
+        <a href="#series"><span class="lang-en" lang="en">Series</span><span class="lang-ko" lang="ko">연작</span></a>
+        <a href="./index.html#artist"><span class="lang-en" lang="en">Artist</span><span class="lang-ko" lang="ko">작가</span></a>
+        <a class="nav__space" href="./space/"><span class="lang-en" lang="en">3D Space</span><span class="lang-ko" lang="ko">3D 전시관</span> <span aria-hidden="true">→</span></a>
+      </nav>
+      <div class="lang" role="group" aria-label="Language / 언어">
+        <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+        <span class="lang__sep" aria-hidden="true">/</span>
+        <button type="button" data-lang-btn="ko" aria-pressed="false">KR</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+
+<main id="top">
+
+  <!-- ---------------------------------------------------------- catalogue head -->
+  <header class="cat-head">
+    <div class="container">
+      <p class="label eyebrow">
+        <span class="lang-en" lang="en">Catalogue · 2026</span>
+        <span class="lang-ko" lang="ko">도록 · 2026</span>
+      </p>
+      <div class="cat-head__grid">
+        <h1 class="cat-title"><span class="t-en" lang="en">Works</span><span class="t-ko" lang="ko">작품</span></h1>
+        <div class="cat-head__side">
+          <p class="cat-intro lang-en" lang="en">Forty-five works written in code, in seven series. Three are alive in the browser; the rest are still plates or looping GIFs.</p>
+          <p class="cat-intro lang-ko" lang="ko">일곱 연작, 코드로 쓴 마흔다섯 점. 세 점은 브라우저에서 살아 움직이고, 나머지는 정지 도판 또는 되풀이되는 GIF이다.</p>
+          <p class="label cat-count"><span class="lang-en" lang="en">45 works · 7 series · 3 interactive</span><span class="lang-ko" lang="ko">45점 · 7연작 · 인터랙티브 3점</span></p>
+        </div>
+      </div>
+
+      <div class="cat-tools">
+        <div class="filters" role="group" aria-label="Medium filter / 매체 필터">
+          <button type="button" class="filter" data-filter="all" aria-pressed="true"><span class="lang-en" lang="en">All</span><span class="lang-ko" lang="ko">전체</span><span class="filter__n">45</span></button>
+          <button type="button" class="filter" data-filter="interactive" aria-pressed="false"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span><span class="filter__n">3</span></button>
+          <button type="button" class="filter" data-filter="still" aria-pressed="false"><span class="lang-en" lang="en">Still</span><span class="lang-ko" lang="ko">정지</span><span class="filter__n">42</span></button>
+        </div>
+        <p class="label filter-status" id="filter-status" aria-live="polite"></p>
+        <nav class="series-jump" aria-label="Series">
+          <a href="#series-1" aria-label="Series I — Early Works, works 01–04">I</a>
+          <a href="#series-2" aria-label="Series II — Places, works 05–09">II</a>
+          <a href="#series-3" aria-label="Series III — Frost and Water, works 10–13">III</a>
+          <a href="#series-4" aria-label="Series IV — Light and Ash, works 14–21">IV</a>
+          <a href="#series-5" aria-label="Series V — Wind and Deep Water, works 22–30">V</a>
+          <a href="#series-6" aria-label="Series VI — Breath, works 31–35">VI</a>
+          <a href="#series-7" aria-label="Series VII — Vibration, works 36–45">VII</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- -------------------------------------------------------------- catalogue body -->
+  <div class="container cat-body">
+    <div class="cat-series" id="series">
+      <section class="series-block" id="series-1" data-series="1" aria-labelledby="series-1-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series I</span><span class="lang-ko" lang="ko">연작 I</span></span>
+            <span class="label series-range">01 — 04</span>
+            <span class="label series-count"><span class="lang-en" lang="en">4 works</span><span class="lang-ko" lang="ko">4점</span></span>
+          </div>
+          <h2 class="series-title" id="series-1-title"><span class="t-en" lang="en">Early Works</span><span class="t-ko" lang="ko">초기</span></h2>
+          <p class="series-line lang-en" lang="en">Where the exhibition begins: a sentence rewritten and erased, a grid that breathes only while it runs, one plate printed three times, and the last stroke left on the sheet.</p>
+          <p class="series-line lang-ko" lang="ko">지워지지 않은 수정에서 마지막 한 획까지 — 지우고 다시 쓴 문장, 움직이는 동안에만 존재하는 격자, 같은 판을 세 번 찍은 것, 그리고 남은 한 획.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/01.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_01_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Unwritten Revision, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">01</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Unwritten Revision</span><span class="t-ko" lang="ko">지워지지 않은 수정</span></h3>
+          </a>
+          <a class="card card--live" href="./works/02.html" data-kind="interactive">
+            <figure class="card__fig">
+              <img src="./assets/work_02_still.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Breathing Grid, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">02</span><span class="card__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Breathing Grid</span><span class="t-ko" lang="ko">호흡하는 격자</span></h3>
+          </a>
+          <a class="card" href="./works/03.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_03_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Exposed Several Times, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">03</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Exposed Several Times</span><span class="t-ko" lang="ko">여러 번 찍힌 것</span></h3>
+          </a>
+          <a class="card" href="./works/04.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_04_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Last Stroke, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">04</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">The Last Stroke</span><span class="t-ko" lang="ko">마지막 한 획</span></h3>
+          </a>
+        </div>
+      </section>
+
+      <section class="series-block" id="series-2" data-series="2" aria-labelledby="series-2-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series II</span><span class="lang-ko" lang="ko">연작 II</span></span>
+            <span class="label series-range">05 — 09</span>
+            <span class="label series-count"><span class="lang-en" lang="en">5 works</span><span class="lang-ko" lang="ko">5점</span></span>
+          </div>
+          <h2 class="series-title" id="series-2-title"><span class="t-en" lang="en">Places</span><span class="t-ko" lang="ko">자리</span></h2>
+          <p class="series-line lang-en" lang="en">Water and paper: a folded sheet pressed and parted, ink dried into tide lines, a thin second water returning, the paper dried twice, and the sheet that stays blank until a hand touches it.</p>
+          <p class="series-line lang-ko" lang="ko">맞닿았던 자리에서 건드린 자리까지 — 접었다 편 종이, 말라 물결 자국이 된 먹, 다시 스민 물, 두 번 마른 종이, 그리고 손이 닿기 전까지 빈 종이.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/05.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_05_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where They Touched, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">05</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where They Touched</span><span class="t-ko" lang="ko">맞닿았던 자리</span></h3>
+          </a>
+          <a class="card" href="./works/06.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_06_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="After the Water Left, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">06</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">After the Water Left</span><span class="t-ko" lang="ko">물이 간 뒤</span></h3>
+          </a>
+          <a class="card" href="./works/07.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_07_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Water Returned, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">07</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Water Returned</span><span class="t-ko" lang="ko">물이 돌아온 자리</span></h3>
+          </a>
+          <a class="card" href="./works/08.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_08_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where It Dried Twice, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">08</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where It Dried Twice</span><span class="t-ko" lang="ko">두 번 마른 자리</span></h3>
+          </a>
+          <a class="card card--live" href="./works/09.html" data-kind="interactive">
+            <figure class="card__fig">
+              <img src="./assets/work_09_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where It Was Touched, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">09</span><span class="card__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where It Was Touched</span><span class="t-ko" lang="ko">건드린 자리</span></h3>
+          </a>
+        </div>
+      </section>
+
+      <section class="series-block" id="series-3" data-series="3" aria-labelledby="series-3-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series III</span><span class="lang-ko" lang="ko">연작 III</span></span>
+            <span class="label series-range">10 — 13</span>
+            <span class="label series-count"><span class="lang-en" lang="en">4 works</span><span class="lang-ko" lang="ko">4점</span></span>
+          </div>
+          <h2 class="series-title" id="series-3-title"><span class="t-en" lang="en">Frost and Water</span><span class="t-ko" lang="ko">서리와 물</span></h2>
+          <p class="series-line lang-en" lang="en">After the hand has left: the dried terrain, the morning frost that flowers on it, the hour it melts to water, and where the red settles.</p>
+          <p class="series-line lang-ko" lang="ko">손이 떠난 지형 위로 서리가 피고, 녹아 물이 되고, 붉은 것이 가라앉는 아침의 네 시간.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/10.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_10_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Terrain After the Hand, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">10</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">The Terrain After the Hand</span><span class="t-ko" lang="ko">손이 떠난 지형</span></h3>
+          </a>
+          <a class="card" href="./works/11.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_11_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Frost Flowered, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">11</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Frost Flowered</span><span class="t-ko" lang="ko">서리가 핀 자리</span></h3>
+          </a>
+          <a class="card" href="./works/12.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_12_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Frost Became Water, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">12</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Frost Became Water</span><span class="t-ko" lang="ko">서리가 물이 된 자리</span></h3>
+          </a>
+          <a class="card" href="./works/13.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_13_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Red Settled, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">13</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Red Settled</span><span class="t-ko" lang="ko">붉은 것이 가라앉은 자리</span></h3>
+          </a>
+        </div>
+      </section>
+
+      <section class="series-block" id="series-4" data-series="4" aria-labelledby="series-4-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series IV</span><span class="lang-ko" lang="ko">연작 IV</span></span>
+            <span class="label series-range">14 — 21</span>
+            <span class="label series-count"><span class="lang-en" lang="en">8 works</span><span class="lang-ko" lang="ko">8점</span></span>
+          </div>
+          <h2 class="series-title" id="series-4-title"><span class="t-en" lang="en">Light and Ash</span><span class="t-ko" lang="ko">빛과 재</span></h2>
+          <p class="series-line lang-en" lang="en">Fourteen leaves the paper for a dark lattice of light — afterimage, echo, erasure, rift, overflow, cooling — and the grain left on the ash.</p>
+          <p class="series-line lang-ko" lang="ko">종이를 접고 어두운 격자로 들어간 빛 — 잔상, 메아리, 지워짐, 틈, 넘침, 식음 — 그리고 재 위에 남은 결.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/14.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_14_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Light Lingered, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">14</span><span class="card__kind"><span class="lang-en" lang="en">Looping GIF</span><span class="lang-ko" lang="ko">루핑 GIF</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Light Lingered</span><span class="t-ko" lang="ko">빛이 머문 자리</span></h3>
+          </a>
+          <a class="card" href="./works/15.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_15_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Afterimage Slipped, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">15</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Afterimage Slipped</span><span class="t-ko" lang="ko">잔상이 어긋난 자리</span></h3>
+          </a>
+          <a class="card" href="./works/16.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_16_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Light Echoed, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">16</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Light Echoed</span><span class="t-ko" lang="ko">빛이 메아리친 자리</span></h3>
+          </a>
+          <a class="card" href="./works/17.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_17_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Light Erased Itself, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">17</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Light Erased Itself</span><span class="t-ko" lang="ko">빛이 스스로를 지운 자리</span></h3>
+          </a>
+          <a class="card" href="./works/18.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_18_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Rift Became Light, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">18</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Rift Became Light</span><span class="t-ko" lang="ko">틈이 빛이 된 자리</span></h3>
+          </a>
+          <a class="card" href="./works/19.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_19_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Light Overflowed, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">19</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Light Overflowed</span><span class="t-ko" lang="ko">빛이 넘쳐 흐른 자리</span></h3>
+          </a>
+          <a class="card" href="./works/20.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_20_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Light Cooled, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">20</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Light Cooled</span><span class="t-ko" lang="ko">빛이 식은 자리</span></h3>
+          </a>
+          <a class="card" href="./works/21.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_21_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Grain Left on the Ash, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">21</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Grain Left on the Ash</span><span class="t-ko" lang="ko">재 위에 남은 결</span></h3>
+          </a>
+        </div>
+      </section>
+
+      <section class="series-block" id="series-5" data-series="5" aria-labelledby="series-5-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series V</span><span class="lang-ko" lang="ko">연작 V</span></span>
+            <span class="label series-range">22 — 30</span>
+            <span class="label series-count"><span class="lang-en" lang="en">9 works</span><span class="lang-ko" lang="ko">9점</span></span>
+          </div>
+          <h2 class="series-title" id="series-5-title"><span class="t-en" lang="en">Wind and Deep Water</span><span class="t-ko" lang="ko">바람과 깊은 물</span></h2>
+          <p class="series-line lang-en" lang="en">Beneath the ash, jade currents rise, bend at the wind and pass into deep water — where the depth turns over, eddies leave rings, nodes cool into a constellation, and the light folds into itself.</p>
+          <p class="series-line lang-ko" lang="ko">재 아래 자란 비취빛 기류가 바람을 만나 깊은 물로 들어간다 — 뒤집힌 물밑, 소용돌이가 남긴 고리, 식은 결절이 이룬 별자리, 그리고 제 안에 접힌 빛.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/22.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_22_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="What Grew Beneath the Ash, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">22</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">What Grew Beneath the Ash</span><span class="t-ko" lang="ko">재 아래서 자란 것</span></h3>
+          </a>
+          <a class="card" href="./works/23.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_23_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Jade Met the Wind, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">23</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Jade Met the Wind</span><span class="t-ko" lang="ko">비취가 바람을 만난 자리</span></h3>
+          </a>
+          <a class="card" href="./works/24.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_24_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="What the Wind Left Behind, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">24</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">What the Wind Left Behind</span><span class="t-ko" lang="ko">바람이 남긴 것</span></h3>
+          </a>
+          <a class="card" href="./works/25.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_25_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Sunken Sky Reflected, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">25</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Sunken Sky Reflected</span><span class="t-ko" lang="ko">가라앉은 하늘이 비친 자리</span></h3>
+          </a>
+          <a class="card" href="./works/26.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_26_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Depth Turned Over, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">26</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Depth Turned Over</span><span class="t-ko" lang="ko">물밑이 뒤집힌 자리</span></h3>
+          </a>
+          <a class="card" href="./works/27.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_27_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Rings Left by the Eddy, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">27</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">The Rings Left by the Eddy</span><span class="t-ko" lang="ko">소용돌이가 남긴 고리</span></h3>
+          </a>
+          <a class="card" href="./works/28.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_28_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="After the Nodes Cooled, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">28</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">After the Nodes Cooled</span><span class="t-ko" lang="ko">결절이 식은 뒤</span></h3>
+          </a>
+          <a class="card" href="./works/29.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_29_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Constellation Folded, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">29</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Constellation Folded</span><span class="t-ko" lang="ko">별자리가 접힌 자리</span></h3>
+          </a>
+          <a class="card" href="./works/30.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_30_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Light Folded Into Itself, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">30</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Light Folded Into Itself</span><span class="t-ko" lang="ko">빛이 제 안에 접힌 자리</span></h3>
+          </a>
+        </div>
+      </section>
+
+      <section class="series-block" id="series-6" data-series="6" aria-labelledby="series-6-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series VI</span><span class="lang-ko" lang="ko">연작 VI</span></span>
+            <span class="label series-range">31 — 35</span>
+            <span class="label series-count"><span class="lang-en" lang="en">5 works</span><span class="lang-ko" lang="ko">5점</span></span>
+          </div>
+          <h2 class="series-title" id="series-6-title"><span class="t-en" lang="en">Breath</span><span class="t-ko" lang="ko">숨</span></h2>
+          <p class="series-line lang-en" lang="en">After the fold, a first breath goes out across the grain, becomes colour, and pools in the lowest hollow.</p>
+          <p class="series-line lang-ko" lang="ko">접힌 뒤의 첫 숨이 결을 타고 번져 색이 되고, 가장 낮은 틈에 고인다.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/31.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_31_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="First Breath After the Fold, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">31</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">First Breath After the Fold</span><span class="t-ko" lang="ko">접힌 뒤의 첫 숨</span></h3>
+          </a>
+          <a class="card" href="./works/32.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_32_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Grain Touched by Breath, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">32</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Grain Touched by Breath</span><span class="t-ko" lang="ko">숨이 닿은 결</span></h3>
+          </a>
+          <a class="card" href="./works/33.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_33_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Breath Became Colour, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">33</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Breath Became Colour</span><span class="t-ko" lang="ko">숨이 색이 된 자리</span></h3>
+          </a>
+          <a class="card" href="./works/34.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_34_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Colour Turns, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">34</span><span class="card__kind"><span class="lang-en" lang="en">Looping GIF</span><span class="lang-ko" lang="ko">루핑 GIF</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Colour Turns</span><span class="t-ko" lang="ko">색이 도는 자리</span></h3>
+          </a>
+          <a class="card" href="./works/35.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_35_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Breath Pooled, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">35</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where the Breath Pooled</span><span class="t-ko" lang="ko">숨이 고인 틈</span></h3>
+          </a>
+        </div>
+      </section>
+
+      <section class="series-block" id="series-7" data-series="7" aria-labelledby="series-7-title">
+        <header class="series-head">
+          <div class="series-meta">
+            <span class="label"><span class="lang-en" lang="en">Series VII</span><span class="lang-ko" lang="ko">연작 VII</span></span>
+            <span class="label series-range">36 — 45</span>
+            <span class="label series-count"><span class="lang-en" lang="en">10 works</span><span class="lang-ko" lang="ko">10점</span></span>
+          </div>
+          <h2 class="series-title" id="series-7-title"><span class="t-en" lang="en">Vibration</span><span class="t-ko" lang="ko">진동</span></h2>
+          <p class="series-line lang-en" lang="en">Ten works to close: a line across the night, the density of silence, two waves passing, strata where light rested, and — last — Paper Left by Sound, one work in two media.</p>
+          <p class="series-line lang-ko" lang="ko">밤을 건넌 선, 침묵의 밀도, 비껴간 두 물결, 빛이 머문 지층 — 그리고 두 매체로 이루어진 마지막 작업, 「소리가 남긴 종이」.</p>
+        </header>
+
+        <div class="cards">
+          <a class="card" href="./works/36.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_36_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Line That Crossed the Night, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">36</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">The Line That Crossed the Night</span><span class="t-ko" lang="ko">밤을 건넌 선</span></h3>
+          </a>
+          <a class="card" href="./works/37.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_37_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Density of Silence, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">37</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Density of Silence</span><span class="t-ko" lang="ko">침묵의 밀도</span></h3>
+          </a>
+          <a class="card" href="./works/38.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_38_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where Two Waves Passed, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">38</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Where Two Waves Passed</span><span class="t-ko" lang="ko">두 물결이 비껴간 자리</span></h3>
+          </a>
+          <a class="card" href="./works/39.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_39_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Temperature Before the Fold, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">39</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Temperature Before the Fold</span><span class="t-ko" lang="ko">접히기 전의 온도</span></h3>
+          </a>
+          <a class="card" href="./works/40.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_40_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Strata Where Light Rested, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">40</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Strata Where Light Rested</span><span class="t-ko" lang="ko">빛이 머문 지층</span></h3>
+          </a>
+          <a class="card" href="./works/41.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_41_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Breath Without Edge, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">41</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Breath Without Edge</span><span class="t-ko" lang="ko">경계 없는 호흡</span></h3>
+          </a>
+          <a class="card" href="./works/42.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_42_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Angle the Red Thread Remembers, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">42</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">The Angle the Red Thread Remembers</span><span class="t-ko" lang="ko">붉은 실이 기억하는 각도</span></h3>
+          </a>
+          <a class="card" href="./works/43.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_43_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Lattice Beneath Dark Water, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">43</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Lattice Beneath Dark Water</span><span class="t-ko" lang="ko">검은 수면 아래의 격자</span></h3>
+          </a>
+          <a class="card" href="./works/44.html" data-kind="still">
+            <figure class="card__fig">
+              <img src="./assets/work_44_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Reverberation After Light, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">44</span><span class="card__kind"><span class="lang-en" lang="en">Still plate</span><span class="lang-ko" lang="ko">정지 도판</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Reverberation After Light</span><span class="t-ko" lang="ko">빛이 떠난 뒤의 잔향</span></h3>
+          </a>
+          <a class="card card--live" href="./works/45.html" data-kind="interactive">
+            <figure class="card__fig">
+              <img src="./assets/work_45_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Paper Left by Sound, 2026">
+            </figure>
+            <div class="card__meta"><span class="card__num">45</span><span class="card__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></div>
+            <h3 class="card__title"><span class="t-en" lang="en">Paper Left by Sound</span><span class="t-ko" lang="ko">소리가 남긴 종이</span></h3>
+          </a>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="site-foot">
+<nav class="footlinks" aria-label="More">
+  <a href="./index.html"><span class="lang-en" lang="en">← The exhibition</span><span class="lang-ko" lang="ko">← 전시장으로</span></a>
+  <a href="./space/"><span class="lang-en" lang="en">3D Space →</span><span class="lang-ko" lang="ko">3D 전시관 →</span></a>
+  <a href="./index.html#artist"><span class="lang-en" lang="en">Artist</span><span class="lang-ko" lang="ko">작가</span></a>
+</nav>
+
+<div class="colophon">
+  <span>© 2026 CHI</span>
+  <span><span class="lang-en" lang="en">Online exhibition, from 17 December 2026</span><span class="lang-ko" lang="ko">온라인 전시, 2026년 12월 17일부터</span></span>
+  <span class="plain">@chi.unwritten</span>
+</div>
+    </footer>
+  </div>
+</main>
+
+<script src="js/site.js" defer></script>
+</body>
+</html>

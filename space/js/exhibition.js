@@ -125,7 +125,7 @@ function loadImage(src) {
   });
 }
 
-$("back2d").href = TWO_D_URL;
+$("back2d").href = TWO_D_URL + "works.html";
 if (veilFill) veilFill.style.width = "10%";
 
 let images = {};
@@ -786,7 +786,7 @@ function buildPanelHTML(work) {
     <p class="p-note-label">${esc(L(STR.note))}</p>
     <div class="p-note">${note}</div>
     ${live}
-    <a class="p-link" href="${TWO_D_URL}#${work.slug}" target="_blank" rel="noopener">${esc(L(STR.fullNote))} <span aria-hidden="true">↗</span></a>
+    <a class="p-link" href="../works/${work.id}.html" target="_blank" rel="noopener">${esc(L(STR.fullNote))} <span aria-hidden="true">↗</span></a>
   `;
 }
 
@@ -800,6 +800,8 @@ function openPanel(id) {
   panel.setAttribute("aria-hidden", "false");
   document.body.classList.add("panel-open");
   setActiveNav(id);
+  // the room's address: ../space/#work09
+  try { history.replaceState(null, "", location.pathname + location.search + "#work" + id); } catch (e) {}
 }
 
 function closePanel() {
@@ -990,8 +992,24 @@ function frame(now) {
 
 function reveal() {
   veil.classList.add("is-out");
-  setTimeout(startEntry, 650);
+  // deep link: ../space/#work09 (or #work-09) opens that work's room directly
+  var id = hashWorkId();
+  if (id) setTimeout(() => goToWork(id, { jump: true }), 650);
+  else setTimeout(startEntry, 650);
 }
+
+// #workNN — the work whose room to stand in on arrival (2D work pages link here)
+function hashWorkId() {
+  var m = (location.hash || "").match(/^#work-?(\d{1,2})$/i);
+  if (!m) return null;
+  var id = ("0" + parseInt(m[1], 10)).slice(-2);
+  return WORKS.some((w) => w.id === id) ? id : null;
+}
+
+addEventListener("hashchange", () => {
+  var id = hashWorkId();
+  if (id) goToWork(id, { jump: true });
+});
 
 // initial camera before first render
 applyCamera();
