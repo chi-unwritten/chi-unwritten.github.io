@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>마르며 쌓인 흰 자리 — The White Rings Left by Drying · CHI</title>
+<style>
+  :root {
+    --floor: #060606;
+    --paper: #e8e6df;
+    --dim: rgba(232, 230, 223, .60);
+    --accent: #d7dee8;
+    --salt: #eef0ea;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .75), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(234, 236, 238, .80);
+    text-shadow: 0 0 8px rgba(4, 4, 5, .95), 0 0 16px rgba(4, 4, 5, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 20.6%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(234, 236, 238, .78); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 4, 5, .95), 0 0 14px rgba(4, 4, 5, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 18.9%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .08em; color: rgba(234, 236, 238, .55); width: 90%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 4, 5, .9), 0 0 12px rgba(4, 4, 5, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.8%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(226, 228, 230, .62);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 4, 5, .9);
+  }
+  .tool:hover { color: rgba(248, 250, 250, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(215, 222, 232, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(200, 208, 218, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #eef2f6; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--salt);
+    box-shadow: 0 0 0 3px rgba(226, 232, 236, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.6%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(215, 222, 232, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(210, 216, 222, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(210, 216, 222, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #eef0ea;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(190, 200, 210, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(210, 216, 222, .60); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(210, 216, 222, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #title .nm { font-size: 10px; letter-spacing: .07em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; bottom: 17.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.6%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The White Rings Left by Drying: a matte black-glazed plate on a dark millstone, where a shallow film of salt water is slowly drying. White rings of cubic salt crystals have been left along the shrinking water line. Push the water's edge with your finger to move the boundary outwards and layer a new ring over the dry crystals; drag to sweep it along; tap to drop a bead of brine that slightly dissolves what lies beneath and leaves a small ring of its own. Move the Drying slider from wet film to quick crust. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 60</div>
+    <div class="nm">마르며 쌓인 흰 자리 <span>· The White Rings Left by Drying</span></div>
+  </div>
+  <div id="hint">물의 가장자리를 밀면 마른 자리 위로 새 흰 고리가 쌓입니다 — 누르거나 끌어 보세요 · 두드리면 소금물 한 방울이 떨어집니다</div>
+  <div id="hint-en">hold or drag to push the water's edge and layer a new ring · tap to drop a bead of brine</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New plate</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Drying — from wet film to quick crust"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Drying</div>
+    <div class="axis-ends" id="axis-val">slow drying</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The White Rings Left by Drying (마르며 쌓인 흰 자리), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A shallow film of salt water lies on a matte black-glazed stoneware plate
+     set on a dark millstone. Where the film meets dry glaze the evaporation is
+     fastest, and the outward capillary flow that replaces that loss carries
+     dissolved salt to the contact line — the coffee-ring effect. When the
+     concentration passes saturation the salt settles as cubic hopper crystals
+     along the water line; as the edge recedes it leaves ring after ring.
+
+     Hold / drag: your fingertip pushes the water's edge outwards over the dry
+     crystals (and your warmth quickens evaporation there); a new evaporation
+     boundary forms and dries into another white ring, layered over the old.
+     Tap: a bead of brine falls — it slightly dissolves the crystals beneath
+     and leaves a small ring of its own.
+     DRYING: from a wet film that barely dries to a quick crust.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var rad = function (d) { return d * PI / 180; };
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var CX = 600.0, CY = 717.3;            // centre of the plate and millstone
+  var AP = 392.0, BP = 336.7;            // plate rim outer edge
+  var RW = 0.795;                        // boundary of the well
+  var RIM_IN = 0.838, RIM_OUT = 0.974;
+  var RMILL = 1.195;
+  var AM = AP * RMILL, BM = BP * RMILL;
+  var AW = AP * RW, BW = BP * RW;
+
+  // light: low winter window, upper left
+  var LIGHT_AZ = rad(-128.5);
+  var LIGHT_EL = 0.88;
+  var LDX = Math.sin(LIGHT_EL) * Math.cos(LIGHT_AZ);
+  var LDY = Math.sin(LIGHT_EL) * Math.sin(LIGHT_AZ);
+  var LDZ = Math.cos(LIGHT_EL);
+  var WIN_COL = [1.0, 0.95, 0.87], SKY_COL = [0.52, 0.62, 0.82];
+  var W_WIN = 1.04, W_HALO = 0.155, W_SKY = 0.045;
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function makeFourier(rng, kmin, kmax, n) {
+    var ks = [], ps = [], as = [], tot = 0, i;
+    for (i = 0; i < n; i++) {
+      ks.push(Math.round(kmin + (kmax - kmin) * i / Math.max(1, n - 1)));
+      ps.push(rng() * TAU);
+      as.push(Math.pow(0.86, i));
+      tot += as[i];
+    }
+    return function (th) {
+      var s = 0;
+      for (var k = 0; k < ks.length; k++) s += as[k] * Math.cos(ks[k] * th + ps[k]);
+      return s / tot;
+    };
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ tone curve LUT (ACES + gamma + gentle S)
+  var TONE_N = 2048, TONE_MAX = 2.4, TONE = new Uint8Array(TONE_N + 1);
+  (function buildTone() {
+    for (var i = 0; i <= TONE_N; i++) {
+      var x = i / TONE_N * TONE_MAX;
+      var y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      if (y < 0) y = 0; if (y > 1) y = 1;
+      y = y * y * (3 - 2 * y) * 0.30 + y * 0.70;
+      TONE[i] = Math.round(Math.pow(y, 1 / 2.2) * 255);
+    }
+  })();
+  var TONE_K = TONE_N / TONE_MAX;
+  function toneIdx(x) {
+    var i = (x * TONE_K) | 0;
+    if (i < 0) return 0; if (i > TONE_N) return TONE_N; return i;
+  }
+
+  // ------------------------------------------------------------ environment LUTs as a function of cos(angle to window)
+  var ENV_N = 512;
+  var ENV_R = new Float32Array(ENV_N + 1), ENV_G = new Float32Array(ENV_N + 1), ENV_B = new Float32Array(ENV_N + 1);
+  var ENVB_R = new Float32Array(ENV_N + 1), ENVB_G = new Float32Array(ENV_N + 1), ENVB_B = new Float32Array(ENV_N + 1);
+  (function buildEnv() {
+    for (var i = 0; i <= ENV_N; i++) {
+      var c = -1 + 2 * i / ENV_N;
+      var ang = Math.acos(c);
+      // sharp window
+      var core = 1.0 - ss(0.045, 0.125, ang);
+      var hot = Math.exp(-(ang / 0.040) * (ang / 0.040));
+      var shade = core * (0.62 + 0.55 * hot);
+      var halo = Math.exp(-Math.pow(ang / 0.60, 1.5));
+      ENV_R[i] = WIN_COL[0] * (W_WIN * shade + W_HALO * halo);
+      ENV_G[i] = WIN_COL[1] * (W_WIN * shade + W_HALO * halo);
+      ENV_B[i] = WIN_COL[2] * (W_WIN * shade + W_HALO * halo);
+      // broad satin lobe
+      var coreB = 1.0 - ss(0.06, 0.95, ang);
+      var shadeB = 0.62 * coreB + 0.38 * Math.exp(-Math.pow(ang / 0.55, 1.5));
+      ENVB_R[i] = WIN_COL[0] * (W_WIN * shadeB + W_HALO * halo);
+      ENVB_G[i] = WIN_COL[1] * (W_WIN * shadeB + W_HALO * halo);
+      ENVB_B[i] = WIN_COL[2] * (W_WIN * shadeB + W_HALO * halo);
+    }
+  })();
+  function envIdx(c) {
+    if (c <= -1) return 0; if (c >= 1) return ENV_N;
+    return ((c + 1) * 0.5 * ENV_N) | 0;
+  }
+
+  // ------------------------------------------------------------ simulation grid
+  var NGW0 = 200, NGH0 = 172;
+  var NGW = NGW0, NGH = NGH0, NT = NGW * NGH;
+  var gu, gv, gAct;                       // well-plane coordinates of every cell (unit circle = well edge)
+  var w, s, d;                            // water, dissolved salt, deposited salt
+  var wet;                                // Uint8 mask
+  var dist;                               // chamfer distance to dry (cells)
+  var dsTmp;                              // salt flux accumulator
+  var wvA, wvB, wvC;                      // damped surface wave
+  var gxW, gyW;                           // water-surface gradient on the grid
+
+  function allocGrid() {
+    var n = NGW * NGH;
+    NT = n;
+    gu = new Float32Array(n); gv = new Float32Array(n); gAct = new Uint8Array(n);
+    for (var j = 0; j < NGH; j++) {
+      var v = ((j + 0.5) / NGH) * 2 - 1;
+      for (var i = 0; i < NGW; i++) {
+        var u = ((i + 0.5) / NGW) * 2 - 1;
+        var q = j * NGW + i;
+        gu[q] = u; gv[q] = v;
+        gAct[q] = (u * u + v * v < 0.992 * 0.992) ? 1 : 0;
+      }
+    }
+    w = new Float32Array(n); s = new Float32Array(n); d = new Float32Array(n);
+    wet = new Uint8Array(n); dist = new Float32Array(n); dsTmp = new Float32Array(n);
+    wvA = new Float32Array(n); wvB = new Float32Array(n); wvC = new Float32Array(n);
+    gxW = new Float32Array(n); gyW = new Float32Array(n);
+  }
+
+  function setGridRes(nw, nh) {
+    // resample the state (bilinear) to a new grid when adaptive detail changes
+    var ow = NGW, oh = NGH, ow2 = w, os2 = s, od2 = d, oa = wvA, ob = wvB;
+    NGW = nw; NGH = nh;
+    var oldGu = gu, oldGv = gv;
+    allocGrid();
+    // map new cells back to old normalized coords
+    for (var j = 0; j < NGH; j++) {
+      var fv = ((j + 0.5) / NGH * 2 - 1 + 1) * 0.5 * oh - 0.5;
+      var j0 = Math.floor(fv); if (j0 < 0) j0 = 0; if (j0 > oh - 2) j0 = oh - 2; var tj = fv - j0;
+      for (var i = 0; i < NGW; i++) {
+        var fu = ((i + 0.5) / NGW * 2 - 1 + 1) * 0.5 * ow - 0.5;
+        var i0 = Math.floor(fu); if (i0 < 0) i0 = 0; if (i0 > ow - 2) i0 = ow - 2; var ti = fu - i0;
+        var q = j * NGW + i;
+        var a = j0 * ow + i0, b = a + 1, c = a + ow, e = c + 1;
+        var w00 = (1 - ti) * (1 - tj), w01 = ti * (1 - tj), w10 = (1 - ti) * tj, w11 = ti * tj;
+        w[q] = ow2[a] * w00 + ow2[b] * w01 + ow2[c] * w10 + ow2[e] * w11;
+        s[q] = os2[a] * w00 + os2[b] * w01 + os2[c] * w10 + os2[e] * w11;
+        d[q] = od2[a] * w00 + od2[b] * w01 + od2[c] * w10 + od2[e] * w11;
+        wvA[q] = oa[a] * w00 + oa[b] * w01 + oa[c] * w10 + oa[e] * w11;
+        wvB[q] = ob[a] * w00 + ob[b] * w01 + ob[c] * w10 + ob[e] * w11;
+        wet[q] = w[q] > 0.02 ? 1 : 0;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ the initial drying (deterministic)
+  function addPuddleInit(cx, cy, R0, layers, wetF, s0, rng) {
+    var f1 = makeFourier(rng, 2, 5, 4), f2 = makeFourier(rng, 7, 13, 4);
+    var lay = [];
+    for (var li = 0; li < layers.length; li++) {
+      lay.push({ f: layers[li][0], S: layers[li][1], win: layers[li][2], wout: layers[li][3], fm: makeFourier(rng, 2, 9, 4), fw: makeFourier(rng, 3, 9, 3) });
+    }
+    for (var q = 0; q < NT; q++) {
+      if (!gAct[q]) continue;
+      var dx = gu[q] - cx, dy = gv[q] - cy;
+      var r = Math.sqrt(dx * dx + dy * dy) + 1e-6;
+      var th = Math.atan2(dy, dx);
+      var Rb = R0 * (1 + 0.06 * f1(th) + 0.03 * f2(th));
+      var dv = 0;
+      for (var k = 0; k < lay.length; k++) {
+        var L = lay[k];
+        var Rk = L.f * Rb * (1 + 0.018 * L.fw(th));
+        var dd = Rk - r;
+        var prof = dd >= 0 ? Math.exp(-(dd / L.win) * (dd / L.win)) : Math.exp(-(dd / L.wout) * (dd / L.wout));
+        var mod = clamp(0.70 + 0.62 * L.fm(th), 0.15, 1.5);
+        dv += L.S * prof * mod;
+      }
+      var inside = ss(Rb + 0.01, Rb - 0.05, r);
+      dv += 0.05 * inside * (0.45 + 0.55 * (0.5 + 0.5 * f1(th)));
+      d[q] += dv;
+      if (r < wetF * Rb) {
+        w[q] = 1.0; s[q] = s0;
+      }
+    }
+  }
+
+  function buildInitialState(seed) {
+    NGW = NGW0; NGH = NGH0;
+    allocGrid();
+    var rng = mulberry32(seed + 6);
+    addPuddleInit(-0.055, 0.025, 0.70,
+      [[1.0, 1.0, 0.030, 0.007], [0.86, 0.58, 0.018, 0.005], [0.72, 0.42, 0.015, 0.0045], [0.56, 0.32, 0.013, 0.004]],
+      0.62, 0.62, rng);
+    addPuddleInit(0.36, -0.42, 0.34,
+      [[1.0, 0.9, 0.025, 0.006], [0.76, 0.48, 0.016, 0.0045]],
+      0.58, 0.62, rng);
+    for (var q = 0; q < NT; q++) {
+      var rho = Math.sqrt(gu[q] * gu[q] + gv[q] * gv[q]);
+      var mask = ss(1.005, 0.99, rho) * gAct[q];
+      d[q] = Math.min(1.6, d[q] * mask);
+      if (!gAct[q]) { w[q] = 0; s[q] = 0; }
+      wet[q] = w[q] > 0.02 ? 1 : 0;
+    }
+  }
+
+  // ------------------------------------------------------------ state & counters
+  var simTime = 0, dryingBase = 0.50, dryingCur = 0.50;
+  var handU = 0, handV = 0, handOn = false, handX = 0, handY = 0;
+  var charge = 0;
+  var ptr = { down: false, drag: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, t0: 0, moved: 0, hold: 0 };
+  var dropCount = 0, autoDropCount = 0, rippleCount = 0, breezeCount = 0;
+  var nextAutoDrop = 2.6, nextBreeze = 4.5;
+  var breezes = [];
+  var depRate = 0.0, depRateSm = 0.0, evapBase = 0.018;
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, isOn = false;
+    var hum = [], humG = [], humF = [110.0, 165.0, 220.0, 330.0, 466.2];
+    var humBase = [0.090, 0.050, 0.032, 0.018, 0.009];
+    var noiseBuf = null, airSrc = null, airFilt = null, airGain = null;
+    var tickAcc = 0;
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      master.connect(ac.destination);
+      var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 620; lp.Q.value = 0.4;
+      lp.connect(master);
+      for (var i = 0; i < humF.length; i++) {
+        var o = ac.createOscillator(); o.type = i < 2 ? "triangle" : "sine"; o.frequency.value = humF[i];
+        var g = ac.createGain(); g.gain.value = humBase[i] * 0.55;
+        o.connect(g); g.connect(lp); o.start();
+        hum.push(o); humG.push(g);
+      }
+      var nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.8), ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      airSrc = ac.createBufferSource(); airSrc.buffer = nb; airSrc.loop = true;
+      airFilt = ac.createBiquadFilter(); airFilt.type = "bandpass"; airFilt.frequency.value = 2600; airFilt.Q.value = 0.55;
+      airGain = ac.createGain(); airGain.gain.value = 0.0;
+      airSrc.connect(airFilt); airFilt.connect(airGain); airGain.connect(master); airSrc.start();
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.20, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    function panTo(node, p) {
+      if (ac.createStereoPanner) {
+        var sp = ac.createStereoPanner(); sp.pan.value = p;
+        node.connect(sp); return sp;
+      }
+      return node;
+    }
+    function tickSound(drying, wet01, ch) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var kf = 0.985 + 0.02 * drying;
+      for (var i = 0; i < hum.length; i++) hum[i].frequency.setTargetAtTime(humF[i] * kf, t0, 0.4);
+      for (var j = 0; j < humG.length; j++) humG[j].gain.setTargetAtTime(humBase[j] * (0.5 + 0.7 * wet01 + 0.4 * ch), t0, 0.3);
+      airGain.gain.setTargetAtTime(0.003 + 0.012 * drying + 0.018 * ch, t0, 0.25);
+      airFilt.frequency.setTargetAtTime(2100 + 1400 * drying + 900 * ch, t0, 0.3);
+    }
+    // one tiny crystal tick — a grain of salt freezing out of solution
+    function crystalTick(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var f = 1700 + Math.random() * 3200;
+      var o = ac.createOscillator(); o.type = Math.random() < 0.5 ? "sine" : "triangle";
+      o.frequency.setValueAtTime(f, t0);
+      o.frequency.exponentialRampToValueAtTime(f * (0.82 + Math.random() * 0.1), t0 + 0.02 + Math.random() * 0.02);
+      var g = ac.createGain();
+      var a = (0.018 + Math.random() * 0.030) * amp;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(a, t0 + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035 + Math.random() * 0.05);
+      var dest = panTo(g, Math.random() * 1.4 - 0.7);
+      o.connect(g); dest.connect(master); o.start(t0); o.stop(t0 + 0.12);
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 4200 + Math.random() * 2600; bp.Q.value = 2.2;
+        var ng = ac.createGain(); ng.gain.setValueAtTime(a * 0.9, t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.012);
+        var d2 = panTo(ng, Math.random() * 1.4 - 0.7);
+        ns.connect(bp); bp.connect(ng); d2.connect(master); ns.start(t0); ns.stop(t0 + 0.03);
+      }
+    }
+    function maybeTick(dt, rate) {
+      if (!ac || !isOn) return;
+      tickAcc += dt * rate;
+      if (tickAcc > 1) {
+        tickAcc = 0;
+        crystalTick(0.8 + Math.random() * 0.5);
+      }
+    }
+    // a bead of brine falls onto the plate: water drop + a soft ring of the ceramic
+    function drop(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(660, t0);
+      o.frequency.exponentialRampToValueAtTime(236, t0 + 0.11);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.20 * (0.5 + amp), t0 + 0.010);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.32);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(1180, t0 + 0.012);
+      o2.frequency.exponentialRampToValueAtTime(690, t0 + 0.10);
+      var g2 = ac.createGain(); g2.gain.setValueAtTime(0.0001, t0 + 0.012);
+      g2.gain.exponentialRampToValueAtTime(0.040 * (0.5 + amp), t0 + 0.022);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o2.connect(g2); g2.connect(master); o2.start(t0 + 0.012); o2.stop(t0 + 0.2);
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 1.3;
+        var ng = ac.createGain(); ng.gain.setValueAtTime(0.026 * (0.5 + amp), t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+        ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t0); ns.stop(t0 + 0.11);
+      }
+      // a faint ceramic ring under the drop
+      var rs = [1.0, 2.71, 5.35], gs = [0.030, 0.015, 0.007], dc = [0.55, 0.36, 0.22];
+      for (var i = 0; i < rs.length; i++) {
+        var oc = ac.createOscillator(); oc.type = "sine"; oc.frequency.value = 212 * rs[i];
+        var gc = ac.createGain(); gc.gain.setValueAtTime(0.0001, t0);
+        gc.gain.exponentialRampToValueAtTime(gs[i] * (0.5 + amp), t0 + 0.02);
+        gc.gain.exponentialRampToValueAtTime(0.0001, t0 + dc[i]);
+        oc.connect(gc); gc.connect(master); oc.start(t0); oc.stop(t0 + dc[i] + 0.1);
+      }
+    }
+    // a soft struck-plate resonance when a new plate is set down
+    function clink() {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var rs = [1.0, 2.71, 5.35, 8.9], gs = [0.036, 0.018, 0.008, 0.004], dc = [1.3, 0.8, 0.45, 0.24];
+      for (var i = 0; i < rs.length; i++) {
+        var oc = ac.createOscillator(); oc.type = "sine"; oc.frequency.value = 218 * rs[i];
+        var gc = ac.createGain(); gc.gain.setValueAtTime(0.0001, t0);
+        gc.gain.exponentialRampToValueAtTime(gs[i], t0 + 0.012);
+        gc.gain.exponentialRampToValueAtTime(0.0001, t0 + dc[i]);
+        oc.connect(gc); gc.connect(master); oc.start(t0); oc.stop(t0 + dc[i] + 0.1);
+      }
+    }
+    return { setOn: setOn, tickSound: tickSound, maybeTick: maybeTick, drop: drop, clink: clink, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ distance to dry (two-pass chamfer, cells)
+  function computeDist() {
+    var i, j, q, v, n = NGW, m = NGH;
+    for (q = 0; q < NT; q++) dist[q] = wet[q] ? 1e6 : 0;
+    for (j = 0; j < m; j++) {
+      for (i = 0; i < n; i++) {
+        q = j * n + i;
+        if (!wet[q]) continue;
+        v = dist[q];
+        if (i > 0 && dist[q - 1] + 1 < v) v = dist[q - 1] + 1;
+        if (j > 0) {
+          if (dist[q - n] + 1 < v) v = dist[q - n] + 1;
+          if (i > 0 && dist[q - n - 1] + 1.414 < v) v = dist[q - n - 1] + 1.414;
+          if (i < n - 1 && dist[q - n + 1] + 1.414 < v) v = dist[q - n + 1] + 1.414;
+        }
+        dist[q] = v;
+      }
+    }
+    for (j = m - 1; j >= 0; j--) {
+      for (i = n - 1; i >= 0; i--) {
+        q = j * n + i;
+        if (!wet[q]) continue;
+        v = dist[q];
+        if (i < n - 1 && dist[q + 1] + 1 < v) v = dist[q + 1] + 1;
+        if (j < m - 1) {
+          if (dist[q + n] + 1 < v) v = dist[q + n] + 1;
+          if (i < n - 1 && dist[q + n + 1] + 1.414 < v) v = dist[q + n + 1] + 1.414;
+          if (i > 0 && dist[q + n - 1] + 1.414 < v) v = dist[q + n - 1] + 1.414;
+        }
+        dist[q] = v;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ water leveling & spill (conservative)
+  function levelWater(dt) {
+    var i, j, q, fx, n = NGW, m = NGH;
+    var k = 11.0 * dt;
+    for (j = 0; j < m; j++) {
+      q = j * n;
+      for (i = 0; i < n - 1; i++, q++) {
+        if (wet[q] && wet[q + 1]) {
+          fx = k * (w[q + 1] - w[q]);
+          w[q] += fx; w[q + 1] -= fx;
+        }
+      }
+    }
+    for (j = 0; j < m - 1; j++) {
+      q = j * n;
+      for (i = 0; i < n; i++, q++) {
+        if (wet[q] && wet[q + n]) {
+          fx = k * (w[q + n] - w[q]);
+          w[q] += fx; w[q + n] -= fx;
+        }
+      }
+    }
+    // overfull cells spill their excess outwards (onto dry ground too)
+    var pass, exc, qa;
+    for (pass = 0; pass < 2; pass++) {
+      for (j = 0; j < m; j++) {
+        for (i = 0; i < n; i++) {
+          q = j * n + i;
+          if (w[q] <= 1.05) continue;
+          exc = w[q] - 1.05; w[q] = 1.05;
+          var e4 = exc * 0.25;
+          if (i > 0) { qa = q - 1; if (gAct[qa]) w[qa] += e4; }
+          if (i < n - 1) { qa = q + 1; if (gAct[qa]) w[qa] += e4; }
+          if (j > 0) { qa = q - n; if (gAct[qa]) w[qa] += e4; }
+          if (j < m - 1) { qa = q + n; if (gAct[qa]) w[qa] += e4; }
+        }
+      }
+    }
+  }
+
+  function stepWaves() {
+    var c2 = 0.16, damp = 0.988, i, j, q, lap, t;
+    var n = NGW, m = NGH;
+    for (j = 1; j < m - 1; j++) {
+      q = j * n + 1;
+      for (i = 1; i < n - 1; i++, q++) {
+        if (!gAct[q]) { wvC[q] = 0; continue; }
+        lap = wvA[q - 1] + wvA[q + 1] + wvA[q - n] + wvA[q + n] - 4 * wvA[q];
+        wvC[q] = (2 * wvA[q] - wvB[q]) * damp + c2 * lap;
+        if (wvC[q] > 4) wvC[q] = 4; else if (wvC[q] < -4) wvC[q] = -4;
+      }
+    }
+    t = wvB; wvB = wvA; wvA = wvC; wvC = t;
+  }
+
+  // ------------------------------------------------------------ fingertip pressure: push the water outwards
+  function applyPush(hu, hv, ch, dt, gain) {
+    var Rh = 0.30;
+    var u0 = hu - Rh * 1.1, u1 = hu + Rh * 1.1, v0 = hv - Rh * 1.1, v1 = hv + Rh * 1.1;
+    var i0 = Math.max(0, Math.floor((u0 + 1) * 0.5 * NGW) - 1), i1 = Math.min(NGW - 1, Math.ceil((u1 + 1) * 0.5 * NGW) + 1);
+    var j0 = Math.max(0, Math.floor((v0 + 1) * 0.5 * NGH) - 1), j1 = Math.min(NGH - 1, Math.ceil((v1 + 1) * 0.5 * NGH) + 1);
+    var kPush = 2.2 * (gain === undefined ? 1.0 : gain);
+    var heatK = 0.020 * (gain === undefined ? 1.0 : gain);
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var q = j * NGW + i;
+        if (!gAct[q]) continue;
+        var dx = gu[q] - hu, dy = gv[q] - hv;
+        var rr = Math.sqrt(dx * dx + dy * dy);
+        if (rr < 1e-4 || rr > Rh * 1.3) continue;
+        var wf = ss(1.0, 0.15, rr / Rh);
+        if (wf <= 0) continue;
+        var wq = w[q];
+        if (wq > 0.02) {
+          var amt = kPush * dt * ch * wf * wq;
+          if (amt > wq * 0.5) amt = wq * 0.5;
+          if (amt > 0) {
+            var dxn = dx / rr, dyn = dy / rr;
+            var wx = Math.abs(dxn), wy = Math.abs(dyn);
+            var ws = wx + wy + 1e-6; wx /= ws; wy /= ws;
+            var sx = dxn >= 0 ? 1 : -1, sy = dyn >= 0 ? 1 : -1;
+            var qA = (i + sx >= 0 && i + sx < NGW) ? q + sx : -1;
+            var qB = (j + sy >= 0 && j + sy < NGH) ? q + sy * NGW : -1;
+            var aA = (qA >= 0 && gAct[qA] && wet[qA]) ? wx : 0;
+            var aB = (qB >= 0 && gAct[qB] && wet[qB]) ? wy : 0;
+            // water may spill into dry ground too when the film is pushed past its pin
+            var sA = (qA >= 0 && gAct[qA]) ? wx : 0;
+            var sB = (qB >= 0 && gAct[qB]) ? wy : 0;
+            var tot = sA + sB;
+            if (tot > 0) {
+              var send = amt * tot;
+              var conc = s[q] / Math.max(wq, 1e-3);
+              w[q] = wq - send;
+              s[q] = s[q] - send * conc;
+              if (sA > 0) { w[qA] += amt * sA; s[qA] += amt * sA * conc; }
+              if (sB > 0) { w[qB] += amt * sB; s[qB] += amt * sB * conc; }
+            }
+          }
+        }
+        // body warmth
+        if (w[q] > 0.02) {
+          var hh = ss(1.3, 0.25, rr / Rh) * ch * heatK * dt;
+          w[q] = Math.max(0, w[q] - hh);
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ a bead of brine falls
+  function dropAt(x, y, isAuto) {
+    var u = (x - CX) / AW, v = (y - CY) / BW;
+    if (u * u + v * v > 0.955 * 0.955) return false;
+    var sig = 0.045, inv = 1 / (2 * sig * sig);
+    var i0 = Math.max(0, Math.floor((u - 0.13 + 1) * 0.5 * NGW)), i1 = Math.min(NGW - 1, Math.ceil((u + 0.13 + 1) * 0.5 * NGW));
+    var j0 = Math.max(0, Math.floor((v - 0.13 + 1) * 0.5 * NGH)), j1 = Math.min(NGH - 1, Math.ceil((v + 0.13 + 1) * 0.5 * NGH));
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var q = j * NGW + i;
+        if (!gAct[q]) continue;
+        var du = gu[q] - u, dv = gv[q] - v;
+        var g = Math.exp(-(du * du + dv * dv) * inv);
+        if (g < 0.004) continue;
+        w[q] = Math.min(1.4, w[q] + 0.85 * g);
+        s[q] += 0.55 * g;
+        if (w[q] > 0.02) wet[q] = 1;
+        // ripple in the film
+        wvA[q] += 1.15 * Math.exp(-(du * du * AW * AW + dv * dv * BW * BW) / (2 * 15 * 15));
+      }
+    }
+    // the drop's own little outward pulse (the wave ring pushing the film)
+    applyPush(u, v, 0.55, 1 / 60, 0.75);
+    for (var q2 = 0; q2 < NT; q2++) if (w[q2] > 0.02) wet[q2] = 1;
+    dropCount++;
+    rippleCount++;
+    if (isAuto) autoDropCount++;
+    Sound.drop(isAuto ? 0.55 : 0.8);
+    return true;
+  }
+
+  // ------------------------------------------------------------ one simulation step
+  function stepSim(dt) {
+    simTime += dt;
+    dryingCur += (dryingBase - dryingCur) * Math.min(1, dt * 4);
+    evapBase = 0.004 + 0.040 * Math.pow(dryingCur, 1.5);
+
+    var i, j, q, n = NGW, m = NGH;
+    for (q = 0; q < NT; q++) wet[q] = (w[q] > 0.02 && gAct[q]) ? 1 : 0;
+    computeDist();
+
+    // fingertip warmth position in well coords
+    if (ptr.down) {
+      ptr.hold += dt;
+      charge += dt / 0.9; if (charge > 1) charge = 1;
+    } else {
+      ptr.hold = 0;
+      charge -= dt * 1.3; if (charge < 0) charge = 0;
+    }
+    handU = (handX - CX) / AW; handV = (handY - CY) / BW;
+
+    // --- evaporation & salt advection toward the drying edge
+    dsTmp.fill(0);
+    var kpF = 1 - Math.exp(-dt * 10), kdF = 1 - Math.exp(-dt * 2);
+    var heatOn = (ptr.down && charge > 0.01);
+    for (j = 1; j < m - 1; j++) {
+      q = j * n + 1;
+      for (i = 1; i < n - 1; i++, q++) {
+        if (!wet[q]) continue;
+        var wq = w[q], dq = dist[q];
+        var E = evapBase * (1 + 4.5 * Math.exp(-(dq - 0.5) / 2.5));
+        if (heatOn) {
+          var duh = gu[q] - handU, dvh = gv[q] - handV;
+          var rrh = Math.sqrt(duh * duh + dvh * dvh) / 0.30;
+          if (rrh < 1.3) E += ss(1.3, 0.25, rrh) * charge * 0.020;
+        }
+        wq -= E * dt;
+        if (wq < 0) wq = 0;
+        // salt carried outward, to the wet neighbour nearest the dry edge
+        if (dq > 0.5) {
+          var qn = -1, dmin = dq;
+          if (wet[q - 1] && dist[q - 1] < dmin) { dmin = dist[q - 1]; qn = q - 1; }
+          if (wet[q + 1] && dist[q + 1] < dmin) { dmin = dist[q + 1]; qn = q + 1; }
+          if (wet[q - n] && dist[q - n] < dmin) { dmin = dist[q - n]; qn = q - n; }
+          if (wet[q + n] && dist[q + n] < dmin) { dmin = dist[q + n]; qn = q + n; }
+          if (qn >= 0) {
+            var frac = 1.25 * evapBase * (0.6 + dq) / Math.max(wq, 0.12) * dt;
+            if (frac > 0.5) frac = 0.5;
+            var amt = s[q] * frac;
+            dsTmp[qn] += amt; dsTmp[q] -= amt;
+          }
+        }
+        w[q] = wq;
+      }
+    }
+    // precipitation at the edge, dissolution under fresh water, dry-out
+    var depNow = 0;
+    for (q = 0; q < NT; q++) {
+      if (!wet[q]) continue;
+      var wv = w[q], sv = s[q] + dsTmp[q];
+      var c = sv / (wv + 0.14);
+      if (c > 1.0) {
+        if (dist[q] < 1.6) {
+          var prem = Math.min(sv, (c - 1.0) * (wv + 0.14) * kpF);
+          sv -= prem; d[q] += prem; depNow += prem;
+        }
+      } else if (d[q] > 0) {
+        var dis = Math.min(d[q], (1.0 - c) * (wv + 0.14) * kdF);
+        d[q] -= dis; sv += dis;
+      }
+      if (wv < 0.02) {
+        d[q] += sv * 0.9; sv = 0; wv = 0; wet[q] = 0;
+      }
+      if (d[q] > 2.2) d[q] = 2.2;
+      s[q] = sv; w[q] = wv;
+    }
+    levelWater(dt);
+    stepWaves();
+
+    // --- the hand pushes the water edge
+    if (ptr.down && charge > 0.01) applyPush(handU, handV, charge, dt, 1.0);
+
+    // --- autonomous drift: slow breaths of air push the edge; drops of brine fall by themselves
+    var wetCount = 0;
+    for (q = 0; q < NT; q++) if (wet[q]) wetCount++;
+
+    nextBreeze -= dt;
+    if (nextBreeze <= 0) {
+      nextBreeze = 5.5 + Math.random() * 5.0;
+      if (wetCount > 4) {
+        // pick a random cell on the wet boundary (reservoir sampling) and blow from just inside it
+        var bc = 0, pick = -1;
+        for (var qb = 0; qb < NT; qb++) {
+          if (wet[qb] && dist[qb] < 1.8) {
+            bc++;
+            if (Math.random() < 1 / bc) pick = qb;
+          }
+        }
+        if (pick >= 0) {
+          var ang = Math.atan2(gv[pick], gu[pick]) + (Math.random() - 0.5) * 1.2;
+          breezes.push({
+            u: gu[pick] - Math.cos(ang) * 0.10, v: gv[pick] - Math.sin(ang) * 0.10,
+            life: 0.85, str: 0.40 + Math.random() * 0.25
+          });
+          breezeCount++;
+        }
+      }
+    }
+    for (var b = breezes.length - 1; b >= 0; b--) {
+      var bz = breezes[b];
+      bz.life -= dt;
+      if (bz.life <= 0) { breezes.splice(b, 1); continue; }
+      applyPush(bz.u, bz.v, bz.str, dt, 0.85);
+    }
+
+    nextAutoDrop -= dt;
+    if (nextAutoDrop <= 0) {
+      nextAutoDrop = (wetCount < 3) ? 2.2 + Math.random() * 1.6 : 5.5 + Math.random() * 4.5;
+      var du2 = 0, dv2 = 0;
+      if (wetCount > 4) {
+        // fall near the drying water line, sometimes over old rings outside it
+        for (var tr2 = 0; tr2 < 16; tr2++) {
+          var qj = (Math.random() * NT) | 0;
+          if (wet[qj] && dist[qj] < 2.5) {
+            du2 = gu[qj] + (Math.random() - 0.5) * 0.16;
+            dv2 = gv[qj] + (Math.random() - 0.5) * 0.16;
+            break;
+          }
+        }
+        if (du2 === 0 && dv2 === 0) {
+          var aa = Math.random() * TAU, ar = Math.sqrt(Math.random()) * 0.55;
+          du2 = Math.cos(aa) * ar; dv2 = Math.sin(aa) * ar;
+        }
+      } else {
+        var ab = Math.random() * TAU, rb = Math.sqrt(Math.random()) * 0.42;
+        du2 = Math.cos(ab) * rb; dv2 = Math.sin(ab) * rb;
+      }
+      dropAt(CX + du2 * AW, CY + dv2 * BW, true);
+    }
+
+    // smoothed deposition rate → sound & state
+    depRate = depNow / Math.max(dt, 1e-4);
+    depRateSm += (depRate - depRateSm) * 0.05;
+  }
+
+  // ------------------------------------------------------------ grid gradient of the water surface (for shading)
+  function computeWaterGrad() {
+    var i, j, q, n = NGW, m = NGH;
+    for (j = 0; j < m; j++) {
+      for (i = 0; i < n; i++) {
+        q = j * n + i;
+        if (!gAct[q]) { gxW[q] = 0; gyW[q] = 0; continue; }
+        var hq = w[q] + 0.55 * wvA[q];
+        var hx0 = (i > 0 ? (w[q - 1] + 0.55 * wvA[q - 1]) : hq);
+        var hx1 = (i < n - 1 ? (w[q + 1] + 0.55 * wvA[q + 1]) : hq);
+        var hy0 = (j > 0 ? (w[q - n] + 0.55 * wvA[q - n]) : hq);
+        var hy1 = (j < m - 1 ? (w[q + n] + 0.55 * wvA[q + n]) : hq);
+        gxW[q] = (hx1 - hx0) * 0.5 * 0.62;
+        gyW[q] = (hy1 - hy0) * 0.5 * 0.62;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ buffer (well → pixels) & static per-pixel tables
+  var NBW0 = 480, NBH0 = 412;
+  var NBW = NBW0, NBH = NBH0;
+  var bufCanvas, bufCtx, bufImg, bufData;
+  var s00, s01, s10, s11, sw00, sw01, sw10, sw11, mAlpha;
+  var glR, glG, glB, saR, saG, saB, grainA;
+
+  function allocBuffer() {
+    bufCanvas = document.createElement("canvas");
+    bufCanvas.width = NBW; bufCanvas.height = NBH;
+    bufCtx = bufCanvas.getContext("2d");
+    bufImg = bufCtx.createImageData(NBW, NBH);
+    bufData = bufImg.data;
+    var n = NBW * NBH;
+    s00 = new Int32Array(n); s01 = new Int32Array(n); s10 = new Int32Array(n); s11 = new Int32Array(n);
+    sw00 = new Float32Array(n); sw01 = new Float32Array(n); sw10 = new Float32Array(n); sw11 = new Float32Array(n);
+    mAlpha = new Uint8Array(n);
+    glR = new Uint8Array(n); glG = new Uint8Array(n); glB = new Uint8Array(n);
+    saR = new Uint8Array(n); saG = new Uint8Array(n); saB = new Uint8Array(n);
+    grainA = new Float32Array(n);
+
+    var rr = mulberry32(6021);
+    // smooth value-noise tables (coarse random grids, bilinear lookup)
+    function vnoise(cx, cy, seed) {
+      var r2 = mulberry32(seed);
+      var gw = Math.max(2, Math.ceil(NBW / cx) + 2), gh = Math.max(2, Math.ceil(NBH / cy) + 2);
+      var g = new Float32Array(gw * gh);
+      for (var k = 0; k < g.length; k++) g[k] = r2();
+      return function (x, y) {
+        var fx = x / cx, fy = y / cy;
+        var ix = Math.floor(fx), iy = Math.floor(fy);
+        var tx = fx - ix, ty = fy - iy;
+        tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        var a = g[iy * gw + ix], b = g[iy * gw + ix + 1], c = g[(iy + 1) * gw + ix], d = g[(iy + 1) * gw + ix + 1];
+        return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+      };
+    }
+    var nA = vnoise(64, 64, 6031), nB = vnoise(18, 18, 6032), nFac = vnoise(2.6, 2.6, 6033), nGr = vnoise(1.5, 1.5, 6034);
+
+    var GLAZE = [0.026, 0.029, 0.034], AMB = [0.050, 0.060, 0.080];
+    var cosAz = Math.cos(LIGHT_AZ), sinAz = Math.sin(LIGHT_AZ);
+    for (var j = 0; j < NBH; j++) {
+      for (var i = 0; i < NBW; i++) {
+        var p = j * NBW + i;
+        // bilinear mapping to the grid
+        var fj = (j + 0.5) / NBH * (NGH - 1);
+        var j0 = Math.floor(fj); if (j0 > NGH - 2) j0 = NGH - 2; var tj = fj - j0;
+        var fi = (i + 0.5) / NBW * (NGW - 1);
+        var i0 = Math.floor(fi); if (i0 > NGW - 2) i0 = NGW - 2; var ti = fi - i0;
+        s00[p] = j0 * NGW + i0; s01[p] = s00[p] + 1; s10[p] = s00[p] + NGW; s11[p] = s10[p] + 1;
+        sw00[p] = (1 - ti) * (1 - tj); sw01[p] = ti * (1 - tj); sw10[p] = (1 - ti) * tj; sw11[p] = ti * tj;
+
+        var u = (i + 0.5) / NBW * 2 - 1, v = (j + 0.5) / NBH * 2 - 1;
+        var rho = Math.sqrt(u * u + v * v);
+        mAlpha[p] = Math.round(255 * ss(1.0, 0.992, rho));
+
+        var th = Math.atan2(v, u);
+        var cosf = Math.max(0, Math.cos(th - LIGHT_AZ));
+        // ===== matte black glaze base
+        var a1 = nA(i, j), a2 = nB(i, j);
+        var base = 0.78 + 0.50 * a1 + 0.25 * a2;
+        var warm = ss(0.48, 0.82, nA(i + 37, j + 11));
+        var ar = GLAZE[0] * base * (1 + 0.25 * warm) * (1 - 0.28 * (1 - warm));
+        var ag = GLAZE[1] * base * (1 + 0.05 * warm) * (1 - 0.10 * (1 - warm));
+        var ab = GLAZE[2] * base * (1 - 0.20 * warm) * (1 + 0.22 * (1 - warm));
+        // rim shadow creeps into the upper-left of the well
+        var lim = 1.0 - 0.065 * Math.pow(cosf, 1.15);
+        var sh = ss(lim - 0.04, lim + 0.02, rho) * ss(1.0, 0.94, rho);
+        var dif = 0.60 * (1 - 0.92 * sh);
+        // satin sheen where the inner slope turns to the window (lower-right)
+        var lr = 0.5 + 0.5 * Math.cos(th - (LIGHT_AZ + PI));
+        var sheen = Math.exp(-Math.pow((rho - 0.945) / 0.07, 2)) * lr * lr * 0.050;
+        // inner-wall foot darkening
+        var foot = 1 - 0.22 * Math.exp(-Math.pow((rho - 0.985) / 0.03, 2));
+        var lr_ = (ar * (AMB[0] + WIN_COL[0] * dif) + WIN_COL[0] * sheen) * foot;
+        var lg_ = (ag * (AMB[1] + WIN_COL[1] * dif) + WIN_COL[1] * sheen) * foot;
+        var lb_ = (ab * (AMB[2] + WIN_COL[2] * dif) + WIN_COL[2] * sheen) * foot;
+        glR[p] = TONE[toneIdx(lr_)];
+        glG[p] = TONE[toneIdx(lg_)];
+        glB[p] = TONE[toneIdx(lb_)];
+
+        // ===== salt crystal colour (facet noise + rare glint)
+        var fac = nFac(i, j);
+        var lum = 0.46 + 0.54 * fac;
+        var raw = rr();
+        var glint = raw > 0.9955 ? 0.50 : 0.0;
+        var sr = (0.86 * (0.16 + 0.98 * lum) + glint) * WIN_COL[0];
+        var sg = (0.86 * (0.16 + 0.98 * lum) + glint) * WIN_COL[1];
+        var sb = (0.84 * (0.15 + 0.98 * lum) + glint * 0.95) * WIN_COL[2];
+        saR[p] = TONE[toneIdx(sr)];
+        saG[p] = TONE[toneIdx(sg)];
+        saB[p] = TONE[toneIdx(sb)];
+        // grain for the coverage threshold (mixed raw + clustered)
+        grainA[p] = clamp(0.34 + 0.50 * raw + 0.46 * (nGr(i, j) - 0.5) + 0.26 * (fac - 0.5), 0, 1);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ shade the well into the buffer
+  function renderBuffer() {
+    var n = NBW * NBH, data = bufData;
+    var w00 = sw00, w01 = sw01, w10 = sw10, w11 = sw11;
+    var a0 = s00, a1 = s01, a2 = s10, a3 = s11;
+    var Wv = w, Dv = d, WX = gxW, WY = gyW, DS = dist;
+    for (var p = 0, i4 = 0; p < n; p++, i4 += 4) {
+      var b0 = a0[p], b1 = a1[p], b2 = a2[p], b3 = a3[p];
+      var u0 = w00[p], u1 = w01[p], u2 = w10[p], u3 = w11[p];
+      var wg = Wv[b0] * u0 + Wv[b1] * u1 + Wv[b2] * u2 + Wv[b3] * u3;
+      var dg = Dv[b0] * u0 + Dv[b1] * u1 + Dv[b2] * u2 + Dv[b3] * u3;
+      var cov = ss(0.40, 0.72, dg * (0.30 + 1.35 * grainA[p]));
+      var r = glR[p], g = glG[p], b = glB[p];
+      if (cov > 0.003) {
+        var ic = cov > 1 ? 1 : cov;
+        r += (saR[p] - r) * ic;
+        g += (saG[p] - g) * ic;
+        b += (saB[p] - b) * ic;
+      }
+      if (wg > 0.012) {
+        var wetA = ss(0.02, 0.14, wg);
+        var gx = WX[b0] * u0 + WX[b1] * u1 + WX[b2] * u2 + WX[b3] * u3;
+        var gy = WY[b0] * u0 + WY[b1] * u1 + WY[b2] * u2 + WY[b3] * u3;
+        var g2 = gx * gx + gy * gy;
+        var inv = 1 / (1 + g2);
+        var rx = -2 * gx * inv, ry = -2 * gy * inv, rz = (1 - g2) * inv;
+        var c = rx * LDX + ry * LDY + rz * LDZ;
+        var li = envIdx(c);
+        var nz = 1 / Math.sqrt(1 + g2);
+        var om = 1 - nz;
+        var Fw = 0.022 + 0.98 * om * om * om * om * om;
+        // meniscus glint at the edge of the film
+        var dq = DS[b0] * u0 + DS[b1] * u1 + DS[b2] * u2 + DS[b3] * u3;
+        var rim = Math.exp(-Math.pow(Math.max(dq - 0.55, 0) / 1.1, 2)) * (dq < 6 ? 1 : 0);
+        var specR = ENV_R[li] * Fw * 3.6 + ENVB_R[li] * 0.11 + 0.045 * rim;
+        var specG = ENV_G[li] * Fw * 3.6 + ENVB_G[li] * 0.11 + 0.050 * rim;
+        var specB = ENV_B[li] * Fw * 3.6 + ENVB_B[li] * 0.11 + 0.058 * rim;
+        var wr = r * 0.56 + TONE[toneIdx(specR + 0.003)];
+        var wg2 = g * 0.56 + TONE[toneIdx(specG + 0.005)];
+        var wb = b * 0.56 + TONE[toneIdx(specB + 0.008)];
+        r += (wr - r) * wetA;
+        g += (wg2 - g) * wetA;
+        b += (wb - b) * wetA;
+      }
+      data[i4] = r > 255 ? 255 : r;
+      data[i4 + 1] = g > 255 ? 255 : g;
+      data[i4 + 2] = b > 255 ? 255 : b;
+      data[i4 + 3] = mAlpha[p];
+    }
+    bufCtx.putImageData(bufImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ compose onto the visible canvas
+  function render() {
+    if (!cw || !chh) return;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(bgCanvas, 0, 0);
+    g.drawImage(bufCanvas, (CX - AW) * k, (CY - BW) * k, 2 * AW * k, 2 * BW * k);
+  }
+
+  // ------------------------------------------------------------ the static painting (table, millstone, plate rim, props)
+  function ellipseRing(g, rx, ry, rx2, ry2) {
+    g.beginPath(); g.ellipse(CX, CY, rx, ry, 0, 0, TAU);
+    g.ellipse(CX, CY, rx2, ry2, 0, 0, TAU, true);
+  }
+
+  function buildBg() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+
+    var r = mulberry32(6023);
+
+    // ---- the charred table
+    var grd = g.createLinearGradient(0, 0, UW * 0.72, UH);
+    grd.addColorStop(0, "#23201d");
+    grd.addColorStop(0.30, "#151413");
+    grd.addColorStop(0.66, "#0c0b0b");
+    grd.addColorStop(1, "#070707");
+    g.fillStyle = grd; g.fillRect(0, 0, UW, UH);
+    // long grain
+    for (var sG = 0; sG < 150; sG++) {
+      var gy0 = r() * UH * 1.1 - 60;
+      var x0 = r() * UW * 0.6 - 120, x1 = x0 + 500 + r() * 900;
+      g.strokeStyle = r() < 0.42 ? "rgba(190,168,140," + (0.012 + r() * 0.030).toFixed(3) + ")" : "rgba(0,0,0," + (0.05 + r() * 0.10).toFixed(3) + ")";
+      g.lineWidth = 0.6 + r() * 2.6;
+      g.beginPath();
+      g.moveTo(x0, gy0);
+      g.bezierCurveTo(x0 + 200, gy0 + (r() - 0.5) * 30, x0 + 420, gy0 + (r() - 0.5) * 40, x1, gy0 + (r() - 0.5) * 46);
+      g.stroke();
+    }
+    // the window's quiet pool on the table, upper left
+    var lg = g.createRadialGradient(210, 235, 0, 210, 235, 560);
+    lg.addColorStop(0, "rgba(255,236,206,0.115)");
+    lg.addColorStop(0.5, "rgba(236,214,184,0.035)");
+    lg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = lg; g.fillRect(0, 0, UW, UH);
+    // corner fall
+    var dg = g.createLinearGradient(UW * 0.25, UH * 0.15, UW, UH);
+    dg.addColorStop(0, "rgba(0,0,0,0)"); dg.addColorStop(1, "rgba(0,0,0,0.50)");
+    g.fillStyle = dg; g.fillRect(0, 0, UW, UH);
+
+    // ---- the millstone: side thickness, top face, furrows
+    g.fillStyle = "#080808";
+    g.beginPath(); g.ellipse(CX + 6, CY + 18, AM, BM, 0, 0, TAU); g.fill();
+    // side shading on the near crescent
+    g.save();
+    g.beginPath(); g.ellipse(CX + 6, CY + 18, AM, BM, 0, 0, TAU); g.ellipse(CX, CY, AM, BM, 0, 0, TAU, true);
+    g.clip("evenodd");
+    var sg = g.createLinearGradient(CX - AM * 0.6, CY, CX + AM * 0.6, CY);
+    sg.addColorStop(0, "#161514"); sg.addColorStop(0.5, "#0d0c0c"); sg.addColorStop(1, "#060606");
+    g.fillStyle = sg; g.fillRect(0, CY - 10, UW, BM + 80);
+    g.restore();
+    // top face
+    var mg = g.createLinearGradient(CX + Math.cos(LIGHT_AZ) * AM, CY + Math.sin(LIGHT_AZ) * BM, CX - Math.cos(LIGHT_AZ) * AM, CY - Math.sin(LIGHT_AZ) * BM);
+    mg.addColorStop(0, "#4c4741"); mg.addColorStop(0.22, "#34302b"); mg.addColorStop(0.55, "#1e1c19"); mg.addColorStop(1, "#0e0d0c");
+    g.fillStyle = mg; g.beginPath(); g.ellipse(CX, CY, AM, BM, 0, 0, TAU); g.fill();
+    // furrows: curved wings of combed grooves in the visible band
+    g.save();
+    g.beginPath(); g.ellipse(CX, CY, AM, BM, 0, 0, TAU); g.ellipse(CX, CY, AP, BP, 0, 0, TAU, true); g.clip("evenodd");
+    var NS = 11;
+    for (var wI = 0; wI < NS; wI++) {
+      var ph0 = wI * TAU / NS;
+      for (var dI = 0; dI < 5; dI++) {
+        var fr = 0.085 + (dI === 0 ? 0 : 0.11 + (dI - 1) * 0.075);
+        var a0 = ph0 + fr * TAU / NS;
+        // curved channel (the sweep turns by ~50° from plate edge to millstone edge)
+        var pts = [];
+        for (var st = 0; st <= 10; st++) {
+          var tS = st / 10;
+          var rrS = 0.845 + 0.175 * tS;
+          var thS = a0 - 0.88 * tS * tS;
+          pts.push([CX + AM * rrS * Math.cos(thS), CY + BM * rrS * Math.sin(thS)]);
+        }
+        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+        for (var pI = 1; pI < pts.length; pI++) g.lineTo(pts[pI][0], pts[pI][1]);
+        var litW = 0.5 + 0.5 * Math.cos(ph0 - LIGHT_AZ);
+        if (dI === 0) {
+          g.strokeStyle = "rgba(3,3,3,0.80)"; g.lineWidth = 10.0; g.stroke();
+          g.strokeStyle = "rgba(164,156,144," + (0.07 + 0.15 * litW).toFixed(3) + ")"; g.lineWidth = 1.4; g.stroke();
+        } else {
+          g.strokeStyle = (litW > 0.5 ? "rgba(190,180,164," : "rgba(0,0,0,") + (0.09 + 0.22 * litW).toFixed(3) + ")";
+          g.lineWidth = 3.0; g.stroke();
+          g.strokeStyle = "rgba(0,0,0,0.34)"; g.lineWidth = 1.0; g.stroke();
+        }
+      }
+    }
+    // mica specks & pits
+    for (var mc = 0; mc < 190; mc++) {
+      var ma = r() * TAU, mr = 0.845 + r() * 0.165;
+      var mx2 = CX + AM * mr * Math.cos(ma), my2 = CY + BM * mr * Math.sin(ma);
+      var ml = 0.5 + 0.5 * Math.cos(ma - LIGHT_AZ);
+      g.fillStyle = "rgba(214,218,226," + ((0.10 + r() * 0.30) * (0.25 + 0.75 * ml)).toFixed(3) + ")";
+      g.beginPath(); g.arc(mx2, my2, 0.5 + r() * 1.0, 0, TAU); g.fill();
+    }
+    for (var pc = 0; pc < 260; pc++) {
+      var pa = r() * TAU, pr = 0.845 + r() * 0.165;
+      g.fillStyle = "rgba(0,0,0," + (0.10 + r() * 0.24).toFixed(3) + ")";
+      g.beginPath(); g.arc(CX + AM * pr * Math.cos(pa), CY + BM * pr * Math.sin(pa), 0.8 + r() * 2.0, 0, TAU); g.fill();
+    }
+    g.restore();
+    // millstone outer edge contour + lit edge
+    g.strokeStyle = "rgba(0,0,0,0.75)"; g.lineWidth = 1.8;
+    g.beginPath(); g.ellipse(CX, CY, AM, BM, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(196,190,180,0.22)"; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(CX, CY, AM - 1.5, BM - 1.5, 0, LIGHT_AZ - 0.9, LIGHT_AZ + 0.9); g.stroke();
+    // millstone's shadow on the table
+    g.save();
+    g.translate(CX + 22, CY + 30); g.scale(1, BM / AM);
+    var msh = g.createRadialGradient(0, 0, AM * 0.90, 0, 0, AM * 1.16);
+    msh.addColorStop(0, "rgba(0,0,0,0.80)"); msh.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = msh; g.beginPath(); g.arc(0, 0, AM * 1.16, 0, TAU); g.fill();
+    g.restore();
+
+    // ---- the plate: cast shadow, silhouette, rim, wall
+    g.save();
+    g.translate(CX + 22, CY + 28); g.scale(1, BP / AP);
+    var psh = g.createRadialGradient(0, 0, AP * 0.97, 0, 0, AP * 1.14);
+    psh.addColorStop(0, "rgba(0,0,0,0.72)"); psh.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = psh; g.beginPath(); g.arc(0, 0, AP * 1.14, 0, TAU); g.fill();
+    g.restore();
+    // soft occlusion at the foot of the plate
+    g.save();
+    g.translate(CX + 4, CY + 8); g.scale(1, BP / AP);
+    var aoP = g.createRadialGradient(0, 0, AP * 0.99, 0, 0, AP * 1.05);
+    aoP.addColorStop(0, "rgba(0,0,0,0.62)"); aoP.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = aoP; g.beginPath(); g.arc(0, 0, AP * 1.05, 0, TAU); g.fill();
+    g.restore();
+    // silhouette (rim + wall + well base under the buffer)
+    var pg = g.createLinearGradient(CX + Math.cos(LIGHT_AZ) * AP, CY + Math.sin(LIGHT_AZ) * BP, CX - Math.cos(LIGHT_AZ) * AP, CY - Math.sin(LIGHT_AZ) * BP);
+    pg.addColorStop(0, "#31343a"); pg.addColorStop(0.22, "#22242a"); pg.addColorStop(0.55, "#131418"); pg.addColorStop(1, "#0a0a0c");
+    g.fillStyle = pg; g.beginPath(); g.ellipse(CX, CY, AP, BP, 0, 0, TAU); g.fill();
+    // rim top band & inner wall shading
+    g.save();
+    ellipseRing(g, AP * RIM_OUT, BP * RIM_OUT, AP * RIM_IN, BP * RIM_IN);
+    g.clip("evenodd");
+    var rmg = g.createLinearGradient(CX + Math.cos(LIGHT_AZ) * AP, CY + Math.sin(LIGHT_AZ) * BP, CX - Math.cos(LIGHT_AZ) * AP, CY - Math.sin(LIGHT_AZ) * BP);
+    rmg.addColorStop(0, "rgba(58,61,68,0.95)"); rmg.addColorStop(0.35, "rgba(34,36,42,0.95)"); rmg.addColorStop(0.75, "rgba(18,19,23,0.95)"); rmg.addColorStop(1, "rgba(10,10,12,0.95)");
+    g.fillStyle = rmg; g.fillRect(CX - AP, CY - BP, AP * 2, BP * 2);
+    // faint throwing ripples
+    g.lineWidth = 1.0;
+    for (var tr3 = 0; tr3 < 5; tr3++) {
+      var rrr = RIM_IN + (RIM_OUT - RIM_IN) * (0.16 + 0.19 * tr3);
+      g.strokeStyle = tr3 % 2 ? "rgba(200,208,220,0.055)" : "rgba(0,0,0,0.16)";
+      g.beginPath(); g.ellipse(CX, CY, AP * rrr, BP * rrr, 0, 0, TAU); g.stroke();
+    }
+    // satin sheen on the upper-left shoulder
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(176,186,204,0.30)"; g.lineWidth = 5.0;
+    g.shadowColor = "rgba(160,176,204,0.26)"; g.shadowBlur = 9;
+    g.beginPath(); g.ellipse(CX, CY, AP * 0.905, BP * 0.905, 0, LIGHT_AZ - 0.80, LIGHT_AZ + 0.80); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(228,232,240,0.30)"; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(CX, CY, AP * (RIM_IN + 0.012), BP * (RIM_IN + 0.012), 0, LIGHT_AZ - 0.85, LIGHT_AZ + 0.85); g.stroke();
+    g.restore();
+    // inner wall band (between well edge and rim inner edge)
+    g.save();
+    ellipseRing(g, AP * RIM_IN, BP * RIM_IN, AP * RW, BP * RW);
+    g.clip("evenodd");
+    g.fillStyle = "#101115"; g.fillRect(CX - AP, CY - BP, AP * 2, BP * 2);
+    // lit crescent of the inner wall on the lower-right
+    g.strokeStyle = "rgba(140,152,172,0.36)"; g.lineWidth = 6.0;
+    g.shadowColor = "rgba(140,154,178,0.30)"; g.shadowBlur = 8;
+    g.beginPath(); g.ellipse(CX, CY, AP * (RW + 0.022), BP * (RW + 0.022), 0, LIGHT_AZ + PI - 0.95, LIGHT_AZ + PI + 0.95); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(232,236,244,0.36)"; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(CX, CY, AP * (RW + 0.030), BP * (RW + 0.030), 0, LIGHT_AZ + PI - 0.6, LIGHT_AZ + PI + 0.6); g.stroke();
+    g.restore();
+    // iron-broken lip (outer rolled edge)
+    g.save();
+    ellipseRing(g, AP * 1.003, BP * 1.003, AP * RIM_OUT, BP * RIM_OUT);
+    g.clip("evenodd");
+    g.fillStyle = "rgba(96,52,26,0.80)"; g.fillRect(CX - AP, CY - BP, AP * 2.2, BP * 2.2);
+    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 2.4;
+    g.beginPath(); g.ellipse(CX, CY, AP * 1.001, BP * 1.001, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(212,178,140,0.34)"; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(CX, CY, AP * 0.985, BP * 0.985, 0, LIGHT_AZ - 0.9, LIGHT_AZ + 0.9); g.stroke();
+    g.restore();
+    // contour lines
+    g.strokeStyle = "rgba(0,0,0,0.82)"; g.lineWidth = 2.0;
+    g.beginPath(); g.ellipse(CX, CY, AP, BP, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.60)"; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(CX, CY, AP * RIM_OUT, BP * RIM_OUT, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.70)"; g.lineWidth = 2.0;
+    g.beginPath(); g.ellipse(CX, CY, AP * RIM_IN, BP * RIM_IN, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(176,188,208,0.22)"; g.lineWidth = 1.0;
+    g.beginPath(); g.ellipse(CX, CY, AP * RIM_IN - 1.2, BP * RIM_IN - 1.2, 0, LIGHT_AZ - 0.9, LIGHT_AZ + 0.9); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.78)"; g.lineWidth = 1.8;
+    g.beginPath(); g.ellipse(CX, CY, AP * RW, BP * RW, 0, 0, TAU); g.stroke();
+    // well base (under the buffer)
+    var wbg = g.createRadialGradient(CX - AP * RW * 0.25, CY - BP * RW * 0.25, 10, CX, CY, AP * RW * 1.05);
+    wbg.addColorStop(0, "#1b1c21"); wbg.addColorStop(0.6, "#14151a"); wbg.addColorStop(1, "#0c0c0f");
+    g.fillStyle = wbg; g.beginPath(); g.ellipse(CX, CY, AP * RW, BP * RW, 0, 0, TAU); g.fill();
+
+    // ---- props ----------------------------------------------------------------
+    // 1 · a small white porcelain dish of coarse salt, upper right
+    (function () {
+      var px = 1005, py = 200, da = 77, db = 68;
+      var shg = g.createRadialGradient(px + 14, py + 18, da * 0.5, px + 14, py + 18, da * 1.4);
+      shg.addColorStop(0, "rgba(0,0,0,0.62)"); shg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = shg; g.beginPath(); g.arc(px + 14, py + 18, da * 1.4, 0, TAU); g.fill();
+      var pgd = g.createLinearGradient(px + LDX * da, py + LDY * db, px - LDX * da, py - LDY * db);
+      pgd.addColorStop(0, "#d9d4c8"); pgd.addColorStop(0.35, "#b5b0a4"); pgd.addColorStop(0.75, "#6f6b62"); pgd.addColorStop(1, "#3a3733");
+      g.fillStyle = pgd; g.beginPath(); g.ellipse(px, py, da, db, 0, 0, TAU); g.fill();
+      g.fillStyle = "rgba(20,18,16,0.55)"; g.beginPath(); g.ellipse(px, py, da * 0.84, db * 0.82, 0, 0, TAU); g.fill();
+      var ig = g.createRadialGradient(px - 12, py - 10, 4, px, py, da * 0.80);
+      ig.addColorStop(0, "#c9c4b6"); ig.addColorStop(0.55, "#a09b8f"); ig.addColorStop(1, "#57544d");
+      g.fillStyle = ig; g.beginPath(); g.ellipse(px, py, da * 0.80, db * 0.78, 0, 0, TAU); g.fill();
+      // salt heap
+      var hg = g.createRadialGradient(px - 8, py - 8, 2, px, py, 42);
+      hg.addColorStop(0, "rgba(244,244,238,0.98)"); hg.addColorStop(0.6, "rgba(196,198,194,0.96)"); hg.addColorStop(1, "rgba(92,94,94,0.9)");
+      g.fillStyle = hg; g.beginPath(); g.ellipse(px, py + 2, 40, 30, 0, 0, TAU); g.fill();
+      var rr2 = mulberry32(6071);
+      for (var k = 0; k < 30; k++) {
+        var aa = rr2() * TAU, rrd = Math.sqrt(rr2()) * 36;
+        var sx2 = px + Math.cos(aa) * rrd, sy2 = py + 2 + Math.sin(aa) * rrd * 0.72;
+        var sz2 = 2.4 + rr2() * 5.0, rt = rr2() * PI;
+        g.save(); g.translate(sx2, sy2); g.rotate(rt);
+        g.fillStyle = rr2() < 0.5 ? "rgba(246,246,240,0.95)" : "rgba(190,192,188,0.92)";
+        g.fillRect(-sz2 / 2, -sz2 / 2, sz2, sz2);
+        g.fillStyle = "rgba(60,62,64,0.45)"; g.fillRect(-sz2 / 2, sz2 * 0.18, sz2, sz2 * 0.32);
+        g.restore();
+      }
+      // a few escaped crystals on the table
+      var esc = [[983, 271, 4.5], [968, 284, 3], [1016, 278, 5.5], [1032, 268, 2.8], [1000, 286, 2.2], [1046, 281, 3.4]];
+      for (var e = 0; e < esc.length; e++) {
+        g.save(); g.translate(esc[e][0], esc[e][1]); g.rotate(rr2() * PI);
+        g.fillStyle = "rgba(232,234,230,0.92)"; g.fillRect(-esc[e][2] / 2, -esc[e][2] / 2, esc[e][2], esc[e][2]);
+        g.fillStyle = "rgba(70,72,74,0.45)"; g.fillRect(-esc[e][2] / 2, esc[e][2] * 0.15, esc[e][2], esc[e][2] * 0.35);
+        g.restore();
+      }
+    })();
+    // 2 · the same glaze cup with brine still in it, a ring only beginning, lower left
+    (function () {
+      var px = 221, py = 1348, ba = 76, bb = 66;
+      var shg = g.createRadialGradient(px + 14, py + 18, ba * 0.5, px + 14, py + 18, ba * 1.4);
+      shg.addColorStop(0, "rgba(0,0,0,0.65)"); shg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = shg; g.beginPath(); g.arc(px + 14, py + 18, ba * 1.4, 0, TAU); g.fill();
+      var cg = g.createLinearGradient(px + LDX * ba, py + LDY * bb, px - LDX * ba, py - LDY * bb);
+      cg.addColorStop(0, "#3b3e45"); cg.addColorStop(0.3, "#24262b"); cg.addColorStop(0.7, "#111216"); cg.addColorStop(1, "#08080a");
+      g.fillStyle = cg; g.beginPath(); g.ellipse(px, py, ba, bb, 0, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(96,52,26,0.72)"; g.lineWidth = 2.6;
+      g.beginPath(); g.ellipse(px, py, ba * 0.985, bb * 0.985, 0, 0, TAU); g.stroke();
+      // inner wall & brine
+      g.fillStyle = "#0c0d10"; g.beginPath(); g.ellipse(px, py, ba * 0.74, bb * 0.74, 0, 0, TAU); g.fill();
+      var wg = g.createRadialGradient(px - 10, py - 8, 2, px, py, ba * 0.70);
+      wg.addColorStop(0, "rgba(96,108,126,0.55)"); wg.addColorStop(0.55, "rgba(42,50,62,0.55)"); wg.addColorStop(1, "rgba(8,10,12,0.9)");
+      g.fillStyle = wg; g.beginPath(); g.ellipse(px, py, ba * 0.70, bb * 0.70, 0, 0, TAU); g.fill();
+      // window lying on the brine
+      g.save(); g.translate(px - 6, py - 6); g.rotate(-0.5);
+      var hl = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      hl.addColorStop(0, "rgba(238,236,228,0.42)"); hl.addColorStop(1, "rgba(238,236,228,0)");
+      g.scale(ba * 0.42, bb * 0.16); g.fillStyle = hl; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill();
+      g.restore();
+      // meniscus sheen lower right
+      g.strokeStyle = "rgba(206,216,232,0.42)"; g.lineWidth = 3.2;
+      g.beginPath(); g.ellipse(px, py, ba * 0.685, bb * 0.685, 0, LIGHT_AZ + PI - 0.85, LIGHT_AZ + PI + 0.85); g.stroke();
+      // first thin ring of crystals
+      g.strokeStyle = "rgba(238,240,234,0.82)"; g.lineWidth = 2.0;
+      g.beginPath(); g.ellipse(px, py, ba * 0.688, bb * 0.688, 0, 0, TAU); g.stroke();
+      var rr3 = mulberry32(6072);
+      for (var k = 0; k < 46; k++) {
+        var aa = rr3() * TAU;
+        var sx2 = px + Math.cos(aa) * ba * (0.688 + (rr3() - 0.5) * 0.03), sy2 = py + Math.sin(aa) * bb * (0.688 + (rr3() - 0.5) * 0.03);
+        var sz2 = 1.2 + rr3() * 1.8;
+        g.fillStyle = rr3() < 0.6 ? "rgba(244,246,240,0.9)" : "rgba(190,194,190,0.8)";
+        g.fillRect(sx2 - sz2 / 2, sy2 - sz2 / 2, sz2, sz2);
+      }
+    })();
+    // 3 · a salt flower — a cluster of large hopper crystals, lower right
+    (function () {
+      var px = 991, py = 1364;
+      var shg = g.createRadialGradient(px + 12, py + 16, 10, px + 12, py + 16, 86);
+      shg.addColorStop(0, "rgba(0,0,0,0.70)"); shg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = shg; g.beginPath(); g.ellipse(px + 12, py + 16, 86, 76, 0, 0, TAU); g.fill();
+      var fl = [[0, 4, 52, 0.35], [-35, 20, 36, 1.25], [31, 23, 34, 2.35], [24, -29, 36, 0.82], [-23, -31, 32, 1.95], [47, -5, 25, 0.55], [-49, -4, 23, 2.75]];
+      for (var c = 0; c < fl.length; c++) {
+        var ox = fl[c][0], oy = fl[c][1], sz = fl[c][2], rt = fl[c][3];
+        g.save(); g.translate(px + ox, py + oy); g.rotate(rt);
+        // stepped terrace squares from outside in
+        var steps = 4;
+        for (var st2 = 0; st2 < steps; st2++) {
+          var ss2 = sz * (1 - st2 * 0.21);
+          var sh2 = st2 / (steps - 1);
+          var grd2 = g.createLinearGradient(-ss2 / 2, -ss2 / 2, ss2 / 2, ss2 / 2);
+          var l0 = Math.round(214 - 70 * sh2), l1 = Math.round(140 - 60 * sh2);
+          grd2.addColorStop(0, "rgb(" + l0 + "," + l0 + "," + (l0 - 4) + ")");
+          grd2.addColorStop(1, "rgb(" + l1 + "," + l1 + "," + (l1 - 2) + ")");
+          g.fillStyle = grd2;
+          g.fillRect(-ss2 / 2, -ss2 / 2, ss2, ss2);
+          g.strokeStyle = "rgba(40,42,44,0.55)"; g.lineWidth = 1.1;
+          g.strokeRect(-ss2 / 2, -ss2 / 2, ss2, ss2);
+        }
+        g.restore();
+      }
+      var rr4 = mulberry32(6073);
+      for (var k = 0; k < 24; k++) {
+        var aa = rr4() * TAU, rd = 46 + rr4() * 46;
+        var sx2 = px + Math.cos(aa) * rd, sy2 = py + Math.sin(aa) * rd * 0.9;
+        var sz2 = 2 + rr4() * 4;
+        g.save(); g.translate(sx2, sy2); g.rotate(rr4() * PI);
+        g.fillStyle = "rgba(226,228,224,0.9)"; g.fillRect(-sz2 / 2, -sz2 / 2, sz2, sz2);
+        g.restore();
+      }
+    })();
+
+    // ---- vignette
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.47, UW * 0.30, UW * 0.5, UH * 0.47, UH * 0.70);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.46)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+  }
+
+  // ------------------------------------------------------------ pointer
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function pointerDownAt(x, y) {
+    hideHint();
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y;
+    ptr.t0 = simTime; ptr.moved = 0; ptr.hold = 0;
+    handX = x; handY = y; handOn = true;
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    var d2 = dx * dx + dy * dy;
+    ptr.moved = Math.max(ptr.moved, Math.sqrt(d2));
+    if (!ptr.drag && d2 > 12 * 12) ptr.drag = true;
+    handX = x; handY = y;
+    ptr.lx = x; ptr.ly = y;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    ptr.down = false; handOn = false;
+    if (!ptr.drag) {
+      var held = simTime - ptr.t0;
+      if (held < 0.26 && ptr.moved < 10) dropAt(ptr.x0, ptr.y0, false);
+    }
+    ptr.drag = false;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ Drying slider
+  var axisDrag = false;
+  function dryingWord(v) { return v < 0.26 ? "wet film" : (v < 0.72 ? "slow drying" : "quick crust"); }
+  function syncAxis() {
+    axisKnob.style.left = (dryingBase * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(dryingBase * 100));
+    axisVal.textContent = dryingWord(dryingBase);
+  }
+  function setDrying(v) { dryingBase = clamp(v, 0, 1); syncAxis(); }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setDrying((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) { axisDrag = true; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  axis.addEventListener("pointermove", function (e) { if (!axisDrag) return; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setDrying(dryingBase - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setDrying(dryingBase + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setDrying(0); e.preventDefault(); }
+    else if (e.key === "End") { setDrying(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  var resScale = 1, lvl = 0, MIN_RES = 1.0;
+  var bgCanvas, bgCtx;
+  var W = 0, H = 0, cw = 0, chh = 0, k = 1, DPR = 1;
+
+  function applyLevel() {
+    var sc = [1.0, 0.86, 0.74, 0.62][lvl] || 0.62;
+    var nw = Math.max(120, Math.round(NGW0 * sc)), nh = Math.max(104, Math.round(NGH0 * sc));
+    if (nw !== NGW || nh !== NGH) setGridRes(nw, nh);
+    NBW = Math.max(280, Math.round(NBW0 * sc));
+    NBH = Math.max(240, Math.round(NBH0 * sc));
+    allocBuffer();
+  }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); render(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); render(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    computeWaterGrad();
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    renderBuffer();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t3 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    // sound follows the drying
+    var wet01 = clamp(wetFraction(), 0, 1);
+    Sound.tickSound(dryingCur, wet01, charge);
+    Sound.maybeTick(dt, 0.4 + 26 * depRateSm + 5 * charge * wet01);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function wetFraction() {
+    var n = 0; for (var q = 0; q < NT; q += 7) { if (w[q] > 0.02) n++; }
+    return n / (NT / 7);
+  }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    buildBg();
+    render();
+  }
+
+  function newPlate() {
+    dryingBase = 0.50; dryingCur = 0.50; charge = 0;
+    ptr.down = false; ptr.drag = false; ptr.hold = 0; ptr.moved = 0;
+    breezes.length = 0;
+    dropCount = 0; autoDropCount = 0; rippleCount = 0; breezeCount = 0;
+    simTime = 0; nextAutoDrop = 2.6; nextBreeze = 4.5;
+    depRate = 0; depRateSm = 0;
+    handOn = false;
+    lvl = 0; resScale = 1;
+    buildInitialState(6006);
+    NBW = NBW0; NBH = NBH0;
+    allocBuffer();
+    syncAxis();
+    render();
+    Sound.clink();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-white-rings-left-by-drying.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPlate);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  bgCanvas = document.createElement("canvas");
+  bgCtx = bgCanvas.getContext("2d");
+  buildInitialState(6006);
+  allocBuffer();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simTime = 0;
+  start();
+
+  // ------------------------------------------------------------ state for checks and stills
+  window.ChiPlate = {
+    state: function () {
+      var n = 0, depSum = 0, depMax = 0, wSum = 0, minU = 9, maxU = -9, maxR = 0;
+      for (var q = 0; q < NT; q++) {
+        depSum += d[q]; if (d[q] > depMax) depMax = d[q];
+        wSum += w[q];
+        if (w[q] > 0.02) {
+          n++;
+          if (gu[q] < minU) minU = gu[q];
+          if (gu[q] > maxU) maxU = gu[q];
+          var rq = Math.sqrt(gu[q] * gu[q] + gv[q] * gv[q]);
+          if (rq > maxR) maxR = rq;
+        }
+      }
+      return {
+        t: simTime, drying: dryingBase, dryingCur: dryingCur, evapBase: evapBase,
+        wet: n, wetSum: wSum, wetMinU: minU, wetMaxU: maxU, wetReach: maxR,
+        depSum: depSum, depMax: depMax, depRate: depRateSm,
+        drops: dropCount, autoDrops: autoDropCount, ripples: rippleCount, breezes: breezeCount,
+        charge: charge, hold: ptr.hold, handX: handX, handY: handY,
+        ptrDown: ptr.down, dragging: ptr.drag,
+        NGW: NGW, NGH: NGH, NBW: NBW, NBH: NBH, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs,
+        raf: !!raf, sound: Sound.isOn(), lvl: lvl
+      };
+    },
+    reset: newPlate,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setDrying: setDrying,
+    getDrying: function () { return dryingBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    drop: function (x, y) { return dropAt(x, y, false); },
+    probe: function (u, v) {
+      var gi = Math.floor((u + 1) * 0.5 * NGW), gj = Math.floor((v + 1) * 0.5 * NGH);
+      var gq = gj * NGW + gi;
+      var pi = Math.floor((u + 1) * 0.5 * NBW), pj = Math.floor((v + 1) * 0.5 * NBH);
+      var pq = pj * NBW + pi;
+      return {
+        grid: { w: w[gq], s: s[gq], d: d[gq], dist: dist[gq], gx: gxW[gq], gy: gyW[gq], wv: wvA[gq] },
+        buf: { gl: [glR[pq], glG[pq], glB[pq]], sa: [saR[pq], saG[pq], saB[pq]], grain: grainA[pq], alpha: mAlpha[pq],
+               out: [bufData[pq * 4], bufData[pq * 4 + 1], bufData[pq * 4 + 2], bufData[pq * 4 + 3]] }
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

@@ -2655,6 +2655,448 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 60 wall painting */
+// The side walls of room LXVI are painted in the shader itself: a matte black-glazed stoneware plate sits on a
+// black basalt millstone carved with eleven curved wings of furrows, on a charred table under one low winter window
+// from the upper left. A shallow film of salt water inside the plate has dried from its edge; where the water was
+// pinned to the glaze the salt settled as cubic hopper crystals along the contact line — the coffee-ring effect —
+// leaving white rings that thicken and break as the edge stuck and slipped inwards. A second pool at the upper
+// right re-dissolved part of the first and laid its own rings; two drops ate round holes; two fingertip pushes
+// laid fans of fine arcs beyond the old ring. Outside the plate: a white porcelain dish of coarse sea salt, a black-
+// glazed cup still holding brine with its first thin white ring, and a salt flower of large hopper crystals.
+
+function saltRingsWallMaterial() {
+  // room 60 — the white rings left by drying: basalt millstone, black-glazed plate, halite hopper-crystal rings.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+
+// the pinned contact line is not a circle: F1 (wavenumbers 2–5) and F2 (7–13) close slowly wobbling outlines
+float F1(float a){
+  return 0.40 * cos(2.0 * a + 0.6) + 0.34 * cos(3.0 * a - 1.2) + 0.27 * cos(4.0 * a + 2.1) + 0.20 * cos(5.0 * a + 0.3);
+}
+float F2(float a){
+  return 0.22 * cos(7.0 * a + 1.1) + 0.19 * cos(8.0 * a - 0.4) + 0.16 * cos(9.0 * a + 2.6)
+       + 0.14 * cos(10.0 * a + 0.9) + 0.12 * cos(11.0 * a - 1.7) + 0.10 * cos(13.0 * a + 0.2);
+}
+
+// a coffee ring: sharp exponential cut outside the contact line, Gaussian tail inside
+float ringAt(float ra, float R, float k, float wOut, float wIn){
+  float d = ra - k * R;
+  return d < 0.0 ? exp(d / wOut) : exp(-(d / wIn) * (d / wIn));
+}
+
+// one large hopper crystal: returns (coverage, shade); l is the local square in [-1,1]
+vec2 hopper(vec2 p, vec2 c, float sz, float rot, float n){
+  vec2 d = p - c;
+  float cs = cos(rot), sn = sin(rot);
+  vec2 l = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / sz;
+  float t = max(abs(l.x), abs(l.y));
+  if (t > 1.0) return vec2(0.0);
+  float x = t * n;
+  float h = (floor(x) + 0.18 + 0.74 * fract(x)) / n;
+  float lit = 0.70 + 0.42 * dot(normalize(d + vec2(1e-4)), vec2(-0.707, 0.707));
+  lit = clamp(lit, 0.34, 1.18);
+  float edge = smoothstep(0.0, 0.10, 1.0 - t);
+  float sh = (0.30 + 0.84 * h) * lit;
+  return vec2(edge, clamp(sh, 0.0, 1.35));
+}
+
+void main(){
+  float PI = 3.14159265;
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+  float eg = min(min(6.1 - abs(x), 2.7 - abs(y)), 2.0);
+  // the window stands high at the upper left: everything is lit along (-x, +y)
+  vec2 ldir = vec2(-0.7071, 0.7071);
+  float litB = clamp(0.46 - x * 0.070 + y * 0.105, 0.0, 1.0);
+
+  vec2 pc = vec2(0.0, 0.06);          // the plate centre
+  float Rp = 1.78;                    // the outer edge of the rolled lip
+  vec2 pm = pc + vec2(0.03, -0.02);   // the millstone centre
+  float Ro = 2.18;                    // the outer edge of the millstone
+  vec2 q = p - pc;
+  float r = length(q);
+  float ang = atan(q.y, q.x);
+  vec2 qm = p - pm;
+  float rm = length(qm);
+  float am = atan(qm.y, qm.x);
+
+  // ================================================================ the charred table
+  float g1 = fbm(vec2(x * 0.50 + 2.0, y * 0.95 + 5.0));
+  float g2 = fbm(vec2(x * 1.35 + 8.0, y * 3.1 + 1.0));
+  float g3 = fbm(vec2(x * 0.42 + 13.0, y * 14.0 + 7.0));       // long charred grain lying along x
+  float stk = 0.55 * vn(vec2(x * 0.55 + y * 0.06, y * 10.5)) + 0.45 * vn(vec2(x * 1.3 + 3.0, y * 27.0 + 2.0));
+  vec3 table = mix(vec3(0.018, 0.017, 0.016), vec3(0.132, 0.124, 0.114), clamp(0.50 * g1 + 0.30 * g2 + 0.34 * g3, 0.0, 1.0));
+  table *= 0.62 + 0.62 * stk;
+  table *= 0.22 + 1.26 * litB;
+  // the low winter window lying across the table as a soft long streak at the upper left
+  float streak = gs((x * 0.55 + y * 0.83) + 1.6 + 0.30 * vn(p * 0.5), 0.50);
+  table += vec3(0.070, 0.066, 0.058) * (0.42 * streak * clamp(0.60 - x * 0.09 + y * 0.10, 0.0, 1.0));
+  table += vec3(0.030, 0.029, 0.027) * (0.45 * gs(length(p - vec2(-4.6, 2.0)), 3.2));
+  // the shadow of the millstone pulled long to the lower right
+  table *= 1.0 - 0.55 * smoothstep(Ro + 0.62, Ro - 0.04, length(qm - vec2(0.26, -0.30)));
+  // darker towards the far ends of the wall
+  table *= 0.55 + 0.45 * smoothstep(0.0, 1.6, eg);
+
+  vec3 col = table;
+
+  // ================================================================ the white porcelain dish of coarse salt, upper right
+  vec2 pd = vec2(3.55, 1.62);
+  {
+    vec2 dp = p - pd; float rd = length(dp);
+    float rmD = 0.43;
+    col *= 1.0 - 0.50 * smoothstep(rmD + 0.17, rmD - 0.03, length(dp - vec2(0.085, -0.095)));
+    float dm = smoothstep(rmD + 0.008, rmD - 0.008, rd);
+    if (dm > 0.001) {
+      float d = rd / rmD;
+      float lg = clamp(0.55 + 0.55 * dot(normalize(dp + vec2(1e-4)), ldir), 0.0, 1.2);
+      vec3 por = vec3(0.64, 0.62, 0.575) * (0.58 + 0.52 * lg);
+      // inner wall: the top of the inner wall falls into shadow, the room side catches the light
+      por *= mix(0.72, 1.06, smoothstep(0.64, 0.80, d));
+      // the rolled outer rim catches a thin sheen on the upper left
+      por += vec3(0.22, 0.21, 0.195) * (0.55 * smoothstep(0.80, 0.86, d) * smoothstep(0.985, 0.90, d) * smoothstep(0.2, 0.9, lg));
+      // the outer lip falls away
+      por *= mix(1.0, 0.62, smoothstep(0.93, 1.0, d));
+      // the heap of coarse sea salt, a hollowed dome of small hopper and cube crystals
+      vec2 dh = dp / vec2(0.270, 0.252);
+      float rh = length(dh);
+      float hm = smoothstep(1.03, 0.94, rh);
+      vec3 dishC = por;
+      if (hm > 0.001) {
+        vec2 cg = dp * 46.0; vec2 ci = floor(cg); vec2 lc = fract(cg) - 0.5;
+        float cr = h21(ci + 41.0);
+        float tt = max(abs(lc.x), abs(lc.y)) * 2.0;
+        float stp = floor(tt * 3.0 + cr) / 4.0;
+        float fac = 0.62 + 0.46 * stp + 0.16 * cr;
+        float dome = 0.74 + 0.42 * (1.0 - rh * rh) * clamp(0.5 + 0.5 * dot(normalize(dh + vec2(1e-4)), ldir), 0.0, 1.0);
+        float hollow = 0.86 + 0.20 * rh;
+        vec3 sc = vec3(0.88, 0.87, 0.84) * fac * dome * hollow;
+        dishC = mix(por, sc, smoothstep(0.0, 0.30, hm));
+      }
+      col = mix(col, dishC, dm);
+    }
+    // a few crystals that fell out of the dish lie scattered on the charred table below it
+    vec2 sg = dp * 26.0; vec2 si = floor(sg); vec2 sl = fract(sg) - 0.5;
+    float sr = h21(si + 7.7);
+    float scat = step(0.84, sr) * smoothstep(0.42, 0.25, max(abs(sl.x), abs(sl.y)))
+               * smoothstep(0.56, 0.50, rd) * smoothstep(0.62, 0.86, rd) * step(dp.y, 0.25) * smoothstep(-1.1, -0.8, dp.y);
+    col = mix(col, vec3(0.80, 0.79, 0.76) * (0.72 + 0.5 * h21(si + 2.2)), clamp(scat, 0.0, 1.0) * (1.0 - dm));
+  }
+
+  // ================================================================ the small black-glazed cup still holding brine, lower left
+  vec2 pcup = vec2(-3.55, -1.60);
+  {
+    vec2 dp = p - pcup; float rd = length(dp);
+    float rmC = 0.37;
+    col *= 1.0 - 0.50 * smoothstep(rmC + 0.15, rmC - 0.03, length(dp - vec2(0.07, -0.08)));
+    float cm = smoothstep(rmC + 0.008, rmC - 0.008, rd);
+    if (cm > 0.001) {
+      float d = rd / rmC;
+      float lg = clamp(0.55 + 0.55 * dot(normalize(dp + vec2(1e-4)), ldir), 0.0, 1.2);
+      vec3 cup = vec3(0.070, 0.076, 0.086) * (0.62 + 0.62 * lg) * (0.86 + 0.26 * vn(dp * 40.0));
+      // the rolled lip with a thin sheen on the upper-left shoulder
+      cup += vec3(0.17, 0.175, 0.19) * (0.62 * smoothstep(0.80, 0.86, d) * smoothstep(0.985, 0.90, d) * smoothstep(0.2, 0.9, lg));
+      cup *= mix(1.0, 0.55, smoothstep(0.93, 1.0, d));
+      // the inner wall of the cup
+      float wallM = smoothstep(0.70, 0.76, d) * smoothstep(0.86, 0.78, d);
+      cup = mix(cup, cup * 1.25 + vec3(0.03, 0.032, 0.036), wallM);
+      // the brine: a mirror lying to 0.70 of the radius; the window lies on it as a blurred oval, meniscus bright at the edge
+      float wt = smoothstep(0.705, 0.69, d);
+      if (wt > 0.001) {
+        vec2 dw = dp / rmC;
+        float oval = smoothstep(1.0, 0.35, length((dw - vec2(-0.10, 0.06)) / vec2(0.34, 0.20)));
+        vec3 brine = vec3(0.095, 0.110, 0.130);
+        brine += vec3(0.42, 0.44, 0.47) * (oval * 0.62);
+        brine += vec3(0.55, 0.57, 0.60) * (0.30 * gs(length((dw - vec2(-0.16, 0.13)) / vec2(0.18, 0.06)), 1.0));
+        brine *= 0.70 + 0.40 * smoothstep(0.0, 0.65, d);
+        // the first thin white ring just forming along the water line, tiny crystals riding on it
+        float rr = abs(d - 0.690);
+        float ring = smoothstep(0.034, 0.010, rr);
+        float cg = h21(floor(vec2(atan(dw.y, dw.x) * 30.0, 1.0)) + floor(dw * 60.0)) ;
+        brine = mix(brine, vec3(0.86, 0.86, 0.84) * (0.72 + 0.45 * cg), ring * (0.72 + 0.28 * cg));
+        // bright meniscus line at the outer edge of the water
+        brine += vec3(0.44, 0.46, 0.50) * (0.50 * smoothstep(0.016, 0.002, abs(d - 0.700)));
+        cup = mix(cup, brine, wt);
+      }
+      col = mix(col, cup, cm);
+    }
+  }
+
+  // ================================================================ the salt flower, lower right — eight large hopper crystals leaning together
+  vec2 pf = vec2(3.74, -1.52);
+  {
+    col *= 1.0 - 0.42 * smoothstep(0.62, 0.08, length((p - pf) - vec2(0.07, -0.08)));
+    vec2 h1 = hopper(p, pf + vec2(-0.14, 0.11), 0.165, 0.32, 4.0);
+    vec2 h2 = hopper(p, pf + vec2(0.04, 0.17), 0.155, 0.95, 3.0);
+    vec2 h3 = hopper(p, pf + vec2(0.17, 0.05), 0.170, 0.12, 5.0);
+    vec2 h4 = hopper(p, pf + vec2(0.19, -0.14), 0.160, 0.66, 4.0);
+    vec2 h5 = hopper(p, pf + vec2(0.05, -0.20), 0.150, 1.22, 3.0);
+    vec2 h6 = hopper(p, pf + vec2(-0.14, -0.17), 0.165, 0.48, 4.0);
+    vec2 h7 = hopper(p, pf + vec2(-0.20, -0.02), 0.155, 1.05, 5.0);
+    vec2 h8 = hopper(p, pf + vec2(-0.01, -0.01), 0.180, 0.22, 4.0);
+    // inner glow of the salt flower
+    float glow = gs(length(p - pf), 0.30);
+    col += vec3(0.42, 0.42, 0.41) * (0.22 * glow);
+    vec3 fc = vec3(0.86, 0.86, 0.84);
+    // blend the crystals back to front by coverage
+    float cov = 0.0; float shd = 0.0;
+    if (h1.x > cov) { cov = h1.x; shd = h1.y; }
+    if (h2.x > cov) { cov = h2.x; shd = h2.y; }
+    if (h3.x > cov) { cov = h3.x; shd = h3.y; }
+    if (h4.x > cov) { cov = h4.x; shd = h4.y; }
+    if (h5.x > cov) { cov = h5.x; shd = h5.y; }
+    if (h6.x > cov) { cov = h6.x; shd = h6.y; }
+    if (h7.x > cov) { cov = h7.x; shd = h7.y; }
+    if (h8.x > cov) { cov = h8.x; shd = h8.y; }
+    col = mix(col, fc * shd, clamp(cov, 0.0, 1.0) * 0.96);
+    // crumbs of crystal around the flower
+    vec2 bg = (p - pf) * 30.0; vec2 bi = floor(bg); vec2 bl = fract(bg) - 0.5;
+    float br = h21(bi + 13.0);
+    float crumb = step(0.80, br) * smoothstep(0.44, 0.24, max(abs(bl.x), abs(bl.y))) * smoothstep(0.38, 0.50, length(p - pf)) * smoothstep(0.74, 0.52, length(p - pf));
+    col = mix(col, vec3(0.78, 0.78, 0.76) * (0.65 + 0.5 * h21(bi + 6.0)), clamp(crumb * (1.0 - cov), 0.0, 1.0));
+  }
+
+  // ================================================================ the millstone — black basalt, eleven curved wings of furrows
+  float millM = smoothstep(Ro + 0.006, Ro - 0.006, rm) * smoothstep(Rp - 0.02, Rp + 0.04, rm);
+  // the thickness of the millstone showing along the near (lower) side
+  float sideD = length(qm - vec2(0.0, -0.088)) - Ro;
+  float sideM = smoothstep(0.010, -0.010, sideD) * smoothstep(Ro - 0.012, Ro + 0.006, rm) * smoothstep(Ro + 2.0, Ro + 0.4, length(qm));
+  if (sideM > 0.001) {
+    vec3 side = vec3(0.040, 0.038, 0.035) * (0.72 + 0.55 * vn(vec2(qm.x * 40.0, qm.y * 7.0)));
+    side *= 0.70 + 0.50 * clamp(0.5 - (qm.x) * 0.14, 0.0, 1.0);
+    side += vec3(0.10, 0.098, 0.092) * (0.55 * smoothstep(0.022, 0.0, abs(sideD + 0.008)));
+    col = mix(col, side, sideM);
+  }
+  if (millM > 0.001) {
+    float tm = clamp((rm - Rp) / (Ro - Rp), 0.0, 1.0);
+    float w0 = fract((am + 0.88 * tm) * 11.0 / (2.0 * PI));
+    float gMain = smoothstep(0.050, 0.014, abs(w0 - 0.090));
+    float c4 = abs(fract((w0 - 0.20) / 0.090) - 0.5) * 0.090;
+    float gComb = smoothstep(0.022, 0.005, c4) * step(0.20, w0) * step(w0, 0.57);
+    float c10 = abs(fract((w0 - 0.59) / 0.0405) - 0.5) * 0.0405;
+    float gTooth = smoothstep(0.012, 0.003, c10) * step(0.59, w0) * step(w0, 0.985);
+    float g = max(gMain, max(gComb * 0.85, gTooth * 0.62));
+    float wear = 0.70 + 0.60 * vn(vec2(am * 2.2 + 3.0, tm * 3.4));
+    g *= wear;
+    float lgm = clamp(0.50 + 0.55 * dot(normalize(qm + vec2(1e-4)), ldir), 0.0, 1.25);
+    vec3 bas = vec3(0.118, 0.112, 0.104) * (0.62 + 0.55 * fbm(qm * 6.0 + 2.0)) * (0.45 + 0.78 * lgm);
+    // chisel dressing marks and small pits
+    bas *= 0.88 + 0.26 * vn(qm * 55.0 + 3.0);
+    float pit = step(0.955, h21(floor(qm * 42.0) + 9.0));
+    bas *= 1.0 - 0.55 * pit * smoothstep(0.42, 0.18, max(abs(fract(qm.x * 42.0) - 0.5), abs(fract(qm.y * 42.0) - 0.5)));
+    // the furrows sink into dark
+    bas *= 1.0 - 0.74 * g;
+    // a faint raised edge at the lip of every groove catches the window
+    float ridge = max(smoothstep(0.062, 0.052, abs(w0 - 0.090)) * smoothstep(0.040, 0.052, abs(w0 - 0.090)), 0.0);
+    bas += vec3(0.10, 0.096, 0.090) * (0.55 * ridge * smoothstep(0.1, 0.9, lgm));
+    // the rounded outer edge of the millstone
+    bas += vec3(0.085, 0.080, 0.072) * (0.75 * smoothstep(0.045, 0.006, abs(rm - Ro + 0.012)) * smoothstep(0.25, 0.95, clamp(0.5 + 0.5 * dot(normalize(qm), ldir), 0.0, 1.0)));
+    // three old knocks on the edge
+    float knock = 0.0;
+    knock = max(knock, smoothstep(0.050, 0.012, length(vec2((am - 2.55) * rm, rm - Ro + 0.035))));
+    knock = max(knock, smoothstep(0.042, 0.010, length(vec2((am + 0.50) * rm, rm - Ro + 0.030))));
+    knock = max(knock, smoothstep(0.058, 0.014, length(vec2((am + 2.30) * rm, rm - Ro + 0.040))));
+    bas *= 1.0 - 0.62 * knock;
+    // mica glints, rare and tiny
+    vec2 mg = qm * 70.0; vec2 mi = floor(mg); vec2 ml = fract(mg) - 0.5;
+    float mr = h21(mi + 31.0);
+    float mica = step(0.9965, mr) * smoothstep(0.20, 0.04, length(ml)) * smoothstep(0.25, 0.85, lgm);
+    bas += vec3(0.62, 0.60, 0.55) * (0.85 * mica);
+    col = mix(col, bas, millM);
+  }
+
+  // ================================================================ the plate — matte black glaze, hand-thrown stoneware
+  float rimM = smoothstep(Rp + 0.006, Rp - 0.006, r) * (1.0 - smoothstep(Rp * 0.795 - 0.015, Rp * 0.795 + 0.02, r));
+  // 1) the rim: inner wall (rho 0.795–0.838), the broad shoulder (0.838–0.968) and the rolled lip (0.968–0.995)
+  {
+    float rimM2 = smoothstep(Rp + 0.006, Rp - 0.006, r) * smoothstep(Rp * 0.795 - 0.02, Rp * 0.80 - 0.005, r);
+    if (rimM2 > 0.001) {
+      float rho = r / Rp;
+      float lgd = clamp(0.50 + 0.55 * dot(normalize(q + vec2(1e-4)), ldir), 0.0, 1.15);
+      float flash = fbm(vec2(cos(ang) * 1.6 + 1.0, sin(ang) * 1.6 + rho * 4.0 + 2.0));
+      vec3 glaze = vec3(0.058, 0.062, 0.071) + vec3(0.026, 0.020, 0.012) * (flash - 0.5) * 1.3;
+      // the wheel's turning ripples on the broad shoulder
+      float wheel = 0.5 + 0.5 * sin(rho * 155.0 + 0.9 * vn(q * 6.0));
+      glaze *= 0.86 + 0.22 * wheel + 0.20 * (vn(vec2(ang * 14.0, rho * 90.0)) - 0.5);
+      // a few iron specks and small pinholes in the glaze
+      vec2 pg = q * 52.0; vec2 pi_ = floor(pg); vec2 pl = fract(pg) - 0.5;
+      float pr = h21(pi_ + 17.0);
+      glaze *= 1.0 - 0.45 * step(0.972, pr) * smoothstep(0.30, 0.08, length(pl));
+      glaze += vec3(0.10, 0.075, 0.050) * (0.55 * step(0.965, pr) * step(pr, 0.972) * smoothstep(0.26, 0.06, length(pl)));
+      // matte glaze returns the window as a broad blurred sheen: upper-left shoulder and lower-right inner wall
+      float sh1 = smoothstep(0.838, 0.885, rho) * smoothstep(0.972, 0.925, rho) * pow(lgd, 2.2);
+      float sh2 = smoothstep(0.797, 0.812, rho) * smoothstep(0.842, 0.822, rho) * pow(1.0 - lgd, 1.8);
+      glaze += vec3(0.150, 0.158, 0.176) * (0.86 * sh1);
+      glaze += vec3(0.120, 0.124, 0.136) * (0.80 * sh2);
+      // the rolled lip where the glaze thinned: iron burns red-brown
+      float lip = smoothstep(0.962, 0.980, rho) * smoothstep(1.0, 0.990, rho);
+      glaze = mix(glaze, vec3(0.215, 0.105, 0.060) * (0.55 + 0.75 * lgd), 0.78 * lip * (0.55 + 0.45 * flash));
+      glaze *= 0.80 + 0.30 * lgd;
+      // the shadow of the plate on the millstone, already laid under the rim
+      col = mix(col, glaze, rimM2);
+    }
+  }
+  // 2) the well — the shallow floor inside the plate, where the water dried
+  float wellM = smoothstep(Rp * 0.795 + 0.025, Rp * 0.795 - 0.015, r);
+  if (wellM > 0.001) {
+    float rho = r / Rp;
+    float lgd = clamp(0.50 + 0.55 * dot(normalize(q + vec2(1e-4)), ldir), 0.0, 1.15);
+    vec3 glaze = vec3(0.050, 0.054, 0.062) * (0.85 + 0.28 * vn(q * 30.0));
+    glaze *= 0.78 + 0.30 * lgd;
+    // the window hides behind the far inner wall: a soft shadow crescent at the upper-left edge of the well
+    float crescent = smoothstep(0.795, 0.70, rho) * smoothstep(0.52, 0.74, rho) * pow(lgd, 2.6);
+    glaze *= 1.0 - 0.34 * crescent;
+    // a faint glaze sheen low on the lower-right floor
+    glaze += vec3(0.050, 0.054, 0.060) * (0.55 * smoothstep(0.795, 0.70, rho) * pow(1.0 - lgd, 2.2));
+
+    // ---------------------------------------------- the rings of halite crystals
+    // well coordinates: the edge of the well is the unit circle; v is turned so the angles match the plate
+    vec2 w = vec2(q.x, -q.y) / (Rp * 0.795);
+
+    // A — the first pool: centre (−0.055, 0.025), seven rings along a slowly wobbling outline
+    vec2 dA = w - vec2(-0.055, 0.025);
+    float ra = length(dA);
+    float th = atan(dA.y, dA.x);
+    float RA = 0.70 * (1.0 + 0.06 * F1(th) + 0.03 * F2(th));
+    float angMod = clamp(0.62 + 0.42 * sin(2.0 * th + 0.8) + 0.24 * sin(5.0 * th + 2.4) + 0.16 * sin(8.0 * th - 0.6), 0.12, 1.5);
+    float gate = smoothstep(-0.52, 0.18, sin(3.0 * th + 0.7) + 0.55 * sin(5.0 * th + 2.2) + 0.35 * sin(7.0 * th - 1.0));
+    float ripple = 0.0040 * sin(47.0 * th) + 0.0022 * sin(83.0 * th + 1.0);   // fine ripples at the growing front
+    float raJ = ra - ripple * (ra / RA - 0.5);
+    float A = 0.0;
+    float island = 0.52 + 0.68 * smoothstep(0.25, 0.75, vn(vec2(th * 4.0 + 1.0, 2.0)));
+    A += 1.02 * angMod * island * ringAt(raJ, RA, 1.000, 0.0048, 0.036);
+    A += 0.40 * angMod * ringAt(raJ, RA, 0.958, 0.0046, 0.028);
+    A += 0.54 * angMod * ringAt(raJ, RA, 0.884, 0.0054, 0.022);
+    A += 0.42 * angMod * gate * ringAt(raJ, RA, 0.766, 0.0060, 0.019);
+    A += 0.30 * angMod * gate * ringAt(raJ, RA, 0.632, 0.0064, 0.016);
+    A += 0.25 * angMod * gate * ringAt(raJ, RA, 0.482, 0.0068, 0.014);
+    A += 0.20 * angMod * gate * ringAt(raJ, RA, 0.312, 0.0070, 0.012);
+    // the coarse cluster where the last drop dried
+    A += 0.60 * smoothstep(0.112, 0.094, ra / RA) * (0.82 + 0.36 * vn(vec2(th * 9.0, 3.0)));
+    // the thin film's wash of micro-crystals between the rings, and the scatter of satellite crystals outside
+    A += 0.045 * smoothstep(RA * 1.02, RA * 0.90, ra) * (0.35 + 0.9 * vn(w * 40.0));
+    A += 0.11 * smoothstep(RA * 1.13, RA * 1.02, ra) * smoothstep(RA * 0.985, RA * 1.01, ra) * vn(w * 90.0);
+
+    // the two places a fingertip pushed the water's edge outwards: a fan of three finer arcs, the old ring cut
+    for (int k = 0; k < 2; k++) {
+      float phi = k == 0 ? -0.16 : 1.32;
+      vec2 n = vec2(cos(phi), sin(phi));
+      vec2 tg = vec2(-n.y, n.x);
+      float Rp_ = 0.70 * (1.0 + 0.06 * F1(phi) + 0.03 * F2(phi));
+      float s = dot(w, n) - Rp_;                 // outward distance beyond the old contact line
+      float qq = abs(dot(w, tg));                // sideways offset
+      float L = 0.25 + 0.03 * (phi < 0.0 ? 1.0 : -1.0);
+      float corridor = gs(qq, 0.040) * smoothstep(-0.10, -0.045, s) * smoothstep(0.040, 0.005, s);
+      A *= 1.0 - 0.90 * corridor;
+      float along = clamp(s / L, 0.0, 1.0);
+      float fanW = 0.020 + 0.085 * along;
+      float fanM = smoothstep(fanW, fanW * 0.25, qq) * smoothstep(-0.004, 0.006, s) * smoothstep(L * 1.16, L * 0.96, s);
+      float arcs = 0.42 * gs(s - 0.30 * L, 0.0072) + 0.62 * gs(s - 0.64 * L, 0.0064) + 0.95 * gs(s - 1.00 * L, 0.0056);
+      arcs *= 0.72 + 0.45 * vn(vec2(s * 26.0, 4.0 + float(k)));
+      A += fanM * arcs;
+    }
+
+    // B — the second pool, upper right: it re-dissolved part of A's rings and laid its own
+    vec2 dB = w - vec2(0.365, -0.435);
+    float rb = length(dB);
+    float thb = atan(dB.y, dB.x);
+    float RB = 0.365 * (1.0 + 0.030 * sin(3.0 * thb + 1.0) + 0.018 * sin(5.0 * thb - 0.4));
+    float modB = clamp(0.68 + 0.34 * sin(2.0 * thb + 0.2) + 0.20 * sin(6.0 * thb + 1.5), 0.2, 1.3);
+    A *= 1.0 - 0.82 * smoothstep(RB * 1.045, RB * 0.955, rb);
+    float B = 0.0;
+    B += 0.96 * modB * (0.75 + 0.45 * smoothstep(0.3, 0.8, vn(vec2(thb * 5.0, 7.0)))) * ringAt(rb, RB, 1.000, 0.0040, 0.020);
+    B += 0.36 * modB * ringAt(rb, RB, 0.952, 0.0040, 0.016);
+    B += 0.50 * modB * ringAt(rb, RB, 0.790, 0.0046, 0.016);
+    B += 0.34 * modB * ringAt(rb, RB, 0.560, 0.0048, 0.014);
+    B += 0.50 * smoothstep(0.070, 0.050, rb);
+    B += 0.040 * smoothstep(RB * 0.98, RB * 0.86, rb) * vn(w * 40.0 + 3.0);
+
+    // C — a fallen drop of brine, upper left of the plate
+    vec2 dC = w - vec2(-0.212, 0.321);
+    float rc = length(dC);
+    float thc = atan(dC.y, dC.x);
+    float RC = 0.125 * (1.0 + 0.05 * sin(3.0 * thc + 0.6));
+    A *= 1.0 - 0.86 * smoothstep(RC * 1.06, RC * 0.94, rc);
+    float C = 0.0;
+    C += 0.82 * ringAt(rc, RC, 1.000, 0.0034, 0.0110);
+    C += 0.42 * ringAt(rc, RC, 0.680, 0.0036, 0.0085);
+    C += 0.30 * ringAt(rc, RC, 0.380, 0.0036, 0.0065);
+    C += 0.46 * gs(rc, 0.014);
+
+    // D — a smaller drop, lower left of the plate
+    vec2 dD = w - vec2(-0.50, -0.30);
+    float rdd = length(dD);
+    float thd = atan(dD.y, dD.x);
+    float RD = 0.088 * (1.0 + 0.05 * sin(3.0 * thd + 2.0));
+    A *= 1.0 - 0.80 * smoothstep(RD * 1.06, RD * 0.94, rdd);
+    float D = 0.0;
+    D += 0.74 * ringAt(rdd, RD, 1.000, 0.0030, 0.0085);
+    D += 0.36 * ringAt(rdd, RD, 0.550, 0.0030, 0.0065);
+    D += 0.36 * gs(rdd, 0.010);
+
+    float F = max(A, 0.0) + B + C + D;
+
+    // ---------------------------------------------- the crystals themselves: cubic hopper crystals with stepped terraces
+    vec2 cg = w * 46.0; vec2 ci = floor(cg); vec2 lc = fract(cg) - 0.5;
+    float cr = h21(ci + 2.7);
+    float nSt = 3.0 + floor(cr * 3.0);                    // 3 to 5 steps
+    float tt = max(abs(lc.x), abs(lc.y)) * 2.0;           // Chebyshev distance, 0 at the centre of the cube
+    float x1 = tt * nSt;
+    float stp = (floor(x1) + 0.74 * fract(x1)) / nSt;      // the saw-tooth stair: highest at the outer rim
+    float sideLit = dot(normalize(lc + vec2(1e-4)), vec2(-0.70, 0.70));   // window at upper left
+    float facet = (0.46 + 0.86 * stp) * (0.84 + 0.26 * sideLit);
+    float lean = 0.78 + 0.46 * h21(ci + 11.3);              // each crystal leans a little its own way
+    float grain2 = 0.88 + 0.26 * h21(ci + 5.9);
+    // fine cubes of 2–6 px sit in the ground between the hoppers
+    vec2 mg2 = w * 105.0; vec2 mi2 = floor(mg2); float mr2 = h21(mi2 + 4.1);
+    float fine = (0.45 + 0.55 * mr2) * smoothstep(0.30, 0.10, max(abs(fract(mg2.x) - 0.5), abs(fract(mg2.y) - 0.5)));
+    float S = F * facet * lean * grain2;
+    // the micro-crystal crust where the deposit is thin
+    float crust = smoothstep(0.008, 0.060, F) * (0.40 + 0.75 * vn(w * 62.0)) * fine;
+    float body = clamp(S * 1.42, 0.0, 1.45);
+    vec3 saltShadow = vec3(0.105, 0.122, 0.160);
+    vec3 saltBody = vec3(0.86, 0.852, 0.815);
+    vec3 saltHi = vec3(1.00, 0.985, 0.950);
+    vec3 sc = mix(saltShadow, saltBody, clamp(body * 1.25, 0.0, 1.0));
+    sc = mix(sc, saltHi, clamp((body - 0.80) * 2.4, 0.0, 1.0) * 0.85);
+    float cov = clamp(smoothstep(0.045, 0.30, F) * (0.72 + 0.36 * cr) + crust * 0.60, 0.0, 1.0);
+    // tiny shadow thrown to the lower right by each crystal
+    vec2 sg = (w - vec2(-0.007, -0.008)) * 46.0; float nbr = h21(floor(sg) + 2.7);
+    float selfShadow = smoothstep(0.20, 0.55, F * 0.6) * (1.0 - cov) * step(0.35, nbr);
+    vec3 saltOut = mix(sc, saltShadow * 0.55, selfShadow * 0.75);
+    // scattered sparkle where a facet meets the window
+    float spark = step(0.985, h21(ci + 23.0)) * smoothstep(0.35, 0.9, cov) * smoothstep(0.1, 0.5, sideLit);
+    saltOut += vec3(0.55, 0.54, 0.50) * (0.75 * spark);
+    glaze = mix(glaze, saltOut, cov);
+    // a faint white bloom around the salt
+    glaze += vec3(0.80, 0.80, 0.78) * (0.040 * clamp(F, 0.0, 1.0));
+    col = mix(col, glaze, wellM);
+  }
+
+  // the plate shadow on the millstone / table, laid as a soft dark ring just outside the lip
+  col *= 1.0 - 0.30 * smoothstep(Rp + 0.14, Rp - 0.01, length(q - vec2(0.085, -0.10))) * smoothstep(Rp - 0.03, Rp + 0.01, r);
+
+  // ================================================================ finish
+  col *= 0.86 + 0.22 * smoothstep(0.0, 0.55, min(min(vUv.x, 1.0 - vUv.x) * 1.7, min(vUv.y, 1.0 - vUv.y) * 1.7));
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -2877,6 +3319,8 @@ export const NAV_CELLS = [
   { id: "r58", zone: "r58", rect: [-32.0, -20.8, -625.4, -613.2] },
   { id: "d_l5859", zone: "r59", rect: [-23.6, -22.0, -626.42, -625.02] },
   { id: "r59", zone: "r59", rect: [-32.0, -20.8, -638.0, -625.8] },
+  { id: "d_l5960", zone: "r60", rect: [-23.6, -22.0, -639.02, -637.62] },
+  { id: "r60", zone: "r60", rect: [-32.0, -20.8, -651.0, -638.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -3002,7 +3446,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -7803,7 +8247,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -626.21, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXV. ROOM 59 — THE GLASS-WHERE-FROST-REMEMBERS ROOM */
-  // North of the hexagons where warmth rises, and the last room of the gallery: a tall black-painted wooden
+  // North of the hexagons where warmth rises: a tall black-painted wooden
   // window of four panes on a cold winter night. Frost has grown on the glass as six-branched dendritic crystals
   // and feather fronds creeping in from the frame and the bars; the moon hangs in the upper-left pane inside a
   // faint 22-degree halo with a bare branch crossing it, and beyond the glass lie snow-capped roofs and one lit
@@ -7817,7 +8261,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H59, -638.8, -625.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H59, -638.8, -625.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H59, -638.8, -638.4, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -638.8, -638.4, H59, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 60
   // the room-59 side of the shared wall with room 58, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -625.82, -625.80, H59, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H59, H59 + 0.4, -638.8, -625.8, [], M.blackWall);   // ceiling
@@ -7858,6 +8302,65 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -632.1, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -632.1, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -638.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXVI. ROOM 60 — THE WHITE-RINGS-LEFT-BY-DRYING ROOM */
+  // North of the glass where frost remembers, and the last room of the gallery: a matte black-glazed stoneware
+  // plate on a black basalt millstone cut with eleven curved wings of furrows, on a charred table under one low
+  // winter window from the upper left. A shallow film of salt water inside the plate dried from its edge and left
+  // white rings of cubic hopper crystals — the coffee-ring effect, ring after ring as the edge stuck and slipped
+  // inwards; a second pool at the upper right re-dissolved part of the first; two drops ate round holes; two
+  // fingertip pushes laid fans of arcs beyond the old ring. Outside the plate lie a white porcelain dish of coarse
+  // salt, a black-glazed cup still holding brine with its first thin white ring, and a salt flower of hopper
+  // crystals. The floor is the same plate, quietly alive.
+  const R60 = { x0: -32.0, x1: -20.8, z0: -651.0, z1: -638.4, cx: -26.4, cz: -644.7 };
+  const H60 = 5.4;
+
+  // threshold through the doorway from room 59's north wall
+  addFloor(-23.6, -22.0, -638.4, -638.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H60, -651.4, -638.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H60, -651.4, -638.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H60, -651.4, -651.0, M.blackWall);                // north — the plate wall (the last room)
+  // the room-60 side of the shared wall with room 59, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -638.42, -638.40, H60, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H60, H60 + 0.4, -651.4, -638.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live plate of work 60
+  {
+    const geo = new THREE.PlaneGeometry(R60.x1 - R60.x0, R60.z1 - R60.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture60, toneMapped: false }));
+    m.position.set(R60.cx, 0.006, R60.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the white rings left by drying
+  {
+    const wallMat = saltRingsWallMaterial();
+    wallPanel(R60, H60, -1, wallMat);
+    wallPanel(R60, H60, 1, wallMat);
+  }
+
+  // the winter window's low light on the floor: the plate's pale glow, the salt's white, the dish and the cup
+  planeMesh(G.decal, 4.8, 4.8, glowRectMaterial(0xfff2e0, 0.05, 0.5, 0.5, 2.0), { pos: [R60.cx, 0.02, R60.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 0.62, glowRectMaterial(0xe8ecf0, 0.11, 0.5, 0.5, 1.8), { pos: [R60.cx - 1.15, 0.021, R60.cz - 1.05], rot: [-PI / 2, 0, 0.60], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.50, 0.50, glowRectMaterial(0xf2efe6, 0.13, 0.5, 0.5, 1.8), { pos: [R60.cx + 1.72, 0.022, R60.cz - 1.55], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.30, 0.30, glowRectMaterial(0xdfe3e8, 0.12, 0.5, 0.5, 1.8), { pos: [R60.cx - 0.95, 0.022, R60.cz + 0.85], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.90, 0.52, glowRectMaterial(0xc8ccd2, 0.09, 0.5, 0.5, 1.8), { pos: [R60.cx + 1.25, 0.022, R60.cz + 1.60], rot: [-PI / 2, 0, 0.30], rawUv: true, order: 3 });
+  // the light pool of the window at the upper left, and the long millstone shadow at the lower right
+  planeMesh(G.decal, 4.2, 3.4, glowRectMaterial(0xe6e2d6, 0.08, 0.5, 0.5, 1.6), { pos: [R60.cx - 2.6, 0.021, R60.cz - 2.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.8, glowRectMaterial(0x1c1a18, 0.10, 0.5, 0.5, 1.6), { pos: [R60.cx + 2.6, 0.021, R60.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 60 — one focused warm-white wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfdf6e8, 0.24, 1.8), { pos: [R60.cx, 2.0, -651.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 60
+  ao(-26.4, -638.43, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -644.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -644.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -651.41, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -7972,7 +8475,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -8032,6 +8535,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w57, { face: "+z", center: [-26.4, 1.62, -613.2], size: [1.8, 2.4], texture: loadTex("57") });
   addArtwork(w58, { face: "+z", center: [-26.4, 1.62, -625.8], size: [1.8, 2.4], texture: loadTex("58") });
   addArtwork(w59, { face: "+z", center: [-26.4, 1.62, -638.4], size: [1.8, 2.4], texture: loadTex("59") });
+  addArtwork(w60, { face: "+z", center: [-26.4, 1.62, -651.4], size: [1.8, 2.4], texture: loadTex("60") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -8099,6 +8603,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w57, "+z", [-28.9, 1.62, -613.188], 1.0, true);
   addMark(w58, "+z", [-28.9, 1.62, -625.788], 1.0, true);
   addMark(w59, "+z", [-28.9, 1.62, -638.388], 1.0, true);
+  addMark(w60, "+z", [-28.9, 1.62, -651.388], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -8862,6 +9367,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xdce8ff, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -634.7);
     S.target.position.set(-26.4, 1.78, -638.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 60 — the white-rings-left-by-drying room; a soft warm-white centre light, a slate left light, a pale salt-white right light, one wash on the plate.
+  L = new THREE.PointLight(0xfff0dc, 3.0, 20, 2); L.position.set(-26.4, 2.4, -644.7); scene.add(L);
+  L = new THREE.PointLight(0xb9b4a8, 1.5, 10, 2); L.position.set(-31.3, 1.6, -644.7); scene.add(L);
+  L = new THREE.PointLight(0xe2e4e6, 1.5, 10, 2); L.position.set(-21.5, 1.6, -644.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfdf6e8, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -647.3);
+    S.target.position.set(-26.4, 1.78, -651.4);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

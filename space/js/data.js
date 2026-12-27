@@ -1556,6 +1556,36 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "60",
+    slug: "work-60",
+    en: "The White Rings Left by Drying",
+    ko: "마르며 쌓인 흰 자리",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_60.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The previous six works followed different places where matter handles light: light passing through a thick slab of glass and gathering into a web beneath, sand sifted over a lacquered plate settling along nodal lines, ferrofluid returning the room as peaks, a soap film painting colour out of thickness, oil on obsidian raising hexagons of warmth, frost branching across a cold windowpane. This time light is not passed through or returned by anything: it falls on what water has left behind. The water itself is nearly black. Matte black glaze keeps the light inside it — only the upper-left shoulder, where the window reaches, lifts into a dim wet grey, while the rest sinks into deep charcoal. Against that black ground only the salt crystals, facing the window squarely, stay white.",
+        "The plate is hand-thrown stoneware under a matte black glaze. It is not a perfect circle: a tiny wobble of the hand (±0.5 per cent of the radius) runs round its rim, and the shallow well rises about 9 pixels towards its edge. The inner wall climbs 18 pixels to a broad rim on which the wheel's turning remains as a faint ripple (0.16 px); the outer lip rolls softly down, and only there, where the glaze thins, iron burns red-brown. Kiln flashing moves warm brown and cool slate across the glaze; a few iron specks, small pinholes and fine wiping marks remain. The plate sits on a millstone cut from black basalt. Across its exposed border run eleven curved wings of furrows — one deep main channel, four finely combed grooves and a band of tooth grooves each — dressed with chisel pits, worn ridges where mica glints, three old knocks on the edge, and the stone's 22-pixel side showing along the near edge. The millstone rests on a charred table; the low winter window enters from the upper left and pulls every shadow long towards the lower right.",
+        "On the well of the plate the white rings lie in layers. The outermost is the first contact line where the film once halted: the thickest and brightest. Inside it follow rings at 0.958, 0.884, 0.766, 0.632, 0.482 and 0.312 of the same lobed boundary — thick and bright outside, thin and broken inside, showing how the water's edge stuck and slipped inwards again and again. The outer end of each ring is cut sharp; inward it fades softly, because crystals grow no further outside the contact line while the last thin film inside dried into a thin crust. Around the circumference the rings swell into clotted crystal islands and thin again, and just outside the outer ring tiny crystals scatter outwards like the ribs of a fan. At the upper right a second set of rings overlaps: a later pool settled over the first and re-dissolved part of its rings before leaving its own. At the lower left and upper left two drops fell, each eating a round hole in the crystals beneath and leaving three small rings around a cluster at its centre. At the right and lower edge are two places where a fingertip pushed the water's edge outwards: the old ring breaks only there, and a fan of three finer arcs lies beyond it where the pushed water reached.",
+        "Every ring is a crowd of salt crystals, mostly hopper crystals — cubic halite that grew faster along its edges than across its faces, so each cube became a stair of concentric squares descending to a hollowed centre. The window meets each terrace at a different angle: upper-left rims blaze white, shaded steps fall to blue-grey, and where a facet faces the window exactly, a small spark is set. Rings carry hopper crystals 8 to 21 pixels across; the centre where the last drop dried holds coarser ones of 13 to 30 pixels; and around the rims and between the rings, tiny cubes of 2 to 6 pixels lie like fine frost. Each crystal drops its small shadow to the lower right, so every ring sits very lightly embossed on the plate.",
+        "Outside the plate lie other objects of the same room. At the upper right a small white porcelain dish holds a hollowed heap of coarse sea salt; the window slides over it from the upper left, its inner wall shaded at the top, a thin sheen on its rolled rim, and a few crystals scattered on the table. At the lower left a small cup of the same matte black glaze still holds brine, returning the window as a soft blurred patch, with a first thin white ring just forming around the water line. At the lower right is a salt flower: eight large hopper crystals leaning on one another, each terrace passing light and shadow in turn, glowing faintly from inside.",
+      ],
+      ko: [
+        "지난 여섯 점은 물질이 빛을 다루는 서로 다른 자리를 이어 그렸다. 유리 덩이를 통과한 빛이 상 위에 그물을 맺는 자리, 옻 칠한 검은 강판 위로 뿌린 모래가 소리가 멎은 마디선을 따라 능선이 되던 자리, 검은 자성 유체가 방의 빛을 되비추며 봉우리를 세우던 자리, 놋쇠 고리 위의 비눗막이 두께만으로 색을 지던 자리, 흑요석 팬 위의 기름이 온기로 육각형 세포를 세우던 자리, 검은 창틀의 유리판에 서리가 수지상 가지를 뻗던 자리. 이번에는 빛이 통과하거나 되비치는 자리가 아니라, 물이 빠져나가고 그 자리에 남은 것이 빛을 받는 자리다. 물은 거의 검다. 무광 흑유는 빛을 속으로 머금어, 방의 창가 빛이 닿는 왼쪽 어깨만 흐릿하게 젖은 듯 밝아지고 나머지는 깊은 숯빛으로 가라앉는다. 그 검은 바탕 위에서 소금 결정만이 창가의 빛을 정면으로 받아 흰빛으로 남는다.",
+        "접시는 손물레로 빚어 무광 흑유를 입힌 도자기 접시다. 완전한 원이 아니라 손끝이 남긴 아주 작은 흔들림(반지름의 ±0.5퍼센트)이 둘레를 따라 도는 타원이고, 안쪽 우묵한 바닥은 가장자리로 갈수록 9픽셀쯤 완만히 솟는다. 그 바닥을 감싸는 안쪽 벽은 18픽셀의 기울기로 올라가 넓은 턱을 이루고, 턱에는 물레 자국이 아주 옅은 물결(0.16픽셀)로 남아 있다. 턱의 바깥 끝은 부드럽게 말려 내려오며, 유약이 얇게 깎인 그 말린 자리에서만 철분이 산화해 붉은 갈색 사금(砂金) 빛을 낸다. 유면에는 가마의 불기가 왼쪽과 오른쪽에서 조금씩 다르게 번져 따뜻한 갈색과 푸른 회색이 번갈아 돌고, 아주 드문 철 반점과 작은 유면의 침공(針孔), 닦인 자리의 가는 자국이 남아 있다. 접시는 검은 현무암을 깎아 만든 맷돌 위에 얹혀 있다. 맷돌의 드러난 테두리에는 열한 갈래의 굽은 날개 홈이 돌고, 날개마다 깊은 큰홈 하나와 곱게 빗질한 잔홈 네 줄, 이 사이를 메운 이빨 홈이 번갈아 새겨져 있다. 돌의 표면에는 정으로 다듬은 자국과 작은 구멍이 고르지 않게 박혀 있고, 어깨가 닳은 능선에서만 현무암 속 운모가 창가 빛을 받아 아주 작게 반짝인다. 가장자리에는 오래전 떨어져 나간 홈 세 곳이 남아 있으며, 접시가 놓인 아래쪽에는 맷돌의 두께가 검은 띠로 드러나 있다. 맷돌은 검게 탄 숯결의 탄화목 상 위에 놓여 있고, 창가 빛은 왼쪽 위에서 낮게 비스듬히 들어와 모든 그림자를 오른쪽 아래로 길게 끌고 간다.",
+        "접시의 우묵한 바닥에는 흰 고리들이 겹겹이 앉아 있다. 가장 바깥의 고리는 한때 물막이 멈춰 서 있던 처음의 접촉선 자리로, 가장 두껍고 밝다. 그 안쪽으로 0.958, 0.884, 0.766, 0.632, 0.482, 0.312의 비율을 따라 고리가 이어지는데, 바깥쪽 고리가 굵고 환하며 안쪽으로 갈수록 가늘고 끊어져, 물의 가장자리가 몇 번이고 붙었다가 미끄러지며 안으로 물러났음을 보여 준다. 고리의 바깥쪽 끝은 칼로 자른 듯 선명하고 안쪽은 흐릿하게 번지는데, 이는 접촉선 바깥으로는 결정이 더 자라지 못하고 안쪽으로는 마지막 얇은 물막이 말라가며 얇은 결정을 남겼기 때문이다. 고리의 굵기는 둘레를 따라 고르지 않아, 어느 구간은 굵은 결정 덩어리로 뭉쳐 있고 어느 구간은 가늘게 가라앉아 있으며, 바깥 고리의 테두리에는 아주 작은 결정이 부챗살처럼 밖으로 흩어져 있다. 오른쪽 위에는 다른 한 무리의 고리가 겹쳐 있다. 이 두 번째 물웅덩이는 처음 물이 마르던 자리 위로 옮겨 앉아, 아래에 있던 첫 고리의 일부를 다시 녹이고 제 고리를 남겼다. 왼쪽 아래와 왼쪽 위에는 작은 물방울이 떨어졌던 자리가 각각 보인다. 방울은 내려앉은 자리의 결정을 동그랗게 녹여 내고, 그 가장자리에 세 겹의 가는 고리와 가운데의 작은 결정 무리를 남겼다. 접시 오른쪽 가장자리와 아래쪽 가장자리에는 손끝이 물의 가장자리를 밀어냈던 두 곳도 있다. 원래의 고리가 그 자리에서만 끊기고, 밀려난 물이 닿았던 만큼 바깥으로 부챗살 모양의 가는 고리 세 겹이 새로 얹혀, 한 번 손이 닿았던 자리를 기억한다.",
+        "고리 하나하나는 수많은 소금 결정의 무리다. 결정의 대부분은 정방정계 할라이트(암염)가 모서리를 따라 가운데보다 빨리 자라며 만든 호퍼(hopper) 결정이다. 입방체의 네 모서리가 먼저 자라 안쪽이 움푹 파인 계단 모양이 되어, 위에서 보면 제각기 다른 각도로 놓인 정사각형의 테두리들이 작은 계단을 이루며 가운데로 내려앉는다. 창가 빛은 이 계단의 능선과 면마다 다른 각도로 부딪혀, 왼쪽 위 모서리는 눈부시게 희고 안쪽 계단의 그림자진 면은 푸른 회색으로 가라앉으며, 정확히 빛을 정면으로 받은 모서리에는 작은 반짝임이 맺힌다. 굵은 고리에는 지름 8에서 21픽셀의 호퍼 결정이 촘촘히 들어차 있고, 마지막 물방울이 마른 중심 자리에는 13에서 30픽셀의 더 굵은 호퍼 결정이 무리를 지어 서 있다. 고리의 가장자리와 그 사이사이에는 2에서 6픽셀의 작은 입방체 결정들이 가루처럼 깔려 미세한 껍질을 이룬다. 결정 하나하나는 작은 그림자를 오른쪽 아래로 드리워, 고리 하나가 접시 위에 아주 가볍게 부조처럼 솟아 있다.",
+        "접시 밖에도 같은 방의 물건들이 놓여 있다. 오른쪽 위에는 작은 백자 접시가 엎어져 있지 않고 놓여 있으며, 그 안에 굵은 천일염 한 더미가 오목하게 쌓여 있다. 백자 접시에는 창가 빛이 왼쪽 위에서 미끄러지듯 닿아 안쪽 벽의 위쪽이 그늘지고 바깥 말린 턱에 가는 윤이 걸리며, 소금 더미에서 떨어진 결정 몇 알이 상 위에 흩어져 있다. 왼쪽 아래에는 접시와 같은 무광 흑유의 작은 잔이 놓여 있다. 잔에는 아직 소금물이 고여 창가 빛을 흐릿한 무늬처럼 머금고 있으며, 물이 닿는 둘레에 아주 가는 첫 번째 흰 고리가 막 생겨나고 있다. 오른쪽 아래에는 소금꽃 한 송이가 있다. 손바닥만 한 크기로 자란 여덟 개의 호퍼 결정이 서로 기대어 앉아, 계단마다 빛과 그림자가 차례로 번지며 속이 빈 듯 환하게 빛난다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1631,12 +1661,13 @@ export const ZONES = {
   r57: { en: "LXIII · The Thickness-Where-Light-Overlaps Room", ko: "LXIII · 빛이 겹치는 두께의 방" },
   r58: { en: "LXIV · The Hexagons-Where-Warmth-Rises Room", ko: "LXIV · 온기가 오르는 육각형의 방" },
   r59: { en: "LXV · The Glass-Where-Frost-Remembers Room", ko: "LXV · 서리가 기억하는 유리창의 방" },
+  r60: { en: "LXVI · The White-Rings-Left-by-Drying Room", ko: "LXVI · 마르며 쌓인 흰 자리의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-nine works in space · 2026", ko: "공간 속의 쉰아홉 점 · 2026" },
+  veilLine: { en: "Sixty works in space · 2026", ko: "공간 속의 예순 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1736,4 +1767,5 @@ export const VIEWS = {
   work57: { pos: [-26.4, 1.58, -609.8], yaw: 0, pitch: 0.03 },
   work58: { pos: [-26.4, 1.58, -622.4], yaw: 0, pitch: 0.03 },
   work59: { pos: [-26.4, 1.58, -635.0], yaw: 0, pitch: 0.03 },
+  work60: { pos: [-26.4, 1.58, -648.0], yaw: 0, pitch: 0.03 },
 };
