@@ -1292,6 +1292,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "51",
+    slug: "work-51",
+    en: "Interference Before Touch",
+    ko: "닿기 직전의 간섭",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_51.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "This is the first point after the fiftieth. In work no. 50, Invisible Pillars and Strata of Light, the pillars and the strata were visible only through each other. The pillars were not drawn; the light stopped where a pillar stood and the strata bent upward beside it. Leaving that hall, the first thought was: then what does the moment they truly meet look like?",
+        "Looking back, I have painted the moment two things stand facing each other many times. In no. 5, Where They Touched, water pooled between two walls; in no. 6, After the Water Left, and no. 7, Where the Water Returned, I painted the place left on the paper while that water withdrew and came back. In no. 38, Where Two Waves Passed, a lattice surfaced for an instant where two waves grazed each other. But all those pictures were the place after the passing: after the water left, after the sound had gone, after the light cooled. They were traces of what followed, not the meeting itself.",
+        "No. 51 is the first attempt to stand in that moment itself. And to paint it I had to borrow one of the most beautiful things in physics. Two waves, meeting, do not erase each other. A crest meeting a crest rises higher, a trough meeting a trough deepens, and where a crest meets a trough the two fall quiet together in that place. Neither is swallowed by the other, and a pattern arises that exists only while they overlap. This is called interference.",
+        "If fifty works have taught me anything, it is that what I have been doing all along is close to this interference. The unwritten revision, the place the water left, the paper the sound left behind — all were marks of two different times lying over one another on a single sheet without erasing each other. So I named it Interference Before Touch. Once they touch they merge into one; just before touching they are still two. The one moment when they are two and are already making each other's pattern.",
+      ],
+      ko: [
+        "쉰 번째 다음의 첫 점이다. 제50번 「보이지 않는 기둥과 빛의 지층」에서 기둥과 지층은 서로를 통해서만 보였다. 기둥은 그려지지 않았고, 빛은 기둥의 자리에서 멈추었고, 지층은 기둥의 곁에서 휘어 올랐다. 그 방을 닫고 나오면서 가장 먼저 든 생각은, 그렇다면 둘이 정말 만나는 순간은 어떤 모습인가 하는 것이었다.",
+        "돌이켜 보면 지금까지 여러 번 두 개의 것이 마주 서는 순간을 그렸다. 제5번 「맞닿았던 자리」에서는 두 벽 사이에 물이 고였고, 제6번 「물이 간 뒤」와 제7번 「물이 돌아온 자리」에서는 그 물이 빠지고 돌아오는 동안 종이에 남은 자리를 그렸다. 제38번 「두 물결이 비껴간 자리」에서는 두 물결이 스치는 순간 잠깐 격자가 떠올랐다. 그러나 그 그림들은 하나같이 스치고 간 뒤의 자리였다. 물이 간 뒤, 소리가 떠난 뒤, 빛이 식은 뒤. 만남이 아니라 그 다음의 흔적이었다.",
+        "제51번은 처음으로 그 순간 자체에 서 보려는 시도다. 그리고 그것을 그리려면 오래된 물리에서 가장 아름다운 현상 하나를 빌려야 했다. 두 파동은 서로 부딪혀도 상대를 지우지 않는다는 것. 마루가 마루를 만나면 더 높아지고, 골이 골을 만나면 더 깊어지며, 마루가 골을 만나면 두 파동은 그 자리에서 함께 조용해진다. 어느 쪽도 상대에게 먹히지 않고, 겹치는 동안에만 생겨나는 무늬가 그 사이에 선다. 이를 간섭이라 부른다.",
+        "쉰 점을 지나며 깨달은 것이 있다면, 내가 계속 해 온 일이 결국 이 간섭에 가깝다는 것이다. 지워지지 않은 수정도, 물이 간 자리도, 소리가 남긴 종이도, 서로 다른 두 시간이 한 장의 종이 위에서 서로를 지우지 않고 겹쳐 남은 자국이었다. 그래서 이름을 「닿기 직전의 간섭」이라 했다. 닿으면 합쳐져 하나가 되지만, 닿기 직전에는 아직 둘이다. 둘이면서 이미 서로의 무늬를 만들고 있는 그 한순간.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1358,12 +1386,13 @@ export const ZONES = {
   r48: { en: "LIV · The Chamber-of-Unwritten-Resonance Room", ko: "LIV · 지워지지 않은 울림의 방" },
   r49: { en: "LV · The Lattice-Where-Infinity-Folded Room", ko: "LV · 무한을 접은 빛의 격자의 방" },
   r50: { en: "LVI · The Invisible-Pillars-and-Strata-of-Light Room", ko: "LVI · 보이지 않는 기둥과 빛의 지층의 방" },
+  r51: { en: "LVII · The Interference-Before-Touch Room", ko: "LVII · 닿기 직전의 간섭의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty works in space · 2026", ko: "공간 속의 쉰 점 · 2026" },
+  veilLine: { en: "Fifty-one works in space · 2026", ko: "공간 속의 쉰한 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1454,4 +1483,5 @@ export const VIEWS = {
   work48: { pos: [-26.4, 1.58, -496.7], yaw: 0, pitch: 0.03 },
   work49: { pos: [-26.4, 1.58, -509.3], yaw: 0, pitch: 0.03 },
   work50: { pos: [-26.4, 1.58, -521.9], yaw: 0, pitch: 0.03 },
+  work51: { pos: [-26.4, 1.58, -534.5], yaw: 0, pitch: 0.03 },
 };

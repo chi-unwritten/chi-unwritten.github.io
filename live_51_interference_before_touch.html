@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>닿기 직전의 간섭 — Interference Before Touch · CHI</title>
+<style>
+  :root {
+    --floor: #07080a;
+    --ink: #1d2129;
+    --paper: #efe8d8;
+    --dim: rgba(230, 223, 206, .62);
+    --accent: #e7d6ad;
+    --cinn: #d4553a;
+    --gold: #d9b26a;
+    --cool: #9db8e8;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: #0a0b10;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas.dragging { cursor: grabbing; }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(238, 232, 216, .82);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 20.6%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .06em; line-height: 1.6;
+    color: rgba(240, 233, 214, .88); text-align: center;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .60);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 18.8%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .11em; color: rgba(238, 230, 212, .72);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .60);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 11.6%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(224, 216, 198, .64);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: var(--paper); }
+  .tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(207, 194, 164, .40);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: var(--accent); }
+  .tool[aria-pressed="true"]::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(231, 214, 173, .18);
+  }
+  /* ---- sliders ---- */
+  .axis {
+    position: absolute; left: 6%; right: 6%;
+    height: 24px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis-gap { bottom: 6.2%; }
+  #axis-phase { bottom: 2.2%; }
+  .axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(231, 214, 173, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 14px; height: 1px;
+    background: rgba(214, 203, 178, .42);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 11px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214,203,178,.34) 0 1px, transparent 1px 8%);
+    opacity: .75; pointer-events: none;
+  }
+  .knob {
+    position: absolute; top: 14px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: var(--accent);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(231, 214, 173, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(214, 203, 178, .58); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(214, 203, 178, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .01em; bottom: 21.4%; white-space: normal; width: 88%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 13.4%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis-gap { bottom: 7.0%; }
+    #axis-phase { bottom: 1.4%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Interference Before Touch: on a sheet of hanji, two pools of ink — indigo-black on the left, cinnabar-umber on the right — face each other across a narrow gap. Concentric capillary ripples spread from each pool; where they overlap, crests lift the pigment to bare paper and troughs pool it into darkness, leaving a lattice of interference fringes between them. A thin liquid neck pinches to a bead in the gap, not yet merged. Drag left or right to move the two sources apart or together; drag up or down to shift their phase; tap the sheet to drop a bead of water. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 51</div>
+    <div class="nm">닿기 직전의 간섭 <span>· Interference Before Touch</span></div>
+  </div>
+  <div id="hint">좌우로 끌면 두 진원지가 벌어지고 좁아집니다 — 위아래로 끌면 위상이 어긋납니다 · 빈 곳을 누르면 물방울이 떨어집니다</div>
+  <div id="hint-en">drag sideways to part the two sources or bring them close · drag up or down to shift their phase · tap to drop a bead of water</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div class="axis" id="axis-gap" role="slider" tabindex="0" aria-label="Distance between the two sources — from almost touching to far apart"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="18">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div class="knob" id="knob-gap"></div>
+    <div class="axis-label">Distance</div>
+    <div class="axis-ends" id="gap-val">almost touching</div>
+  </div>
+  <div class="axis" id="axis-phase" role="slider" tabindex="0" aria-label="Phase difference between the two waves, 0 to 360 degrees"
+       aria-valuemin="0" aria-valuemax="360" aria-valuenow="0">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div class="knob" id="knob-phase" style="left:0%"></div>
+    <div class="axis-label">Phase Δ</div>
+    <div class="axis-ends" id="phase-val">0°</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Interference Before Touch (닿기 직전의 간섭), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A sheet of hanji. Two pools of ink face each other across a narrow gap:
+     indigo-black on the left, cinnabar-umber on the right. Each pool is a
+     source of concentric capillary ripples. Where the two wave fields
+     overlap they do not erase one another — crests lift the pigment to bare
+     paper, troughs pool it into darkness, and a lattice of fringes stands
+     between them. A liquid neck pinches down to a bead in the gap, not yet
+     merged: the moment before touch.
+
+     Drag sideways: the two sources move apart or closer (the neck stretches
+     or gathers; pulled far it lets go).
+     Drag up / down: the phase of the right wave shifts — the fringes slide.
+     Tap the sheet: a bead of water falls there and its ring spreads.
+     Two sliders below repeat the distance and the phase.
+     SOUND (off by default): two nearly unison tones beat against each other.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = Math.PI * 2;
+  var SW = 1800, SH = 2400;
+  var GW = 224, GH = 298, N = GW * GH;
+  var ASPECT = GH / GW;
+
+  // ------------------------------------------------------------ palette (0..1)
+  var PAPER  = [0.947, 0.922, 0.862];
+  var PLAT_C = [0.720, 0.830, 1.000];
+  var GOLD   = [0.905, 0.705, 0.365];
+  var CINN   = [0.860, 0.255, 0.135];
+  var L_THIN = [0.295, 0.435, 0.700];
+  var L_DEEP = [0.026, 0.042, 0.100];
+  var R_THIN = [0.850, 0.500, 0.335];
+  var R_DEEP = [0.105, 0.038, 0.026];
+  var PL_DEEP = [0.014, 0.022, 0.056];
+  var PR_DEEP = [0.048, 0.019, 0.015];
+
+  // ------------------------------------------------------------ geometry (sheet px)
+  var EX = 0.99160, EY = 0.12939;        // axis unit vector (left source -> right source)
+  var NXv = -EY, NYv = EX;               // perpendicular
+  var MCX = 900, MCY = 1200;             // midpoint between the sources
+  var R1 = 280, R2 = 272;                // radii of the two pools
+  var LAM1 = 58.0, INV_LAM1 = 1 / 58.0;  // wavelength of the left wave
+  var DETUNE = 1.013;
+  var LAM2 = 58.0 / 1.013, INV_LAM2 = 1.013 / 58.0;
+  var GAIN = 1.55;
+  var DMIN = 566.0, DMAX = 1040.0, DDEF = 649.45;
+  var NECK_MIN = 4.2, NECK_A = 38.0, NECK_S = 26.0, BEAD_A = 8.0, BEAD_S = 8.0;
+  var GXL = 1800.0 / 1.6180339887 / 1.6180339887;
+  var GXR = 1800.0 - GXL;
+  var GYT = 2400.0 / 1.6180339887 / 1.6180339887;
+  var GYB = 2400.0 - GYT;
+
+  // ------------------------------------------------------------ small math
+  var EXP_N = 1024, EXP = new Float32Array(EXP_N + 1);
+  for (var ie = 0; ie <= EXP_N; ie++) EXP[ie] = Math.exp(-(ie / EXP_N) * 9.0);
+  function eexp(x) {
+    if (x <= 0) return 1;
+    var i = (x * (EXP_N / 9.0)) | 0;
+    return i >= EXP_N ? 0 : EXP[i];
+  }
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+
+  // wave profile LUT: cnoidal-leaning crest (sharp) and trough
+  var SHAPE = new Float32Array(1024);
+  for (var ks = 0; ks < 1024; ks++) {
+    var ck = Math.cos(TAU * ks / 1024);
+    SHAPE[ks] = (ck >= 0 ? 1 : -1) * Math.pow(Math.abs(ck), 1.45);
+  }
+  // radial amplitude LUT
+  var AMP = new Float32Array(2402);
+  for (var ka = 0; ka < 2402; ka++) AMP[ka] = 0.68 / Math.pow(1 + Math.pow(ka / 235.0, 2.0), 0.95);
+
+  // pigment colour LUT over the cold <-> warm mix
+  var MIXN = 64;
+  var tcR = new Float32Array(MIXN), tcG = new Float32Array(MIXN), tcB = new Float32Array(MIXN);
+  var dcR = new Float32Array(MIXN), dcG = new Float32Array(MIXN), dcB = new Float32Array(MIXN);
+  for (var km = 0; km < MIXN; km++) {
+    var mm = km / (MIXN - 1);
+    tcR[km] = L_THIN[0] * (1 - mm) + R_THIN[0] * mm;
+    tcG[km] = L_THIN[1] * (1 - mm) + R_THIN[1] * mm;
+    tcB[km] = L_THIN[2] * (1 - mm) + R_THIN[2] * mm;
+    dcR[km] = L_DEEP[0] * (1 - mm) + R_DEEP[0] * mm;
+    dcG[km] = L_DEEP[1] * (1 - mm) + R_DEEP[1] * mm;
+    dcB[km] = L_DEEP[2] * (1 - mm) + R_DEEP[2] * mm;
+  }
+
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function valueField(r, gw, gh) {
+    var g = new Float32Array((gw + 2) * (gh + 2));
+    for (var i = 0; i < g.length; i++) g[i] = r();
+    var out = new Float32Array(N);
+    for (var j = 0; j < GH; j++) {
+      var fy = (j / GH) * gh, y0 = fy | 0, ty = fy - y0; ty = ty * ty * (3 - 2 * ty);
+      for (var i2 = 0; i2 < GW; i2++) {
+        var fx = (i2 / GW) * gw, x0 = fx | 0, tx = fx - x0; tx = tx * tx * (3 - 2 * tx);
+        var a = g[y0 * (gw + 2) + x0], b = g[y0 * (gw + 2) + x0 + 1];
+        var c = g[(y0 + 1) * (gw + 2) + x0], d = g[(y0 + 1) * (gw + 2) + x0 + 1];
+        out[j * GW + i2] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+      }
+    }
+    return out;
+  }
+  function fbm(r, freqs) {
+    var out = new Float32Array(N), tot = 0;
+    for (var k = 0; k < freqs.length; k++) {
+      var f = freqs[k], wgt = 1 / Math.pow(k + 1, 0.85);
+      var gw = Math.max(2, Math.round(1 / f)), gh = Math.max(2, Math.round(ASPECT / f));
+      var fld = valueField(r, gw, gh);
+      for (var i = 0; i < N; i++) out[i] += fld[i] * wgt;
+      tot += wgt;
+    }
+    for (var j = 0; j < N; j++) out[j] /= tot;
+    return out;
+  }
+
+  // ------------------------------------------------------------ static fields
+  var xs = new Float32Array(GW), ys = new Float32Array(GH);
+  var qArr = new Float32Array(N);
+  var warp1 = new Float32Array(N), warp2 = new Float32Array(N);
+  var Dstat = new Float32Array(N), nDamp = new Float32Array(N), hmodA = new Float32Array(N), gBarr = new Float32Array(N);
+
+  function buildStatics() {
+    var i, j, idx;
+    for (i = 0; i < GW; i++) xs[i] = (i + 0.5) / GW * SW;
+    for (j = 0; j < GH; j++) ys[j] = (j + 0.5) / GH * SH;
+    for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) {
+      idx = j * GW + i;
+      qArr[idx] = (xs[i] - MCX) * EX + (ys[j] - MCY) * EY;
+    }
+    var r = mulberry32(5151);
+    var w1a = fbm(r, [0.55, 0.27, 0.13]);
+    var w1b = fbm(r, [0.45, 0.22]);
+    var w2a = fbm(r, [0.55, 0.27, 0.13]);
+    var w2b = fbm(r, [0.45, 0.22]);
+    for (i = 0; i < N; i++) {
+      warp1[i] = (w1a[i] - 0.5) * 2 * 5.4 + (w1b[i] - 0.5) * 2 * 1.5;
+      warp2[i] = (w2a[i] - 0.5) * 2 * 5.4 + (w2b[i] - 0.5) * 2 * 1.5;
+    }
+    var gA = fbm(r, [0.62, 0.31, 0.15, 0.075]);
+    var gB = fbm(r, [0.20, 0.10, 0.05]);
+    var gran = fbm(r, [0.012, 0.006, 0.003]);
+    for (j = 0; j < GH; j++) {
+      var Y = ys[j];
+      var dyN = Math.abs(Y - MCY) / 1200.0;
+      for (i = 0; i < GW; i++) {
+        idx = j * GW + i;
+        var X = xs[i];
+        var dxN = Math.abs(X - MCX) / 900.0;
+        var cloudN = ss(0.24, 0.90, dyN + 0.20 * (gA[idx] - 0.5) * 2 + 0.07 * (gB[idx] - 0.5) * 2);
+        var D_night = 0.90 * cloudN * (0.74 + 0.40 * gA[idx]);
+        var cloudS = ss(0.74, 1.06, dxN + 0.12 * (gA[idx] - 0.5) * 2 + 0.06 * (gB[idx] - 0.5) * 2);
+        var D_side = 0.76 * cloudS * (0.76 + 0.38 * gA[idx]);
+        var veil = 0.045 + 0.095 * gA[idx];
+        var D = 1 - (1 - veil) * (1 - D_night) * (1 - D_side);
+        var tn = (cloudN - 0.5) / 0.07, ts = (cloudS - 0.5) / 0.07;
+        D += 0.16 * Math.exp(-tn * tn) * (0.55 + 0.45 * gB[idx]);
+        D += 0.10 * Math.exp(-ts * ts) * (0.55 + 0.45 * gB[idx]);
+        D += (gran[idx] - 0.5) * 0.062 * ss(0.06, 0.45, D);
+        Dstat[idx] = D;
+        nDamp[idx] = 1 - 0.62 * clamp01(D_night + 0.7 * D_side);
+        hmodA[idx] = 0.64 + 0.72 * gB[idx];
+        gBarr[idx] = gB[idx];
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ state
+  var gapT = (DDEF - DMIN) / (DMAX - DMIN);   // 0 = almost touching, 1 = far
+  var phase01 = 0;                             // 0..1 -> 0..2π
+  var curD = DDEF, curPhaseRad = 0;
+  var simTime = 0;
+  var pulses = [];                             // {x, y, t0, amp}
+  var lastAmbient = -10;
+
+  function applyGap() {
+    curD = DMIN + gapT * (DMAX - DMIN);
+    var gap = curD - R1 - R2;
+    knobGap.style.left = (gapT * 100).toFixed(2) + "%";
+    axisGap.setAttribute("aria-valuenow", String(Math.round(gapT * 100)));
+    gapVal.textContent = gap < 40 ? "almost touching" : (gapT < 0.42 ? "near" : (gapT < 0.78 ? "apart" : "far apart"));
+    if (Sound.on) Sound.shape();
+  }
+  function applyPhase() {
+    curPhaseRad = phase01 * TAU;
+    knobPhase.style.left = (phase01 * 100).toFixed(2) + "%";
+    axisPhase.setAttribute("aria-valuenow", String(Math.round(phase01 * 360)));
+    phaseVal.textContent = Math.round(phase01 * 360) + "°";
+    if (Sound.on) Sound.shape();
+  }
+
+  // ------------------------------------------------------------ dom
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axisGap = document.getElementById("axis-gap");
+  var axisPhase = document.getElementById("axis-phase");
+  var knobGap = document.getElementById("knob-gap");
+  var knobPhase = document.getElementById("knob-phase");
+  var gapVal = document.getElementById("gap-val");
+  var phaseVal = document.getElementById("phase-val");
+
+  var W = 0, H = 0, DPR = 1;
+  var simCanvas = document.createElement("canvas");
+  simCanvas.width = GW; simCanvas.height = GH;
+  var simCtx = simCanvas.getContext("2d");
+  var simImg = simCtx.createImageData(GW, GH);
+  var pix = simImg.data;
+
+  // ------------------------------------------------------------ render: the field
+  function renderField() {
+    var t = simTime;
+    var d = curD;
+    var p1x = MCX - EX * d * 0.5, p1y = MCY - EY * d * 0.5;
+    var p2x = MCX + EX * d * 0.5, p2y = MCY + EY * d * 0.5;
+    var invD = 1 / d;
+    var phFrac = curPhaseRad / TAU;
+    var breathe = 1 + 0.05 * Math.sin(t * 0.35);
+    var nP = pulses.length;
+    var pX0 = 0, pY0 = 0, pT0 = 0, pA0 = 0, pX1 = 0, pY1 = 0, pT1 = 0, pA1 = 0, pX2 = 0, pY2 = 0, pT2 = 0, pA2 = 0;
+    var pX3 = 0, pY3 = 0, pT3 = 0, pA3 = 0;
+    if (nP > 0) {
+      var q0 = pulses[0]; pX0 = q0.x; pY0 = q0.y; pT0 = q0.t0; pA0 = q0.amp;
+      if (nP > 1) { var q1 = pulses[1]; pX1 = q1.x; pY1 = q1.y; pT1 = q1.t0; pA1 = q1.amp; }
+      if (nP > 2) { var q2 = pulses[2]; pX2 = q2.x; pY2 = q2.y; pT2 = q2.t0; pA2 = q2.amp; }
+      if (nP > 3) { var q3 = pulses[3]; pX3 = q3.x; pY3 = q3.y; pT3 = q3.t0; pA3 = q3.amp; }
+    }
+    var p = 0, idx = 0, i, j;
+    var R1m8 = R1 - 8, R1p12 = R1 + 12, R2m8 = R2 - 8, R2p12 = R2 + 12;
+
+    for (j = 0; j < GH; j++) {
+      var y = ys[j], dy1 = y - p1y, dy2 = y - p2y;
+      for (i = 0; i < GW; i++, idx++, p += 4) {
+        var x = xs[i];
+        var dx1 = x - p1x, dx2 = x - p2x;
+        var r1 = Math.sqrt(dx1 * dx1 + dy1 * dy1) + warp1[idx];
+        var r2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) + warp2[idx];
+        if (r1 < 0) r1 = 0; if (r2 < 0) r2 = 0;
+
+        // envelope
+        var a1, a2;
+        if (r1 <= R1m8) a1 = 0;
+        else { a1 = AMP[r1 < 2399 ? (r1 | 0) : 2399]; if (r1 < R1p12) a1 *= ss(R1m8, R1p12, r1); }
+        if (r2 <= R2m8) a2 = 0;
+        else { a2 = AMP[r2 < 2399 ? (r2 | 0) : 2399]; if (r2 < R2p12) a2 *= ss(R2m8, R2p12, r2); }
+
+        // phases
+        var t1 = (r1 - R1) * INV_LAM1; var f1 = t1 - Math.floor(t1); var i1 = (f1 * 1024) | 0; i1 &= 1023;
+        var t2 = (r2 - R2) * INV_LAM2 + phFrac; var f2 = t2 - Math.floor(t2); var i2 = (f2 * 1024) | 0; i2 &= 1023;
+        var w = (a1 * SHAPE[i1] + a2 * SHAPE[i2]) * breathe;
+
+        // transient beads of water falling on the sheet
+        if (nP > 0) {
+          var age, rp, tp, fp, ip;
+          age = t - pT0;
+          if (age < 3.4) { var ex0 = x - pX0, ey0 = y - pY0; rp = Math.sqrt(ex0 * ex0 + ey0 * ey0); tp = rp * INV_LAM1 - 1.6 * age; fp = tp - Math.floor(tp); ip = (fp * 1024) | 0; w += pA0 * 0.55 * eexp(age * 0.85) / (1 + rp / 200) * SHAPE[ip & 1023]; }
+          if (nP > 1) { age = t - pT1; if (age < 3.4) { var ex1 = x - pX1, ey1 = y - pY1; rp = Math.sqrt(ex1 * ex1 + ey1 * ey1); tp = rp * INV_LAM1 - 1.6 * age; fp = tp - Math.floor(tp); ip = (fp * 1024) | 0; w += pA1 * 0.55 * eexp(age * 0.85) / (1 + rp / 200) * SHAPE[ip & 1023]; } }
+          if (nP > 2) { age = t - pT2; if (age < 3.4) { var ex2 = x - pX2, ey2 = y - pY2; rp = Math.sqrt(ex2 * ex2 + ey2 * ey2); tp = rp * INV_LAM1 - 1.6 * age; fp = tp - Math.floor(tp); ip = (fp * 1024) | 0; w += pA2 * 0.55 * eexp(age * 0.85) / (1 + rp / 200) * SHAPE[ip & 1023]; } }
+          if (nP > 3) { age = t - pT3; if (age < 3.4) { var ex3 = x - pX3, ey3 = y - pY3; rp = Math.sqrt(ex3 * ex3 + ey3 * ey3); tp = rp * INV_LAM1 - 1.6 * age; fp = tp - Math.floor(tp); ip = (fp * 1024) | 0; w += pA3 * 0.55 * eexp(age * 0.85) / (1 + rp / 200) * SHAPE[ip & 1023]; } }
+        }
+        w *= nDamp[idx];
+
+        // wash around each source
+        var hm = hmodA[idx];
+        var e1 = r1 - R1, e2 = r2 - R2;
+        var h1, h2;
+        if (e1 > 0) { var k1 = (e1 * 0.3448) | 0; h1 = (k1 < EXP_N ? EXP[k1] : 0) * 0.40 * hm; } else h1 = 0.40 * hm;
+        if (e2 > 0) { var k2 = (e2 * 0.3448) | 0; h2 = (k2 < EXP_N ? EXP[k2] : 0) * 0.40 * hm; } else h2 = 0.40 * hm;
+        var Ds = Dstat[idx];
+        var Dw = Ds + (1 - Ds) * (h1 + h2 - h1 * h2);
+        var D = Dw * (1 - GAIN * w);
+        if (D < 0) D = 0; else if (D > 1) D = 1;
+
+        // pigment colour
+        var mxv = 0.5 + qArr[idx] * invD + 0.1 * (gBarr[idx] - 0.5);
+        if (mxv < 0) mxv = 0; else if (mxv > 1) mxv = 1;
+        mxv = ss(0.08, 0.92, mxv);
+        var mi = (mxv * 63.99) | 0; if (mi > 63) mi = 63;
+        var sdv = ss(0.06, 0.78, D);
+        var ir = tcR[mi] + (dcR[mi] - tcR[mi]) * sdv;
+        var ig = tcG[mi] + (dcG[mi] - tcG[mi]) * sdv;
+        var ib = tcB[mi] + (dcB[mi] - tcB[mi]) * sdv;
+        var om = 1 - D;
+        var R = PAPER[0] * om + ir * D;
+        var G = PAPER[1] * om + ig * D;
+        var B = PAPER[2] * om + ib * D;
+
+        pix[p] = R >= 1 ? 255 : (R <= 0 ? 0 : (R * 255) | 0);
+        pix[p + 1] = G >= 1 ? 255 : (G <= 0 ? 0 : (G * 255) | 0);
+        pix[p + 2] = B >= 1 ? 255 : (B <= 0 ? 0 : (B * 255) | 0);
+        pix[p + 3] = 255;
+      }
+    }
+    simCtx.putImageData(simImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "low";
+    ctx.drawImage(simCanvas, 0, 0, canvas.width, canvas.height);
+  }
+
+  // ------------------------------------------------------------ render: vector layers
+  var fibreCv = null, fibreLayer = null;
+  function buildFibreLayer() {
+    if (!fibreCv || !canvas.width) return;
+    fibreLayer = document.createElement("canvas");
+    fibreLayer.width = canvas.width; fibreLayer.height = canvas.height;
+    var fc = fibreLayer.getContext("2d");
+    fc.imageSmoothingEnabled = true;
+    fc.drawImage(fibreCv, 0, 0, canvas.width, canvas.height);
+  }
+  function buildFibres() {
+    fibreCv = document.createElement("canvas");
+    fibreCv.width = 540; fibreCv.height = 720;
+    var fc = fibreCv.getContext("2d");
+    var r = mulberry32(5150);
+    var light = "rgba(250,240,220,", dark = "rgba(20,16,14,";
+    for (var k = 0; k < 260; k++) {
+      var x = r() * 540, y = r() * 720;
+      var ang = r() * PI, len = (0.03 + r() * 0.11) * 540;
+      var x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+      var bend = (r() - 0.5) * 0.3 * len;
+      var mx = (x + x1) / 2 - Math.sin(ang) * bend, my = (y + y1) / 2 + Math.cos(ang) * bend;
+      var isL = r() < 0.58;
+      fc.strokeStyle = (isL ? light : dark) + (0.06 + r() * 0.14).toFixed(3) + ")";
+      fc.lineWidth = 0.5 + r() * 0.8;
+      fc.beginPath(); fc.moveTo(x, y); fc.quadraticCurveTo(mx, my, x1, y1); fc.stroke();
+    }
+  }
+
+  // wobbly blob path (unit circle with angular wobble)
+  function makeWobble(seed, ampA, ampB, ampC) {
+    var r = mulberry32(seed);
+    function ring(n) { var g = new Float32Array(n + 1); for (var i = 0; i <= n; i++) g[i] = r(); g[n] = g[0]; return { g: g, n: n }; }
+    var r1 = ring(13), r2 = ring(37), r3 = ring(97);
+    function ev(rn, th) {
+      var t = ((th + PI) / TAU * rn.n) % rn.n; if (t < 0) t += rn.n;
+      var i0 = t | 0, f = t - i0; f = f * f * (3 - 2 * f);
+      return rn.g[i0] * (1 - f) + rn.g[i0 + 1] * f;
+    }
+    var pts = [];
+    for (var k = 0; k < 96; k++) {
+      var th = k / 96 * TAU;
+      var rr = 1 + ampA * (ev(r1, th) - 0.5) * 2 + ampB * (ev(r2, th) - 0.5) * 2 + ampC * (ev(r3, th) - 0.5) * 2;
+      pts.push([Math.cos(th) * rr, Math.sin(th) * rr]);
+    }
+    return pts;
+  }
+  var blob1 = makeWobble(5241, 0.020, 0.010, 0.004);
+  var blob2 = makeWobble(5242, 0.020, 0.010, 0.004);
+
+  function traceBlob(pts) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+    ctx.closePath();
+  }
+  function rgb(c) { return "rgb(" + Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255) + ")"; }
+  function rgba(c, a) { return "rgba(" + Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255) + "," + a.toFixed(3) + ")"; }
+
+  // wavefront threads (crisp circles, cached as sprites around each source)
+  var TH_SCALE = 0.5, TH_MAXR = 960;
+  var threadCv1 = null, threadCv2 = null, threadOff2 = null;
+  function threadAlpha(x) {
+    var a = AMP[x < 2399 ? (x | 0) : 2399];
+    return ss(0.05, 0.22, a);
+  }
+  function buildThreadSprite(cold, R, LAM, off) {
+    var size = Math.ceil(TH_MAXR * 2 * TH_SCALE);
+    var cv = document.createElement("canvas");
+    cv.width = size; cv.height = size;
+    var c2 = cv.getContext("2d");
+    var cx = size / 2, cy = size / 2, k, rr, al;
+    c2.lineCap = "butt";
+    for (k = 0; ; k++) {
+      rr = R + (k + 0.5) * LAM + off;
+      if (rr > R + TH_MAXR * 0.52) break;
+      if (rr <= R - 6) continue;
+      al = threadAlpha(rr - R);
+      if (al < 0.02) continue;
+      c2.lineWidth = 4.4 * TH_SCALE;
+      c2.strokeStyle = (cold ? "rgba(8,14,36," : "rgba(40,14,8,") + (0.40 * al).toFixed(3) + ")";
+      c2.beginPath(); c2.arc(cx, cy, rr * TH_SCALE, 0, TAU); c2.stroke();
+    }
+    for (k = 0; ; k++) {
+      rr = R + k * LAM + off;
+      if (rr > R + TH_MAXR * 0.52) break;
+      if (rr <= R - 4) continue;
+      al = threadAlpha(rr - R);
+      if (al < 0.02) continue;
+      c2.lineWidth = 3.0 * TH_SCALE;
+      c2.strokeStyle = (cold ? "rgba(205,225,255," : "rgba(250,215,150,") + (0.46 * al).toFixed(3) + ")";
+      c2.beginPath(); c2.arc(cx, cy, rr * TH_SCALE, 0, TAU); c2.stroke();
+    }
+    return cv;
+  }
+  // half the sprite radius is the reach; centre the drawn disc on the source
+  var TH_REACH = 960;        // sheet px from the source to the edge of the thread field
+  function ensureThreadSprites() {
+    if (!threadCv1) threadCv1 = buildThreadSprite(true, R1, LAM1, 0);
+    var off2 = -curPhaseRad / TAU * LAM2;
+    if (!threadCv2 || threadOff2 === null || Math.abs(off2 - threadOff2) > 0.05) {
+      threadCv2 = buildThreadSprite(false, R2, LAM2, off2);
+      threadOff2 = off2;
+    }
+  }
+  function drawThreads(p1x, p1y, p2x, p2y, t) {
+    ensureThreadSprites();
+    var mod = 0.86 + 0.14 * Math.sin(t * 1.1);
+    ctx.save();
+    ctx.globalAlpha = mod;
+    ctx.drawImage(threadCv1, p1x - TH_REACH, p1y - TH_REACH, TH_REACH * 2, TH_REACH * 2);
+    ctx.drawImage(threadCv2, p2x - TH_REACH, p2y - TH_REACH, TH_REACH * 2, TH_REACH * 2);
+    ctx.restore();
+  }
+
+  // sparkles riding the threads
+  var sparkles = [];
+  function buildSparkles() {
+    var r = mulberry32(5253);
+    for (var s = 0; s < 2; s++) {
+      var R = s === 0 ? R1 : R2;
+      for (var k = 0; k < 48; k++) {
+        var rr = R + 14 + r() * 520;
+        sparkles.push({
+          src: s, rr: rr, th: r() * TAU, sz: 1.4 + r() * 2.6,
+          ph: r() * TAU, sp: 0.7 + r() * 1.9, a: 0.30 + r() * 0.55,
+          kind: r() < 0.13 ? 1 : 0
+        });
+      }
+    }
+  }
+  function drawSparkles(p1x, p1y, p2x, p2y, t) {
+    for (var k = 0; k < sparkles.length; k++) {
+      var sp = sparkles[k];
+      var cx = sp.src === 0 ? p1x : p2x, cy = sp.src === 0 ? p1y : p2y;
+      var tw = 0.55 + 0.45 * Math.sin(t * sp.sp + sp.ph);
+      var al = sp.a * tw; if (al < 0.05) continue;
+      var xx = cx + Math.cos(sp.th) * sp.rr, yy = cy + Math.sin(sp.th) * sp.rr;
+      if (xx < 0 || xx > SW || yy < 0 || yy > SH) continue;
+      var cold = sp.src === 0;
+      var col = cold ? "208,224,252" : (sp.kind ? "236,120,80" : "244,206,130");
+      ctx.fillStyle = "rgba(" + col + "," + al.toFixed(3) + ")";
+      var s = sp.sz;
+      ctx.fillRect(xx - s / 2, yy - s / 2, s, s);
+      if (sp.kind) {
+        ctx.strokeStyle = "rgba(" + col + "," + (al * 0.5).toFixed(3) + ")";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(xx - s * 3, yy); ctx.lineTo(xx + s * 3, yy);
+        ctx.moveTo(xx, yy - s * 3); ctx.lineTo(xx, yy + s * 3);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // the liquid: neck first, pools over it, droplets
+  function neckHalf(du) {
+    var au = Math.abs(du);
+    return NECK_MIN + NECK_A * (1 - Math.exp(-Math.pow(au / NECK_S, 2))) + BEAD_A * Math.exp(-(du * du) / (2 * BEAD_S * BEAD_S));
+  }
+  function drawNeck(p1x, p1y, p2x, p2y, midx, midy) {
+    var gap = curD - R1 - R2;
+    var alpha = 1 - ss(170, 330, gap);
+    if (alpha <= 0.01) return;
+    var a = curD * 0.5 - R1;      // gap half-extent toward the left source (from mid)
+    var b = curD * 0.5 - R2;      // toward the right source
+    if (a < 1 || b < 1) return;
+    var steps = 40, k, du, hh, x, y;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // body
+    var g = ctx.createLinearGradient(p1x, p1y, p2x, p2y);
+    g.addColorStop(0.0, rgb(PL_DEEP));
+    g.addColorStop(0.5, "rgb(30,22,34)");
+    g.addColorStop(1.0, rgb(PR_DEEP));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    for (k = 0; k <= steps; k++) {
+      du = -a + (a + b) * k / steps;
+      hh = neckHalf(du);
+      x = midx + EX * du + NXv * (-hh); y = midy + EY * du + NYv * (-hh);
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    for (k = steps; k >= 0; k--) {
+      du = -a + (a + b) * k / steps;
+      hh = neckHalf(du);
+      x = midx + EX * du + NXv * (hh); y = midy + EY * du + NYv * (hh);
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    // upper glossy edge
+    ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(250,244,228,0.62)";
+    ctx.beginPath();
+    for (k = 0; k <= steps; k++) {
+      du = -a + (a + b) * k / steps;
+      hh = neckHalf(du);
+      x = midx + EX * du + NXv * (-(hh - 2.0)); y = midy + EY * du + NYv * (-(hh - 2.0));
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // faint lower edge
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "rgba(206,222,250,0.20)";
+    ctx.beginPath();
+    for (k = 0; k <= steps; k++) {
+      du = -a + (a + b) * k / steps;
+      hh = neckHalf(du);
+      x = midx + EX * du + NXv * ((hh - 2.0)); y = midy + EY * du + NYv * ((hh - 2.0));
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  var POOL_SCALE = 0.75;
+  function buildPoolSprite(R, blob, deep, reflCol, cold, toward) {
+    var S = R + 14;                                   // sheet px half-size
+    var px = Math.ceil(2 * S * POOL_SCALE);
+    var cv = document.createElement("canvas");
+    cv.width = px; cv.height = px;
+    var c2 = cv.getContext("2d");
+    c2.translate(px / 2, px / 2);
+    c2.scale(S * POOL_SCALE, S * POOL_SCALE);
+    // body
+    c2.beginPath();
+    c2.moveTo(blob[0][0], blob[0][1]);
+    for (var bk = 1; bk < blob.length; bk++) c2.lineTo(blob[bk][0], blob[bk][1]);
+    c2.closePath();
+    var g = c2.createRadialGradient(-0.28, -0.32, 0.05, 0, 0, 1.05);
+    var midc = [
+      Math.min(1, deep[0] * 1.9 + reflCol[0] * 0.10),
+      Math.min(1, deep[1] * 1.9 + reflCol[1] * 0.10),
+      Math.min(1, deep[2] * 1.9 + reflCol[2] * 0.10)
+    ];
+    g.addColorStop(0, rgb(midc));
+    g.addColorStop(0.55, rgb(deep));
+    g.addColorStop(1, "rgb(" + Math.round(deep[0] * 255 * 0.8) + "," + Math.round(deep[1] * 255 * 0.8) + "," + Math.round(deep[2] * 255 * 0.8) + ")");
+    c2.fillStyle = g; c2.fill();
+    // clip for inner light
+    c2.save();
+    c2.beginPath();
+    c2.moveTo(blob[0][0], blob[0][1]);
+    for (var ck = 1; ck < blob.length; ck++) c2.lineTo(blob[ck][0], blob[ck][1]);
+    c2.closePath(); c2.clip();
+    // drifting pigment blooms
+    for (var k = 0; k < 3; k++) {
+      var a = k * 2.1 + (cold ? 0.4 : 1.7);
+      var bx = Math.cos(a) * 0.28, by = Math.sin(a * 1.3) * 0.26;
+      var bg = c2.createRadialGradient(bx, by, 0, bx, by, 0.42);
+      bg.addColorStop(0, rgba(reflCol, 0.11)); bg.addColorStop(1, rgba(reflCol, 0));
+      c2.fillStyle = bg;
+      c2.fillRect(-1.2, -1.2, 2.4, 2.4);
+    }
+    // glassy sheen toward the upper-left (soft ellipse)
+    c2.save();
+    c2.translate(-0.34, -0.30); c2.rotate(-0.62); c2.scale(0.46, 0.20);
+    var sg = c2.createRadialGradient(0, 0, 0, 0, 0, 1);
+    sg.addColorStop(0, rgba(reflCol, 0.30)); sg.addColorStop(0.55, rgba(reflCol, 0.12)); sg.addColorStop(1, rgba(reflCol, 0));
+    c2.fillStyle = sg; c2.beginPath(); c2.arc(0, 0, 1, 0, TAU); c2.fill();
+    c2.restore();
+    // settled rings near the rim
+    c2.lineWidth = 0.007;
+    for (var ri = 0; ri < 4; ri++) {
+      var rr = 0.95 - ri * 0.075;
+      c2.strokeStyle = rgba(reflCol, 0.15 - ri * 0.03);
+      c2.beginPath(); c2.arc(0, 0, rr, 0, TAU); c2.stroke();
+    }
+    // meniscus rim light on the lit side
+    var lg = c2.createLinearGradient(-0.7, -0.7, 0.5, 0.6);
+    lg.addColorStop(0, rgba(reflCol, 0.72)); lg.addColorStop(0.5, rgba(reflCol, 0.22)); lg.addColorStop(1, rgba(reflCol, 0.03));
+    c2.lineWidth = 0.012; c2.strokeStyle = lg;
+    c2.beginPath();
+    c2.moveTo(blob[0][0], blob[0][1]);
+    for (var sk = 1; sk < blob.length; sk++) c2.lineTo(blob[sk][0], blob[sk][1]);
+    c2.closePath(); c2.stroke();
+    // an answer of light toward the other pool
+    var tx = Math.cos(toward) * 0.9, ty = Math.sin(toward) * 0.9;
+    var tg = c2.createRadialGradient(tx, ty, 0, tx, ty, 0.46);
+    tg.addColorStop(0, rgba(reflCol, 0.30)); tg.addColorStop(1, rgba(reflCol, 0));
+    c2.strokeStyle = tg; c2.lineWidth = 0.016;
+    c2.beginPath();
+    c2.moveTo(blob[0][0], blob[0][1]);
+    for (var tk = 1; tk < blob.length; tk++) c2.lineTo(blob[tk][0], blob[tk][1]);
+    c2.closePath(); c2.stroke();
+    c2.restore();
+    // deep contact line just outside
+    c2.save();
+    c2.scale(1.006, 1.006);
+    c2.beginPath();
+    c2.moveTo(blob[0][0], blob[0][1]);
+    for (var dk = 1; dk < blob.length; dk++) c2.lineTo(blob[dk][0], blob[dk][1]);
+    c2.closePath();
+    c2.lineWidth = 0.012; c2.strokeStyle = "rgba(10,10,18,0.55)";
+    c2.stroke();
+    c2.restore();
+    // wet bleed halo
+    c2.save();
+    c2.beginPath();
+    c2.moveTo(blob[0][0], blob[0][1]);
+    for (var wk = 1; wk < blob.length; wk++) c2.lineTo(blob[wk][0], blob[wk][1]);
+    c2.closePath();
+    c2.lineWidth = 0.05; c2.strokeStyle = "rgba(30,24,22,0.10)";
+    c2.stroke();
+    c2.restore();
+    return { cv: cv, S: S };
+  }
+  var poolSpr1 = null, poolSpr2 = null;
+  function ensurePoolSprites() {
+    if (!poolSpr1) poolSpr1 = buildPoolSprite(R1, blob1, PL_DEEP, PLAT_C, true, Math.atan2(EY, EX));
+    if (!poolSpr2) poolSpr2 = buildPoolSprite(R2, blob2, PR_DEEP, GOLD, false, Math.atan2(-EY, -EX));
+  }
+  function drawPools(p1x, p1y, p2x, p2y) {
+    ensurePoolSprites();
+    ctx.drawImage(poolSpr1.cv, p1x - poolSpr1.S, p1y - poolSpr1.S, poolSpr1.S * 2, poolSpr1.S * 2);
+    ctx.drawImage(poolSpr2.cv, p2x - poolSpr2.S, p2y - poolSpr2.S, poolSpr2.S * 2, poolSpr2.S * 2);
+  }
+
+  // small beads hovering beside the pinch and dew on the paper
+  var drops = [
+    [-4, 26, 3.4], [7, -27, 2.8], [20, 44, 2.2], [-16, -46, 1.9], [-32, 22, 2.6], [30, -25, 2.3], [2.5, 48, 1.6], [-6, -49, 1.5]
+  ];
+  function drawDrops(midx, midy, gap) {
+    var fade = ss(18, 60, gap) * (1 - ss(240, 360, gap));
+    if (fade <= 0.02) return;
+    for (var k = 0; k < drops.length; k++) {
+      var du = drops[k][0], dv = drops[k][1], rad = drops[k][2];
+      var x = midx + EX * du + NXv * dv, y = midy + EY * du + NYv * dv;
+      ctx.fillStyle = "rgba(16,14,22," + (0.82 * fade).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(250,244,228," + (0.75 * fade).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(x - rad * 0.34, y - rad * 0.36, rad * 0.30, 0, TAU); ctx.fill();
+    }
+  }
+
+  function drawAxes() {
+    var vs = [GXL, GXR, MCX];
+    for (var a1 = 0; a1 < 3; a1++) {
+      ctx.strokeStyle = "rgba(250,244,228,0.14)"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(vs[a1], 0); ctx.lineTo(vs[a1], SH); ctx.stroke();
+      ctx.strokeStyle = "rgba(250,244,228,0.78)"; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(vs[a1], 0); ctx.lineTo(vs[a1], SH); ctx.stroke();
+    }
+    var hs = [GYT, GYB];
+    for (var a2 = 0; a2 < 2; a2++) {
+      ctx.strokeStyle = "rgba(212,85,58,0.18)"; ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(0, hs[a2]); ctx.lineTo(SW, hs[a2]); ctx.stroke();
+      ctx.strokeStyle = "rgba(214,74,44,0.80)"; ctx.lineWidth = 1.9;
+      ctx.beginPath(); ctx.moveTo(0, hs[a2]); ctx.lineTo(SW, hs[a2]); ctx.stroke();
+    }
+  }
+
+  function render() {
+    renderField();                    // sim grid -> canvas (background)
+    var t = simTime;
+    var d = curD;
+    var p1x = MCX - EX * d * 0.5, p1y = MCY - EY * d * 0.5;
+    var p2x = MCX + EX * d * 0.5, p2y = MCY + EY * d * 0.5;
+    ctx.setTransform(canvas.width / SW, 0, 0, canvas.height / SH, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    ctx.lineCap = "butt"; ctx.lineJoin = "round";
+
+    drawThreads(p1x, p1y, p2x, p2y, t);
+    drawSparkles(p1x, p1y, p2x, p2y, t);
+    drawNeck(p1x, p1y, p2x, p2y, MCX, MCY);
+    drawPools(p1x, p1y, p2x, p2y);
+    drawDrops(MCX, MCY, d - R1 - R2);
+    drawAxes();
+    if (fibreLayer) {
+      ctx.globalAlpha = 0.36;
+      ctx.drawImage(fibreLayer, 0, 0, SW, SH);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ------------------------------------------------------------ loop
+  var raf = 0, last = 0, acc = 0, frameNo = 0;
+  var frameMs = 16.7;
+  function step() {
+    simTime += 1 / 60;
+    frameNo++;
+    if (simTime - lastAmbient > 5.6) {
+      lastAmbient = simTime;
+      // a bead of water falls on its own somewhere in the pale field
+      var r = Math.random();
+      var ang = r * TAU;
+      var x = MCX + Math.cos(ang) * (360 + 300 * Math.random());
+      var y = MCY + Math.sin(ang) * (240 + 280 * Math.random());
+      if (x < 60 || x > SW - 60 || y < 60 || y > SH - 60) { x = MCX + 520 * Math.cos(ang); y = MCY + 520 * Math.sin(ang); }
+      addPulse(x, y, 0.55);
+    }
+    for (var j = pulses.length - 1; j >= 0; j--) if (simTime - pulses[j].t0 > 3.6) pulses.splice(j, 1);
+    if (Sound.on && frameNo % 4 === 0) Sound.tick();
+  }
+  function addPulse(x, y, amp) {
+    if (pulses.length >= 4) pulses.shift();
+    pulses.push({ x: x, y: y, t0: simTime, amp: amp });
+    Sound.plink(clamp01(x / SW) - 0.5, 0.8);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var dt = Math.min(0.09, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var n = 0;
+    while (acc >= 1 / 60 && n < 3) { step(); acc -= 1 / 60; n++; }
+    if (n === 3) acc = 0;
+    var tr = performance.now();
+    render();
+    frameMs += (performance.now() - tr - frameMs) * 0.06;
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ pointer on the sheet
+  var ptr = { down: false, lx: 0, ly: 0, sx: 0, sy: 0, tDown: 0, moved: 0, gap0: 0, ph0: 0 };
+  function toSheet(e) {
+    var r = canvas.getBoundingClientRect();
+    var X = ((e.clientX - r.left) / r.width) * SW;
+    var Y = ((e.clientY - r.top) / r.height) * SH;
+    if (X < 0) X = 0; if (X > SW) X = SW;
+    if (Y < 0) Y = 0; if (Y > SH) Y = SH;
+    return [X, Y];
+  }
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+  var HINT_KO_LONG = hint.textContent;
+  var HINT_KO_SHORT = "좌우로 끌면 진원지가 벌어지고 좁아집니다 · 위아래로 끌면 위상이 어긋납니다 · 눌러 물방울";
+  function fitHint() {
+    var mobile = window.innerWidth <= 520;
+    hint.textContent = mobile ? HINT_KO_SHORT : HINT_KO_LONG;
+  }
+  window.addEventListener("resize", fitHint);
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var p = toSheet(e);
+    ptr.down = true; ptr.lx = e.clientX; ptr.ly = e.clientY;
+    ptr.sx = e.clientX; ptr.sy = e.clientY;
+    ptr.tDown = performance.now(); ptr.moved = 0;
+    ptr.gap0 = gapT; ptr.ph0 = phase01;
+    canvas.classList.add("dragging");
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    hideHint();
+    e.preventDefault();
+    if (!raf) start();
+  }, { passive: false });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    var rect = canvas.getBoundingClientRect();
+    var dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
+    var mv = Math.abs(dx) + Math.abs(dy);
+    if (mv > ptr.moved) ptr.moved = mv;
+    if (ptr.moved > 6) {
+      // sideways: distance between the sources; up / down: phase shift
+      var g = ptr.gap0 + (dx / Math.max(1, rect.width)) * 1.75;
+      gapT = g < 0 ? 0 : (g > 1 ? 1 : g);
+      var ph = ptr.ph0 + (dy / Math.max(1, rect.height)) * 1.10;
+      ph = ph - Math.floor(ph);
+      phase01 = ph;
+      applyGap(); applyPhase();
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  function endPointer(e) {
+    if (!ptr.down) return;
+    ptr.down = false;
+    canvas.classList.remove("dragging");
+    var dt = performance.now() - ptr.tDown;
+    if (ptr.moved <= 6 && dt < 420) {
+      // a tap: a bead of water falls there
+      var p = toSheet(e);
+      addPulse(p[0], p[1], 0.95);
+    }
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", function () { ptr.down = false; canvas.classList.remove("dragging"); });
+
+  // ------------------------------------------------------------ sliders
+  function bindAxis(el, setFn) {
+    var drag = false;
+    function fromX(clientX) {
+      var r = el.getBoundingClientRect();
+      setFn(clamp01((clientX - r.left) / Math.max(1, r.width)));
+    }
+    el.addEventListener("pointerdown", function (e) {
+      drag = true; fromX(e.clientX);
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      hideHint(); e.preventDefault();
+    }, { passive: false });
+    el.addEventListener("pointermove", function (e) { if (!drag) return; fromX(e.clientX); e.preventDefault(); }, { passive: false });
+    el.addEventListener("pointerup", function () { drag = false; });
+    el.addEventListener("pointercancel", function () { drag = false; });
+    return { fromX: fromX };
+  }
+  bindAxis(axisGap, function (v) { gapT = v; applyGap(); });
+  bindAxis(axisPhase, function (v) { phase01 = v; applyPhase(); });
+  axisGap.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { gapT = clamp01(gapT - 0.05); applyGap(); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { gapT = clamp01(gapT + 0.05); applyGap(); e.preventDefault(); }
+    else if (e.key === "Home") { gapT = 0; applyGap(); e.preventDefault(); }
+    else if (e.key === "End") { gapT = 1; applyGap(); e.preventDefault(); }
+  });
+  axisPhase.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { phase01 = clamp01(phase01 - 0.02); applyPhase(); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { phase01 = clamp01(phase01 + 0.02); applyPhase(); e.preventDefault(); }
+    else if (e.key === "Home") { phase01 = 0; applyPhase(); e.preventDefault(); }
+    else if (e.key === "End") { phase01 = 1; applyPhase(); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ sound
+  var Sound = (function () {
+    var ac = null, master = null, lp = null, delay = null, fb = null, wet = null;
+    var parts = [];
+    var dropGain = null, dropPan = null;
+    var api = { on: false };
+
+    function ensure() {
+      if (ac) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (err) { return false; }
+      master = ac.createGain(); master.gain.value = 0;
+      lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 760; lp.Q.value = 0.4;
+      master.connect(lp); lp.connect(ac.destination);
+      delay = ac.createDelay(2.0); delay.delayTime.value = 0.46;
+      fb = ac.createGain(); fb.gain.value = 0.36;
+      wet = ac.createGain(); wet.gain.value = 0.42;
+      lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(ac.destination);
+
+      // two nearly unison voices, left and right: their beat IS the interference
+      var spec = [
+        [146.83, 0.34, -0.85],   // left voice (cool)
+        [146.83, 0.34,  0.85],   // right voice (warm) — detuned below
+        [ 98.00, 0.20,  0.00],
+        [110.00, 0.16, -0.40],
+        [220.00, 0.10,  0.40],
+        [293.66, 0.05, -0.20],
+        [329.63, 0.04,  0.20]
+      ];
+      for (var i = 0; i < spec.length; i++) {
+        var g = ac.createGain(); g.gain.value = 0;
+        var o1 = ac.createOscillator(); o1.type = (i < 2) ? "sine" : "triangle";
+        o1.frequency.value = spec[i][0];
+        var o2 = ac.createOscillator(); o2.type = "sine";
+        o2.frequency.value = spec[i][0] * 2 + 0.4 + 0.27 * i;
+        var g2 = ac.createGain(); g2.gain.value = 0.16;
+        o1.connect(g); o2.connect(g2); g2.connect(g);
+        var pan = null;
+        if (ac.createStereoPanner) { pan = ac.createStereoPanner(); pan.pan.value = spec[i][2]; g.connect(pan); pan.connect(master); }
+        else g.connect(master);
+        o1.start(); o2.start();
+        parts.push({ g: g, base: spec[i][1], f1: o1.frequency, f2: o2.frequency, fq: spec[i][0], pan: pan, panBase: spec[i][2] });
+      }
+      // falling bead: a small glass tone
+      dropGain = ac.createGain(); dropGain.gain.value = 0;
+      var d1 = ac.createOscillator(); d1.type = "sine"; d1.frequency.value = 880;
+      d1.connect(dropGain);
+      dropPan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      if (dropPan) { dropGain.connect(dropPan); dropPan.connect(master); } else dropGain.connect(master);
+      d1.start();
+      api._osc = d1;
+      return true;
+    }
+
+    api.setOn = function (v) {
+      api.on = !!v;
+      btnSound.setAttribute("aria-pressed", api.on ? "true" : "false");
+      btnSound.textContent = api.on ? "Sound on" : "Sound off";
+      if (api.on) {
+        if (!ensure()) return;
+        if (ac.state === "suspended") ac.resume();
+        var t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(0.075, t, 0.9);
+        api.shape();
+      } else if (ac) {
+        var t2 = ac.currentTime;
+        master.gain.cancelScheduledValues(t2);
+        master.gain.setTargetAtTime(0, t2, 0.35);
+      }
+    };
+
+    // distance breathes the levels; phase sets the detune -> the beat slows or quickens
+    api.shape = function () {
+      if (!ac) return;
+      var t = ac.currentTime;
+      var det = 0.0025 + 0.016 * phase01;        // 0.36 Hz .. 2.7 Hz beat
+      parts[0].f1.setTargetAtTime(146.83 * (1 - det * 0.5), t, 0.25);
+      parts[1].f1.setTargetAtTime(146.83 * (1 + det * 0.5), t, 0.25);
+      var open = 0.35 + 0.65 * (1 - gapT);        // closer -> fuller
+      lp.frequency.setTargetAtTime(520 + 420 * open, t, 0.4);
+    };
+
+    api.tick = function () {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var open = 0.35 + 0.65 * (1 - gapT);
+      for (var i = 0; i < parts.length; i++) {
+        var breathe = 0.58 + 0.42 * Math.sin(simTime * (0.14 + 0.043 * i) + i * 1.9);
+        parts[i].g.gain.setTargetAtTime(parts[i].base * (0.45 + 0.55 * open) * breathe * 0.55, t, 0.30);
+        if (parts[i].pan) parts[i].pan.pan.setTargetAtTime(parts[i].panBase * (0.55 + 0.45 * Math.cos(simTime * 0.09 + i * 0.8)), t, 0.6);
+      }
+    };
+
+    api.plink = function (pan, amt) {
+      if (!api.on || !ac || !dropGain) return;
+      var t = ac.currentTime;
+      dropGain.gain.cancelScheduledValues(t);
+      dropGain.gain.setTargetAtTime(0.09 * amt, t, 0.02);
+      dropGain.gain.setTargetAtTime(0, t + 0.06, 0.45);
+      if (dropPan) dropPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan * 1.6)), t, 0.02);
+    };
+    return api;
+  })();
+
+  // ------------------------------------------------------------ layout / actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    if (ww === lastW && hh === lastH) return;
+    lastW = ww; lastH = hh;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    buildFibreLayer();
+    render();
+  }
+
+  function newSheet() {
+    pulses.length = 0;
+    simTime = 0; lastAmbient = 0;
+    gapT = (DDEF - DMIN) / (DMAX - DMIN);
+    phase01 = 0;
+    applyGap(); applyPhase();
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-interference-before-touch.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a");
+      a2.href = canvas.toDataURL("image/png"); a2.download = name;
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.on); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  // ------------------------------------------------------------ boot
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(function () { layout(); }).observe(sheet);
+  } else {
+    window.addEventListener("resize", layout);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  fitHint();
+  buildStatics();
+  buildSparkles();
+  buildFibres();
+  applyGap();
+  applyPhase();
+  layout();
+  newSheet();
+  start();
+
+  // for checks and stills
+  window.ChiInterference = {
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
+    setGap: function (t) { gapT = clamp01(t); applyGap(); },
+    setPhase: function (t) { phase01 = clamp01(t); applyPhase(); },
+    getGap: function () { return gapT; },
+    getPhase: function () { return phase01; },
+    dropAt: function (X, Y, amp) { addPulse(X, Y, amp === undefined ? 0.95 : amp); },
+    debugStep: function (n) { for (var i = 0; i < n; i++) step(); render(); },
+    setTime: function (t) { simTime = t; },
+    probe: function (i) { return { Dstat: Dstat[i], nDamp: nDamp[i], hmod: hmodA[i], gB: gBarr[i], warp1: warp1[i], q: qArr[i] }; },
+    simPixel: function (i) { return [pix[i * 4], pix[i * 4 + 1], pix[i * 4 + 2]]; },
+    state: function () {
+      return {
+        t: simTime, gapT: gapT, d: curD, gap: curD - R1 - R2, phase: phase01, phaseRad: curPhaseRad,
+        pulses: pulses.length, sound: Sound.on, raf: !!raf, W: W, H: H, frameMs: frameMs,
+        sparkles: sparkles.length, gw: GW, gh: GH
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
