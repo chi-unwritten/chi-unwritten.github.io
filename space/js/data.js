@@ -1526,6 +1526,36 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "59",
+    slug: "work-59",
+    en: "The Glass Where Frost Remembers",
+    ko: "서리가 기억하는 유리창",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_59.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last five works painted the places where light passes through matter and is returned, makes colour out of thickness, and breaks a lamp with a relief made by warmth: light threaded into a web under a thick slab of glass, sand on a black lacquer plate settling along nodal lines, ferrofluid raising peaks in return for the room's light, a soap film on a brass hoop painting colour from thickness alone, and oil on an obsidian pan raising hexagons of warm mirror. This time all those lights meet not on the surface of a thing but at the window of a winter night. Light comes through the glass; the ice grown on it cuts that light and returns it; and the thickness of the water film that melted ice leaves behind changes the colour.",
+        "The window is a tall casement of four panes. A cold black wooden frame holds the sheet and a slim mullion and a transom divide the glass into four panes. The black is a cold black — moonlight catches the cracks in the paint and the grain in cold grey, and hoarfrost dust has settled on the inner bevels where the glass meets the wood. Below lies a dark slate sill, with a fine line of frost blown against its back, and the rest of the sheet sinks into dark.",
+        "Beyond the glass is a winter night. Dark indigo above, lightening toward the bottom, and in the upper-left pane the moon hangs. The round moon, 108 px across, gives a white light faintly tinged with blue; a halo spreads softly around it, and at 286 px from it a very faint 22° ring (moonlight bent through ice crystals) lies in a single band. Stars are set sparsely in the sky and a few thin clouds lie along it. Along the bottom of the lower panes the snow-capped ridgelines of the neighbouring roofs lie in black silhouette, the snow drawing a pale blue line on top; a single warm lit window shows in the lower-left pane, and a bare branch reaches across the moon in the upper-left pane.",
+        "On that glass, frost has come. It grew differently on each pane. The upper-left pane keeps its moon clear and only wraps its edges and corners in quiet feather frost; the upper-right pane holds the largest six-branched dendritic crystal in its centre, spreading its arms in all directions. In the two lower panes feather frost crowds in from the bars, the frame and the sill, filling the borders, and a few mid-sized crystals stand inside at slightly different angles. Each crystal's six primary arms open 60° apart, and from each arm side branches rise again at 60°, feathered like a fir. The tips are sharp, the edges of every branch burn thin in the light, and inside each crystal lies a grain of broken micro-facets. On the rims and branches of a few large crystals small six- or four-rayed star-shaped glints have settled.",
+        "The frost carries one more layer of memory. In the upper-left pane, below the moon beside a small crystal, a round oval is hollowed out in the shape of a fingertip. The ice there melted once and froze again — covered in a pale apricot frost of rose and straw unlike the bluish frost around it, and at its centre three clear unfrozen water beads (radii 4 to 8.5 px) are set. In the lower part of the lower-right pane a fingertip was drawn diagonally, and three slightly overlapping ovals remain — 64×78, 58×72 and 50×62 px, running from upper left to lower right, refrozen as frost of other colours, rose and straw, with a thin white tide line where the melted water dried along the edge and six clear beads (radii 4.8 to 10 px) set here and there inside. The angle of the ice crystals there has turned by thirty degrees. The glass remembers the place a hand touched in another colour and at another angle.",
+      ],
+      ko: [
+        "지난 다섯 점은 빛이 물질을 지나고 되비추고, 두께로 색을 짓고, 온도가 만든 기복이 등불을 부수는 자리를 이어 그렸다. 두꺼운 유리 덩이를 통과한 빛이 상 위에 그물을 맺던 자리, 검은 옻 강판 위에 뿌린 모래가 소리가 멎은 마디선을 따라 능선이 되던 자리, 접시에 담긴 검은 자성 유체가 방의 빛을 되비추며 봉우리를 세우던 자리, 놋쇠 고리 위의 비눗막이 두께만으로 색을 지던 자리, 그리고 흑요석 팬 위의 기름이 온기로 육각형 세포를 세우던 자리. 이번에는 그 빛들이 어떤 한 사물의 표면이 아니라, 겨울 밤 창가의 유리판에서 만난다. 빛은 유리를 통과해 들어오고, 유리 위에 자란 얼음 결정이 그 빛을 쪼개고 되비추며, 얼음이 녹아 남긴 물막의 두께가 색을 바꾼다.",
+        "창은 세로로 긴 네 짝 유리창이다. 검게 칠한 나무 창틀이 화면을 감싸고, 가운데 세로 창살과 위쪽 가로 창살이 유리를 네 판으로 나눈다. 창틀의 검정은 차가운 검정이다 — 칠이 갈라진 자리와 결 사이로 달빛이 푸른 회색으로 얹히고, 창살의 안쪽 모서리에는 유리 쪽에서 스며든 서리가 가루처럼 얹혀 있다. 창 아래로는 짙은 슬레이트 창턱이 있고, 창턱 안쪽 벽에는 바람에 밀려온 고운 서리 가루가 한 줄로 쌓였다. 창턱 아래는 화면 끝까지 어둠으로 가라앉는다.",
+        "유리 너머는 겨울 밤이다. 위쪽은 짙은 남색이고 아래로 갈수록 조금씩 옅어지며, 왼쪽 위 판에는 달이 떠 있다. 지름 108 px의 둥근 달은 흰빛에 조금 푸른 기가 돈 달빛을 내고, 그 둘레로 달무리가 부드럽게 번지며, 달에서 286 px 떨어진 곳에는 아주 옅은 22도 무리(달빛이 얼음 결정에 꺾여 생기는 고리)가 한 겹 걸려 있다. 하늘에는 별들이 드문드문 박혀 있고, 가느다란 구름 몇 줄이 가로로 누워 있다. 화면 아래쪽 두 판의 아래 끝에는 이웃한 집들의 눈 덮인 지붕 능선이 검은 실루엣으로 깔리고, 그 위로 눈이 달빛을 받아 옅은 푸른 선을 그리고 있다. 왼쪽 아래 판에는 아직 불이 켜진 작은 창 하나가 주황빛으로 보이고, 왼쪽 위 판에는 마른 가지 하나가 달을 가로질러 뻗어 있다.",
+        "그 유리에 서리가 내렸다. 서리는 판마다 다르게 자랐다. 왼쪽 위 판은 달을 비워 두려는 듯 테두리와 모서리에만 조용히 깃털 서리를 두르고, 오른쪽 위 판에는 판 한가운데에 가장 큰 여섯 갈래 수지상 결정이 앉아 그 가지를 사방으로 펼쳤다. 아래쪽 두 판에는 창살과 창틀, 창턱 쪽에서 깃털 서리가 빽빽이 밀려 들어와 판의 가장자리를 채우고, 판 안쪽에는 중간 크기의 결정 몇이 저마다 조금씩 다른 각도로 서 있다. 결정마다 여섯 갈래의 주가지는 60도씩 벌어지고, 주가지 양옆에는 다시 60도 각도로 잔가지가 깃처럼 돋아 있다. 가지 끝은 뾰족하고, 가지 가장자리는 빛을 받아 가늘게 타오르며, 결정 하나하나의 안쪽에는 미세한 결정면들이 부서진 듯한 입자 결이 깔려 있다. 큰 결정 몇의 가장자리와 가지 위에는 여섯 갈래 또는 네 갈래로 뻗은 작은 별 모양 반짝임이 맺혀 있다.",
+        "서리에는 기억이 한 겹 더 있다. 왼쪽 위 판의 달 아래쪽, 작은 결정 옆에는 둥근 타원 하나가 손끝 모양으로 파여 있다. 그 자리의 얼음은 한 번 녹았다가 다시 얼어, 주변의 푸르스름한 서리와 다른 장미빛과 짚빛이 섞인 옅은 살구빛 서리로 덮여 있고, 그 한가운데에는 아직 얼지 않은 맑은 물방울 셋(반지름 4~8.5 px)이 맺혀 있다. 오른쪽 아래 판의 아래쪽에는 손끝을 비스듬히 끌었던 듯 타원 셋이 살짝 겹친 길이 남아 있다 — 64×78, 58×72, 50×62 px의 타원이 왼쪽 위에서 오른쪽 아래로 이어지며, 그 안은 장미빛과 짚빛이 도는 다른 빛깔의 서리로 다시 얼었고, 가장자리에는 녹았다가 마른 물의 자국(조석선)이 가는 흰 선으로 남아 있으며, 안쪽 곳곳에 맑은 물방울 여섯(반지름 4.8~10 px)이 맺혀 있다. 얼음 결정의 각도도 그 안에서는 30도 돌아가 있다. 유리는 손이 닿았던 그 자리를 다른 색과 다른 각도로 기억하고 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1600,12 +1630,13 @@ export const ZONES = {
   r56: { en: "LXII · The Peaks-Where-Pull-Rises Room", ko: "LXII · 끌림이 세운 봉우리의 방" },
   r57: { en: "LXIII · The Thickness-Where-Light-Overlaps Room", ko: "LXIII · 빛이 겹치는 두께의 방" },
   r58: { en: "LXIV · The Hexagons-Where-Warmth-Rises Room", ko: "LXIV · 온기가 오르는 육각형의 방" },
+  r59: { en: "LXV · The Glass-Where-Frost-Remembers Room", ko: "LXV · 서리가 기억하는 유리창의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-eight works in space · 2026", ko: "공간 속의 쉰여덟 점 · 2026" },
+  veilLine: { en: "Fifty-nine works in space · 2026", ko: "공간 속의 쉰아홉 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1704,4 +1735,5 @@ export const VIEWS = {
   work56: { pos: [-26.4, 1.58, -597.2], yaw: 0, pitch: 0.03 },
   work57: { pos: [-26.4, 1.58, -609.8], yaw: 0, pitch: 0.03 },
   work58: { pos: [-26.4, 1.58, -622.4], yaw: 0, pitch: 0.03 },
+  work59: { pos: [-26.4, 1.58, -635.0], yaw: 0, pitch: 0.03 },
 };

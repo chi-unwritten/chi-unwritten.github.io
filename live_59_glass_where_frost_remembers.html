@@ -1,0 +1,1457 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>서리가 기억하는 유리창 — The Glass Where Frost Remembers · CHI</title>
+<style>
+  :root {
+    --floor: #070b12;
+    --paper: #e6eef8;
+    --dim: rgba(230, 238, 248, .60);
+    --accent: #cfe0f5;
+    --ice: #9fc4ea;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .78), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 2.6%; top: 1.6%;
+    color: rgba(226, 236, 248, .92);
+    background: rgba(5, 9, 15, .62);
+    padding: 7px 11px 8px 11px;
+    border-radius: 3px;
+    text-shadow: 0 0 8px rgba(4, 8, 14, .95);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 25.6%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .05em; line-height: 1.6;
+    color: rgba(232, 240, 250, .92); text-align: center;
+    background: rgba(5, 9, 15, .60);
+    padding: 5px 10px; border-radius: 3px;
+    max-width: 92%; white-space: normal;
+    pointer-events: none;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 22.6%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .10em; color: rgba(226, 236, 248, .78);
+    background: rgba(5, 9, 15, .55);
+    padding: 4px 9px; border-radius: 3px;
+    max-width: 92%; white-space: normal; text-align: center;
+    pointer-events: none; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 12.2%;
+    display: flex; gap: 2px; align-items: center;
+    background: rgba(5, 9, 15, .55);
+    border-radius: 3px;
+    padding: 1px 3px;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(224, 234, 246, .82);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 8, 14, .9);
+  }
+  .tool:hover { color: rgba(240, 248, 255, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(207, 224, 245, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(170, 196, 226, .34);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #a9cdf2; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--ice);
+    box-shadow: 0 0 0 3px rgba(159, 196, 234, .22);
+  }
+  .axis {
+    position: absolute; left: 6%; right: 6%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis-frost { bottom: 7.0%; }
+  #axis-temp  { bottom: 1.8%; }
+  .axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(207, 224, 245, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(196, 214, 236, .38);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(196, 214, 236, .24) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  .axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #dbe9fa;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(140, 178, 220, .18);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(204, 220, 240, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(204, 220, 240, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 2.8%; top: 1.3%; padding: 4px 7px 5px 7px; }
+    #title .num { font-size: 8px; letter-spacing: .2em; }
+    #title .nm { font-size: 9px; letter-spacing: .04em; margin-top: 2px; }
+    #hint { font-size: 9px; letter-spacing: 0; bottom: 25.0%; white-space: normal; width: 90%; line-height: 1.5; padding: 4px 8px; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 14.6%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis-frost { bottom: 6.8%; }
+    #axis-temp { bottom: 1.4%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Glass Where Frost Remembers: a tall black-painted window in a cold night, its four panes covered in six-branched dendritic ice crystals and feather frost that mirror a cold moon. Hold to melt the frost under your fingertip into clear water beads; when you let go it refreezes at a different angle and in another colour. Drag to leave a trail that remembers your hand; tap to drop a new frost seed. Move the Frost slider from clear glass to full frost, and the Temp slider from thaw to deep freeze. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 59</div>
+    <div class="nm">서리가 기억하는 유리창 <span>· The Glass Where Frost Remembers</span></div>
+  </div>
+  <div id="hint">누르면 손끝의 온기로 서리가 녹아 맑은 물방울이 맺히고, 손을 떼면 다른 각도와 빛깔의 서리로 다시 얼어붙습니다 · 끌면 손길의 길이 남습니다 · 두드리면 새 서리 씨앗이 돋습니다</div>
+  <div id="hint-en">hold: your warmth melts the frost into clear beads; let go and it refreezes at another angle, in another colour · drag: a trail that remembers · tap: a new frost seed</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New glass</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div class="axis" id="axis-frost" role="slider" tabindex="0" aria-label="Frost — from clear glass to full frost"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="55">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div class="axis-knob" id="knob-frost"></div>
+    <div class="axis-label">Frost</div>
+    <div class="axis-ends" id="val-frost">half frost</div>
+  </div>
+  <div class="axis" id="axis-temp" role="slider" tabindex="0" aria-label="Temp — from thaw to deep freeze"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="45">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div class="axis-knob" id="knob-temp"></div>
+    <div class="axis-label">Temp</div>
+    <div class="axis-ends" id="val-temp">first frost</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Glass Where Frost Remembers (서리가 기억하는 유리창), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A tall black-painted window on a cold night. On the glass, ice grows as
+     six-branched dendritic crystals and feather frost. The growth is
+     anisotropic: an ice front advances fastest along six axes 60° apart
+     (A(θ) = 0.05 + cos⁶(6(θ − o))), and every crystal carries its own
+     orientation o. A cell of glass remembers whether warmth ever melted it:
+     when the water film it left behind refreezes, the new ice takes the old
+     orientation turned by 30° (π/6) and is tinted by the thicker film it
+     froze from — the frost remembers the hand.
+
+     Hold: body warmth spreads under the fingertip — the ice melts to a clear
+     water film, drops bead, and the patch dries to glass.
+     Release: the film cools — frost grows back from the film itself, at a
+     different angle and in a different colour (jade → straw → rose).
+     Drag: a melted trail lingers and refreezes behind your finger.
+     Tap: a new frost seed falls on the glass and grows its own crystal.
+     FROST: clear glass ↔ full frost.   TEMP: thaw ↔ deep freeze.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var rad = function (d) { return d * PI / 180; };
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var GX0 = 70.0, GX1 = 1130.0, GY0 = 75.0, GY1 = 1424.0;   // glass opening
+  var MX0 = 585.0, MX1 = 615.0;                              // vertical mullion
+  var TY0 = 515.0, TY1 = 541.0;                              // horizontal transom
+  var SY0 = 1446.0;                                          // sill top
+  var MOON_X = 262.0, MOON_Y = 279.0, MOON_R = 36.0;
+
+  var LIGHT_AZ = rad(-128.5);
+  var LDX = Math.cos(LIGHT_AZ), LDY = Math.sin(LIGHT_AZ);
+  var LX = LDX * 0.72, LY = LDY * 0.72, LZ = 0.72;
+  (function () { var q = Math.sqrt(LX * LX + LY * LY + LZ * LZ); LX /= q; LY /= q; LZ /= q; })();
+  var HX = LX, HY = LY, HZ = LZ + 1.0;
+  (function () { var q = Math.sqrt(HX * HX + HY * HY + HZ * HZ); HX /= q; HY /= q; HZ /= q; })();
+
+  // palette (linear)
+  var FROST_SH = [0.20, 0.32, 0.52], FROST_MD = [0.60, 0.75, 0.91], FROST_HI = [0.945, 0.978, 1.0];
+  var MEM_ROSE = [0.98, 0.70, 0.56], MEM_STRAW = [0.96, 0.86, 0.60], MEM_JADE = [0.60, 0.88, 0.76];
+
+  // ------------------------------------------------------------ the frost grid
+  var FW0 = 240, FH0 = 306;                 // grid cells over the glass opening
+  var FW = FW0, FH = FH0, NG = FW0 * FH0;
+  var DU = (GX1 - GX0) / FW0, DV = (GY1 - GY0) / FH0;   // units per cell
+  var REL = 5.6;                            // relief (how much thickness bends the light)
+  var RATE = 0.75;                           // growth rate constant (per second at sum = 1)
+  var MELT_RATE = 2.3;                      // how fast warmth takes the frost back to water
+  var FROST_DEF = 0.55, TEMP_DEF = 0.45;
+  var BAKE_TARGET = 0.300;
+
+  // buffer
+  var FBW0 = 360, FBH0 = 458, FBW = FBW0, FBH = FBH0;
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function wrap6(a) { a = a % (PI / 3); if (a < 0) a += PI / 3; return a; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axisF = document.getElementById("axis-frost"), knobF = document.getElementById("knob-frost"), valF = document.getElementById("val-frost");
+  var axisT = document.getElementById("axis-temp"), knobT = document.getElementById("knob-temp"), valT = document.getElementById("val-temp");
+
+  // ------------------------------------------------------------ tone curve LUT (ACES + gamma)
+  var TONE_N = 2048, TONE_MAX = 2.4, TONE = new Uint8Array(TONE_N + 1);
+  (function buildTone() {
+    for (var i = 0; i <= TONE_N; i++) {
+      var x = i / TONE_N * TONE_MAX;
+      var y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      if (y < 0) y = 0; if (y > 1) y = 1;
+      y = y * y * (3 - 2 * y) * 0.30 + y * 0.70;
+      TONE[i] = Math.round(Math.pow(y, 1 / 2.2) * 255);
+    }
+  })();
+
+  // ------------------------------------------------------------ the crystal stencil (16 directions)
+  var ND = 16;
+  var DX = [1, -1, 0, 0, 1, -1, 1, -1, 2, 1, -1, -2, -2, -1, 1, 2];
+  var DY = [0, 0, 1, -1, 1, 1, -1, -1, 1, 2, 2, 1, -1, -2, -2, -1];
+  var AW = [1.0, 1.0, 1.0, 1.0, 0.74, 0.74, 0.74, 0.74, 0.84, 0.84, 0.84, 0.84, 0.84, 0.84, 0.84, 0.84];
+  var DG = [];
+  (function () { for (var k = 0; k < ND; k++) DG.push(Math.atan2(DY[k], DX[k])); })();
+
+  // ------------------------------------------------------------ state
+  var fF, wF, oF, rndF, gxG, gyG, bnoise, vF, vTmp;
+  var mem, rot, blk;
+  var fq, qh = 0, qt = 0, qn = 0, inQ;
+
+  var simTime = 0, lastInput = -99;
+  var frostBase = FROST_DEF, tempBase = TEMP_DEF;
+  var gfacCur = 0.8, freezeCur = 0.9, thawCur = 0, subCur = 0;
+  var charge = 0, handX = 0, handY = 0, handOn = false;
+  var ptr = { down: false, drag: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, t0: 0, moved: 0, hold: 0, trailX: 0, trailY: 0 };
+  var vents = [], pulses = [];
+  var seedCount = 0, autoSeedCount = 0, ventCount = 0, dropCount = 0, meltEvents = 0;
+  var nextAuto = 2.8, nextBreath = 7.5, breath = 0, shimmer = 0.5;
+  var bakePasses = 0, lastSeedX = 0, lastSeedY = 0, lastSeedT = -99;
+  var growthTick = 0, tickAcc = 0;
+
+  // resolution / canvas
+  var bgCanvas, bgCtx;
+  var fCanvas, fCtx, fImg, fData;
+  var s00, s01, s10, s11, sw00, sw01, sw10, sw11, mAlpha, bNoiseB, bMoon, bDust, bPhase;
+  var W = 0, H = 0, cw = 0, chh = 0, k = 1, DPR = 1, resScale = 1, lvl = 0;
+  var MIN_RES = 1.0;
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  var lastW = 0, lastH = 0;
+
+  // ------------------------------------------------------------ grid allocation
+  function allocGrid() {
+    fF = new Float32Array(NG); wF = new Float32Array(NG); oF = new Float32Array(NG);
+    rndF = new Float32Array(NG); gxG = new Float32Array(NG); gyG = new Float32Array(NG);
+    bnoise = new Float32Array(NG); vF = new Float32Array(NG); vTmp = new Float32Array(NG);
+    mem = new Uint8Array(NG); rot = new Uint8Array(NG); blk = new Uint8Array(NG);
+    fq = new Int32Array(NG); inQ = new Uint8Array(NG); qh = qt = qn = 0; wetMark = new Uint8Array(NG);
+    var r = mulberry32(5906);
+    for (var j = 0; j < FH; j++) {
+      for (var i = 0; i < FW; i++) {
+        var q = j * FW + i;
+        var ux = GX0 + (i + 0.5) * DU, uy = GY0 + (j + 0.5) * DV;
+        blk[q] = ((ux > MX0 && ux < MX1) || (uy > TY0 && uy < TY1)) ? 1 : 0;
+        rndF[q] = 0.82 + 0.36 * r();
+        bnoise[q] = 0.5 * r() + 0.25 * ((i > 0 ? r() : r())) + 0.25 * r();
+      }
+    }
+    // smooth the body noise a little
+    var tmp = new Float32Array(NG);
+    for (var jj = 1; jj < FH - 1; jj++) for (var ii = 1; ii < FW - 1; ii++) {
+      var p = jj * FW + ii;
+      tmp[p] = (bnoise[p] * 2 + bnoise[p - 1] + bnoise[p + 1] + bnoise[p - FW] + bnoise[p + FW]) / 6;
+    }
+    bnoise = tmp;
+  }
+
+  // ------------------------------------------------------------ the frost: branching six-fold crystals
+  // Every branch is a small agent that creeps forward and writes its ice into the grid.
+  // Each crystal has ONE of two orientations — 0 or 30° (π/6) — and its six arms and all
+  // their side branches keep that angle. A melted patch refreezes with the other class:
+  // the same frost, turned by 30°.
+  var agents = [];
+  var wetList = [], wetMark = null;
+  var AG_SPEED = 26.0, AG_SPEED_F = 15.0, AGENTS_MAX = 3200;
+  var speedMul = 1.0, fillAcc = 0, refAcc = 0, autoCrystals = 0;
+
+  function cellIndexAt(ux, uy) {
+    var i = Math.floor((ux - GX0) / DU), j = Math.floor((uy - GY0) / DV);
+    if (i < 0 || i >= FW || j < 0 || j >= FH) return -1;
+    return j * FW + i;
+  }
+
+  function depositCell(x, y, val, cls, kind) {
+    var gx = (x - GX0) / DU - 0.5, gy = (y - GY0) / DV - 0.5;
+    var i0 = Math.floor(gx), j0 = Math.floor(gy);
+    if (i0 < -1 || j0 < -1 || i0 >= FW || j0 >= FH) return;
+    var tx = gx - i0, ty = gy - j0;
+    for (var dj = 0; dj <= 1; dj++) {
+      var j = j0 + dj;
+      if (j < 0 || j >= FH) continue;
+      var wy = dj ? ty : 1 - ty;
+      for (var di = 0; di <= 1; di++) {
+        var i = i0 + di;
+        if (i < 0 || i >= FW) continue;
+        var idx = j * FW + i;
+        if (blk[idx]) continue;
+        var v = val * (0.45 + 0.55 * wy * (di ? tx : 1 - tx));
+        if (v > fF[idx]) {
+          fF[idx] = v;
+          oF[idx] = cls;
+          if (kind === "r") rot[idx] = 1;
+        }
+      }
+    }
+  }
+
+  function spawnArm(x, y, ang, len, spd, depth, cls, kind, be) {
+    if (agents.length >= AGENTS_MAX) return;
+    agents.push({
+      x: x, y: y, ang: ang, rem: len, spd: spd, depth: depth, cls: cls, kind: kind,
+      trav: 0, be: be, side: Math.random() < 0.5 ? 1 : -1, nb: 2.4 + Math.random() * 2.2,
+      grace: 10.5, alive: true
+    });
+  }
+
+  // a young crystal: six arms 60° apart, each sprouting side branches at ±60°
+  function spawnCrystal(ux, uy, cls, len, burst) {
+    var base = cls + (Math.random() * 0.10 - 0.05);
+    for (var k = 0; k < 6; k++) {
+      spawnArm(ux, uy, base + k * PI / 3, len * (0.82 + 0.34 * Math.random()), AG_SPEED, 2, cls, "c", 12.5);
+    }
+    depositCell(ux, uy, 1.0, cls, "c");
+    if (!burst) pulses.push({ x: ux, y: uy, t0: simTime });
+  }
+
+  // a feather of frost creeping in from the cold frame
+  function spawnFeather(ux, uy, ang, len, cls) {
+    spawnArm(ux, uy, ang, len, AG_SPEED_F, 2, cls, "f", 6.8);
+  }
+
+  // frost growing back out of the water film a fingertip left — turned by 30°
+  function spawnRefrost(ux, uy, cls, len) {
+    var base = cls + (Math.random() * 0.16 - 0.08);
+    var n = 4 + ((Math.random() * 3) | 0);
+    for (var k = 0; k < n; k++) {
+      spawnArm(ux, uy, base + k * PI / 3 + Math.random() * 0.18, len * (0.7 + 0.55 * Math.random()), 12.0, 1, cls, "r", 3.4);
+    }
+    depositCell(ux, uy, 1.0, cls, "r");
+  }
+
+  function updateAgents(dt) {
+    var n = agents.length;
+    if (n === 0) return;
+    for (var a = 0; a < n; a++) {
+      var ag = agents[a];
+      if (!ag.alive) continue;
+      var step = ag.spd * speedMul * dt;
+      if (step <= 1e-5) continue;
+      if (step > ag.rem) step = ag.rem;
+      var nx = ag.x + Math.cos(ag.ang) * step, ny = ag.y + Math.sin(ag.ang) * step;
+      var here = cellIndexAt(nx, ny);
+      if (here < 0 || blk[here]) { ag.alive = false; continue; }
+      // look one cell and a half ahead so a branch never collides with its own trail
+      var px2 = nx + Math.cos(ag.ang) * 5.2, py2 = ny + Math.sin(ag.ang) * 5.2;
+      var idx = cellIndexAt(px2, py2);
+      if (idx < 0 || blk[idx]) { ag.alive = false; continue; }
+      if (ag.grace > 0) {
+        ag.grace -= step;
+      } else {
+        if (ag.kind === "r") {
+          if (wF[idx] < 0.06 || fF[idx] > 0.90) { ag.alive = false; continue; }
+        } else {
+          if (fF[idx] > 0.88) { ag.alive = false; continue; }
+          if (mem[idx] && !rot[idx] && wF[idx] > 0.30) { ag.alive = false; continue; }   // a warm pond
+        }
+      }
+      var dx = nx - ag.x, dy = ny - ag.y;
+      var segLen = Math.sqrt(dx * dx + dy * dy);
+      var ns = Math.max(1, Math.ceil(segLen / 1.9));
+      for (var s = 1; s <= ns; s++) {
+        depositCell(ag.x + dx * s / ns, ag.y + dy * s / ns, 0.95, ag.cls, ag.kind);
+      }
+      ag.x = nx; ag.y = ny; ag.rem -= step; ag.trav += step;
+      if (ag.rem <= 0.05) { ag.alive = false; continue; }
+      if (ag.depth > 0 && ag.trav >= ag.nb) {
+        ag.nb += ag.be * (0.78 + 0.50 * Math.random());
+        var spread = 0.92 + 0.32 * Math.random();
+        var ba = ag.ang + ag.side * (PI / 3) * spread;
+        ag.side = -ag.side;
+        var bl = Math.min(ag.rem * (ag.kind === "c" ? 0.36 : 0.46), ag.kind === "c" ? 40.0 : 20.0);
+        spawnArm(ag.x, ag.y, ba, bl, ag.spd * 0.74, ag.depth - 1, ag.cls, ag.kind, ag.be * 0.9);
+      }
+      growthTick += 0.05;
+    }
+    if (agents.length > 48) {
+      var m = 0;
+      for (var q = 0; q < agents.length; q++) if (agents[q].alive) agents[m++] = agents[q];
+      agents.length = m;
+    }
+  }
+
+  // ------------------------------------------------------------ nuclei & initial frost
+  function initFrost(seed) {
+    var r = mulberry32(seed);
+    fF.fill(0); wF.fill(0); mem.fill(0); rot.fill(0); oF.fill(0);
+    agents.length = 0; wetList.length = 0; wetMark.fill(0);
+    vents.length = 0; pulses.length = 0;
+
+    // feather frost along every cold edge — the frame and the bars first
+    function edgeRow(x0, y0, x1, y1, ang0, step) {
+      var len = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+      var n = Math.max(1, Math.floor(len / step));
+      for (var k = 0; k < n; k++) {
+        var t = (k + 0.2 + r() * 0.6) / n;
+        var ux = x0 + (x1 - x0) * t, uy = y0 + (y1 - y0) * t;
+        if (!inGlass(ux, uy)) continue;
+        var ang = ang0 + (r() - 0.5) * 0.9;
+        spawnFeather(ux, uy, ang, 30 + r() * 34, r() < 0.5 ? 0 : PI / 6);
+      }
+    }
+    edgeRow(GX0 + 3, GY0 + 3, GX1 - 3, GY0 + 3, PI / 2, 38);          // top of the glass
+    edgeRow(GX0 + 3, GY1 - 3, GX1 - 3, GY1 - 3, -PI / 2, 36);         // bottom
+    edgeRow(GX0 + 3, GY0 + 3, GX0 + 3, GY1 - 3, 0.0, 36);             // left
+    edgeRow(GX1 - 3, GY0 + 3, GX1 - 3, GY1 - 3, PI, 36);              // right
+    edgeRow(MX0 - 3, GY0 + 4, MX0 - 3, GY1 - 4, PI, 40);              // mullion, left face
+    edgeRow(MX1 + 3, GY0 + 4, MX1 + 3, GY1 - 4, 0.0, 40);             // mullion, right face
+    edgeRow(GX0 + 4, TY0 - 3, MX0 - 4, TY0 - 3, PI / 2, 42);          // transom, above
+    edgeRow(MX1 + 4, TY0 - 3, GX1 - 4, TY0 - 3, PI / 2, 42);
+    edgeRow(GX0 + 4, TY1 + 3, MX0 - 4, TY1 + 3, -PI / 2, 42);         // transom, below
+    edgeRow(MX1 + 4, TY1 + 3, GX1 - 4, TY1 + 3, -PI / 2, 42);
+
+    // and the crystals of its own — each with its own angle and size
+    var hero = [[872, 292, 208], [700, 140, 74], [1058, 454, 70],
+                [330, 796, 186], [330, 1168, 162], [196, 618, 62], [486, 1330, 76],
+                [872, 796, 188], [872, 1172, 164], [698, 618, 64], [1034, 1330, 76],
+                [434, 384, 122], [196, 138, 60], [168, 446, 58]];
+    for (var h = 0; h < hero.length; h++) {
+      spawnCrystal(hero[h][0], hero[h][1], r() < 0.5 ? 0 : PI / 6, hero[h][2], true);
+    }
+  }
+
+  function frostMean() {
+    var s = 0, n = 0;
+    for (var k = 0; k < NG; k++) { if (blk[k]) continue; s += fF[k]; n++; }
+    return s / Math.max(1, n);
+  }
+  function waterMean() {
+    var s = 0, n = 0;
+    for (var k = 0; k < NG; k++) { if (blk[k]) continue; s += wF[k]; n++; }
+    return s / Math.max(1, n);
+  }
+
+  // ------------------------------------------------------------ warmth: melting under the fingertip
+  function applyHeat(ux, uy, dtS, strength) {
+    if (strength <= 0.001) return;
+    var gx = (ux - GX0) / DU, gy = (uy - GY0) / DV;
+    var sig = 4.6, rr = 12;
+    var i0 = Math.max(0, Math.floor(gx - rr)), i1 = Math.min(FW - 1, Math.ceil(gx + rr));
+    var j0 = Math.max(0, Math.floor(gy - rr)), j1 = Math.min(FH - 1, Math.ceil(gy + rr));
+    var inv = 1 / (2 * sig * sig);
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var idx = j * FW + i;
+        if (blk[idx]) continue;
+        var dx = i + 0.5 - gx, dy = j + 0.5 - gy;
+        var e = Math.exp(-(dx * dx + dy * dy) * inv);
+        if (e < 0.03) continue;
+        var fi = fF[idx];
+        if (fi > 0.001) {
+          var m = dtS * MELT_RATE * strength * e;
+          var red = fi < m ? fi : m;
+          fF[idx] = fi - red;
+          if (fF[idx] < 0.001) fF[idx] = 0;
+          wF[idx] = Math.min(1, wF[idx] + red * 0.95);
+          mem[idx] = 1;
+          if (fF[idx] <= 0.001 && wetMark[idx] === 0 && wF[idx] > 0.15 && wetList.length < 9000) {
+            wetMark[idx] = 1; wetList.push(idx);
+          }
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ climate: thaw & dryness of the whole pane
+  function climate(dtS) {
+    if (subCur > 1e-4) {
+      for (var k = 0; k < NG; k++) {
+        if (blk[k]) continue;
+        var fk = fF[k];
+        if (fk > 0.0001) {
+          var nf = fk - dtS * subCur * fk;
+          if (nf < 0.001) fF[k] = 0; else fF[k] = nf;
+        }
+      }
+    }
+    if (thawCur > 0.05) {
+      for (var k2 = 0; k2 < NG; k2++) {
+        var wk = wF[k2];
+        if (wk > 0.002) wF[k2] = Math.max(0, wk - dtS * 0.35 * thawCur * wk);
+      }
+    }
+  }
+
+  // the glass keeps frosting toward the amount the FROST slider asks for
+  function fillerTick(dt) {
+    fillAcc += dt;
+    if (fillAcc < 0.30) return;
+    fillAcc = 0;
+    var tm = 0.03 + 0.45 * frostBase;
+    if (freezeCur > 0.25 && frostMean() < tm - 0.008 && agents.length < AGENTS_MAX - 400) {
+      for (var tr = 0; tr < 18; tr++) {
+        var fx = GX0 + 26 + Math.random() * (GX1 - GX0 - 52);
+        var fy = GY0 + 26 + Math.random() * (GY1 - GY0 - 52);
+        if (!inGlass(fx, fy)) continue;
+        var gi = Math.floor((fx - GX0) / DU), gj = Math.floor((fy - GY0) / DV);
+        if (fF[gj * FW + gi] > 0.08) continue;
+        spawnCrystal(fx, fy, Math.random() < 0.5 ? 0 : PI / 6, 24 + Math.random() * 30, false);
+        autoSeedCount++;
+        break;
+      }
+    }
+  }
+
+  // the melted water film refreezes from itself — turned by 30°
+  function refrostTick(dt) {
+    if (freezeCur < 0.15 || charge > 0.30 || wetList.length === 0) return;
+    refAcc += dt;
+    var budget = Math.floor(refAcc / 0.055);
+    if (budget <= 0) return;
+    refAcc -= budget * 0.055;
+    if (budget > 24) budget = 24;
+    for (var b = 0; b < budget && wetList.length > 0; b++) {
+      var k = (Math.random() * wetList.length) | 0;
+      var idx = wetList[k];
+      wetList[k] = wetList[wetList.length - 1]; wetList.pop();
+      var ok = (mem[idx] && wF[idx] > 0.18 && fF[idx] < 0.06);
+      wetMark[idx] = 0;
+      if (!ok) continue;
+      var i = idx % FW, j = (idx - i) / FW;
+      var ux = GX0 + (i + 0.5) * DU, uy = GY0 + (j + 0.5) * DV;
+      var ncls = (oF[idx] === 0) ? PI / 6 : 0;
+      spawnRefrost(ux, uy, ncls, 9 + Math.random() * 8);
+      wF[idx] *= 0.80;
+    }
+  }
+
+  // ------------------------------------------------------------ gradients over the grid
+  function computeGrad() {
+    var ix = 1.0 / (2 * DU), iy = 1.0 / (2 * DV);
+    for (var j = 0; j < FH; j++) {
+      var jm = j > 0 ? j - 1 : 0, jp = j < FH - 1 ? j + 1 : FH - 1;
+      var row = j * FW, rowm = jm * FW, rowp = jp * FW;
+      for (var i = 0; i < FW; i++) {
+        var im = i > 0 ? i - 1 : 0, ip = i < FW - 1 ? i + 1 : FW - 1;
+        var q = row + i;
+        gxG[q] = (fF[row + ip] - fF[row + im]) * ix;
+        gyG[q] = (fF[rowp + i] - fF[rowm + i]) * iy;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, isOn = false;
+    var airSrc = null, airFilt = null, airGain = null, noiseBuf = null;
+    var drone = [], droneG = [], droneF = [392.0, 587.33, 783.99, 1046.5, 1174.66];
+    var droneBase = [0.020, 0.014, 0.010, 0.006, 0.004];
+    var tinkleAcc = 0, nextTinkle = 0.5;
+
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      // cold air: band-passed noise, very slow swell
+      var nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 2.0), ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      airSrc = ac.createBufferSource(); airSrc.buffer = nb; airSrc.loop = true;
+      airFilt = ac.createBiquadFilter(); airFilt.type = "bandpass"; airFilt.frequency.value = 1900; airFilt.Q.value = 0.55;
+      airGain = ac.createGain(); airGain.gain.value = 0.0;
+      airSrc.connect(airFilt); airFilt.connect(airGain); airGain.connect(master); airSrc.start();
+      // a glassy drone — cold air ringing in the pane
+      for (var i = 0; i < droneF.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = droneF[i];
+        var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = droneF[i] * 1.0031;
+        var g = ac.createGain(); g.gain.value = droneBase[i] * 0.5;
+        o.connect(g); o2.connect(g); g.connect(master);
+        o.start(); o2.start();
+        drone.push(o, o2); droneG.push(g);
+      }
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.20, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    // tiny crystal ticks — high, glassy, inharmonic
+    function tickle(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var f0 = 1500 + Math.random() * 2300;
+      var ratio = [1.0, 2.76, 5.40], gs = [0.030, 0.016, 0.008], dec = [0.16, 0.09, 0.05];
+      for (var i = 0; i < 3; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f0 * ratio[i];
+        var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gs[i] * amp, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec[i]);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dec[i] + 0.05);
+      }
+    }
+    function air(h, sh, amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      airGain.gain.setTargetAtTime(0.010 + 0.020 * h + 0.020 * sh + 0.045 * amp, t0, 0.2);
+      airFilt.frequency.setTargetAtTime(1500 + 500 * h + 900 * sh, t0, 0.3);
+      for (var i = 0; i < droneG.length; i++) droneG[i].gain.setTargetAtTime(droneBase[i] * (0.55 + 0.55 * h + 0.35 * amp), t0, 0.3);
+    }
+    function chime(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var f0 = 1318.5 * (Math.random() < 0.5 ? 1.0 : 1.1892);
+      var ratio = [1.0, 2.0, 3.01, 4.24], gs = [0.075, 0.040, 0.022, 0.012], dec = [0.95, 0.62, 0.42, 0.28];
+      for (var i = 0; i < ratio.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f0 * ratio[i];
+        var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gs[i] * (0.6 + 0.6 * amp), t0 + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec[i]);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dec[i] + 0.1);
+      }
+    }
+    function drip(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(1150, t0);
+      o.frequency.exponentialRampToValueAtTime(430, t0 + 0.085);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.085 * (0.5 + amp), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.22);
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3200;
+        var ng = ac.createGain(); ng.gain.setValueAtTime(0.018 * (0.5 + amp), t0 + 0.01);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+        ns.connect(hp); hp.connect(ng); ng.connect(master); ns.start(t0 + 0.01); ns.stop(t0 + 0.16);
+      }
+    }
+    function crackle(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      if (!noiseBuf) return;
+      for (var i = 0; i < 3; i++) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2600 + Math.random() * 1800; bp.Q.value = 3.0;
+        var ng = ac.createGain(); var tt = t0 + i * 0.045 + Math.random() * 0.02;
+        ng.gain.setValueAtTime(0.0001, tt);
+        ng.gain.exponentialRampToValueAtTime(0.045 * (0.5 + amp), tt + 0.004);
+        ng.gain.exponentialRampToValueAtTime(0.0001, tt + 0.07);
+        ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(tt); ns.stop(tt + 0.1);
+      }
+    }
+    function step(dt, growth, amp) {
+      if (!ac || !isOn) return;
+      tinkleAcc += dt * (0.25 + growth * 1.6 + amp * 1.2);
+      if (tinkleAcc > nextTinkle) {
+        tinkleAcc = 0; nextTinkle = 0.28 + Math.random() * 0.65;
+        tickle(0.5 + Math.random() * 0.6 + amp * 0.4);
+      }
+    }
+    return { setOn: setOn, air: air, chime: chime, drip: drip, crackle: crackle, step: step, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ frame buffer allocation (resolution dependent)
+  function allocBuffer() {
+    fCanvas = document.createElement("canvas");
+    fCanvas.width = FBW; fCanvas.height = FBH;
+    fCtx = fCanvas.getContext("2d");
+    fImg = fCtx.createImageData(FBW, FBH);
+    fData = fImg.data;
+    var n = FBW * FBH;
+    s00 = new Int32Array(n); s01 = new Int32Array(n); s10 = new Int32Array(n); s11 = new Int32Array(n);
+    sw00 = new Float32Array(n); sw01 = new Float32Array(n); sw10 = new Float32Array(n); sw11 = new Float32Array(n);
+    mAlpha = new Uint8Array(n); bMoon = new Float32Array(n); bDust = new Float32Array(n); bPhase = new Float32Array(n);
+    var rr = mulberry32(5921);
+    for (var j = 0; j < FBH; j++) {
+      var uy = GY0 + (j + 0.5) / FBH * (GY1 - GY0);
+      var fj = (uy - GY0) / DV - 0.5;
+      var j0 = Math.floor(fj); if (j0 < 0) j0 = 0; if (j0 > FH - 2) j0 = FH - 2; var tj = fj - j0; if (tj < 0) tj = 0; if (tj > 1) tj = 1;
+      for (var i = 0; i < FBW; i++) {
+        var ux = GX0 + (i + 0.5) / FBW * (GX1 - GX0);
+        var fi = (ux - GX0) / DU - 0.5;
+        var i0 = Math.floor(fi); if (i0 < 0) i0 = 0; if (i0 > FW - 2) i0 = FW - 2; var ti = fi - i0; if (ti < 0) ti = 0; if (ti > 1) ti = 1;
+        var p = j * FBW + i;
+        s00[p] = j0 * FW + i0; s01[p] = s00[p] + 1; s10[p] = s00[p] + FW; s11[p] = s10[p] + 1;
+        sw00[p] = (1 - ti) * (1 - tj); sw01[p] = ti * (1 - tj); sw10[p] = (1 - ti) * tj; sw11[p] = ti * tj;
+        var inBar = ((ux > MX0 && ux < MX1) || (uy > TY0 && uy < TY1));
+        mAlpha[p] = inBar ? 0 : 255;
+        var dxm = ux - MOON_X, dym = uy - MOON_Y;
+        bMoon[p] = 0.30 + 0.70 / (1 + (dxm * dxm + dym * dym) / (250 * 250));
+        var rd = rr();
+        if (rd > 0.9855) { bDust[p] = 0.5 + 0.9 * rr(); } else bDust[p] = 0;
+        bPhase[p] = rr();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ shade the frost buffer
+  function renderBuffer() {
+    var n = FBW * FBH, data = fData;
+    var FF = fF, WF = wF, GXg = gxG, GYg = gyG, BN = bnoise;
+    var a0 = s00, a1 = s01, a2 = s10, a3 = s11;
+    var w00 = sw00, w01 = sw01, w10 = sw10, w11 = sw11;
+    var tk = (TONE_N / TONE_MAX) | 0;
+    var tnow = simTime;
+    var R2 = REL * REL;
+    for (var p = 0, i4 = 0; p < n; p++, i4 += 4) {
+      var ma = mAlpha[p];
+      if (ma === 0) { data[i4 + 3] = 0; continue; }
+      var b0 = a0[p], b1 = a1[p], b2 = a2[p], b3 = a3[p];
+      var u0 = w00[p], u1 = w01[p], u2 = w10[p], u3 = w11[p];
+      var f0 = FF[b0] * u0 + FF[b1] * u1 + FF[b2] * u2 + FF[b3] * u3;
+      var w0 = WF[b0] * u0 + WF[b1] * u1 + WF[b2] * u2 + WF[b3] * u3;
+      if (f0 < 0.002 && w0 < 0.004) { data[i4 + 3] = 0; continue; }
+      var gx = GXg[b0], gy = GYg[b0];
+      var bn = BN[b0];
+      var g2 = gx * gx + gy * gy;
+      var inv = 1 / Math.sqrt(1 + R2 * g2);
+      var nx = -gx * REL * inv, ny = -gy * REL * inv, nz = inv;
+      var diff = nx * LX + ny * LY + nz * LZ; if (diff < 0) diff = 0; else if (diff > 1) diff = 1;
+      var back = bMoon[p];
+      var d2 = diff * (0.80 + 0.40 * bn); if (d2 > 1) d2 = 1;
+      var grd = Math.sqrt(g2) * 2.4; if (grd > 1) grd = 1;
+      var rim = grd * ss(0.05, 0.40, f0) * (1 - ss(0.72, 0.97, f0));
+      var ndh = nx * HX + ny * HY + nz * HZ; if (ndh < 0) ndh = 0;
+      var sp = 0;
+      if (ndh > 0.5) { var p2 = ndh * ndh; sp = 0.9 * Math.pow(ndh, 48) + 0.14 * p2 * p2; }
+      var lum = 0.06 + 0.68 * d2 + 0.12 * (1 - diff) + 0.24 * back + 0.46 * rim;
+      lum *= (0.80 + 0.30 * back);
+      var dsp = bDust[p];
+      if (dsp > 0) {
+        var tw = 0.5 + 0.5 * Math.sin(bPhase[p] * TAU + tnow * 2.6);
+        lum += dsp * 0.55 * tw * ss(0.25, 0.8, f0);
+      }
+      if (lum > 1.45) lum = 1.45;
+      // frost colour ramp
+      var t1 = lum * 1.923; if (t1 > 1) t1 = 1;
+      var t2 = (lum - 0.52) * 1.61; if (t2 < 0) t2 = 0; else if (t2 > 1) t2 = 1;
+      var cr = FROST_SH[0] + (FROST_MD[0] - FROST_SH[0]) * t1;
+      var cg = FROST_SH[1] + (FROST_MD[1] - FROST_SH[1]) * t1;
+      var cb = FROST_SH[2] + (FROST_MD[2] - FROST_SH[2]) * t1;
+      cr += (FROST_HI[0] - cr) * t2; cg += (FROST_HI[1] - cg) * t2; cb += (FROST_HI[2] - cb) * t2;
+      // refrozen frost — thicker water film → thin-film colours (jade → straw → rose)
+      if (w0 > 0.06) {
+        var tr, tg, tb;
+        if (w0 < 0.5) { var tt = w0 * 2.0; tr = MEM_JADE[0] + (MEM_STRAW[0] - MEM_JADE[0]) * tt; tg = MEM_JADE[1] + (MEM_STRAW[1] - MEM_JADE[1]) * tt; tb = MEM_JADE[2] + (MEM_STRAW[2] - MEM_JADE[2]) * tt; }
+        else { var tt2 = (w0 - 0.5) * 2.0; tr = MEM_STRAW[0] + (MEM_ROSE[0] - MEM_STRAW[0]) * tt2; tg = MEM_STRAW[1] + (MEM_ROSE[1] - MEM_STRAW[1]) * tt2; tb = MEM_STRAW[2] + (MEM_ROSE[2] - MEM_STRAW[2]) * tt2; }
+        var mw = 0.82 * ss(0.06, 0.50, w0);
+        var lk = lum * 0.92 + 0.08;
+        cr = cr * (1 - mw) + tr * lk * mw; cg = cg * (1 - mw) + tg * lk * mw; cb = cb * (1 - mw) + tb * lk * mw;
+      }
+      cr += 1.2 * sp; cg += 1.2 * sp; cb += 1.2 * sp;
+      var af = ss(0.10, 0.70, f0) * (0.86 + 0.14 * ss(0.40, 0.92, f0));
+      if (sp > 0.04) { var ex = 0.5 * sp * ss(0.25, 0.8, f0); if (ex > 0.4) ex = 0.4; af += ex; }
+      // clear water beads where the ice melted
+      var bead = 0;
+      if (w0 > 0.10) bead = ss(0.18, 0.70, w0) * (1 - ss(0.15, 0.55, f0));
+      var orr, og, ob, al;
+      if (bead > 0.01) {
+        var ad = bead * 0.64;
+        var hl = w0 * w0 * w0 * 0.9 * (0.5 + 0.5 * bn);
+        var dr = 0.46 + 0.26 * (0.5 + 0.5 * bn) + hl * 1.2, dg = 0.62 + 0.22 * bn + hl * 1.2, db = 0.88 + 0.10 * bn + hl * 1.2;
+        al = af + ad * (1 - af);
+        var pr = cr * af * (1 - ad) + dr * ad, pg = cg * af * (1 - ad) + dg * ad, pb = cb * af * (1 - ad) + db * ad;
+        var ia = al > 1e-4 ? 1 / al : 0;
+        orr = pr * ia; og = pg * ia; ob = pb * ia;
+      } else {
+        al = af; orr = cr; og = cg; ob = cb;
+      }
+      if (al < 0.004) { data[i4 + 3] = 0; continue; }
+      var ri = (orr * tk) | 0; if (ri > TONE_N) ri = TONE_N; else if (ri < 0) ri = 0;
+      var gi = (og * tk) | 0; if (gi > TONE_N) gi = TONE_N; else if (gi < 0) gi = 0;
+      var bi = (ob * tk) | 0; if (bi > TONE_N) bi = TONE_N; else if (bi < 0) bi = 0;
+      data[i4] = TONE[ri];
+      data[i4 + 1] = TONE[gi];
+      data[i4 + 2] = TONE[bi];
+      data[i4 + 3] = (al * 255) | 0;
+    }
+    fCtx.putImageData(fImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ compose
+  function render() {
+    if (!cw || !chh) return;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(bgCanvas, 0, 0);
+    g.drawImage(fCanvas, GX0 * k, GY0 * k, (GX1 - GX0) * k, (GY1 - GY0) * k);
+    // pulses: a faint bloom where a new seed has just fallen, and the warmth of the hand
+    for (var i = 0; i < pulses.length; i++) {
+      var pu = pulses[i];
+      var age = simTime - pu.t0;
+      if (age < 0 || age > 1.1) continue;
+      var radd = (26 + 60 * age) * k, al = (1 - age / 1.1) * 0.17;
+      var rg = g.createRadialGradient(pu.x * k, pu.y * k, 0, pu.x * k, pu.y * k, radd);
+      rg.addColorStop(0, "rgba(215,235,255," + al.toFixed(3) + ")");
+      rg.addColorStop(1, "rgba(215,235,255,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(pu.x * k, pu.y * k, radd, 0, TAU); g.fill();
+    }
+    if (charge > 0.03) {
+      var rr = (70 + 30 * charge) * k, al2 = 0.12 * charge;
+      var rg2 = g.createRadialGradient(handX * k, handY * k, 0, handX * k, handY * k, rr);
+      rg2.addColorStop(0, "rgba(255,206,150," + al2.toFixed(3) + ")");
+      rg2.addColorStop(1, "rgba(255,206,150,0)");
+      g.fillStyle = rg2; g.beginPath(); g.arc(handX * k, handY * k, rr, 0, TAU); g.fill();
+    }
+  }
+
+  // ------------------------------------------------------------ the static painting (night, moon, frame, sill)
+  function drawBranch(g, x, y, ang, len, wdt, depth, r) {
+    if (depth <= 0 || len < 4) return;
+    var x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    g.strokeStyle = "rgba(3,6,11,0.94)"; g.lineWidth = Math.max(0.5, wdt); g.lineCap = "round";
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    // a thin rim of moonlit snow on the upper side
+    g.strokeStyle = "rgba(150,185,230,0.22)"; g.lineWidth = Math.max(0.3, wdt * 0.28);
+    g.beginPath(); g.moveTo(x - 0.6, y - 0.8); g.lineTo(x2 - 0.6, y2 - 0.8); g.stroke();
+    for (var i = 0; i < (depth > 1 ? 2 : 1); i++) {
+      var tt = 0.3 + r() * 0.55;
+      var bx = x + (x2 - x) * tt, by = y + (y2 - y) * tt;
+      var ba = ang + (r() < 0.5 ? 1 : -1) * (0.45 + r() * 0.5);
+      drawBranch(g, bx, by, ba, len * (0.34 + r() * 0.24), wdt * 0.55, depth - 1, r);
+    }
+    drawBranch(g, x2, y2, ang + (r() - 0.5) * 0.5, len * (0.58 + r() * 0.24), wdt * 0.78, depth - 1, r);
+  }
+
+  function buildBg() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    var r = mulberry32(5903);
+
+    // ---- the frame (cold black paint) as the ground of the whole sheet
+    var fg = g.createLinearGradient(0, 0, UW, UH);
+    fg.addColorStop(0, "#151d29"); fg.addColorStop(0.45, "#0c1119"); fg.addColorStop(1, "#070a10");
+    g.fillStyle = fg; g.fillRect(0, 0, UW, UH);
+    for (var i = 0; i < 300; i++) {
+      var vertical = r() < 0.5;
+      g.strokeStyle = "rgba(120,150,190," + (0.018 + r() * 0.05).toFixed(3) + ")";
+      g.lineWidth = 0.5 + r() * 1.1;
+      if (vertical) { var x = r() * UW; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + r() * 8 - 4, UH); g.stroke(); }
+      else { var y = r() * UH; g.beginPath(); g.moveTo(0, y); g.lineTo(UW, y + r() * 8 - 4); g.stroke(); }
+    }
+
+    // ---- the night behind the glass
+    g.save();
+    g.beginPath(); g.rect(GX0, GY0, GX1 - GX0, GY1 - GY0); g.clip();
+    var sg = g.createLinearGradient(0, GY0, 0, GY1);
+    sg.addColorStop(0, "#081120"); sg.addColorStop(0.5, "#132440"); sg.addColorStop(1, "#1c3150");
+    g.fillStyle = sg; g.fillRect(GX0, GY0, GX1 - GX0, GY1 - GY0);
+    // moon glow
+    var mg = g.createRadialGradient(MOON_X, MOON_Y, 2, MOON_X, MOON_Y, 420);
+    mg.addColorStop(0, "rgba(160,195,245,0.60)"); mg.addColorStop(0.14, "rgba(112,150,212,0.30)");
+    mg.addColorStop(0.45, "rgba(66,100,162,0.10)"); mg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = mg; g.fillRect(GX0, GY0, GX1 - GX0, GY1 - GY0);
+    // thin clouds
+    for (var c = 0; c < 24; c++) {
+      var cx = GX0 + r() * (GX1 - GX0), cy = GY0 + r() * (GY1 - GY0) * 0.9;
+      var rx = 70 + r() * 190, ry = 10 + r() * 26;
+      var cgr = g.createRadialGradient(cx, cy, 0, cx, cy, rx);
+      cgr.addColorStop(0, "rgba(120,150,200," + (0.03 + r() * 0.045).toFixed(3) + ")");
+      cgr.addColorStop(1, "rgba(120,150,200,0)");
+      g.save(); g.translate(cx, cy); g.scale(1, ry / rx); g.translate(-cx, -cy);
+      g.fillStyle = cgr; g.beginPath(); g.arc(cx, cy, rx, 0, TAU); g.fill(); g.restore();
+    }
+    // stars
+    for (var s = 0; s < 190; s++) {
+      var sx = GX0 + r() * (GX1 - GX0), sy = GY0 + r() * (GY1 - GY0) * 0.86;
+      var sr = 0.45 + r() * 1.0;
+      g.fillStyle = "rgba(198,222,255," + (0.22 + r() * 0.62).toFixed(2) + ")";
+      g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+    }
+    // the moon
+    var md = g.createRadialGradient(MOON_X - MOON_R * 0.28, MOON_Y - MOON_R * 0.28, MOON_R * 0.08, MOON_X, MOON_Y, MOON_R);
+    md.addColorStop(0, "#ffffff"); md.addColorStop(0.62, "#eef5ff"); md.addColorStop(1, "#c9d8ee");
+    g.fillStyle = md; g.beginPath(); g.arc(MOON_X, MOON_Y, MOON_R, 0, TAU); g.fill();
+    g.fillStyle = "rgba(150,175,210,0.22)";
+    g.beginPath(); g.ellipse(MOON_X - 9, MOON_Y - 7, 11, 8, 0.4, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(MOON_X + 10, MOON_Y + 6, 9, 7, -0.3, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(MOON_X + 2, MOON_Y + 15, 6, 4, 0.2, 0, TAU); g.fill();
+    // the bare branch outside
+    drawBranch(g, 69, 408, -0.62, 112, 4.4, 4, r);
+    drawBranch(g, 445, 75, 1.98, 88, 3.4, 4, r);
+    // distant roofs across the way, with snow on the ridge and one warm window still lit
+    g.fillStyle = "#060a12";
+    g.beginPath(); g.moveTo(GX0, GY1);
+    var ry0 = GY1 - 30 - 26 * Math.sin(0.011 * GX0 + 0.7) - 18;
+    g.lineTo(GX0, ry0);
+    for (var rx0 = GX0; rx0 <= GX1; rx0 += 22) {
+      var yy = GY1 - 34 - 24 * Math.sin(0.011 * rx0 + 0.7) - 16 * Math.sin(0.027 * rx0 + 1.9) - 10;
+      g.lineTo(rx0, yy);
+    }
+    g.lineTo(GX1, GY1); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(185,212,245,0.42)"; g.lineWidth = 2.0; g.beginPath();
+    for (var rx1 = GX0; rx1 <= GX1; rx1 += 22) {
+      var yy1 = GY1 - 34 - 24 * Math.sin(0.011 * rx1 + 0.7) - 16 * Math.sin(0.027 * rx1 + 1.9) - 10;
+      if (rx1 === GX0) g.moveTo(rx1, yy1); else g.lineTo(rx1, yy1);
+    }
+    g.stroke();
+    // the lit window
+    var wx = 192, wy = GY1 - 96, ww = 8, wh = 11;
+    var wg = g.createRadialGradient(wx, wy, 0, wx, wy, 44);
+    wg.addColorStop(0, "rgba(255,170,80,0.42)"); wg.addColorStop(1, "rgba(255,170,80,0)");
+    g.fillStyle = wg; g.beginPath(); g.arc(wx, wy, 44, 0, TAU); g.fill();
+    g.fillStyle = "rgba(255,186,96,0.95)"; g.fillRect(wx - ww / 2, wy - wh / 2, ww, wh);
+
+    // glass veil & faint diagonal streaks
+    var vg2 = g.createLinearGradient(GX0, GY0, GX1, GY1);
+    vg2.addColorStop(0, "rgba(190,215,250,0.05)"); vg2.addColorStop(0.5, "rgba(190,215,250,0.0)"); vg2.addColorStop(1, "rgba(190,215,250,0.035)");
+    g.fillStyle = vg2; g.fillRect(GX0, GY0, GX1 - GX0, GY1 - GY0);
+    for (var st = 0; st < 5; st++) {
+      var sx0 = GX0 + r() * (GX1 - GX0) * 0.9, sw = 20 + r() * 46;
+      var sgr = g.createLinearGradient(sx0, GY0, sx0 + 150, GY1);
+      sgr.addColorStop(0, "rgba(190,215,250,0)"); sgr.addColorStop(0.45, "rgba(190,215,250," + (0.018 + r() * 0.02).toFixed(3) + ")"); sgr.addColorStop(1, "rgba(190,215,250,0)");
+      g.save(); g.transform(1, 0, -0.42, 1, 0.42 * GY0, 0);
+      g.fillStyle = sgr; g.fillRect(sx0, GY0, sw, GY1 - GY0); g.restore();
+    }
+    g.restore();
+
+    // ---- inner shadow the frame casts on the glass
+    var shd = 16;
+    var sL = g.createLinearGradient(GX0, 0, GX0 + shd, 0); sL.addColorStop(0, "rgba(2,5,10,0.55)"); sL.addColorStop(1, "rgba(2,5,10,0)");
+    g.fillStyle = sL; g.fillRect(GX0, GY0, shd, GY1 - GY0);
+    var sT = g.createLinearGradient(0, GY0, 0, GY0 + shd); sT.addColorStop(0, "rgba(2,5,10,0.55)"); sT.addColorStop(1, "rgba(2,5,10,0)");
+    g.fillStyle = sT; g.fillRect(GX0, GY0, GX1 - GX0, shd);
+    var sR = g.createLinearGradient(GX1, 0, GX1 - shd, 0); sR.addColorStop(0, "rgba(2,5,10,0.50)"); sR.addColorStop(1, "rgba(2,5,10,0)");
+    g.fillStyle = sR; g.fillRect(GX1 - shd, GY0, shd, GY1 - GY0);
+    var sB = g.createLinearGradient(0, GY1, 0, GY1 - shd); sB.addColorStop(0, "rgba(2,5,10,0.50)"); sB.addColorStop(1, "rgba(2,5,10,0)");
+    g.fillStyle = sB; g.fillRect(GX0, GY1 - shd, GX1 - GX0, shd);
+
+    // ---- bevel around the opening: moonlit upper-left lip, dark lower-right
+    g.lineCap = "butt";
+    g.strokeStyle = "rgba(88,118,158,0.85)"; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(GX0 - 1.2, GY1); g.lineTo(GX0 - 1.2, GY0 - 1.2); g.lineTo(GX1, GY0 - 1.2); g.stroke();
+    g.strokeStyle = "rgba(2,4,8,0.9)"; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(GX1 + 1.2, GY0); g.lineTo(GX1 + 1.2, GY1 + 1.2); g.lineTo(GX0, GY1 + 1.2); g.stroke();
+
+    // ---- the muntin bars (vertical mullion, horizontal transom) with a bevel
+    function bar(x0, y0, x1, y1, horiz) {
+      var bg2 = horiz ? g.createLinearGradient(0, y0, 0, y1) : g.createLinearGradient(x0, 0, x1, 0);
+      bg2.addColorStop(0, "#232f44"); bg2.addColorStop(0.16, "#141c2a"); bg2.addColorStop(0.55, "#0b1019"); bg2.addColorStop(0.92, "#070a11"); bg2.addColorStop(1, "#03050a");
+      g.fillStyle = bg2; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      // grain along the bar
+      for (var q2 = 0; q2 < 26; q2++) {
+        g.strokeStyle = "rgba(110,140,180," + (0.02 + r() * 0.05).toFixed(3) + ")"; g.lineWidth = 0.5 + r() * 0.8;
+        if (horiz) { var gy2 = y0 + r() * (y1 - y0); g.beginPath(); g.moveTo(x0, gy2); g.lineTo(x1, gy2 + r() * 2 - 1); g.stroke(); }
+        else { var gx2 = x0 + r() * (x1 - x0); g.beginPath(); g.moveTo(gx2, y0); g.lineTo(gx2 + r() * 2 - 1, y1); g.stroke(); }
+      }
+      // shadow onto the glass on the lower-right side
+      var gs = horiz ? g.createLinearGradient(0, y1, 0, y1 + 12) : g.createLinearGradient(x1, 0, x1 + 12, 0);
+      gs.addColorStop(0, "rgba(2,5,10,0.55)"); gs.addColorStop(1, "rgba(2,5,10,0)");
+      g.fillStyle = gs; if (horiz) g.fillRect(x0, y1, x1 - x0, 12); else g.fillRect(x1, y0, 12, y1 - y0);
+      // thin light catch on the upper-left edge
+      g.strokeStyle = "rgba(96,126,168,0.75)"; g.lineWidth = 1.3;
+      g.beginPath(); if (horiz) { g.moveTo(x0, y0 + 0.8); g.lineTo(x1, y0 + 0.8); } else { g.moveTo(x0 + 0.8, y0); g.lineTo(x0 + 0.8, y1); } g.stroke();
+    }
+    bar(MX0, GY0, MX1, GY1, false);
+    bar(GX0, TY0, GX1, TY1, true);
+
+    // ---- hoarfrost dust on the frame lips beside the glass
+    for (var h = 0; h < 420; h++) {
+      var side = (r() * 4) | 0;
+      var hx, hy;
+      if (side === 0) { hx = GX0 + r() * (GX1 - GX0); hy = (r() < 0.5) ? GY0 - r() * 9 : GY1 + r() * 9; }
+      else if (side === 1) { hy = GY0 + r() * (GY1 - GY0); hx = (r() < 0.5) ? GX0 - r() * 9 : GX1 + r() * 9; }
+      else if (side === 2) { hx = MX0 - r() * 6; hy = GY0 + r() * (GY1 - GY0); }
+      else { hx = MX1 + r() * 6; hy = GY0 + r() * (GY1 - GY0); }
+      g.fillStyle = "rgba(196,220,248," + (0.10 + r() * 0.30).toFixed(2) + ")";
+      g.beginPath(); g.arc(hx, hy, 0.5 + r() * 1.7, 0, TAU); g.fill();
+    }
+
+    // ---- the sill: dark slate with fine frost blown against its back
+    var slg = g.createLinearGradient(0, SY0, 0, UH);
+    slg.addColorStop(0, "#0c121c"); slg.addColorStop(0.35, "#111925"); slg.addColorStop(1, "#070a11");
+    g.fillStyle = slg; g.fillRect(0, SY0, UW, UH - SY0);
+    g.fillStyle = "rgba(2,4,8,0.85)"; g.fillRect(0, SY0 - 1.4, UW, 4.0);
+    var slg2 = g.createLinearGradient(0, SY0 + 4, 0, SY0 + 34);
+    slg2.addColorStop(0, "rgba(4,7,12,0.75)"); slg2.addColorStop(1, "rgba(4,7,12,0)");
+    g.fillStyle = slg2; g.fillRect(0, SY0 + 4, UW, 30);
+    for (var sd2 = 0; sd2 < 520; sd2++) {
+      var sdx = r() * UW, sdy = SY0 + 2 + Math.pow(r(), 1.8) * 24;
+      g.fillStyle = "rgba(190,216,246," + (0.08 + r() * 0.34).toFixed(2) + ")";
+      g.beginPath(); g.arc(sdx, sdy, 0.4 + r() * 1.3, 0, TAU); g.fill();
+    }
+    // front lip highlight
+    g.fillStyle = "rgba(92,120,158,0.35)"; g.fillRect(0, UH - 10, UW, 1.6);
+    // outer casing shadow to the edge
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.47, UW * 0.32, UW * 0.5, UH * 0.47, UH * 0.72);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.46)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+  }
+
+  // ------------------------------------------------------------ pointer
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function inGlass(ux, uy) {
+    if (ux < GX0 + 2 || ux > GX1 - 2 || uy < GY0 + 2 || uy > GY1 - 2) return false;
+    if ((ux > MX0 - 1 && ux < MX1 + 1) || (uy > TY0 - 1 && uy < TY1 + 1)) return false;
+    return true;
+  }
+  function pointerDownAt(x, y) {
+    hideHint();
+    lastInput = simTime;
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y; ptr.trailX = x; ptr.trailY = y;
+    ptr.t0 = simTime; ptr.moved = 0; ptr.hold = 0;
+    handX = x; handY = y; handOn = true;
+  }
+  function pointerMoveAt(x, y) {
+    lastInput = simTime;
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    var d2 = dx * dx + dy * dy;
+    var mv = Math.sqrt(d2);
+    if (mv > ptr.moved) ptr.moved = mv;
+    if (!ptr.drag && d2 > 12 * 12) ptr.drag = true;
+    if (ptr.drag) {
+      var seg = Math.sqrt((x - ptr.trailX) * (x - ptr.trailX) + (y - ptr.trailY) * (y - ptr.trailY));
+      if (seg >= 15) {
+        var steps = Math.max(1, Math.min(4, Math.round(seg / 15)));
+        for (var s = 1; s <= steps; s++) {
+          var px = lerp(ptr.trailX, x, s / steps), py = lerp(ptr.trailY, y, s / steps);
+          if (inGlass(px, py)) { vents.push({ x: px, y: py, s: 0.62, life: 2.6 }); ventCount++; }
+        }
+        ptr.trailX = x; ptr.trailY = y;
+      }
+    }
+    handX = x; handY = y;
+    ptr.lx = x; ptr.ly = y;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    lastInput = simTime;
+    ptr.down = false; handOn = false;
+    if (!ptr.drag && (simTime - ptr.t0) < 0.30 && ptr.moved < 12) seedAt(ptr.x0, ptr.y0, false);
+    else Sound.crackle(0.4);
+    ptr.drag = false;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ a frost seed (tap)
+  function seedAt(x, y, auto) {
+    if (!inGlass(x, y)) return false;
+    var cls = Math.random() < 0.5 ? 0 : PI / 6;
+    // clear any water under the new seed
+    var ci = Math.floor((x - GX0) / DU), cj = Math.floor((y - GY0) / DV);
+    for (var j = Math.max(0, cj - 3); j <= Math.min(FH - 1, cj + 3); j++) {
+      for (var i = Math.max(0, ci - 3); i <= Math.min(FW - 1, ci + 3); i++) {
+        var idx = j * FW + i;
+        if (!blk[idx] && fF[idx] > 0.5) wF[idx] = 0;
+      }
+    }
+    spawnCrystal(x, y, cls, auto ? 24 + Math.random() * 18 : 34 + Math.random() * 26, false);
+    if (auto) autoSeedCount++; else { seedCount++; dropCount++; }
+    lastSeedX = x; lastSeedY = y; lastSeedT = simTime;
+    Sound.chime(auto ? 0.35 : 0.75);
+    return true;
+  }
+
+  // ------------------------------------------------------------ sliders
+  function frostWord(v) { return v < 0.25 ? "clear glass" : (v < 0.75 ? "half frost" : "full frost"); }
+  function tempWord(v) { return v < 0.25 ? "thaw" : (v < 0.70 ? "first frost" : "deep freeze"); }
+  function syncSliders() {
+    knobF.style.left = (frostBase * 100).toFixed(1) + "%";
+    axisF.setAttribute("aria-valuenow", Math.round(frostBase * 100));
+    valF.textContent = frostWord(frostBase);
+    knobT.style.left = (tempBase * 100).toFixed(1) + "%";
+    axisT.setAttribute("aria-valuenow", Math.round(tempBase * 100));
+    valT.textContent = tempWord(tempBase);
+  }
+  function setFrost(v) { frostBase = clamp(v, 0, 1); syncSliders(); }
+  function setTemp(v) { tempBase = clamp(v, 0, 1); syncSliders(); }
+  function bindAxis(el, setter) {
+    var drag = false;
+    function fromX(clientX) { var r = el.getBoundingClientRect(); setter((clientX - r.left) / r.width); }
+    el.addEventListener("pointerdown", function (e) { drag = true; fromX(e.clientX); e.preventDefault(); }, { passive: false });
+    el.addEventListener("pointermove", function (e) { if (!drag) return; fromX(e.clientX); e.preventDefault(); }, { passive: false });
+    function end() { drag = false; }
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("keydown", function (e) {
+      var cur = (el === axisF) ? frostBase : tempBase;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setter(cur - 0.05); e.preventDefault(); }
+      else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setter(cur + 0.05); e.preventDefault(); }
+      else if (e.key === "Home") { setter(0); e.preventDefault(); }
+      else if (e.key === "End") { setter(1); e.preventDefault(); }
+    });
+  }
+  bindAxis(axisF, setFrost);
+  bindAxis(axisT, setTemp);
+
+  // ------------------------------------------------------------ simulation step
+  function step(dt) {
+    simTime += dt;
+    // climate factors from the sliders
+    var tempEff = clamp(tempBase + 0.02 * Math.sin(simTime * 0.31), 0, 1);
+    freezeCur = ss(0.06, 0.58, tempEff);
+    thawCur = 1.0 - ss(0.14, 0.44, tempEff);
+    gfacCur = freezeCur * (0.20 + 1.55 * frostBase);
+    subCur = 2.4 * thawCur + 4.8 * Math.max(0, 0.50 - frostBase);
+    shimmer = 0.5 + 0.25 * Math.sin(simTime * 0.8) + 0.10 * Math.sin(simTime * 2.3 + 1.0);
+
+    // breath: every so often a colder gust crosses the pane
+    nextBreath -= dt;
+    if (nextBreath <= 0) { nextBreath = 7.0 + Math.random() * 5.0; breath = 1.0; }
+    if (breath > 0.001) breath *= Math.exp(-dt / 1.6); else breath = 0;
+    speedMul = (0.35 + 1.15 * frostBase) * freezeCur * (1.0 + 0.7 * breath);
+
+    // vents (trail of the fingertip)
+    for (var v = vents.length - 1; v >= 0; v--) {
+      var vt = vents[v];
+      vt.life -= dt;
+      if (vt.life <= 0) { vents.splice(v, 1); continue; }
+      applyHeat(vt.x, vt.y, dt, vt.s);
+    }
+    // the hand
+    if (ptr.down) {
+      ptr.hold += dt;
+      charge += dt / 0.55; if (charge > 1) charge = 1;
+      if (inGlass(handX, handY)) applyHeat(handX, handY, dt, charge);
+    } else {
+      ptr.hold = 0;
+      charge -= dt * 2.6; if (charge < 0) charge = 0;
+    }
+    // the frost itself keeps growing (and is re-grown toward the FROST slider)
+    fillerTick(dt);
+    updateAgents(dt);
+    refrostTick(dt);
+
+    // pulses cleanup
+    for (var pi = pulses.length - 1; pi >= 0; pi--) if (simTime - pulses[pi].t0 > 1.2) pulses.splice(pi, 1);
+
+    climate(dt);
+
+    // Sound
+    Sound.air(clamp(freezeCur * frostBase + 0.2 * charge, 0, 1), shimmer, charge);
+    Sound.step(dt, clamp(growthTick * 0.004, 0, 1), charge);
+    growthTick *= 0.90;
+  }
+
+  // ------------------------------------------------------------ adaptive detail & loop
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl === 0) { lvl = 1; FBW = Math.round(FBW0 * 0.86); FBH = Math.round(FBH0 * 0.86); rebuildRes(); }
+      else if (lvl === 1) { lvl = 2; FBW = Math.round(FBW0 * 0.74); FBH = Math.round(FBH0 * 0.74); rebuildRes(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl === 2) { lvl = 1; FBW = Math.round(FBW0 * 0.86); FBH = Math.round(FBH0 * 0.86); rebuildRes(); }
+      else if (lvl === 1) { lvl = 0; FBW = FBW0; FBH = FBH0; rebuildRes(); }
+    }
+  }
+  function rebuildRes() {
+    allocBuffer();
+    renderBuffer();
+    render();
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var t_p0 = (window.performance && performance.now) ? performance.now() : 0;
+    step(dt);
+    var t_p1 = (window.performance && performance.now) ? performance.now() : 0;
+    computeGrad();
+    renderBuffer();
+    var t_p2 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var t_p3 = (window.performance && performance.now) ? performance.now() : 0;
+    if (t_p0) {
+      simMs += (t_p1 - t_p0 - simMs) * 0.08;
+      renderMs += (t_p2 - t_p1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout & actions
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    buildBg();
+    render();
+  }
+
+  function newGlass() {
+    frostBase = FROST_DEF; tempBase = TEMP_DEF; charge = 0; breath = 0;
+    ptr.down = false; ptr.drag = false; ptr.hold = 0; handOn = false;
+    seedCount = 0; autoSeedCount = 0; ventCount = 0; dropCount = 0; meltEvents = 0;
+    simTime = 0; nextAuto = 2.8; nextBreath = 7.5; growthTick = 0; tickAcc = 0;
+    fillAcc = 0; refAcc = 0; autoCrystals = 0;
+    vents.length = 0; pulses.length = 0;
+    FBW = FBW0; FBH = FBH0; lvl = 0;
+    allocBuffer();
+    initFrost(5905);
+    bakeFrost();
+    climate(0);
+    computeGrad();
+    syncSliders();
+    renderBuffer();
+    render();
+  }
+
+  function bakeFrost() {
+    freezeCur = 1.0; thawCur = 0; gfacCur = (0.20 + 1.55 * FROST_DEF);
+    subCur = 0; breath = 0; speedMul = 1.05; fillAcc = 0;
+    var passes = 0;
+    while (passes < 420 && (passes < 8 || agents.length > 0)) {
+      updateAgents(0.05);
+      passes++;
+    }
+    bakePasses = passes;
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-the-glass-where-frost-remembers.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newGlass);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  bgCanvas = document.createElement("canvas");
+  bgCtx = bgCanvas.getContext("2d");
+  allocGrid();
+  allocBuffer();
+  initFrost(5905);
+  bakeFrost();
+  computeGrad();
+  syncSliders();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  renderBuffer();
+  simTime = 0;
+  start();
+
+  // ------------------------------------------------------------ state for checks and stills
+  function frostAtUnits(ux, uy) {
+    var i = Math.floor((ux - GX0) / DU), j = Math.floor((uy - GY0) / DV);
+    if (i < 0 || i >= FW || j < 0 || j >= FH) return 0;
+    return fF[j * FW + i];
+  }
+  function cellAtUnits(ux, uy) {
+    var i = Math.floor((ux - GX0) / DU), j = Math.floor((uy - GY0) / DV);
+    if (i < 0 || i >= FW || j < 0 || j >= FH) return { f: 0, w: 0, mem: 0, rot: 0 };
+    var q = j * FW + i;
+    return { f: fF[q], w: wF[q], mem: mem[q], rot: rot[q], ori: oF[q] };
+  }
+  window.ChiGlass = {
+    state: function () {
+      var n = 0, sf = 0, sw = 0, refr = 0, rotc = 0, meltc = 0, wc = 0;
+      for (var i = 0; i < NG; i++) {
+        if (blk[i]) continue;
+        n++;
+        sf += fF[i]; sw += wF[i];
+        if (mem[i]) {
+          if (fF[i] > 0.5 && rot[i]) { refr++; rotc++; }
+          if (fF[i] < 0.05 && wF[i] > 0.08) { wc++; meltc++; }
+          if (fF[i] < 0.05) meltc++;
+        }
+      }
+      var spF = -1, spW = -1, spMem = -1, spRot = -1;
+      if (handOn) {
+        var ci = Math.floor((handX - GX0) / DU), cj = Math.floor((handY - GY0) / DV);
+        if (ci >= 0 && ci < FW && cj >= 0 && cj < FH) {
+          var q = cj * FW + ci;
+          spF = fF[q]; spW = wF[q]; spMem = mem[q]; spRot = rot[q];
+        }
+      }
+      var fchk = 0;
+      for (var k2 = 0; k2 < NG; k2 += 7) fchk += fF[k2] * (1 + (k2 % 13));
+      return {
+        t: simTime, frost: frostBase, temp: tempBase, freeze: freezeCur, thaw: thawCur, gfac: gfacCur, sub: subCur,
+        charge: charge, hold: ptr.hold, frostMean: sf / Math.max(1, n), waterMean: sw / Math.max(1, n),
+        refrozen: refr, rotated: rotc, meltCells: meltc, waterCells: wc,
+        seeds: seedCount, autoSeeds: autoSeedCount, vents: vents.length, ventCount: ventCount, drops: dropCount,
+        spF: spF, spW: spW, spMem: spMem, spRot: spRot,
+        handX: handX, handY: handY, shimmer: shimmer, breath: breath, fCheck: fchk, growthTick: growthTick,
+        frontier: agents.length, agents: agents.length, wet: wetList.length, FW: FW, FH: FH, FBW: FBW, FBH: FBH, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs, bakePasses: bakePasses,
+        raf: !!raf, sound: Sound.isOn(), ptrDown: ptr.down, dragging: ptr.drag, lvl: lvl
+      };
+    },
+    reset: newGlass,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setFrost: setFrost, getFrost: function () { return frostBase; },
+    setTemp: setTemp, getTemp: function () { return tempBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    seed: function (x, y) { return seedAt(x, y, false); },
+    frostAt: frostAtUnits,
+    cellAt: cellAtUnits,
+    ping: function () { Sound.chime(0.5); }
+  };
+})();
+</script>
+</body>
+</html>

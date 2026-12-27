@@ -2340,6 +2340,321 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 59 wall painting */
+// The side walls of room LXV are painted in the shader itself: a tall window painted cold black is divided by a
+// mullion and a transom into four panes on a winter night. On the glass frost has grown as six-branched dendritic
+// crystals and feather fronds creeping in from the frame and the bars — the six-fold symmetry of an anisotropic
+// ice boundary. In the upper-right pane a large crystal spreads its arms; in the upper-left pane the round moon
+// hangs in a halo crossed by a bare branch; beyond the glass lie stars, thin clouds, snow-capped roofs and one lit
+// window. Where a fingertip once touched, the ice melted and froze again as rose and straw frost with clear beads.
+// Below the glass a dark slate sill holds a line of blown frost.
+
+function frostWindowWallMaterial() {
+  // room 59 — the glass where frost remembers: black window frame, winter night, dendritic frost crystals.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+
+float seg(vec2 p, vec2 a, vec2 b, float w){
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - w;
+}
+
+// a six-branched dendritic ice crystal with feathered side branches (ferns at 60 degrees)
+float crystal(vec2 p, vec2 c, float R, float rot, float seed){
+  vec2 d = p - c;
+  float r = length(d);
+  float rr = r / R;
+  if (rr > 1.0) return 0.0;
+  float a = atan(d.y, d.x) - rot;
+  float sec = 1.0471976;
+  float a2 = mod(a + sec * 0.5, sec) - sec * 0.5;
+  float lat = abs(r * sin(a2)) / R;
+  float al  = r * cos(a2) / R;
+  // the main arm, widening a little toward the centre
+  float wArm = 0.070 * (1.0 - rr) + 0.024;
+  float arm = smoothstep(wArm, wArm * 0.55, lat);
+  arm = max(arm, smoothstep(0.13, 0.05, rr));
+  // side teeth at +/- 60 degrees: parent position along the arm
+  float rr0 = al - lat * 0.57735;
+  rr0 += 0.035 * (vn(vec2(rr0 * 11.0, lat * 11.0) + seed * 7.0) - 0.5);
+  float f = 7.5;
+  float cell = fract(rr0 * f + seed * 3.7);
+  float maxLat = 0.50 * (1.0 - rr0) * smoothstep(0.04, 0.17, rr0);
+  float tw = 0.76 - 0.30 * clamp(lat / max(maxLat, 0.001), 0.0, 1.0);
+  float tooth = smoothstep(tw, tw - 0.14, cell) * smoothstep(0.0, 0.05, cell)
+              * smoothstep(maxLat, maxLat * 0.60, lat) * step(0.035, rr0);
+  // small sub-teeth on the side branches
+  float rr1 = (al - 0.25 * lat) - (lat - 0.10) * 0.57735;
+  float cell1 = fract(rr1 * 15.0 + seed * 5.1);
+  float sub = smoothstep(0.60, 0.42, cell1) * smoothstep(0.0, 0.08, cell1)
+            * smoothstep(maxLat * 0.95, maxLat * 0.45, lat) * smoothstep(0.12, 0.28, lat);
+  return clamp(max(max(arm, tooth * 0.95), sub * 0.55), 0.0, 1.0);
+}
+
+float ovalT(vec2 p, vec2 c, vec2 rad, float rot, float wob){
+  vec2 d = p - c;
+  float ca = cos(rot), sa = sin(rot);
+  vec2 q = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y) / rad;
+  return length(q) + wob;
+}
+
+void addBead(inout vec3 col, vec2 p, vec2 c, float rb){
+  vec2 d = p - c; float r = length(d);
+  float m = smoothstep(rb, rb - 0.006, r);
+  if (m > 0.001) {
+    float nz = sqrt(max(1.0 - dot(d, d) / (rb * rb), 0.0));
+    vec3 bc = mix(vec3(0.22, 0.34, 0.52), vec3(0.72, 0.84, 0.95), 0.35 + 0.65 * nz);
+    bc += vec3(1.0, 1.0, 1.0) * (0.95 * gs(length(d - vec2(-rb * 0.30, rb * 0.34)), rb * 0.26));
+    bc *= 1.0 - 0.40 * gs(r - rb, 0.006);
+    col = mix(col, bc, m * 0.92);
+  }
+}
+
+float ray(vec2 d, float ang, float s){
+  float ca = cos(ang), sa = sin(ang);
+  vec2 q = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y);
+  return exp(-abs(q.x) / (s * 0.85)) * exp(-abs(q.y) / (s * 0.055));
+}
+float glint(vec2 p, vec2 c, float s){
+  vec2 d = p - c;
+  float g = ray(d, 0.0, s) + ray(d, 1.0471976, s) + ray(d, 2.0943951, s);
+  g += 1.4 * exp(-dot(d, d) / (s * s * 0.018));
+  return g;
+}
+
+void main(){
+  float PI = 3.14159265;
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+
+  // ------------------------------------------------------------ pane geometry
+  float xl = x < 0.0 ? -5.25 : 0.055;
+  float xr = x < 0.0 ? -0.055 : 5.25;
+  float yb = (y < 0.28) ? -2.15 : 0.325;
+  float yt = (y < 0.28) ? 0.235 : 2.15;
+  float dxe = min(x - xl, xr - x);
+  float dye = min(y - yb, yt - y);
+  float de = min(dxe, dye);
+  float inWin = step(-5.25, x) * step(x, 5.25) * step(-2.15, y) * step(y, 2.15);
+  float glass = smoothstep(-0.004, 0.004, de) * inWin;
+
+  // ------------------------------------------------------------ the night beyond the glass
+  vec3 sky = mix(vec3(0.045, 0.095, 0.220), vec3(0.130, 0.235, 0.460), clamp((y + 2.2) / 4.4, 0.0, 1.0));
+  // thin clouds lying level
+  float cl = fbm(vec2(x * 0.30 + 1.3, y * 1.55 + 4.2));
+  cl = smoothstep(0.54, 0.86, cl) * (0.35 + 0.65 * smoothstep(-1.2, 1.2, y)) * 0.26;
+  sky += vec3(0.19, 0.27, 0.42) * cl;
+  // stars
+  vec2 sg = floor(p * 2.7); vec2 sf = fract(p * 2.7);
+  float sh = h21(sg);
+  vec2 sp = vec2(0.22 + 0.56 * h21(sg + 1.7), 0.22 + 0.56 * h21(sg + 4.3));
+  float star = smoothstep(0.075, 0.0, length(sf - sp)) * step(0.80, sh) * (0.35 + 0.65 * h21(sg + 9.1));
+  sky += vec3(0.78, 0.86, 1.0) * (star * 0.85);
+
+  // the moon in the upper-left pane, its halo and the faint 22-degree ring
+  vec2 mc = vec2(-3.55, 1.38);
+  float rm = 0.30;
+  float dm = length(p - mc);
+  sky += vec3(0.50, 0.62, 0.90) * (0.50 * gs(dm, 0.92) + 0.14 * gs(dm, 1.8));
+  sky += vec3(0.52, 0.63, 0.84) * (0.055 * gs(dm - 0.86, 0.050));
+  float moonM = smoothstep(rm, rm - 0.012, dm);
+  float mshade = 0.88 + 0.12 * (vn(p * 19.0) * 0.6 + vn(p * 6.0) * 0.4);
+  sky = mix(sky, vec3(0.975, 0.985, 1.0) * mshade, moonM);
+
+  // snow-capped roofs of the neighbouring houses along the bottom of the lower panes
+  float ridge = -1.92 + 0.095 * sin(x * 1.15 + 0.6) + 0.050 * sin(x * 2.7 + 2.1) + 0.06 * (vn(vec2(x * 1.9, 3.0)) - 0.5);
+  if (y < 0.28) {
+    float snow = gs(y - ridge - 0.010, 0.020);
+    sky += vec3(0.46, 0.60, 0.82) * (0.85 * snow * smoothstep(0.25, 0.6, fbm(vec2(x * 3.0, y * 6.0) + 5.0) + 0.35));
+    float roofM = smoothstep(0.012, -0.012, y - ridge);
+    vec3 roofC = vec3(0.012, 0.018, 0.040) + vec3(0.02, 0.028, 0.05) * fbm(vec2(x * 4.0, y * 12.0));
+    sky = mix(sky, roofC, roofM);
+    // one small lit window, low in the lower-left pane
+    vec2 lw = p - vec2(-3.18, -1.80);
+    float win = smoothstep(0.095, 0.080, abs(lw.x)) * smoothstep(0.125, 0.110, abs(lw.y));
+    float mullW = clamp(smoothstep(0.014, 0.004, abs(lw.x)) + smoothstep(0.012, 0.004, abs(lw.y + 0.012)), 0.0, 1.0);
+    sky += vec3(1.0, 0.58, 0.20) * (win * (1.0 - 0.75 * mullW));
+    sky += vec3(1.0, 0.55, 0.20) * (0.30 * gs(length(lw), 0.20));
+  }
+
+  // a bare branch reaching across the moon
+  float br = seg(p, vec2(-4.98, 0.60), vec2(-2.28, 1.88), 0.021);
+  br = min(br, seg(p, vec2(-4.15, 1.07), vec2(-3.55, 1.72), 0.011));
+  br = min(br, seg(p, vec2(-3.72, 1.28), vec2(-3.02, 1.44), 0.010));
+  br = min(br, seg(p, vec2(-3.28, 1.51), vec2(-2.72, 1.30), 0.009));
+  br = min(br, seg(p, vec2(-4.55, 0.88), vec2(-4.32, 1.34), 0.010));
+  br = min(br, seg(p, vec2(-2.72, 1.63), vec2(-2.36, 1.36), 0.008));
+  br = min(br, seg(p, vec2(-4.62, 0.83), vec2(-5.02, 0.44), 0.009));
+  br = min(br, seg(p, vec2(-3.52, 1.72), vec2(-3.34, 1.94), 0.006));
+  float brM = smoothstep(0.012, -0.006, br);
+  sky = mix(sky, vec3(0.010, 0.016, 0.032), brM);
+
+  // faint veil and a slanted reflection on the glass
+  sky += vec3(0.10, 0.14, 0.22) * (0.10 * gs(x * 0.36 + y * 0.93 - 0.4, 0.55));
+  sky += vec3(0.06, 0.09, 0.15) * 0.45;
+
+  // ------------------------------------------------------------ the frost on the glass
+  float cr = 0.0;
+  // upper-right pane: the large six-branched crystal
+  cr = max(cr, crystal(p, vec2(2.72, 1.14), 1.16, 0.22, 0.13));
+  cr = max(cr, crystal(p, vec2(0.98, 0.86), 0.56, 0.55, 0.71));
+  cr = max(cr, crystal(p, vec2(4.55, 0.72), 0.62, 0.10, 0.37));
+  cr = max(cr, crystal(p, vec2(4.25, 1.72), 0.46, 0.34, 0.59));
+  // lower-left pane
+  cr = max(cr, crystal(p, vec2(-2.60, -0.52), 0.84, 0.10, 0.83));
+  cr = max(cr, crystal(p, vec2(-3.98, -1.34), 0.74, 0.45, 0.29));
+  cr = max(cr, crystal(p, vec2(-1.48, -1.52), 0.60, 0.20, 0.47));
+  cr = max(cr, crystal(p, vec2(-1.18, -0.44), 0.42, 0.70, 0.91));
+  // lower-right pane
+  cr = max(cr, crystal(p, vec2(1.62, -0.36), 0.82, 0.30, 0.17));
+  cr = max(cr, crystal(p, vec2(3.62, -0.92), 0.78, 0.05, 0.63));
+  cr = max(cr, crystal(p, vec2(2.32, -1.48), 0.54, 0.50, 0.77));
+  cr = max(cr, crystal(p, vec2(4.78, -0.22), 0.50, 0.60, 0.41));
+  cr = max(cr, crystal(p, vec2(0.78, -1.28), 0.44, 0.40, 0.53));
+  // upper-left pane: a little frost beside the moon, the rest kept clear
+  cr = max(cr, crystal(p, vec2(-4.78, 0.62), 0.40, 0.30, 0.61));
+  cr = max(cr, crystal(p, vec2(-1.12, 0.86), 0.42, 0.25, 0.09));
+  // large fronds growing in from the frame and the bars, half hidden by the wood
+  cr = max(cr, crystal(p, vec2(-1.95, 2.26), 0.88, 0.50, 0.21));
+  cr = max(cr, crystal(p, vec2(-0.50, 0.95), 0.68, 0.90, 0.31));
+  cr = max(cr, crystal(p, vec2(-5.34, 0.40), 0.80, 0.30, 0.43));
+  cr = max(cr, crystal(p, vec2(-3.80, 0.30), 0.72, 0.60, 0.57));
+  cr = max(cr, crystal(p, vec2(1.10, 2.26), 0.85, 0.40, 0.11));
+  cr = max(cr, crystal(p, vec2(5.34, 1.35), 0.80, 0.20, 0.23));
+  cr = max(cr, crystal(p, vec2(2.85, 2.30), 0.74, 0.90, 0.33));
+  cr = max(cr, crystal(p, vec2(0.22, 0.42), 0.70, 0.60, 0.49));
+  cr = max(cr, crystal(p, vec2(4.42, 2.26), 0.68, 1.10, 0.67));
+  cr = max(cr, crystal(p, vec2(-5.34, -0.60), 0.85, 0.20, 0.79));
+  cr = max(cr, crystal(p, vec2(-5.34, -1.92), 0.80, 0.50, 0.87));
+  cr = max(cr, crystal(p, vec2(-3.62, 0.34), 0.74, 0.30, 0.93));
+  cr = max(cr, crystal(p, vec2(-1.22, 0.34), 0.74, 0.80, 0.15));
+  cr = max(cr, crystal(p, vec2(-0.36, -0.92), 0.78, 0.40, 0.27));
+  cr = max(cr, crystal(p, vec2(0.36, 0.18), 0.74, 0.50, 0.39));
+  cr = max(cr, crystal(p, vec2(5.34, -0.45), 0.80, 0.40, 0.51));
+  cr = max(cr, crystal(p, vec2(5.34, -1.76), 0.80, 0.10, 0.63));
+  cr = max(cr, crystal(p, vec2(2.62, 0.34), 0.78, 0.70, 0.75));
+  cr = max(cr, crystal(p, vec2(0.52, -1.94), 0.80, 0.90, 0.85));
+  cr = max(cr, crystal(p, vec2(-2.30, 0.30), 0.66, 0.20, 0.05));
+
+  // feather frost creeping inward from the frame and the bars
+  float fn = fbm(p * 2.4 + vec2(3.1, 8.7));
+  float fingers = fbm(vec2(p.x * 6.5, p.y * 6.5) + 1.7);
+  float reach = 1.05 * (0.30 + 0.85 * fn) + 0.28 * fingers;
+  float feather = smoothstep(0.60, 0.14, de / max(reach, 0.05));
+  feather *= 0.64 + 0.36 * smoothstep(0.30, 0.62, fbm(p * 4.0 + vec2(9.0, 3.0)));
+  feather *= 0.70 + 0.30 * vn(p * 15.0);
+  // a fine dust of frost over the panes
+  float dust = smoothstep(0.60, 0.86, fbm(p * 3.3 + vec2(11.0, 2.0))) * 0.36;
+
+  float frostAmt = clamp(max(cr, max(feather, dust)), 0.0, 1.0);
+  frostAmt *= glass;
+  float grain = 0.55 * vn(p * 27.0) + 0.45 * vn(p * 58.0);
+  float frostBody = smoothstep(0.22, 0.72, frostAmt) * (0.80 + 0.20 * grain);
+  vec3 frostCol = mix(vec3(0.60, 0.73, 0.92), vec3(0.93, 0.96, 1.00), smoothstep(0.30, 0.95, frostAmt));
+  frostCol *= 0.85 + 0.22 * grain;
+  vec3 gcol = mix(sky, frostCol, frostBody);
+  // a faint cold haze around the frost
+  gcol += vec3(0.10, 0.16, 0.28) * (0.30 * smoothstep(0.02, 0.40, frostAmt) * (1.0 - frostBody));
+
+  // ------------------------------------------------------------ the places a fingertip touched: rose and straw frost, thirty degrees turned
+  float w1 = 0.06 * (vn(p * 10.0 + 1.0) - 0.5);
+  float t1 = ovalT(p, vec2(-2.86, 0.70), vec2(0.25, 0.20), 0.30, w1);
+  float t2 = min(ovalT(p, vec2(1.52, -1.60), vec2(0.29, 0.34), 0.22, w1),
+             min(ovalT(p, vec2(2.04, -1.66), vec2(0.26, 0.33), 0.22, w1),
+                 ovalT(p, vec2(2.50, -1.74), vec2(0.22, 0.28), 0.22, w1)));
+  float thaw1 = smoothstep(1.02, 0.92, t1);
+  float thaw2 = smoothstep(1.02, 0.92, t2);
+  float thaw = max(thaw1, thaw2) * glass;
+  // warm frost pattern: fern-like patches in rose and straw
+  float wp = smoothstep(0.34, 0.64, fbm(p * 8.0 + vec2(4.0, 6.0))) * 0.75 + 0.28 * vn(p * 34.0);
+  vec3 warmCol = mix(vec3(0.96, 0.78, 0.69), vec3(0.98, 0.91, 0.72), clamp(vn(p * 16.0 + 2.0) * 1.3 - 0.15, 0.0, 1.0));
+  warmCol *= 0.82 + 0.34 * wp;
+  gcol = mix(gcol, mix(sky * 0.85 + vec3(0.30, 0.20, 0.14) * 0.40, warmCol, 0.50 + 0.46 * wp), thaw);
+  // a thin white tide line along the edge of each melted place
+  float wt = min(smoothstep(0.075, 0.0, abs(t1 - 0.99)), smoothstep(0.075, 0.0, abs(t2 - 0.99)));
+  gcol = mix(gcol, vec3(0.90, 0.92, 0.94), 0.55 * wt * glass);
+  // clear water beads left in the melted places
+  addBead(gcol, p, vec2(-2.90, 0.74), 0.030);
+  addBead(gcol, p, vec2(-2.80, 0.65), 0.022);
+  addBead(gcol, p, vec2(-2.94, 0.62), 0.018);
+  addBead(gcol, p, vec2(1.38, -1.52), 0.040);
+  addBead(gcol, p, vec2(1.74, -1.72), 0.034);
+  addBead(gcol, p, vec2(2.16, -1.58), 0.030);
+  addBead(gcol, p, vec2(2.42, -1.80), 0.026);
+  addBead(gcol, p, vec2(1.62, -1.84), 0.024);
+  addBead(gcol, p, vec2(2.26, -1.84), 0.022);
+
+  // star-like glints on the crystals
+  float gl = 0.0;
+  gl += glint(p, vec2(2.30, 1.06), 0.34);
+  gl += glint(p, vec2(3.28, 1.32), 0.30);
+  gl += glint(p, vec2(2.98, 0.62), 0.26);
+  gl += glint(p, vec2(1.96, 1.62), 0.24);
+  gl += glint(p, vec2(0.96, 0.98), 0.24);
+  gl += glint(p, vec2(4.44, 0.80), 0.26);
+  gl += glint(p, vec2(-2.46, -0.46), 0.30);
+  gl += glint(p, vec2(-2.86, -0.82), 0.26);
+  gl += glint(p, vec2(-3.84, -1.22), 0.26);
+  gl += glint(p, vec2(-1.36, -1.38), 0.24);
+  gl += glint(p, vec2(1.50, -0.28), 0.30);
+  gl += glint(p, vec2(3.48, -0.80), 0.30);
+  gl += glint(p, vec2(3.84, -1.14), 0.24);
+  gl += glint(p, vec2(2.42, -1.36), 0.24);
+  gl += glint(p, vec2(4.70, -0.30), 0.24);
+  gcol += vec3(0.93, 0.97, 1.0) * (gl * 0.95 * smoothstep(0.12, 0.5, frostAmt + thaw * 0.4) * glass);
+
+  // the frame's shadow on the glass, darkening toward the wood
+  gcol *= 0.58 + 0.42 * smoothstep(0.0, 0.10, de);
+
+  // ------------------------------------------------------------ the cold black frame and the slate sill
+  float fd = max(-de, 0.0);
+  float g1 = fbm(vec2(x * 0.9 + y * 0.45, y * 8.0 + x * 1.4) + 2.0);
+  float g2 = fbm(vec2(x * 2.4 + 1.0, y * 20.0 + 3.0) + 7.0);
+  vec3 wood = vec3(0.046, 0.058, 0.080);
+  wood *= 0.66 + 0.58 * g1 + 0.26 * (g2 - 0.5);
+  float crack = smoothstep(0.030, 0.0, abs(fbm(vec2(x * 1.7 + y * 0.3, y * 10.0) + 4.0) - 0.5));
+  wood += vec3(0.055, 0.070, 0.098) * (crack * 0.55);
+  // the bevel next to the glass catches the cold light
+  wood += vec3(0.20, 0.26, 0.36) * (0.60 * exp(-fd * 46.0));
+  // hoarfrost dust on the frame beside the glass
+  float fdd = smoothstep(0.085, 0.0, fd) * smoothstep(0.34, 0.78, vn(p * 30.0) * 0.55 + 0.45 * fbm(p * 9.0));
+  wood += vec3(0.44, 0.54, 0.70) * (fdd * 0.62);
+  // darker toward the outer edge of the sheet
+  float eg = min(min(6.1 - abs(x), 2.7 - abs(y)), 2.0);
+  wood *= 0.52 + 0.48 * smoothstep(0.0, 0.9, eg);
+
+  if (y < -2.15) {
+    float tt = clamp((-2.15 - y) / 0.55, 0.0, 1.0);
+    wood = mix(vec3(0.090, 0.108, 0.140), vec3(0.022, 0.028, 0.044), smoothstep(0.0, 1.0, tt));
+    wood *= 0.80 + 0.36 * fbm(vec2(x * 3.0 + 1.0, y * 26.0));
+    wood += vec3(0.55, 0.66, 0.84) * (0.60 * smoothstep(0.085, 0.0, abs(y + 2.13)) * smoothstep(0.30, 0.78, vn(p * 24.0) * 0.5 + 0.5 * fbm(p * 8.0 + 3.0)));
+    wood += vec3(0.10, 0.12, 0.16) * (0.50 * smoothstep(0.02, 0.0, abs(y + 2.16)));
+  }
+
+  vec3 col = mix(wood, gcol, glass);
+
+  // ------------------------------------------------------------ finish: slight grain and vignette
+  col *= 0.90 + 0.20 * smoothstep(0.0, 0.45, min(min(vUv.x, 1.0 - vUv.x) * 1.6, min(vUv.y, 1.0 - vUv.y) * 1.6));
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -2560,6 +2875,8 @@ export const NAV_CELLS = [
   { id: "r57", zone: "r57", rect: [-32.0, -20.8, -612.8, -600.6] },
   { id: "d_l5758", zone: "r58", rect: [-23.6, -22.0, -613.82, -612.42] },
   { id: "r58", zone: "r58", rect: [-32.0, -20.8, -625.4, -613.2] },
+  { id: "d_l5859", zone: "r59", rect: [-23.6, -22.0, -626.42, -625.02] },
+  { id: "r59", zone: "r59", rect: [-32.0, -20.8, -638.0, -625.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -2685,7 +3002,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -7429,7 +7746,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -613.61, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXIV. ROOM 58 — THE HEXAGONS-WHERE-WARMTH-RISES ROOM */
-  // North of the thickness where light overlaps, and the last room of the gallery: a shallow pan of polished black
+  // North of the thickness where light overlaps: a shallow pan of polished black
   // obsidian holds a thin film of oil heated from below; warm oil rises from the middle of each cell and cool oil
   // sinks along the walls between them, so the surface has risen into a honeycomb of flat-topped lenses that
   // return the lamp overhead as gold — some bright, some dark bronze, a few with a small star where the filament
@@ -7443,7 +7760,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H58, -626.2, -613.2, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H58, -626.2, -613.2, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H58, -626.2, -625.8, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -626.2, -625.8, H58, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 59
   // the room-58 side of the shared wall with room 57, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -613.22, -613.20, H58, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H58, H58 + 0.4, -626.2, -613.2, [], M.blackWall);   // ceiling
@@ -7484,6 +7801,63 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -619.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -619.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -626.21, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXV. ROOM 59 — THE GLASS-WHERE-FROST-REMEMBERS ROOM */
+  // North of the hexagons where warmth rises, and the last room of the gallery: a tall black-painted wooden
+  // window of four panes on a cold winter night. Frost has grown on the glass as six-branched dendritic crystals
+  // and feather fronds creeping in from the frame and the bars; the moon hangs in the upper-left pane inside a
+  // faint 22-degree halo with a bare branch crossing it, and beyond the glass lie snow-capped roofs and one lit
+  // window. Where a fingertip once touched, the ice melted to clear beads and froze again as rose and straw frost
+  // turned by thirty degrees. The floor is the same window glass, alive with growing frost.
+  const R59 = { x0: -32.0, x1: -20.8, z0: -638.4, z1: -625.8, cx: -26.4, cz: -632.1 };
+  const H59 = 5.4;
+
+  // threshold through the doorway from room 58's north wall
+  addFloor(-23.6, -22.0, -625.8, -625.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H59, -638.8, -625.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H59, -638.8, -625.8, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H59, -638.8, -638.4, M.blackWall);                // north — the plate wall (the last room)
+  // the room-59 side of the shared wall with room 58, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -625.82, -625.80, H59, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H59, H59 + 0.4, -638.8, -625.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live frost window of work 59
+  {
+    const geo = new THREE.PlaneGeometry(R59.x1 - R59.x0, R59.z1 - R59.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture59, toneMapped: false }));
+    m.position.set(R59.cx, 0.006, R59.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the glass where frost remembers
+  {
+    const wallMat = frostWindowWallMaterial();
+    wallPanel(R59, H59, -1, wallMat);
+    wallPanel(R59, H59, 1, wallMat);
+  }
+
+  // the window's cold blue light on the floor: the moon's pool, a pale sheen across the glass, the warm thawed places
+  planeMesh(G.decal, 4.8, 4.8, glowRectMaterial(0x7fa8e0, 0.06, 0.5, 0.5, 2.0), { pos: [R59.cx, 0.02, R59.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 0.62, glowRectMaterial(0xb4cdf2, 0.13, 0.5, 0.5, 1.8), { pos: [R59.cx - 1.15, 0.021, R59.cz - 1.05], rot: [-PI / 2, 0, 0.60], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.50, 0.50, glowRectMaterial(0xd6e4fb, 0.13, 0.5, 0.5, 1.8), { pos: [R59.cx + 1.72, 0.022, R59.cz - 1.55], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.30, 0.30, glowRectMaterial(0xe6d2b4, 0.13, 0.5, 0.5, 1.8), { pos: [R59.cx - 0.95, 0.022, R59.cz + 0.85], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.90, 0.52, glowRectMaterial(0xf0d4b0, 0.10, 0.5, 0.5, 1.8), { pos: [R59.cx + 1.25, 0.022, R59.cz + 1.60], rot: [-PI / 2, 0, 0.30], rawUv: true, order: 3 });
+  // the light pool of the moon at the upper left, and a cool blue shadow at the lower right
+  planeMesh(G.decal, 4.2, 3.4, glowRectMaterial(0x9fb8dc, 0.09, 0.5, 0.5, 1.6), { pos: [R59.cx - 2.6, 0.021, R59.cz - 2.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.8, glowRectMaterial(0x1a2234, 0.10, 0.5, 0.5, 1.6), { pos: [R59.cx + 2.6, 0.021, R59.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 59 — one focused cold wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xdce8ff, 0.24, 1.8), { pos: [R59.cx, 2.0, -638.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 59
+  ao(-26.4, -625.83, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -632.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -632.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -638.81, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -7598,7 +7972,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -7657,6 +8031,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w56, { face: "+z", center: [-26.4, 1.62, -600.6], size: [1.8, 2.4], texture: loadTex("56") });
   addArtwork(w57, { face: "+z", center: [-26.4, 1.62, -613.2], size: [1.8, 2.4], texture: loadTex("57") });
   addArtwork(w58, { face: "+z", center: [-26.4, 1.62, -625.8], size: [1.8, 2.4], texture: loadTex("58") });
+  addArtwork(w59, { face: "+z", center: [-26.4, 1.62, -638.4], size: [1.8, 2.4], texture: loadTex("59") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -7723,6 +8098,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w56, "+z", [-28.9, 1.62, -600.588], 1.0, true);
   addMark(w57, "+z", [-28.9, 1.62, -613.188], 1.0, true);
   addMark(w58, "+z", [-28.9, 1.62, -625.788], 1.0, true);
+  addMark(w59, "+z", [-28.9, 1.62, -638.388], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -8475,6 +8851,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xffe6bc, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -622.1);
     S.target.position.set(-26.4, 1.78, -625.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 59 — the glass-where-frost-remembers room; a cold moonlit centre light, a deep blue left light, a pale silver right light, one wash on the plate.
+  L = new THREE.PointLight(0xc8dbf6, 3.0, 20, 2); L.position.set(-26.4, 2.4, -632.1); scene.add(L);
+  L = new THREE.PointLight(0x7f9fd0, 1.5, 10, 2); L.position.set(-31.3, 1.6, -632.1); scene.add(L);
+  L = new THREE.PointLight(0xa9bce0, 1.5, 10, 2); L.position.set(-21.5, 1.6, -632.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xdce8ff, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -634.7);
+    S.target.position.set(-26.4, 1.78, -638.4);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */
