@@ -1320,6 +1320,38 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "52",
+    slug: "work-52",
+    en: "Coordinates Left by Darkness",
+    ko: "어둠이 남긴 좌표",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_52.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Until now I have mostly painted the places where light left something behind: the place where light rested and cooled, the place where light echoed across itself, the place where light was stopped by a pillar and stacked into strata. This time I began from the other side. Not what comes after light has passed, but the sheet after darkness has passed. What is left where darkness has been? What remains is neither a stain nor a shadow, only the spacing of fine lines that tell where the darkness was.",
+        "The darkness in this painting is not made by laying down a mass of pigment. Near the round place at the centre of the sheet the coordinate lines crowd more and more closely, and once the crowding passes a point, the paper between line and line can no longer be seen. What forms that way is the darkness. The darkness is the result of coordinates gathering in one place, and at the same time the reason we come to call that place darkness. So this painting does not try to brighten the darkness. Lines run along its outline, and only by drawing inward do they reveal it.",
+        "There are two families of coordinates. One is the streamline that follows the flow; the other is the equipotential line that stands perpendicular to it. Everywhere the two meet at right angles and form one curvilinear coordinate system. Near the darkness the spacing of both narrows, and on the far side below the darkness the spacing opens out. So some parts of the sheet have room to breathe and some parts are dense. Dense coordinates mean that the flow is fast there, and also that the darkness is close.",
+        "Across the net of coordinates dark particles travel. Each particle is a tiny point or a short dotted line, and each lays down its dots at a different interval as it goes. Some particles become strings of close beads, some become short dashes that break and resume, some pass like threads barely seen. They share the same flow but leave their tracks in different ways, and the differences gather into a few dense lanes. Particles pressing in from the left curve around the darkness, and then loosen out into a long wake below it to the right. Once a particle enters the darkness it disappears. The edge of the darkness is where the last marks of the particles gather and grow darkest.",
+        "There is more than one darkness on the sheet. At the other golden crossing, lower right, a small darkness sits. It is made in the same way as the great one: a hair-thin ring about its foot, a few sparse ticks crossing the ring in eight directions, a single point of minium red at its centre. If the great darkness is the body of the text, the small one is a footnote — the darkness planting a sign so that the place it stood is not forgotten.",
+        "And scattered over the sheet are small cross-shaped marks. The marks stand at nodes of the coordinate net, where one streamline meets one equipotential level. Most are ink-dark; a few are minium red. It is not that the lines came first and the marks were set on them. It is also fair to say that the darkness walked across the sheet and touched one node at a time, and the lines were drawn later to join them. In this painting darkness does not erase traces; it leaves coordinates.",
+      ],
+      ko: [
+        "지금까지 나는 주로 빛이 남긴 자리를 그렸다. 빛이 머물렀다 식은 자리, 빛이 겹쳐 메아리친 자리, 빛이 기둥에 가로막혀 지층으로 쌓인 자리. 이번에는 그 반대쪽에서 시작해 보았다. 빛이 지나간 다음이 아니라, 어둠이 지나간 다음의 종이를 보려고 했다. 어둠이 간 자리에는 무엇이 남는가. 남는 것은 얼룩도 그림자도 아니고, 어둠이 어디에 있었는지를 가리키는 가는 선들의 간격이었다.",
+        "이 그림의 어둠은 안료를 뭉쳐 칠해서 만든 것이 아니다. 화면 한가운데의 둥근 자리에 좌표선들이 점점 촘촘하게 모여들고, 촘촘함이 어느 정도를 지나면 선과 선 사이의 종이가 보이지 않는다. 그렇게 해서 생긴 것이 어둠이다. 어둠은 좌표가 한곳에 모인 결과이고, 동시에 좌표가 모인 자리를 우리가 어둠이라 부르게 만드는 이유다. 그래서 이 그림에서는 어둠을 밝히려고 애쓰지 않는다. 어둠의 윤곽을 따라 가는 선이 지나가고, 그 선들이 안쪽으로 조여드는 것만으로 어둠이 드러난다.",
+        "좌표선은 두 벌이다. 한 벌은 흐름을 따라 흐르는 유선이고, 다른 한 벌은 그 흐름에 수직으로 놓이는 등퍼텐셜선이다. 두 벌은 어디서나 직각으로 만나며, 합쳐져 하나의 곡선 좌표계를 이룬다. 어둠에 가까워지는 데서 두 벌의 간격이 좁아지고, 어둠의 반대쪽 아래편에서는 간격이 넓게 풀어진다. 그래서 화면의 어느 쪽은 숨 쉴 틈이 있고 어느 쪽은 밀도가 높다. 좌표가 촘촘하다는 것은 그곳에서 흐름이 빠르다는 뜻이기도 하고, 어둠이 가깝다는 뜻이기도 하다.",
+        "좌표망 위에는 어두운 입자들이 흐른다. 입자 하나하나는 아주 작은 점이거나 짧은 점선이고, 제각기 다른 간격으로 점을 찍으며 흘러간다. 어떤 입자는 촘촘한 구슬이 되고, 어떤 입자는 끊겼다 이어지는 짧은 선이 되고, 어떤 입자는 거의 보이지 않는 실처럼 지나간다. 이들은 같은 흐름 위에 있어도 궤적을 남기는 방식이 다르고, 그 차이들이 모여 몇 줄의 촘촘한 띠를 만든다. 어둠의 왼편에서 밀려 들어온 입자들은 어둠을 감싸듯 휘어 돌았다가, 어둠의 오른편 아래로 길게 풀려 나간다. 입자는 어둠 속으로 들어가면 사라진다. 어둠의 가장자리는 입자가 남기는 마지막 흔적이 모여 가장 짙어지는 자리다.",
+        "화면에는 어둠이 하나가 아니다. 황금비의 다른 교차점, 오른쪽 아래에 작은 어둠이 하나 더 앉아 있다. 작은 어둠은 큰 어둠과 같은 방식으로 만들어졌다. 둘레에 아주 가는 고리가 놓이고, 고리를 지나는 짧은 성긴 눈금이 여덟 방향으로 놓이며, 한가운데에 연단빛 점이 하나 놓여 있다. 큰 어둠이 본문이라면 작은 어둠은 각주다. 지나간 자리를 잊지 않기 위해 어둠이 스스로 표지를 꽂아 둔 셈이다.",
+        "그리고 화면 곳곳에는 십자 모양의 작은 표식이 흩어져 있다. 표식들은 좌표망의 마디, 그러니까 한 유선과 한 등퍼텐셜선이 만나는 자리에 놓여 있다. 어느 것은 먹빛이고, 몇몇은 연단빛이다. 선이 먼저 있고 그 위에 표식이 놓인 것이 아니라, 어둠이 지나가면서 한 마디씩 짚어 둔 자리가 나중에 선으로 이어졌다고 보아도 좋다. 이 그림에서 어둠은 흔적을 지우는 것이 아니라 좌표를 남기는 것이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1387,12 +1419,13 @@ export const ZONES = {
   r49: { en: "LV · The Lattice-Where-Infinity-Folded Room", ko: "LV · 무한을 접은 빛의 격자의 방" },
   r50: { en: "LVI · The Invisible-Pillars-and-Strata-of-Light Room", ko: "LVI · 보이지 않는 기둥과 빛의 지층의 방" },
   r51: { en: "LVII · The Interference-Before-Touch Room", ko: "LVII · 닿기 직전의 간섭의 방" },
+  r52: { en: "LVIII · The Coordinates-Left-by-Darkness Room", ko: "LVIII · 어둠이 남긴 좌표의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-one works in space · 2026", ko: "공간 속의 쉰한 점 · 2026" },
+  veilLine: { en: "Fifty-two works in space · 2026", ko: "공간 속의 쉰두 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1484,4 +1517,5 @@ export const VIEWS = {
   work49: { pos: [-26.4, 1.58, -509.3], yaw: 0, pitch: 0.03 },
   work50: { pos: [-26.4, 1.58, -521.9], yaw: 0, pitch: 0.03 },
   work51: { pos: [-26.4, 1.58, -534.5], yaw: 0, pitch: 0.03 },
+  work52: { pos: [-26.4, 1.58, -547.1], yaw: 0, pitch: 0.03 },
 };

@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>어둠이 남긴 좌표 — Coordinates Left by Darkness · CHI</title>
+<style>
+  :root {
+    --floor: #07080a;
+    --paper: #ece4d1;
+    --dim: rgba(232, 224, 206, .60);
+    --accent: #d8c49a;
+    --cinn: #c2492c;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--paper);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(34, 36, 40, .72);
+    text-shadow: 0 0 7px rgba(238, 231, 214, .95), 0 0 14px rgba(238, 231, 214, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .80; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .66; }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.4%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .08em; line-height: 1.6;
+    color: rgba(40, 38, 34, .72); text-align: center;
+    text-shadow: 0 0 7px rgba(238, 231, 214, .95), 0 0 14px rgba(238, 231, 214, .8);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.6%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .12em; color: rgba(40, 38, 34, .55);
+    text-shadow: 0 0 7px rgba(238, 231, 214, .9), 0 0 12px rgba(238, 231, 214, .7);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 7.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(40, 36, 30, .56);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: rgba(18, 18, 20, .92); }
+  .tool:focus-visible { outline: 1px solid rgba(60, 50, 30, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(60, 54, 44, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #8e2c16; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--cinn);
+    box-shadow: 0 0 0 3px rgba(194, 73, 44, .16);
+  }
+  /* ---- coordinate density ---- */
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.8%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(60, 50, 30, .5); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(60, 54, 44, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(60,54,44,.30) 0 1px, transparent 1px 8%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #26221c;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(40, 34, 24, .14);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(50, 44, 34, .58); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(50, 44, 34, .42); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .02em; bottom: 14.4%; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 8.0%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Coordinates Left by Darkness: on a pale sheet, two families of hairline coordinates — streamlines and equipotential lines — bend around a dark orb and crowd inward until they become the darkness itself. A swarm of thousands of tiny dark particles travels along the lines leaving dotted trails. Press the sheet to bend the coordinate net around your hand; release to leave a small survey mark where the darkness rested. Drag the coordinate density slider to make the net sparser or denser. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 52</div>
+    <div class="nm">어둠이 남긴 좌표 <span>· Coordinates Left by Darkness</span></div>
+  </div>
+  <div id="hint">화면을 누르면 좌표망이 그 자리로 휘어듭니다 — 손을 떼면 그 자리에 표식이 남습니다</div>
+  <div id="hint-en">press to bend the coordinate net around your hand · release to leave a mark</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Coordinate density — from sparse wide-spaced lines to dense fine lines"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Coordinate density</div>
+    <div class="axis-ends" id="axis-val">measured</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Coordinates Left by Darkness (어둠이 남긴 좌표), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A pale sheet. At the golden section sits a darkness. Around it two
+     families of hairline coordinates — streamlines and equipotential lines
+     of one field — curve and crowd; inside, the coordinates close inward
+     until they are the darkness itself. Thousands of dark particles travel
+     along the lines, leaving dotted trails.
+
+     Press the sheet: a vortex rises under your hand and the coordinate net
+     bends around it; the particles curl into it. Release: the well sinks
+     and leaves a small survey cross where it stood — the darkness left its
+     coordinate. Hold longer to deepen it.
+     Drag the COORDINATE DENSITY slider: the coordinate spacing opens or closes.
+     SOUND (off by default): a low drone that answers the touch.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+
+  // ------------------------------------------------------------ sheet & field (sheet px)
+  var SW = 1800, SH = 2400;
+  var PHI_G = 1.6180339887;
+  var GXL = SW / (PHI_G * PHI_G), GXR = SW - GXL;
+  var GYT = SH / (PHI_G * PHI_G), GYB = SH - GYT;
+  var CX = GXL, CY = GYT;
+  var R = 298.0, R2 = R * R;
+  var U = 1.0, KAPPA = 0.60 * R * U, ALPHA = -0.295;
+  var PSI_C = -KAPPA * Math.log(R);
+  var ca = Math.cos(ALPHA), sa = Math.sin(ALPHA);
+  var DPSI = 52.0, DPHI = 52.0, DPI_I = 15.0;
+  var SAT_X = GXR, SAT_Y = GYB;      // the small second coordinate
+
+  // interior (inside the darkness) field
+  var UI = 0.30, KI = 0.86 * KAPPA, BETA = 0.40;
+  var cb = Math.cos(BETA), sb = Math.sin(BETA);
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // value noise for dry-brush break-up of the lines
+  var NZ = 64;
+  var nzTab = new Float32Array(NZ * NZ);
+  (function () { var r = mulberry32(5225); for (var i = 0; i < NZ * NZ; i++) nzTab[i] = r(); })();
+  function n2(x, y, cell) {
+    var fx = x / cell, fy = y / cell;
+    var ix = Math.floor(fx), iy = Math.floor(fy);
+    var tx = fx - ix, ty = fy - iy;
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    var x0 = ((ix % NZ) + NZ) % NZ, x1 = (x0 + 1) % NZ;
+    var y0 = ((iy % NZ) + NZ) % NZ, y1 = (y0 + 1) % NZ;
+    var a = nzTab[y0 * NZ + x0], b = nzTab[y0 * NZ + x1];
+    var c = nzTab[y1 * NZ + x0], d = nzTab[y1 * NZ + x1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+  function breakupAt(x, y) {
+    return 0.50 * n2(x, y, 340) + 0.30 * n2(x, y, 120) + 0.20 * n2(x, y, 40);
+  }
+
+  // ------------------------------------------------------------ coordinate maps
+  function warpX(x, y) {
+    return 15.0 * Math.sin(y / 195.0 + 0.7)
+      + 8.5 * Math.sin((x * 0.55 + y * 0.31) / 125.0 + 2.1)
+      + 4.5 * Math.sin(y / 63.0 + x / 240.0 + 0.4);
+  }
+  function warpY(x, y) {
+    return 14.0 * Math.sin(x / 215.0 + 1.9)
+      + 7.5 * Math.sin((x * 0.37 - y * 0.80) / 135.0 + 0.4)
+      + 4.0 * Math.sin(x / 57.0 + 1.1);
+  }
+  var _tzr = 0, _tzi = 0;
+  function toZ(x, y) {
+    var dx = x - CX, dy = y - CY;
+    var xr = dx * ca + dy * sa, yr = -dx * sa + dy * ca;
+    _tzr = xr + warpX(xr, yr);
+    _tzi = yr + warpY(xr, yr);
+  }
+  var _physX = 0, _physY = 0;
+  function toPhys(zr, zi) {
+    var xr = zr - warpX(zr, zi), yr = zi - warpY(zr, zi);
+    _physX = CX + xr * ca - yr * sa;
+    _physY = CY + xr * sa + yr * ca;
+  }
+
+  // the pointer's vortex well
+  var well = { k: 0, zr: 0, zi: 0, x: 0, y: 0, charge: 0, down: false, has: false };
+
+  var _psi = 0, _phi = 0;
+  function evalField(zr, zi) {           // total field: base + pointer well
+    var r2 = zr * zr + zi * zi; if (r2 < 2.2) r2 = 2.2;
+    var ir = 1 / r2;
+    var phi = U * (zr + R2 * zr * ir) + KAPPA * Math.atan2(zi, zr);
+    var psi = U * (zi - R2 * zi * ir) - 0.5 * KAPPA * Math.log(r2);
+    if (well.k !== 0) {
+      var a = zr - well.zr, b = zi - well.zi;
+      var d2 = a * a + b * b; if (d2 < 4) d2 = 4;
+      phi += well.k * Math.atan2(b, a);
+      psi -= 0.5 * well.k * Math.log(d2);
+    }
+    _phi = phi; _psi = psi;
+  }
+  var _wpr = 0, _wpi = 0;
+  function evalWp(zr, zi) {              // complex derivative dW/dz
+    var r2 = zr * zr + zi * zi; if (r2 < 4) r2 = 4;
+    var ir = 1 / r2, ir2 = ir * ir;
+    var z2r = (zr * zr - zi * zi) * ir2, z2i = (-2 * zr * zi) * ir2;
+    var invr = zr * ir, invi = -zi * ir;
+    var re = U * (1 - R2 * z2r) + KAPPA * invi;
+    var im = -U * R2 * z2i - KAPPA * invr;
+    if (well.k !== 0) {
+      var a = zr - well.zr, b = zi - well.zi;
+      var d2 = a * a + b * b; if (d2 < 4) d2 = 4;
+      var ii = 1 / d2;
+      re += -well.k * b * ii;
+      im += -well.k * a * ii;
+    }
+    _wpr = re; _wpi = im;
+  }
+  function evalFieldI(zr, zi) {          // field inside the darkness
+    var r2 = zr * zr + zi * zi; if (r2 < 2.2) r2 = 2.2;
+    _phi = UI * (zr * cb + zi * sb) + KI * Math.atan2(zi, zr);
+    _psi = UI * (zi * cb - zr * sb) - 0.5 * KI * Math.log(r2);
+  }
+
+  // ------------------------------------------------------------ marching squares
+  var _cx = [0, 0, 0, 0], _cy = [0, 0, 0, 0];
+  function contourBuckets(vals, nx, ny, x0, y0, dx, dy, delta, skipFn) {
+    var buckets = {};
+    var W1 = nx + 1;
+    for (var j = 0; j < ny; j++) {
+      var row = j * W1, row2 = (j + 1) * W1;
+      for (var i = 0; i < nx; i++) {
+        if (skipFn && skipFn(x0 + (i + 0.5) * dx, y0 + (j + 0.5) * dy)) continue;
+        var a = vals[row + i], b = vals[row + i + 1], c = vals[row2 + i + 1], d = vals[row2 + i];
+        var mn = a; if (b < mn) mn = b; if (c < mn) mn = c; if (d < mn) mn = d;
+        var mx = a; if (b > mx) mx = b; if (c > mx) mx = c; if (d > mx) mx = d;
+        if (mx - mn < 1e-6) continue;
+        if (mx - mn > 2.4 * delta) continue;        // jump of the angle (branch cut) or a singular cell
+        var k0 = Math.ceil(mn / delta), k1 = Math.floor(mx / delta);
+        for (var k = k0; k <= k1; k++) {
+          var L = k * delta;
+          if (L <= mn || L >= mx) continue;
+          var np = 0;
+          if ((a < L) !== (b < L)) { var t = (L - a) / (b - a); _cx[np] = i + t; _cy[np] = j; np++; }
+          if ((b < L) !== (c < L)) { var t2 = (L - b) / (c - b); _cx[np] = i + 1; _cy[np] = j + t2; np++; }
+          if ((d < L) !== (c < L)) { var t3 = (L - d) / (c - d); _cx[np] = i + t3; _cy[np] = j + 1; np++; }
+          if ((a < L) !== (d < L)) { var t4 = (L - a) / (d - a); _cx[np] = i; _cy[np] = j + t4; np++; }
+          if (np < 2) continue;
+          var arr = buckets[k]; if (!arr) { arr = []; buckets[k] = arr; }
+          arr.push(x0 + _cx[0] * dx, y0 + _cy[0] * dy, x0 + _cx[1] * dx, y0 + _cy[1] * dy);
+          if (np === 4) arr.push(x0 + _cx[2] * dx, y0 + _cy[2] * dy, x0 + _cx[3] * dx, y0 + _cy[3] * dy);
+        }
+      }
+    }
+    return buckets;
+  }
+
+  function strokeBuckets(g, bks, o) {
+    var keys = [];
+    for (var kk in bks) keys.push(+kk);
+    keys.sort(function (p, q) { return p - q; });
+    g.lineCap = "round"; g.lineJoin = "round";
+    var rgb = o.rgb;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], arr = bks[k];
+      if (!arr || arr.length < 4) continue;
+      var major = (Math.abs(k) % o.majorEvery) === 0;
+      var base = major ? o.majorAlpha : o.alpha;
+      g.lineWidth = major ? o.lwMajor : o.lw;
+      var p;
+      if (!o.breakup) {
+        g.beginPath();
+        for (p = 0; p < arr.length; p += 4) {
+          g.moveTo(arr[p], arr[p + 1]); g.lineTo(arr[p + 2], arr[p + 3]);
+        }
+        g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + base.toFixed(3) + ")";
+        g.stroke();
+      } else {
+        var p0 = new Path2D(), p1 = new Path2D(), p2 = new Path2D();
+        for (p = 0; p < arr.length; p += 4) {
+          var mx = (arr[p] + arr[p + 2]) * 0.5, my = (arr[p + 1] + arr[p + 3]) * 0.5;
+          var n = breakupAt(mx, my);
+          var path = n < 0.40 ? p0 : (n < 0.60 ? p1 : p2);
+          path.moveTo(arr[p], arr[p + 1]); path.lineTo(arr[p + 2], arr[p + 3]);
+        }
+        g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (base * 0.32).toFixed(3) + ")"; g.stroke(p0);
+        g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (base * 0.62).toFixed(3) + ")"; g.stroke(p1);
+        g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + base.toFixed(3) + ")"; g.stroke(p2);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  var bg = document.createElement("canvas");      // static plate: paper, net, darkness, marks
+  var mkCanvas = document.createElement("canvas"); // user survey marks
+  var mkCtx = mkCanvas.getContext("2d");
+  var marksList = [];
+
+  var W = 0, H = 0, DPR = 1, resScale = 1.0, frameMs = 16.7;
+  var MIN_RES = 0.6;                              // adaptive resolution floor (× CSS px)
+
+  // ------------------------------------------------------------ paper
+  var paperNoise = null;
+  function makePaperNoise() {
+    var c = document.createElement("canvas"); c.width = 120; c.height = 160;
+    var x = c.getContext("2d");
+    var im = x.createImageData(120, 160);
+    var r = mulberry32(5701);
+    // low-frequency value noise (two octaves)
+    for (var j = 0; j < 160; j++) {
+      for (var i = 0; i < 120; i++) {
+        var u1 = 6, v1 = 8;
+        var fx = i / 120 * u1, fy = j / 160 * v1;
+        var ix = Math.floor(fx), iy = Math.floor(fy);
+        var tx = fx - ix, ty = fy - iy; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        var hx = (ix * 374761393 + iy * 668265263) >>> 0;
+        function hv(a, b) { var n = (a * 374761393 + b * 668265263) >>> 0; n = (n ^ (n >>> 13)) * 1274126177 >>> 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+        var v = (hv(ix, iy) * (1 - tx) + hv(ix + 1, iy) * tx) * (1 - ty)
+          + (hv(ix, iy + 1) * (1 - tx) + hv(ix + 1, iy + 1) * tx) * ty;
+        var v2 = hv(i, j);
+        var o = (j * 120 + i) * 4;
+        if (v > 0.5) { im.data[o] = 252; im.data[o + 1] = 248; im.data[o + 2] = 238; im.data[o + 3] = Math.round((v - 0.5) * 2 * 90 * (0.6 + 0.4 * v2)); }
+        else { im.data[o] = 122; im.data[o + 1] = 104; im.data[o + 2] = 76; im.data[o + 3] = Math.round((0.5 - v) * 2 * 70 * (0.6 + 0.4 * v2)); }
+      }
+    }
+    x.putImageData(im, 0, 0);
+    paperNoise = c;
+  }
+
+  function paintMark(g, x, y, red, strength) {
+    var col = red ? "176,52,28," : "14,16,20,";
+    var st = strength === undefined ? 1 : strength;
+    g.save();
+    g.fillStyle = "rgba(" + col + (0.90 * st).toFixed(3) + ")";
+    g.beginPath(); g.arc(x, y, 3.1 * (0.8 + 0.2 * st), 0, TAU); g.fill();
+    g.strokeStyle = "rgba(" + col + (0.62 * st).toFixed(3) + ")";
+    g.lineWidth = 1.15;
+    g.beginPath(); g.arc(x, y, 6.8, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(" + col + (0.86 * st).toFixed(3) + ")";
+    g.lineWidth = 1.55;
+    g.beginPath();
+    g.moveTo(x - 18.5, y); g.lineTo(x - 4.3, y);
+    g.moveTo(x + 4.3, y); g.lineTo(x + 18.5, y);
+    g.moveTo(x, y - 18.5); g.lineTo(x, y - 4.3);
+    g.moveTo(x, y + 4.3); g.lineTo(x, y + 18.5);
+    g.stroke();
+    g.restore();
+  }
+
+  // nodes of the base coordinate net, walked along chosen streamlines
+  function findNodes() {
+    var nodes = [];
+    var lanes = [0.34, -0.57, 0.86, -1.22, 1.70, -1.95];
+    var saveK = well.k; well.k = 0;
+    for (var li = 0; li < lanes.length; li++) {
+      var psi_t = PSI_C + lanes[li] * U * R;
+      var lo = 2, hi = SH - 2;
+      toZ(2, lo); evalField(_tzr, _tzi); var flo = _psi - psi_t;
+      toZ(2, hi); evalField(_tzr, _tzi); var fhi = _psi - psi_t;
+      if (flo * fhi > 0) continue;
+      for (var it = 0; it < 40; it++) {
+        var mid = (lo + hi) * 0.5;
+        toZ(2, mid); evalField(_tzr, _tzi);
+        var fm = _psi - psi_t;
+        if (fm * flo <= 0) hi = mid; else { lo = mid; flo = fm; }
+      }
+      toZ(2, (lo + hi) * 0.5);
+      var zr = _tzr, zi = _tzi;
+      evalField(zr, zi);
+      var prev = Math.floor(_phi / DPSI);
+      var h = 3.5;
+      for (var st = 0; st < 1500; st++) {
+        evalWp(zr, zi);
+        var mg = Math.hypot(_wpr, _wpi);
+        if (mg < 2e-3) break;
+        zr += h * _wpr / mg;
+        zi += h * (-_wpi) / mg;
+        evalField(zr, zi);
+        var lv = Math.floor(_phi / DPSI);
+        if (lv !== prev) {
+          toPhys(zr, zi);
+          nodes.push([_physX, _physY]);
+          prev = lv;
+        }
+        if (st % 12 === 0) {
+          toPhys(zr, zi);
+          if (_physX < -30 || _physX > SW + 30 || _physY < -30 || _physY > SH + 30) break;
+        }
+      }
+    }
+    well.k = saveK; well.charge = 0; well.has = false;
+    return nodes;
+  }
+
+  function pickBaseMarks() {
+    var rng = mulberry32(5252);
+    var nodes = findNodes();
+    var idx = []; for (var i = 0; i < nodes.length; i++) idx.push(i);
+    for (var a = idx.length - 1; a > 0; a--) {
+      var b = Math.floor(rng() * (a + 1));
+      var tmp = idx[a]; idx[a] = idx[b]; idx[b] = tmp;
+    }
+    var picked = [];
+    for (var q = 0; q < idx.length; q++) {
+      var nd = nodes[idx[q]];
+      var px = nd[0], py = nd[1];
+      if (!(px > 95 && px < SW - 95 && py > 95 && py < SH - 95)) continue;
+      if (Math.hypot(px - CX, py - CY) < R + 60) continue;
+      if (Math.hypot(px - SAT_X, py - SAT_Y) < 120) continue;
+      var ok = true;
+      for (var z = 0; z < picked.length; z++) {
+        if (Math.hypot(px - picked[z][0], py - picked[z][1]) < 200) { ok = false; break; }
+      }
+      if (!ok) continue;
+      picked.push([px, py]);
+      if (picked.length >= 14) break;
+    }
+    var reds = {};
+    for (var rr = 0; rr < 3 && picked.length > rr; rr++) {
+      var pick = Math.floor(rng() * picked.length);
+      while (reds[pick]) pick = (pick + 1) % picked.length;
+      reds[pick] = true;
+    }
+    var out = [];
+    for (var m = 0; m < picked.length; m++) out.push({ x: picked[m][0], y: picked[m][1], red: !!reds[m] });
+    return out;
+  }
+
+  // ------------------------------------------------------------ background plate
+  var baseMarks = [];
+  function buildBackground() {
+    var cw = canvas.width, chh = canvas.height;
+    if (!cw || !chh) return;
+    bg.width = cw; bg.height = chh;
+    var g = bg.getContext("2d");
+    var k = cw / SW;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, SW, SH);
+
+    // ---- paper
+    g.fillStyle = "rgb(236,228,209)";
+    g.fillRect(0, 0, SW, SH);
+    if (paperNoise) {
+      g.save(); g.globalAlpha = 0.55; g.imageSmoothingEnabled = true;
+      g.drawImage(paperNoise, 0, 0, SW, SH);
+      g.restore();
+    }
+    // warm and cool washes
+    var wg = g.createLinearGradient(0, SH, SW, 0);
+    wg.addColorStop(0, "rgba(128,140,152,0.10)");
+    wg.addColorStop(0.5, "rgba(200,190,168,0.0)");
+    wg.addColorStop(1, "rgba(246,232,202,0.22)");
+    g.fillStyle = wg; g.fillRect(0, 0, SW, SH);
+
+    // hanji fibres
+    var fr = mulberry32(5251);
+    g.lineCap = "round";
+    for (var fi = 0; fi < 1500; fi++) {
+      var fx0 = fr() * SW, fy0 = fr() * SH;
+      var ang = fr() * PI;
+      var len = 24 + fr() * 190;
+      var bx = fx0 + Math.cos(ang) * len, by = fy0 + Math.sin(ang) * len;
+      var bend = (fr() * 2 - 1) * 0.14 * len;
+      var mx = (fx0 + bx) * 0.5 - Math.sin(ang) * bend, my = (fy0 + by) * 0.5 + Math.cos(ang) * bend;
+      var light = fr() < 0.55;
+      g.strokeStyle = light ? "rgba(252,247,235," + (0.05 + fr() * 0.10).toFixed(3) + ")"
+        : "rgba(120,102,74," + (0.03 + fr() * 0.06).toFixed(3) + ")";
+      g.lineWidth = 0.8 + fr() * 1.2;
+      g.beginPath(); g.moveTo(fx0, fy0); g.quadraticCurveTo(mx, my, bx, by); g.stroke();
+    }
+
+    // ---- exterior coordinate net
+    var GNX = 200, GNY = 267, W1 = GNX + 1;
+    var gpsi = new Float32Array(W1 * (GNY + 1)), gphi = new Float32Array(W1 * (GNY + 1));
+    var ddx = SW / GNX, ddy = SH / GNY;
+    var svK = well.k; well.k = 0;
+    for (var j = 0; j <= GNY; j++) {
+      var yy = j * ddy;
+      for (var i = 0; i <= GNX; i++) {
+        toZ(i * ddx, yy);
+        evalField(_tzr, _tzi);
+        gpsi[j * W1 + i] = _psi;
+        gphi[j * W1 + i] = _phi;
+      }
+    }
+    well.k = svK;
+    var skipDisc = function (x, y) {
+      var dxc = x - CX, dyc = y - CY;
+      if (dxc * dxc + dyc * dyc > (R + 40) * (R + 40)) return false;
+      toZ(x, y);
+      return (_tzr * _tzr + _tzi * _tzi) < (R + 8) * (R + 8);
+    };
+    var buckPhi = contourBuckets(gphi, GNX, GNY, 0, 0, ddx, ddy, DPHI, skipDisc);
+    var buckPsi = contourBuckets(gpsi, GNX, GNY, 0, 0, ddx, ddy, DPSI, skipDisc);
+    strokeBuckets(g, buckPhi, { alpha: 0.38, majorAlpha: 0.60, lw: 1.5, lwMajor: 2.0, majorEvery: 5, rgb: [74, 58, 40], breakup: true });
+    strokeBuckets(g, buckPsi, { alpha: 0.60, majorAlpha: 0.90, lw: 1.65, lwMajor: 2.3, majorEvery: 5, rgb: [24, 30, 38], breakup: true });
+
+    // ---- the darkness
+    g.save();
+    g.beginPath(); g.arc(CX, CY, R, 0, TAU); g.clip();
+    g.fillStyle = "rgb(236,228,209)";
+    g.fillRect(CX - R - 4, CY - R - 4, 2 * R + 8, 2 * R + 8);
+    var gr = g.createRadialGradient(CX, CY, 0, CX, CY, R * 1.02);
+    gr.addColorStop(0.00, "rgba(7,8,10,0.90)");
+    gr.addColorStop(0.04, "rgba(8,9,11,0.87)");
+    gr.addColorStop(0.15, "rgba(9,11,14,0.79)");
+    gr.addColorStop(0.30, "rgba(11,13,17,0.50)");
+    gr.addColorStop(0.50, "rgba(14,16,20,0.17)");
+    gr.addColorStop(0.70, "rgba(16,18,22,0.05)");
+    gr.addColorStop(0.88, "rgba(18,20,24,0.02)");
+    gr.addColorStop(1, "rgba(18,20,24,0)");
+    g.fillStyle = gr; g.fillRect(CX - R - 4, CY - R - 4, 2 * R + 8, 2 * R + 8);
+
+    // interior net: dense rings and rays closing inward
+    var half = 335, IN = 46, W1i = IN + 1;
+    var vIpsi = new Float32Array(W1i * (IN + 1)), vIphi = new Float32Array(W1i * (IN + 1));
+    var dxi = 2 * half / IN;
+    for (var jj = 0; jj <= IN; jj++) {
+      for (var ii = 0; ii <= IN; ii++) {
+        toZ(CX - half + ii * dxi, CY - half + jj * dxi);
+        evalFieldI(_tzr, _tzi);
+        vIpsi[jj * W1i + ii] = _psi;
+        vIphi[jj * W1i + ii] = _phi;
+      }
+    }
+    var bIphi = contourBuckets(vIphi, IN, IN, CX - half, CY - half, dxi, dxi, DPI_I);
+    var bIpsi = contourBuckets(vIpsi, IN, IN, CX - half, CY - half, dxi, dxi, DPI_I);
+    strokeBuckets(g, bIphi, { alpha: 0.36, majorAlpha: 0.52, lw: 1.4, lwMajor: 1.75, majorEvery: 4, rgb: [14, 16, 20], breakup: false });
+    strokeBuckets(g, bIpsi, { alpha: 0.58, majorAlpha: 0.80, lw: 1.55, lwMajor: 1.95, majorEvery: 4, rgb: [12, 14, 18], breakup: false });
+
+    // the eye at the very centre
+    var eg = g.createRadialGradient(CX, CY, 0, CX, CY, R * 0.34);
+    eg.addColorStop(0, "rgba(5,6,8,0.96)");
+    eg.addColorStop(0.6, "rgba(6,7,9,0.72)");
+    eg.addColorStop(1, "rgba(6,7,9,0)");
+    g.fillStyle = eg; g.beginPath(); g.arc(CX, CY, R * 0.34, 0, TAU); g.fill();
+    g.restore();
+
+    // rim, pale seam, dial ticks
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(247,241,226,0.55)"; g.lineWidth = 2.6;
+    g.beginPath(); g.arc(CX, CY, R + 4.4, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(9,10,13,0.84)"; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(CX, CY, R, 0, TAU); g.stroke();
+    var stepT = TAU / 72;
+    g.strokeStyle = "rgba(12,14,18,0.52)";
+    for (var ti = 0; ti < 72; ti++) {
+      var ta = (ti + 0.5) * stepT;
+      var tlen = (ti % 6 === 0) ? 17 : ((ti % 3 === 0) ? 10 : 5);
+      g.lineWidth = (ti % 6 === 0) ? 1.5 : 1.1;
+      g.beginPath();
+      g.moveTo(CX + Math.cos(ta) * (R + 6.5), CY + Math.sin(ta) * (R + 6.5));
+      g.lineTo(CX + Math.cos(ta) * (R + 6.5 + tlen), CY + Math.sin(ta) * (R + 6.5 + tlen));
+      g.stroke();
+    }
+
+    // ---- the small second coordinate
+    (function () {
+      var mx = SAT_X, my = SAT_Y, RR = 30;
+      var hg = g.createRadialGradient(mx, my, 0, mx, my, 60);
+      hg.addColorStop(0, "rgba(20,26,34,0.20)"); hg.addColorStop(1, "rgba(20,26,34,0)");
+      g.fillStyle = hg; g.beginPath(); g.arc(mx, my, 60, 0, TAU); g.fill();
+      // core
+      g.fillStyle = "rgba(7,8,10,0.96)";
+      g.beginPath();
+      for (var a = 0; a <= 40; a++) {
+        var th = a / 40 * TAU;
+        var rr = RR * (1 + 0.045 * Math.sin(3 * th + 0.8) + 0.03 * Math.sin(5 * th + 2.1));
+        var xx = mx + Math.cos(th) * rr, yy2 = my + Math.sin(th) * rr;
+        if (a === 0) g.moveTo(xx, yy2); else g.lineTo(xx, yy2);
+      }
+      g.closePath(); g.fill();
+      // faint rings inside
+      g.strokeStyle = "rgba(112,120,134,0.40)"; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(mx, my, 10.5, 0, TAU); g.stroke();
+      g.strokeStyle = "rgba(112,120,134,0.30)";
+      g.beginPath(); g.arc(mx, my, 19.5, 0, TAU); g.stroke();
+      // pale seam + broken hairline ring
+      g.strokeStyle = "rgba(247,241,226,0.60)"; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(mx, my, RR + 4.5, 0, TAU); g.stroke();
+      g.save();
+      g.setLineDash([34, 14, 20, 12, 50, 18]);
+      g.strokeStyle = "rgba(14,16,20,0.52)"; g.lineWidth = 1.3;
+      g.beginPath(); g.arc(mx, my, RR + 11, 0, TAU); g.stroke();
+      g.restore();
+      // 8 radial ticks
+      g.strokeStyle = "rgba(14,16,20,0.70)"; g.lineWidth = 1.7;
+      for (var q = 0; q < 8; q++) {
+        var an = q * TAU / 8;
+        g.beginPath();
+        g.moveTo(mx + Math.cos(an) * (RR + 4), my + Math.sin(an) * (RR + 4));
+        g.lineTo(mx + Math.cos(an) * (RR + 21), my + Math.sin(an) * (RR + 21));
+        g.stroke();
+      }
+      // vermilion point
+      g.fillStyle = "rgba(178,52,28,0.95)";
+      g.beginPath(); g.arc(mx, my, 2.9, 0, TAU); g.fill();
+    })();
+
+    // ---- construction circles at golden radii
+    g.save();
+    g.setLineDash([120, 22, 40, 16, 210, 28]);
+    g.strokeStyle = "rgba(14,16,20,0.20)"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(CX, CY, R * PHI_G, 0, TAU); g.stroke();
+    g.setLineDash([90, 30, 170, 40]);
+    g.strokeStyle = "rgba(14,16,20,0.11)";
+    g.beginPath(); g.arc(CX, CY, R * PHI_G * PHI_G, 0, TAU); g.stroke();
+    g.restore();
+
+    // ---- armature of the sheet: golden lines
+    g.save();
+    g.lineCap = "butt";
+    g.setLineDash([660, 26, 130, 18, 880, 30]);
+    g.strokeStyle = "rgba(12,14,18,0.62)"; g.lineWidth = 1.55;
+    g.beginPath(); g.moveTo(GXL, 0); g.lineTo(GXL, SH); g.stroke();
+    g.setLineDash([420, 22, 700, 26, 240, 18]);
+    g.strokeStyle = "rgba(12,14,18,0.46)"; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(GXR, 0); g.lineTo(GXR, SH); g.stroke();
+    g.setLineDash([700, 24, 240, 18, 760, 28]);
+    g.strokeStyle = "rgba(176,52,28,0.80)"; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(0, GYT); g.lineTo(SW, GYT); g.stroke();
+    g.setLineDash([520, 20, 860, 26]);
+    g.strokeStyle = "rgba(12,14,18,0.40)"; g.lineWidth = 1.35;
+    g.beginPath(); g.moveTo(0, GYB); g.lineTo(SW, GYB); g.stroke();
+    g.restore();
+
+    // ---- measuring margin
+    (function () {
+      var m = 58;
+      g.strokeStyle = "rgba(14,16,20,0.55)"; g.lineWidth = 1.5;
+      var cs = [[m, m, 1, 1], [SW - m, m, -1, 1], [m, SH - m, 1, -1], [SW - m, SH - m, -1, -1]];
+      for (var c = 0; c < 4; c++) {
+        var cc = cs[c];
+        g.beginPath();
+        g.moveTo(cc[0] + cc[2] * 46, cc[1]); g.lineTo(cc[0], cc[1]); g.lineTo(cc[0], cc[1] + cc[3] * 46);
+        g.stroke();
+      }
+      g.strokeStyle = "rgba(14,16,20,0.40)"; g.lineWidth = 1.2;
+      for (var kk = 0; kk * 30 + m <= SH - m; kk++) {
+        var ty = m + kk * 30, ln = (kk % 5 === 0) ? 16 : 7;
+        g.beginPath(); g.moveTo(m, ty); g.lineTo(m + ln, ty); g.stroke();
+        g.beginPath(); g.moveTo(SW - m, ty); g.lineTo(SW - m - ln, ty); g.stroke();
+      }
+      for (var k2 = 0; k2 * 30 + m <= SW - m; k2++) {
+        var tx = m + k2 * 30, ln2 = (k2 % 5 === 0) ? 16 : 7;
+        g.beginPath(); g.moveTo(tx, m); g.lineTo(tx, m + ln2); g.stroke();
+        g.beginPath(); g.moveTo(tx, SH - m); g.lineTo(tx, SH - m - ln2); g.stroke();
+      }
+    })();
+
+    // ---- survey marks left in the base sheet
+    if (!baseMarks.length) baseMarks = pickBaseMarks();
+    for (var bm = 0; bm < baseMarks.length; bm++) {
+      paintMark(g, baseMarks[bm].x, baseMarks[bm].y, baseMarks[bm].red, 1.0);
+    }
+
+    // ---- vignette
+    var vg = g.createRadialGradient(SW * 0.5, SH * 0.5, SH * 0.38, SW * 0.5, SH * 0.5, SH * 0.72);
+    vg.addColorStop(0, "rgba(70,58,40,0)");
+    vg.addColorStop(1, "rgba(70,58,40,0.20)");
+    g.fillStyle = vg; g.fillRect(0, 0, SW, SH);
+  }
+
+  // ------------------------------------------------------------ user marks layer
+  function redrawMarks() {
+    var cw = canvas.width, chh = canvas.height;
+    if (!cw || !chh) return;
+    mkCanvas.width = cw; mkCanvas.height = chh;
+    var g = mkCtx;
+    var k = cw / SW;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, SW, SH);
+    for (var i = 0; i < marksList.length; i++) {
+      var m = marksList[i];
+      paintMark(g, m.x, m.y, m.red, m.strength);
+    }
+  }
+
+  // ------------------------------------------------------------ particles
+  var NP = 2200;
+  var P = {
+    zr: new Float32Array(NP), zi: new Float32Array(NP),
+    x: new Float32Array(NP), y: new Float32Array(NP),
+    dx: new Float32Array(NP), dy: new Float32Array(NP),
+    spd: new Float32Array(NP), sz: new Float32Array(NP),
+    sp: new Float32Array(NP), cls: new Uint8Array(NP),
+    tlen: new Uint8Array(NP), lane: new Uint8Array(NP), sgn: new Int8Array(NP)
+  };
+  var LANES = [[0.045, 0.95], [0.17, 0.55], [0.34, 0.85], [0.57, 0.40], [0.86, 0.66], [1.22, 0.50], [1.70, 0.42], [2.30, 0.30]];
+  var LANE_SUM = 0;
+  for (var li0 = 0; li0 < LANES.length; li0++) LANE_SUM += LANES[li0][1];
+  var prng = mulberry32(5288);
+
+  // rotated bounding box of the sheet
+  var xminR, xmaxR, yminR, ymaxR;
+  (function () {
+    var cs = [[0, 0], [SW, 0], [SW, SH], [0, SH]];
+    xminR = 1e9; xmaxR = -1e9; yminR = 1e9; ymaxR = -1e9;
+    for (var i = 0; i < 4; i++) {
+      var dx = cs[i][0] - CX, dy = cs[i][1] - CY;
+      var xr = dx * ca + dy * sa, yr = -dx * sa + dy * ca;
+      if (xr < xminR) xminR = xr; if (xr > xmaxR) xmaxR = xr;
+      if (yr < yminR) yminR = yr; if (yr > ymaxR) ymaxR = yr;
+    }
+    xminR += 10; xmaxR -= 10;
+  })();
+
+  function psiApprox(xr, yr) {
+    var xw = xr + warpX(xr, yr), yw = yr + warpY(xr, yr);
+    var r2 = xw * xw + yw * yw; if (r2 < 100) r2 = 100;
+    return U * yw * (1 - R2 / r2) - 0.5 * KAPPA * Math.log(r2);
+  }
+
+  function seedOnLane(s, sign) {
+    var psi_t = PSI_C + sign * s * U * R;
+    for (var t = 0; t < 14; t++) {
+      var xr = xminR + prng() * (xmaxR - xminR);
+      var lo = yminR - 100, hi = ymaxR + 100;
+      var flo = psiApprox(xr, lo) - psi_t, fhi = psiApprox(xr, hi) - psi_t;
+      if (flo > 0 || fhi < 0) continue;
+      for (var it = 0; it < 26; it++) {
+        var mid = (lo + hi) * 0.5;
+        var fm = psiApprox(xr, mid) - psi_t;
+        if (fm < 0) lo = mid; else hi = mid;
+      }
+      var yr = (lo + hi) * 0.5;
+      var px = CX + xr * ca - yr * sa, py = CY + xr * sa + yr * ca;
+      if (px < 6 || px > SW - 6 || py < 6 || py > SH - 6) continue;
+      var xw = xr + warpX(xr, yr), yw = yr + warpY(xr, yr);
+      if (xw * xw + yw * yw < (R + 16) * (R + 16)) continue;
+      return [xw, yw];
+    }
+    return null;
+  }
+
+  function spawnParticle(i, anywhere) {
+    for (var a = 0; a < 24; a++) {
+      // pick a lane by weight
+      var u = prng() * LANE_SUM, li = 0, acc = 0;
+      for (li = 0; li < LANES.length; li++) { acc += LANES[li][1]; if (u <= acc) break; }
+      if (li >= LANES.length) li = LANES.length - 1;
+      var s = LANES[li][0], sign = prng() < 0.5 ? 1 : -1;
+      var z = seedOnLane(s, sign);
+      if (!z) continue;
+      P.zr[i] = z[0]; P.zi[i] = z[1];
+      P.lane[i] = li; P.sgn[i] = sign;
+      P.spd[i] = 20 + prng() * 34;
+      var kr = prng();
+      if (kr < 0.14) { P.sz[i] = 2.9 + prng() * 1.2; P.cls[i] = 2; }
+      else if (kr < 0.5) { P.sz[i] = 2.0 + prng() * 1.0; P.cls[i] = 1; }
+      else { P.sz[i] = 1.45 + prng() * 0.75; P.cls[i] = prng() < 0.45 ? 1 : 0; }
+      P.sp[i] = 3.2 + prng() * 2.4 * prng() + 2.0;
+      P.tlen[i] = prng() < 0.80 ? (3 + Math.floor(prng() * 7)) : 0;
+      toPhys(P.zr[i], P.zi[i]);
+      P.x[i] = _physX; P.y[i] = _physY;
+      evalWp(P.zr[i], P.zi[i]);
+      var mg = Math.hypot(_wpr, _wpi) + 1e-6;
+      P.dx[i] = (_wpr * ca + _wpi * sa) / mg;   // conj(W') rotated to sheet
+      P.dy[i] = (_wpr * sa - _wpi * ca) / mg;
+      return;
+    }
+    P.zr[i] = 10; P.zi[i] = -1200; P.spd[i] = 0; P.sz[i] = 0; P.cls[i] = 0;
+    P.x[i] = -999; P.y[i] = -999;
+  }
+
+  function initParticles() {
+    prng = mulberry32(5288 + Math.floor(simTime * 1000));
+    for (var i = 0; i < NP; i++) spawnParticle(i, true);
+  }
+
+  function stepParticles(dt) {
+    if (dt > 0.05) dt = 0.05;
+    for (var i = 0; i < NP; i++) {
+      var zr = P.zr[i], zi = P.zi[i];
+      if (P.spd[i] <= 0) { spawnParticle(i); continue; }
+      evalWp(zr, zi);
+      var mg = Math.hypot(_wpr, _wpi);
+      if (mg < 0.22) { spawnParticle(i); continue; }   // swallowed where the field slows to a stop
+      var step = P.spd[i] * dt;
+      var dirr = _wpr / mg, diri = -_wpi / mg;        // dz/ds = conj(W') / |W'|
+      zr += dirr * step; zi += diri * step;
+      if (zr * zr + zi * zi < (R + 7) * (R + 7)) { spawnParticle(i); continue; }
+      toPhys(zr, zi);
+      if (_physX < 4 || _physX > SW - 4 || _physY < 4 || _physY > SH - 4) { spawnParticle(i); continue; }
+      P.zr[i] = zr; P.zi[i] = zi; P.x[i] = _physX; P.y[i] = _physY;
+      // physical direction (rotate the z-plane direction back)
+      P.dx[i] = dirr * ca - diri * sa;
+      P.dy[i] = dirr * sa + diri * ca;
+    }
+  }
+
+  function drawParticles(g) {
+    // trailing beads first (one soft path)
+    var i, t;
+    g.beginPath();
+    for (i = 0; i < NP; i++) {
+      var tl = P.tlen[i];
+      if (!tl || P.sz[i] <= 0) continue;
+      var sp = P.sp[i], x = P.x[i], y = P.y[i], ddx = P.dx[i], ddy = P.dy[i];
+      var r = P.sz[i] * 0.55;
+      for (t = 1; t <= tl; t++) {
+        var tx = x - ddx * sp * t, ty = y - ddy * sp * t;
+        if (tx < 4 || tx > SW - 4 || ty < 4 || ty > SH - 4) continue;
+        g.rect(tx - r, ty - r, 2 * r, 2 * r);
+      }
+    }
+    g.fillStyle = "rgba(22,22,22,0.42)";
+    g.fill();
+
+    var fills = ["rgba(18,18,18,0.50)", "rgba(12,12,12,0.72)", "rgba(7,7,8,0.93)"];
+    for (var cl = 0; cl < 3; cl++) {
+      g.beginPath();
+      for (i = 0; i < NP; i++) {
+        if (P.cls[i] !== cl || P.sz[i] <= 0) continue;
+        var r2 = P.sz[i] * 0.5;
+        g.rect(P.x[i] - r2, P.y[i] - r2, 2 * r2, 2 * r2);
+      }
+      g.fillStyle = fills[cl];
+      g.fill();
+    }
+  }
+
+  // ------------------------------------------------------------ pointer well visual
+  function drawLocalNet(g, c) {
+    // the coordinate net of the total field (base + well), recomputed in a window around the hand
+    var hw = 250;
+    var n = 24, W1w = n + 1;
+    var x0 = well.x - hw, y0 = well.y - hw, d = 2 * hw / n;
+    var vs = new Float32Array(W1w * (n + 1)), vp = new Float32Array(W1w * (n + 1));
+    for (var j = 0; j <= n; j++) {
+      for (var i = 0; i <= n; i++) {
+        toZ(x0 + i * d, y0 + j * d);
+        evalField(_tzr, _tzi);
+        vs[j * W1w + i] = _psi; vp[j * W1w + i] = _phi;
+      }
+    }
+    var bS = contourBuckets(vs, n, n, x0, y0, d, d, DPSI);
+    var bP = contourBuckets(vp, n, n, x0, y0, d, d, DPHI);
+
+    var rgbs = [[24, 30, 38], [74, 58, 40]];
+    var bks = [bS, bP];
+    var mult = [0.85, 0.70];
+    for (var f = 0; f < 2; f++) {
+      var bksObj = bks[f];
+      var pathA = new Path2D(), pathB = new Path2D(), pathC = new Path2D();
+      for (var k in bksObj) {
+        var arr = bksObj[k], arrLen = arr.length;
+        for (var p = 0; p < arrLen; p += 4) {
+          var mx = (arr[p] + arr[p + 2]) * 0.5 - well.x, my = (arr[p + 1] + arr[p + 3]) * 0.5 - well.y;
+          var rd = Math.sqrt(mx * mx + my * my);
+          var path = rd < hw * 0.52 ? pathA : (rd < hw * 0.80 ? pathB : pathC);
+          path.moveTo(arr[p], arr[p + 1]); path.lineTo(arr[p + 2], arr[p + 3]);
+        }
+      }
+      var rgb = rgbs[f], mm = mult[f];
+      g.lineWidth = 1.5;
+      g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.78 * c * mm).toFixed(3) + ")";
+      g.stroke(pathA);
+      g.lineWidth = 1.35;
+      g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.42 * c * mm).toFixed(3) + ")";
+      g.stroke(pathB);
+      g.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.17 * c * mm).toFixed(3) + ")";
+      g.stroke(pathC);
+    }
+  }
+
+  function drawWell(g) {
+    var c = well.charge;
+    if (c <= 0.012 || !well.has) return;
+    var x = well.x, y = well.y;
+    // paper wash: the sheet opens under the hand
+    var rad = 150 + 190 * c;
+    var hg = g.createRadialGradient(x, y, 0, x, y, rad);
+    hg.addColorStop(0, "rgba(238,230,212," + (0.95 * Math.min(1, c * 1.2)).toFixed(3) + ")");
+    hg.addColorStop(0.55, "rgba(238,230,212," + (0.55 * c).toFixed(3) + ")");
+    hg.addColorStop(1, "rgba(238,230,212,0)");
+    g.fillStyle = hg;
+    g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+
+    drawLocalNet(g, c);
+
+    // the small darkness rising under the hand
+    var rc = 6 + 25 * Math.pow(c, 1.4);
+    var dg = g.createRadialGradient(x, y, 0, x, y, rc * 2.6);
+    dg.addColorStop(0, "rgba(8,9,11," + (0.94 * c).toFixed(3) + ")");
+    dg.addColorStop(0.42, "rgba(10,12,15," + (0.80 * c).toFixed(3) + ")");
+    dg.addColorStop(1, "rgba(14,16,20,0)");
+    g.fillStyle = dg;
+    g.beginPath(); g.arc(x, y, rc * 2.6, 0, TAU); g.fill();
+
+    // hairline rings & ticks around it
+    g.save();
+    g.lineWidth = 1.2;
+    g.strokeStyle = "rgba(14,16,20," + (0.50 * c).toFixed(3) + ")";
+    g.beginPath(); g.arc(x, y, rc + 7, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(14,16,20," + (0.28 * c).toFixed(3) + ")";
+    g.beginPath(); g.arc(x, y, rc + 20, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(14,16,20," + (0.62 * c).toFixed(3) + ")";
+    g.lineWidth = 1.5;
+    for (var q = 0; q < 8; q++) {
+      var an = q * TAU / 8 + 0.3;
+      g.beginPath();
+      g.moveTo(x + Math.cos(an) * (rc + 4), y + Math.sin(an) * (rc + 4));
+      g.lineTo(x + Math.cos(an) * (rc + 15), y + Math.sin(an) * (rc + 15));
+      g.stroke();
+    }
+    // a vermilion point where the darkness rests
+    g.fillStyle = "rgba(178,52,28," + (0.95 * Math.min(1, c * 1.5)).toFixed(3) + ")";
+    g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill();
+    g.restore();
+  }
+
+  // ------------------------------------------------------------ sound (off by default)
+  var Sound = (function () {
+    var ac = null, master = null, oscs = [], on = false, baseF = [55, 82.5, 123.5];
+    function ensure() {
+      if (ac) return;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ac = new AC();
+        master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+        for (var i = 0; i < baseF.length; i++) {
+          var o = ac.createOscillator(), g2 = ac.createGain();
+          o.type = i === 1 ? "triangle" : "sine";
+          o.frequency.value = baseF[i];
+          g2.gain.value = i === 0 ? 0.6 : (i === 1 ? 0.22 : 0.16);
+          o.connect(g2); g2.connect(master); o.start();
+          oscs.push(o);
+        }
+      } catch (err) { ac = null; }
+    }
+    function setOn(v) {
+      on = !!v;
+      if (on) {
+        ensure();
+        if (ac && ac.state === "suspended") { try { ac.resume(); } catch (e) { } }
+        if (master) master.gain.linearRampToValueAtTime(0.06, ac.currentTime + 0.8);
+      } else if (master && ac) {
+        master.gain.linearRampToValueAtTime(0.0, ac.currentTime + 0.4);
+      }
+      btnSound.setAttribute("aria-pressed", on ? "true" : "false");
+      btnSound.textContent = on ? "Sound on" : "Sound off";
+    }
+    function strike(xn, yn, amp) {
+      if (!on || !ac) return;
+      try {
+        var t0 = ac.currentTime;
+        var o = ac.createOscillator(), g2 = ac.createGain();
+        o.type = "sine";
+        o.frequency.value = 150 + 520 * Math.abs(xn - 0.5) + 120 * (1 - yn);
+        g2.gain.setValueAtTime(0.0001, t0);
+        g2.gain.exponentialRampToValueAtTime(0.10 * amp + 0.001, t0 + 0.02);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
+        o.connect(g2); g2.connect(master);
+        o.start(t0); o.stop(t0 + 1.7);
+      } catch (e) { }
+    }
+    function tick(energy) {
+      if (!on || !ac) return;
+      for (var i = 0; i < oscs.length; i++) {
+        try { oscs[i].frequency.setTargetAtTime(baseF[i] * (1 + 0.045 * energy), ac.currentTime, 0.25); } catch (e) { }
+      }
+    }
+    return { setOn: setOn, strike: strike, tick: tick, get isOn() { return on; } };
+  })();
+
+  // ------------------------------------------------------------ state
+  var simTime = 0;
+  var KWELL = 62.0;                 // strength of the pointer's vortex
+  var energy = 0, lastAmbient = 0;
+  var ptr = { down: false };
+
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+
+  function setWellAt(x, y) {
+    if (x < 0) x = 0; if (x > SW) x = SW;
+    if (y < 0) y = 0; if (y > SH) y = SH;
+    well.x = x; well.y = y;
+    toZ(x, y);
+    well.zr = _tzr; well.zi = _tzi;
+    well.has = true;
+    if (well.down) hideHint();
+  }
+
+  function pointerDownAt(x, y) {
+    ptr.down = true; well.down = true;
+    setWellAt(x, y);
+    well.charge = Math.max(well.charge, 0.08);
+    Sound.strike(x / SW, y / SH, 0.85);
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    setWellAt(x, y);
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    ptr.down = false; well.down = false;
+    // leave a survey mark where the darkness rested
+    var c = well.charge;
+    if (c > 0.12 && well.has) {
+      var red = (marksList.length % 4) === 2;
+      marksList.push({ x: well.x, y: well.y, red: red, strength: 0.55 + 0.45 * Math.min(1, c) });
+      if (marksList.length > 60) marksList.shift();
+      redrawMarks();
+    }
+    Sound.strike(well.x / SW, well.y / SH, 0.5);
+  }
+
+  function toSheet(e) {
+    var r = canvas.getBoundingClientRect();
+    var X = ((e.clientX - r.left) / r.width) * SW;
+    var Y = ((e.clientY - r.top) / r.height) * SH;
+    return [X, Y];
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var p = toSheet(e);
+    pointerDownAt(p[0], p[1]);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    var p = toSheet(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointerup", function (e) { pointerUpAt(); });
+  canvas.addEventListener("pointercancel", function () { pointerUpAt(); });
+
+  // ------------------------------------------------------------ density slider
+  function setDensity(d) {
+    d = Math.max(0, Math.min(1, d));
+    density = d;
+    DPSI = 78.0 - 46.0 * d;                 // 78 (sparse) → 32 (dense)
+    DPHI = DPSI;
+    DPI_I = DPSI * (15.0 / 52.0);
+    axisKnob.style.left = (d * 100).toFixed(2) + "%";
+    axis.setAttribute("aria-valuenow", String(Math.round(d * 100)));
+    axisVal.textContent = d < 0.33 ? "sparse" : (d < 0.66 ? "measured" : "dense");
+    needRebuild = true;
+  }
+  var density = 0.5, needRebuild = false, lastRebuild = 0;
+  var axisDrag = false;
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setDensity((clientX - r.left) / Math.max(1, r.width));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    axisDrag = true; axisFromX(e.clientX);
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    hideHint();
+    e.preventDefault();
+  }, { passive: false });
+  axis.addEventListener("pointermove", function (e) {
+    if (!axisDrag) return;
+    axisFromX(e.clientX);
+    e.preventDefault();
+  }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setDensity(density - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setDensity(density + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setDensity(0); e.preventDefault(); }
+    else if (e.key === "End") { setDensity(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ render
+  function render() {
+    var cw = canvas.width, chh = canvas.height;
+    if (!cw || !chh) return;
+    var k = cw / SW;                       // device px per sheet px
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    if (bg.width === cw && bg.height === chh) ctx.drawImage(bg, 0, 0);
+
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+
+    // slow light passing over the sheet
+    var sh = 0.5 + 0.5 * Math.sin(simTime * 0.18);
+    var lg = ctx.createLinearGradient(SW * (0.15 + 0.7 * sh) - 500, 0, SW * (0.15 + 0.7 * sh) + 500, SH);
+    lg.addColorStop(0, "rgba(255,250,236,0)");
+    lg.addColorStop(0.5, "rgba(255,250,236,0.055)");
+    lg.addColorStop(1, "rgba(255,250,236,0)");
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, SW, SH);
+
+    // the swarm
+    drawParticles(ctx);
+
+    // the hand's well
+    drawWell(ctx);
+
+    // marks the visitor left
+    if (mkCanvas.width === cw && mkCanvas.height === chh) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(mkCanvas, 0, 0);
+    }
+  }
+
+  // ------------------------------------------------------------ loop
+  var raf = 0, last = 0, frameNo = 0;
+  var emaMs = 16.7, slowCount = 0, fastCount = 0;
+
+  function step(dt) {
+    simTime += dt;
+    frameNo++;
+    // well charge
+    if (well.down) {
+      well.charge += (1 - well.charge) * (1 - Math.exp(-dt * 2.4));
+    } else {
+      well.charge *= Math.exp(-dt * 3.4);
+      if (well.charge < 0.012) { well.charge = 0; well.k = 0; }
+    }
+    well.k = well.has && well.charge > 0.012 ? KWELL * well.charge * well.charge : 0;
+
+    stepParticles(dt);
+
+    // ambient energy for sound
+    energy += (Math.min(1, well.charge * 0.8) - energy) * Math.min(1, dt * 3);
+    if (Sound.isOn && frameNo % 4 === 0) Sound.tick(energy);
+  }
+
+  function handleAdaptive() {
+    // lower the internal resolution when frames run slow, never below MIN_RES (× CSS px)
+    if (frameNo % 30 !== 0) return;
+    if (emaMs > 24) { slowCount++; fastCount = 0; } else if (emaMs < 12) { fastCount++; slowCount = 0; } else { slowCount = 0; fastCount = 0; }
+    if (slowCount >= 2 && resScale > MIN_RES + 0.001) {
+      resScale = Math.max(MIN_RES, resScale - 0.2);
+      slowCount = 0;
+      layout();
+    } else if (fastCount >= 8 && resScale < 0.999) {
+      resScale = Math.min(1.0, resScale + 0.2);
+      fastCount = 0;
+      layout();
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.06, rawMs / 1000);
+    last = now;
+    step(dt);
+    if (needRebuild && now - lastRebuild > 140) {
+      needRebuild = false; lastRebuild = now;
+      buildBackground();
+    }
+    render();
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;   // frame interval, ms
+    frameMs = emaMs;
+    handleAdaptive();
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout / actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    bg.width = canvas.width; bg.height = canvas.height;
+    buildBackground();
+    redrawMarks();
+    render();
+  }
+
+  function newSheet() {
+    marksList.length = 0;
+    well.charge = 0; well.k = 0; well.down = false; well.has = false;
+    ptr.down = false;
+    redrawMarks();
+    initParticles();
+    simTime = 0;
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-coordinates-left-by-darkness.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) layout();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  makePaperNoise();
+  setDensity(0.5);
+  needRebuild = false;
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  initParticles();
+  simTime = 0;
+  start();
+
+  // for checks and stills
+  window.ChiCoords = {
+    state: function () {
+      return {
+        t: simTime, charge: well.charge, wellOn: well.has, marks: marksList.length,
+        density: density, dpsi: DPSI, resScale: resScale, DPR: DPR,
+        cw: canvas.width, chh: canvas.height, W: W, H: H, frameMs: frameMs, raf: !!raf,
+        sound: Sound.isOn, particles: NP
+      };
+    },
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn : v); },
+    setDensity: setDensity,
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    marks: function () { return marksList.slice(); },
+    sample: function (n) {
+      var out = [];
+      n = n || 40;
+      for (var i = 0; i < n; i++) out.push([+P.x[i].toFixed(1), +P.y[i].toFixed(1), +P.spd[i].toFixed(1), +P.sz[i].toFixed(1), P.cls[i]]);
+      return out;
+    }
+  };
+})();
+</script>
+</body>
+</html>

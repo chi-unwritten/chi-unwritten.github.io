@@ -48,22 +48,24 @@
   #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
   #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
   #title .nm span { opacity: .62; }
-  #hint {
-    position: absolute; left: 50%; bottom: 20.6%;
+  #hints {
+    position: absolute; left: 50%; bottom: 21.6%;
     transform: translateX(-50%);
-    font-size: 10.5px; letter-spacing: .06em; line-height: 1.6;
-    color: rgba(240, 233, 214, .88); text-align: center;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, .60);
-    pointer-events: none; white-space: nowrap;
+    width: 92%;
+    text-align: center; pointer-events: none; user-select: none;
     transition: opacity 2.4s ease;
   }
-  #hint-en {
-    position: absolute; left: 50%; bottom: 18.8%; transform: translateX(-50%);
-    font-size: 9px; letter-spacing: .11em; color: rgba(238, 230, 212, .72);
+  #hint {
+    font-size: 10.5px; letter-spacing: .05em; line-height: 1.6;
+    color: rgba(240, 233, 214, .88);
     text-shadow: 0 1px 3px rgba(0, 0, 0, .60);
-    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
   }
-  #hint.gone, #hint-en.gone { opacity: 0; }
+  #hint-en {
+    margin-top: 4px;
+    font-size: 9px; letter-spacing: .09em; line-height: 1.55; color: rgba(238, 230, 212, .72);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .60);
+  }
+  #hints.gone { opacity: 0; }
   #tools {
     position: absolute; right: 2.2%; bottom: 11.6%;
     display: flex; gap: 2px; align-items: center;
@@ -130,7 +132,8 @@
   }
   @media (max-width: 520px) {
     #title { left: 4%; top: 2.6%; }
-    #hint { font-size: 9.5px; letter-spacing: .01em; bottom: 21.4%; white-space: normal; width: 88%; line-height: 1.5; }
+    #hints { bottom: 21.0%; width: 90%; }
+    #hint { font-size: 9.5px; letter-spacing: .01em; line-height: 1.55; }
     #hint-en { display: none; }
     #tools { right: 0.6%; bottom: 13.4%; }
     .tool { padding: 7px 5px; letter-spacing: .10em; }
@@ -142,13 +145,15 @@
 <body>
 <main id="sheet">
   <canvas id="c" role="img"
-    aria-label="Interference Before Touch: on a sheet of hanji, two pools of ink — indigo-black on the left, cinnabar-umber on the right — face each other across a narrow gap. Concentric capillary ripples spread from each pool; where they overlap, crests lift the pigment to bare paper and troughs pool it into darkness, leaving a lattice of interference fringes between them. A thin liquid neck pinches to a bead in the gap, not yet merged. Drag left or right to move the two sources apart or together; drag up or down to shift their phase; tap the sheet to drop a bead of water. Sound stays off until you turn it on."></canvas>
+    aria-label="Interference Before Touch: on a sheet of hanji, two pools of ink — indigo-black on the left, cinnabar-umber on the right — face each other across a narrow gap. Concentric capillary ripples spread from each pool; where they overlap, crests lift the pigment to bare paper and troughs pool it into darkness, leaving a lattice of interference fringes between them. A thin liquid neck pinches to a bead in the gap, not yet merged. Left untouched, the waves flow on their own: the phase drifts and the gap breathes. Drag left or right to move the two sources apart or together; drag up or down to shift their phase; tap the sheet to drop a bead of water. Sound stays off until you turn it on."></canvas>
   <div id="title">
     <div class="num">CHI — 51</div>
     <div class="nm">닿기 직전의 간섭 <span>· Interference Before Touch</span></div>
   </div>
-  <div id="hint">좌우로 끌면 두 진원지가 벌어지고 좁아집니다 — 위아래로 끌면 위상이 어긋납니다 · 빈 곳을 누르면 물방울이 떨어집니다</div>
-  <div id="hint-en">drag sideways to part the two sources or bring them close · drag up or down to shift their phase · tap to drop a bead of water</div>
+  <div id="hints">
+    <div id="hint">손대지 않아도 물결은 스스로 흐릅니다 — 좌우로 끌면 두 진원지가 벌어지고 좁아집니다 · 위아래로 끌면 위상이 어긋납니다 · 빈 곳을 누르면 물방울이 떨어집니다</div>
+    <div id="hint-en">leave it be and the waves flow on their own — drag sideways to part the two sources or bring them close · drag up or down to shift their phase · tap to drop a bead of water</div>
+  </div>
   <div id="tools">
     <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
     <button class="tool" id="btn-new" type="button">New sheet</button>
@@ -187,6 +192,7 @@
      between them. A liquid neck pinches down to a bead in the gap, not yet
      merged: the moment before touch.
 
+     Left alone, the right wave's phase drifts and the gap breathes, on their own.
      Drag sideways: the two sources move apart or closer (the neck stretches
      or gathers; pulled far it lets go).
      Drag up / down: the phase of the right wave shifts — the fringes slide.
@@ -361,28 +367,80 @@
   var curD = DDEF, curPhaseRad = 0;
   var simTime = 0;
   var pulses = [];                             // {x, y, t0, amp}
-  var lastAmbient = -10;
 
-  function applyGap() {
-    curD = DMIN + gapT * (DMAX - DMIN);
+  // ------------------------------------------------------------ auto flow
+  // Untouched, the right wave's phase drifts on its own (one slow directed
+  // circulation, ~32 s a turn, its speed breathing gently) and the gap
+  // between the pools breathes (95 ± 32 px, ~42 s a breath), so the lattice,
+  // the bright seam and the wavefront threads keep sliding by themselves.
+  // Any touch pauses this and takes over; on release the flow carries on
+  // from wherever the value was left, without a jump.
+  var GAP_C = 95.0, GAP_A = 32.0, GAP_PERIOD = 42.0, GAP_W = TAU / GAP_PERIOD;
+  var PH_PERIOD = 32.0, PH_MOD_PERIOD = 26.0, PH_MOD_DEPTH = 0.28;
+  var GAP_OFF_TAU = 4.0;
+  var GAP_DEF_PX = DDEF - R1 - R2;
+  var GAP_THETA0 = Math.acos(Math.max(-1, Math.min(1, (GAP_DEF_PX - GAP_C) / GAP_A)));
+  var mqReduce = (window.matchMedia) ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var autoOn = !(mqReduce && mqReduce.matches);
+  var gapTheta = GAP_THETA0, gapOff = 0;
+  var holdGapAxis = false, holdPhaseAxis = false;
+  var nextDrop = 1.4, nextLocal = 2.4;
+
+  function gapPxToT(gpx) { return clamp01((gpx + R1 + R2 - DMIN) / (DMAX - DMIN)); }
+  function reanchorGap() {
+    // pick up the breathing from the gap the user left, heading inward
+    var gpx = curD - R1 - R2;
+    var u = (gpx - GAP_C) / GAP_A;
+    if (u > 1) u = 1; else if (u < -1) u = -1;
+    gapTheta = Math.acos(u);
+    gapOff = gpx - (GAP_C + GAP_A * Math.cos(gapTheta));
+  }
+  function userHolding() { return ptr.down || holdGapAxis || holdPhaseAxis; }
+
+  function syncGapUI() {
     var gap = curD - R1 - R2;
     knobGap.style.left = (gapT * 100).toFixed(2) + "%";
     axisGap.setAttribute("aria-valuenow", String(Math.round(gapT * 100)));
     gapVal.textContent = gap < 40 ? "almost touching" : (gapT < 0.42 ? "near" : (gapT < 0.78 ? "apart" : "far apart"));
+  }
+  function syncPhaseUI() {
+    knobPhase.style.left = (phase01 * 100).toFixed(2) + "%";
+    axisPhase.setAttribute("aria-valuenow", String(Math.round(phase01 * 360)));
+    phaseVal.textContent = Math.round(phase01 * 360) + "°";
+  }
+  function applyGap() {
+    curD = DMIN + gapT * (DMAX - DMIN);
+    syncGapUI();
     if (Sound.on) Sound.shape();
   }
   function applyPhase() {
     curPhaseRad = phase01 * TAU;
-    knobPhase.style.left = (phase01 * 100).toFixed(2) + "%";
-    axisPhase.setAttribute("aria-valuenow", String(Math.round(phase01 * 360)));
-    phaseVal.textContent = Math.round(phase01 * 360) + "°";
+    syncPhaseUI();
     if (Sound.on) Sound.shape();
+  }
+  function autoStep(dt) {
+    // phase: one slow directed turn, its speed breathing a little
+    var rate = (1 + PH_MOD_DEPTH * Math.sin(simTime * TAU / PH_MOD_PERIOD)) / PH_PERIOD;
+    phase01 += rate * dt;
+    phase01 -= Math.floor(phase01);
+    curPhaseRad = phase01 * TAU;
+    // gap: slow breathing around the default distance
+    gapTheta += GAP_W * dt;
+    if (gapTheta >= TAU) gapTheta -= TAU;
+    gapOff *= Math.exp(-dt / GAP_OFF_TAU);
+    gapT = gapPxToT(GAP_C + GAP_A * Math.cos(gapTheta) + gapOff);
+    curD = DMIN + gapT * (DMAX - DMIN);
+    if (frameNo % 6 === 0) {
+      syncPhaseUI(); syncGapUI();
+      if (Sound.on) Sound.shape();
+    }
   }
 
   // ------------------------------------------------------------ dom
   var sheet = document.getElementById("sheet");
   var canvas = document.getElementById("c");
   var ctx = canvas.getContext("2d");
+  var hints = document.getElementById("hints");
   var hint = document.getElementById("hint");
   var hintEn = document.getElementById("hint-en");
   var btnSound = document.getElementById("btn-sound");
@@ -410,7 +468,7 @@
     var p2x = MCX + EX * d * 0.5, p2y = MCY + EY * d * 0.5;
     var invD = 1 / d;
     var phFrac = curPhaseRad / TAU;
-    var breathe = 1 + 0.05 * Math.sin(t * 0.35);
+    var breathe = autoOn ? 1 + 0.05 * Math.sin(t * 0.35) : 1;
     var nP = pulses.length;
     var pX0 = 0, pY0 = 0, pT0 = 0, pA0 = 0, pX1 = 0, pY1 = 0, pT1 = 0, pA1 = 0, pX2 = 0, pY2 = 0, pT2 = 0, pA2 = 0;
     var pX3 = 0, pY3 = 0, pT3 = 0, pA3 = 0;
@@ -561,11 +619,12 @@
     var a = AMP[x < 2399 ? (x | 0) : 2399];
     return ss(0.05, 0.22, a);
   }
-  function buildThreadSprite(cold, R, LAM, off) {
+  function paintThreadSprite(cv, cold, R, LAM, off) {
     var size = Math.ceil(TH_MAXR * 2 * TH_SCALE);
-    var cv = document.createElement("canvas");
-    cv.width = size; cv.height = size;
+    if (cv.width !== size || cv.height !== size) { cv.width = size; cv.height = size; }
     var c2 = cv.getContext("2d");
+    c2.setTransform(1, 0, 0, 1, 0, 0);
+    c2.clearRect(0, 0, size, size);
     var cx = size / 2, cy = size / 2, k, rr, al;
     c2.lineCap = "butt";
     for (k = 0; ; k++) {
@@ -590,14 +649,23 @@
     }
     return cv;
   }
+  function buildThreadSprite(cold, R, LAM, off) {
+    return paintThreadSprite(document.createElement("canvas"), cold, R, LAM, off);
+  }
   // half the sprite radius is the reach; centre the drawn disc on the source
   var TH_REACH = 960;        // sheet px from the source to the edge of the thread field
+  var TH_OFF_Q = 0.25;       // repaint the right thread rings every quarter sheet px
   function ensureThreadSprites() {
     if (!threadCv1) threadCv1 = buildThreadSprite(true, R1, LAM1, 0);
     var off2 = -curPhaseRad / TAU * LAM2;
-    if (!threadCv2 || threadOff2 === null || Math.abs(off2 - threadOff2) > 0.05) {
-      threadCv2 = buildThreadSprite(false, R2, LAM2, off2);
-      threadOff2 = off2;
+    var q2 = Math.round(off2 / TH_OFF_Q) * TH_OFF_Q;
+    if (!threadCv2) {
+      threadCv2 = document.createElement("canvas");
+      paintThreadSprite(threadCv2, false, R2, LAM2, q2);
+      threadOff2 = q2;
+    } else if (threadOff2 === null || Math.abs(q2 - threadOff2) > 0.001) {
+      paintThreadSprite(threadCv2, false, R2, LAM2, q2);
+      threadOff2 = q2;
     }
   }
   function drawThreads(p1x, p1y, p2x, p2y, t) {
@@ -817,11 +885,14 @@
   var drops = [
     [-4, 26, 3.4], [7, -27, 2.8], [20, 44, 2.2], [-16, -46, 1.9], [-32, 22, 2.6], [30, -25, 2.3], [2.5, 48, 1.6], [-6, -49, 1.5]
   ];
-  function drawDrops(midx, midy, gap) {
+  function drawDrops(midx, midy, gap, t) {
     var fade = ss(18, 60, gap) * (1 - ss(240, 360, gap));
     if (fade <= 0.02) return;
+    var bob = autoOn ? 1 : 0;
     for (var k = 0; k < drops.length; k++) {
-      var du = drops[k][0], dv = drops[k][1], rad = drops[k][2];
+      var du = drops[k][0] + bob * 2.4 * Math.sin(t * 1.15 + k * 1.7);
+      var dv = drops[k][1] + bob * 1.8 * Math.cos(t * 0.83 + k * 2.1);
+      var rad = drops[k][2];
       var x = midx + EX * du + NXv * dv, y = midy + EY * du + NYv * dv;
       ctx.fillStyle = "rgba(16,14,22," + (0.82 * fade).toFixed(3) + ")";
       ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
@@ -861,7 +932,7 @@
     drawSparkles(p1x, p1y, p2x, p2y, t);
     drawNeck(p1x, p1y, p2x, p2y, MCX, MCY);
     drawPools(p1x, p1y, p2x, p2y);
-    drawDrops(MCX, MCY, d - R1 - R2);
+    drawDrops(MCX, MCY, d - R1 - R2, t);
     drawAxes();
     if (fibreLayer) {
       ctx.globalAlpha = 0.36;
@@ -873,18 +944,32 @@
   // ------------------------------------------------------------ loop
   var raf = 0, last = 0, acc = 0, frameNo = 0;
   var frameMs = 16.7;
+  function spawnDrop() {
+    // a bead of water falls on its own somewhere in the pale field
+    var ang = Math.random() * TAU;
+    var x = MCX + Math.cos(ang) * (360 + 300 * Math.random());
+    var y = MCY + Math.sin(ang) * (240 + 280 * Math.random());
+    if (x < 60 || x > SW - 60 || y < 60 || y > SH - 60) { x = MCX + 520 * Math.cos(ang); y = MCY + 520 * Math.sin(ang); }
+    addPulse(x, y, 0.74);
+  }
+  function spawnLocalRipple() {
+    // local water around one of the sources: a bead at its shore, ring spreading
+    var right = Math.random() < 0.5;
+    var d = curD;
+    var cx = MCX + (right ? 1 : -1) * EX * d * 0.5;
+    var cy = MCY + (right ? 1 : -1) * EY * d * 0.5;
+    var R = right ? R2 : R1;
+    var ang = Math.random() * TAU;
+    var rr = R + 46 + Math.random() * 190;
+    addPulse(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr, 0.66);
+  }
   function step() {
     simTime += 1 / 60;
     frameNo++;
-    if (simTime - lastAmbient > 5.6) {
-      lastAmbient = simTime;
-      // a bead of water falls on its own somewhere in the pale field
-      var r = Math.random();
-      var ang = r * TAU;
-      var x = MCX + Math.cos(ang) * (360 + 300 * Math.random());
-      var y = MCY + Math.sin(ang) * (240 + 280 * Math.random());
-      if (x < 60 || x > SW - 60 || y < 60 || y > SH - 60) { x = MCX + 520 * Math.cos(ang); y = MCY + 520 * Math.sin(ang); }
-      addPulse(x, y, 0.55);
+    if (autoOn && !userHolding()) autoStep(1 / 60);
+    if (autoOn) {
+      if (simTime >= nextDrop) { nextDrop = simTime + 2.3 + Math.random() * 1.6; spawnDrop(); }
+      if (simTime >= nextLocal) { nextLocal = simTime + 2.0 + Math.random() * 1.3; spawnLocalRipple(); }
     }
     for (var j = pulses.length - 1; j >= 0; j--) if (simTime - pulses[j].t0 > 3.6) pulses.splice(j, 1);
     if (Sound.on && frameNo % 4 === 0) Sound.tick();
@@ -923,12 +1008,14 @@
     if (Y < 0) Y = 0; if (Y > SH) Y = SH;
     return [X, Y];
   }
-  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
-  var HINT_KO_LONG = hint.textContent;
-  var HINT_KO_SHORT = "좌우로 끌면 진원지가 벌어지고 좁아집니다 · 위아래로 끌면 위상이 어긋납니다 · 눌러 물방울";
+  function hideHint() { hints.classList.add("gone"); }
+  var HINT_KO_LONG = "손대지 않아도 물결은 스스로 흐릅니다 — 좌우로 끌면 두 진원지가 벌어지고 좁아집니다 · 위아래로 끌면 위상이 어긋납니다 · 빈 곳을 누르면 물방울이 떨어집니다";
+  var HINT_KO_SHORT = "손대지 않아도 물결은 스스로 흐릅니다 · 좌우로 끌면 진원지가 벌어지고 좁아집니다 · 위아래로 끌면 위상이 어긋납니다 · 눌러 물방울";
+  var HINT_EN_LONG = "leave it be and the waves flow on their own — drag sideways to part the two sources or bring them close · drag up or down to shift their phase · tap to drop a bead of water";
   function fitHint() {
     var mobile = window.innerWidth <= 520;
     hint.textContent = mobile ? HINT_KO_SHORT : HINT_KO_LONG;
+    hintEn.textContent = HINT_EN_LONG;
   }
   window.addEventListener("resize", fitHint);
 
@@ -973,35 +1060,45 @@
       // a tap: a bead of water falls there
       var p = toSheet(e);
       addPulse(p[0], p[1], 0.95);
+    } else if (Math.abs(gapT - ptr.gap0) > 1e-4) {
+      reanchorGap();               // auto breathing carries on from where the hand left it
     }
   }
   canvas.addEventListener("pointerup", endPointer);
-  canvas.addEventListener("pointercancel", function () { ptr.down = false; canvas.classList.remove("dragging"); });
+  canvas.addEventListener("pointercancel", function () {
+    if (ptr.down && Math.abs(gapT - ptr.gap0) > 1e-4) reanchorGap();
+    ptr.down = false; canvas.classList.remove("dragging");
+  });
 
   // ------------------------------------------------------------ sliders
-  function bindAxis(el, setFn) {
+  function bindAxis(el, setFn, onRelease, setHold) {
     var drag = false;
     function fromX(clientX) {
       var r = el.getBoundingClientRect();
       setFn(clamp01((clientX - r.left) / Math.max(1, r.width)));
     }
     el.addEventListener("pointerdown", function (e) {
-      drag = true; fromX(e.clientX);
+      drag = true; if (setHold) setHold(true); fromX(e.clientX);
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
       hideHint(); e.preventDefault();
     }, { passive: false });
     el.addEventListener("pointermove", function (e) { if (!drag) return; fromX(e.clientX); e.preventDefault(); }, { passive: false });
-    el.addEventListener("pointerup", function () { drag = false; });
-    el.addEventListener("pointercancel", function () { drag = false; });
+    function release() {
+      if (!drag) return;
+      drag = false; if (setHold) setHold(false);
+      if (onRelease) onRelease();
+    }
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
     return { fromX: fromX };
   }
-  bindAxis(axisGap, function (v) { gapT = v; applyGap(); });
-  bindAxis(axisPhase, function (v) { phase01 = v; applyPhase(); });
+  bindAxis(axisGap, function (v) { gapT = v; applyGap(); }, function () { reanchorGap(); }, function (v) { holdGapAxis = v; });
+  bindAxis(axisPhase, function (v) { phase01 = v; applyPhase(); }, null, function (v) { holdPhaseAxis = v; });
   axisGap.addEventListener("keydown", function (e) {
-    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { gapT = clamp01(gapT - 0.05); applyGap(); e.preventDefault(); }
-    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { gapT = clamp01(gapT + 0.05); applyGap(); e.preventDefault(); }
-    else if (e.key === "Home") { gapT = 0; applyGap(); e.preventDefault(); }
-    else if (e.key === "End") { gapT = 1; applyGap(); e.preventDefault(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { gapT = clamp01(gapT - 0.05); applyGap(); reanchorGap(); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { gapT = clamp01(gapT + 0.05); applyGap(); reanchorGap(); e.preventDefault(); }
+    else if (e.key === "Home") { gapT = 0; applyGap(); reanchorGap(); e.preventDefault(); }
+    else if (e.key === "End") { gapT = 1; applyGap(); reanchorGap(); e.preventDefault(); }
   });
   axisPhase.addEventListener("keydown", function (e) {
     if (e.key === "ArrowLeft" || e.key === "ArrowDown") { phase01 = clamp01(phase01 - 0.02); applyPhase(); e.preventDefault(); }
@@ -1084,6 +1181,7 @@
     };
 
     // distance breathes the levels; phase sets the detune -> the beat slows or quickens
+    api.det = 0; api.beatHz = 0; api.open = 0; api.lpHz = 0;
     api.shape = function () {
       if (!ac) return;
       var t = ac.currentTime;
@@ -1092,6 +1190,10 @@
       parts[1].f1.setTargetAtTime(146.83 * (1 + det * 0.5), t, 0.25);
       var open = 0.35 + 0.65 * (1 - gapT);        // closer -> fuller
       lp.frequency.setTargetAtTime(520 + 420 * open, t, 0.4);
+      api.det = det; api.beatHz = 146.83 * det; api.open = open; api.lpHz = 520 + 420 * open;
+    };
+    api.probe = function () {
+      return { on: api.on, hasCtx: !!ac, ctxState: ac ? ac.state : null, det: api.det, beatHz: api.beatHz, open: api.open, lpHz: api.lpHz };
     };
 
     api.tick = function () {
@@ -1134,8 +1236,9 @@
 
   function newSheet() {
     pulses.length = 0;
-    simTime = 0; lastAmbient = 0;
+    simTime = 0; nextDrop = 1.2; nextLocal = 2.2;
     gapT = (DDEF - DMIN) / (DMAX - DMIN);
+    gapTheta = GAP_THETA0; gapOff = 0;
     phase01 = 0;
     applyGap(); applyPhase();
     render();
@@ -1172,6 +1275,11 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) stop(); else { last = 0; start(); }
   });
+  if (mqReduce) {
+    var onReduceChange = function (e) { autoOn = !e.matches; };
+    if (mqReduce.addEventListener) mqReduce.addEventListener("change", onReduceChange);
+    else if (mqReduce.addListener) mqReduce.addListener(onReduceChange);
+  }
 
   fitHint();
   buildStatics();
@@ -1188,10 +1296,14 @@
     reset: newSheet,
     save: saveImage,
     sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
-    setGap: function (t) { gapT = clamp01(t); applyGap(); },
+    soundProbe: function () { return Sound.probe(); },
+    setGap: function (t) { gapT = clamp01(t); applyGap(); reanchorGap(); },
     setPhase: function (t) { phase01 = clamp01(t); applyPhase(); },
     getGap: function () { return gapT; },
     getPhase: function () { return phase01; },
+    getAuto: function () {
+      return { on: autoOn, gapTheta: gapTheta, gapOff: gapOff, gapC: GAP_C, gapA: GAP_A, gapPeriod: GAP_PERIOD, phPeriod: PH_PERIOD, nextDrop: nextDrop, nextLocal: nextLocal };
+    },
     dropAt: function (X, Y, amp) { addPulse(X, Y, amp === undefined ? 0.95 : amp); },
     debugStep: function (n) { for (var i = 0; i < n; i++) step(); render(); },
     setTime: function (t) { simTime = t; },
@@ -1201,7 +1313,7 @@
       return {
         t: simTime, gapT: gapT, d: curD, gap: curD - R1 - R2, phase: phase01, phaseRad: curPhaseRad,
         pulses: pulses.length, sound: Sound.on, raf: !!raf, W: W, H: H, frameMs: frameMs,
-        sparkles: sparkles.length, gw: GW, gh: GH
+        sparkles: sparkles.length, gw: GW, gh: GH, auto: autoOn, gapTheta: gapTheta, gapOff: gapOff
       };
     }
   };

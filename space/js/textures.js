@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Fifty-one works in space", 88, 356);
+  ctx.fillText("Fifty-two works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("쉰한 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("쉰두 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -356,24 +356,25 @@ function titleWallTexture() {
     ["49", "Lattice Where Infinity Folded", "무한을 접은 빛의 격자"],
     ["50", "Invisible Pillars and Strata of Light", "보이지 않는 기둥과 빛의 지층"],
     ["51", "Interference Before Touch", "닿기 직전의 간섭"],
+    ["52", "Coordinates Left by Darkness", "어둠이 남긴 좌표"],
   ];
   let y = 438;
   for (const [n, en, ko] of rows) {
     ctx.fillStyle = rust;
-    ctx.font = `400 14.0px ${SANS}`;
+    ctx.font = `400 13.9px ${SANS}`;
     spaced(ctx, n, 88, y, 2);
     ctx.fillStyle = ink;
-    ctx.font = `400 14.6px ${SERIF}`;
+    ctx.font = `400 14.4px ${SERIF}`;
     ctx.fillText(en, 148, y);
     ctx.fillStyle = soft;
-    ctx.font = `400 12.1px ${SERIF}`;
+    ctx.font = `400 11.9px ${SERIF}`;
     ctx.textAlign = "right";
     ctx.fillText(ko, 936, y);
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 11.4); ctx.lineTo(936, y + 11.4); ctx.stroke();
-    y += 14.1;
+    ctx.beginPath(); ctx.moveTo(88, y + 11.2); ctx.lineTo(936, y + 11.2); ctx.stroke();
+    y += 13.85;
   }
 
   ctx.fillStyle = soft;

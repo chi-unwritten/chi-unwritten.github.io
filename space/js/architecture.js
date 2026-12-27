@@ -662,6 +662,172 @@ function interferenceWallMaterial() {
   });
 }
 
+
+/* ---------------------------------------------------- room 52 wall painting */
+// The side walls of room LVIII are painted in the shader itself: a pale bone hanji sheet on which two
+// families of hairline coordinates — streamlines and equipotential lines of a flow bending around a round
+// obstacle — crowd inward around one darkness at the golden crossing. Dial graduations ring the darkness,
+// a small second darkness sits at the other golden corner, survey crosses mark the nodes of the net, and
+// two ink verticals and two horizontals, one of them minium red, cross the sheet with margin ticks.
+
+function coordsWallMaterial() {
+  // room 52 — coordinates left by darkness: the paper gives almost all the light; ink lines darken it.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      const float PI = 3.14159265;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float nearInt(float t){ return abs(fract(t + 0.5) - 0.5); }
+      void main(){
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y;
+
+        // ---- faded bone hanji ground: long fibres, cool lower left, warm upper right, dry edges
+        float n1 = vn(vec2(x * 0.50 + 2.0, y * 0.80 + 1.0));
+        float n2 = vn(vec2(x * 2.4, y * 3.1 + 4.0));
+        float fib1 = vn(vec2(x * 0.9 + 5.0, y * 21.0));
+        float fib2 = vn(vec2(x * 24.0, y * 1.1 + 3.0));
+        float grain = vn(vec2(x * 34.0, y * 34.0));
+        vec3 hanji = vec3(0.885, 0.855, 0.775);
+        vec3 paper = hanji * (0.90 + 0.09 * n1 + 0.045 * n2) * (0.955 + 0.075 * fib1) * (0.97 + 0.05 * fib2) * (0.985 + 0.03 * grain);
+        paper *= mix(vec3(1.0), vec3(1.025, 1.0, 0.955), smoothstep(-4.0, 5.0, x * 0.55 + y * 0.55));
+        paper *= mix(vec3(0.965, 0.985, 1.025), vec3(1.0), smoothstep(-5.0, 3.0, x * 0.55 - y * 0.45));
+        float edge = min(min(vUv.x, 1.0 - vUv.x) * uW, min(vUv.y, 1.0 - vUv.y) * uH);
+        paper *= 0.93 + 0.07 * smoothstep(0.0, 0.9, edge);
+
+        // ---- the golden crossings: the great darkness upper left, the small darkness lower right
+        vec2 c1 = vec2(-1.34, 0.76);
+        vec2 c2 = vec2( 1.34, -0.73);
+        float rOrb = 0.80;
+        vec2 q = p - c1;
+        float r = length(q);
+        float th = atan(q.y, q.x);
+
+        // ---- flow coordinates — potential flow past a round obstacle: streamlines psi, equipotentials phi
+        float a2 = 0.62;
+        float rr = max(r * r, a2 * 1.02);
+        float psi = q.y * (1.0 - a2 / rr) + 0.20 * log(max(r, 0.32));
+        float phi = q.x * (1.0 + a2 / rr) - 0.20 * th;
+        float kS = 4.6, kP = 4.0;
+        float tS = psi * kS, tP = phi * kP;
+        float dS = nearInt(tS), dP = nearInt(tP);
+        float mS = 1.0 - step(0.5, mod(floor(tS + 0.5) + 100.0, 5.0));
+        float mP = 1.0 - step(0.5, mod(floor(tP + 0.5) + 100.0, 5.0));
+        float wS = 0.052 + 0.034 * mS;
+        float wP = 0.052 + 0.034 * mP;
+        float brk = 0.62 + 0.38 * smoothstep(0.18, 0.72, vn(vec2(phi * 1.25, psi * 1.05) * 2.2));
+        float lS = exp(-pow(dS / wS, 2.0)) * brk;
+        float lP = exp(-pow(dP / wP, 2.0)) * (0.72 + 0.28 * vn(vec2(phi * 2.1, psi * 1.7) * 1.6));
+        float inOrb = smoothstep(rOrb + 0.025, rOrb - 0.025, r);
+        float outOrb = 1.0 - inOrb;
+        float netInk = outOrb * (lS * (0.30 + 0.42 * mS) + lP * (0.26 + 0.38 * mP));
+        // streamlines thin out where they crowd too tightly right at the rim
+        netInk *= 0.55 + 0.45 * smoothstep(0.0, 0.10, r - rOrb);
+
+        // particle tracks — dotted and dashed trails on a few streamlines, vanishing into the darkness
+        float laneId = floor(tS + 0.5);
+        float lane = step(0.60, h21(vec2(laneId, 17.0)));
+        float along = q.x * 1.10 + laneId * 0.37;
+        float dots = smoothstep(0.58, 0.88, sin(along * 9.5) * 0.5 + 0.5) * smoothstep(0.72, 0.96, sin(along * 2.1 + 1.0) * 0.5 + 0.5);
+        float dashes = smoothstep(0.55, 0.80, sin(along * 5.5 + 2.0) * 0.5 + 0.5) * step(0.80, h21(vec2(laneId, 41.0)));
+        float trail = outOrb * exp(-pow(dS / 0.075, 2.0)) * lane * max(dots * 0.36, dashes * 0.30) * smoothstep(0.05, 0.30, r - rOrb);
+
+        // ---- inside the darkness: rings and rays crowding until the paper is gone
+        float sR = log(max(r, 0.05)) * 11.5;
+        float ringL = exp(-pow(nearInt(sR) / 0.090, 2.0));
+        float tAng = th / (2.0 * PI) * 26.0;
+        float radL = exp(-pow(nearInt(tAng) / 0.080, 2.0));
+        float orbInk = inOrb * (ringL * 0.52 + radL * 0.30) * (0.80 + 0.20 * vn(q * 4.5));
+        float core = inOrb * smoothstep(0.47, 0.14, r + 0.06 * (vn(q * 7.0) - 0.5));
+
+        // ---- the dial: rim, light seam, outer graduations
+        float rim = exp(-pow((r - rOrb) / 0.019, 2.0));
+        float seam = exp(-pow((r - (rOrb + 0.055)) / 0.011, 2.0));
+        float nt = 64.0;
+        float ta = th / (2.0 * PI) * nt;
+        float tickAng = nearInt(ta) / nt * 2.0 * PI * r;
+        float majT = 1.0 - step(0.5, mod(floor(ta + 0.5) + 100.0, 4.0));
+        float tLen = 0.055 + 0.085 * majT;
+        float band = smoothstep(rOrb + 0.028, rOrb + 0.042, r) * (1.0 - smoothstep(rOrb + 0.028 + tLen - 0.012, rOrb + 0.028 + tLen, r));
+        float ticks = exp(-pow(tickAng / 0.011, 2.0)) * band * (0.62 + 0.30 * majT);
+
+        // ---- the small darkness at the other golden corner: pool, two rings, eight ticks, a minium point
+        vec2 q2 = p - c2;
+        float r2 = length(q2);
+        float th2 = atan(q2.y, q2.x);
+        float inS = smoothstep(0.128, 0.104, r2 + 0.020 * (vn(q2 * 26.0 + 3.0) - 0.5));
+        float ring2 = exp(-pow((r2 - 0.158) / 0.007, 2.0)) * 0.62 + exp(-pow((r2 - 0.205) / 0.006, 2.0)) * 0.42;
+        float ta2 = th2 / (2.0 * PI) * 8.0;
+        float tick2 = exp(-pow(nearInt(ta2) * 0.785 * r2 / 0.011, 2.0)) * smoothstep(0.108, 0.125, r2) * (1.0 - smoothstep(0.225, 0.245, r2));
+        float dot2 = smoothstep(0.032, 0.014, r2);
+
+        // ---- survey crosses at the nodes of the net
+        vec2 gp = p / 1.42;
+        vec2 gc = floor(gp);
+        vec2 gf = fract(gp);
+        float gh = h21(gc + 13.0);
+        vec2 mp = vec2(h21(gc + 3.7), h21(gc + 8.1)) * 0.60 + 0.20;
+        vec2 dm = (gf - mp) * 1.42;
+        float md = length(dm);
+        float mOn = step(0.44, gh);
+        float mRing = exp(-pow((md - 0.050) / 0.006, 2.0));
+        float mAx = max(step(abs(dm.x), 0.006) * step(abs(dm.y), 0.088), step(abs(dm.y), 0.006) * step(abs(dm.x), 0.088));
+        float mDot = smoothstep(0.016, 0.007, md);
+        float mAll = mOn * max(max(mRing * 0.78, mAx * 0.82), mDot);
+        mAll *= smoothstep(0.94, 1.12, r) * smoothstep(0.26, 0.36, r2) * smoothstep(0.30, 0.48, edge);
+        float mRed = mAll * step(0.82, h21(gc + 21.0));
+
+        // ---- axis lines: two ink verticals (through both crossings) and two horizontals — minium above, ink below
+        float vln = (exp(-pow((x + 1.34) / 0.015, 2.0)) + exp(-pow((x - 1.34) / 0.015, 2.0))) * (0.62 + 0.24 * vn(vec2(x * 5.0, y * 1.1)));
+        float hRed = exp(-pow((y - 0.76) / 0.012, 2.0)) * (0.74 + 0.24 * vn(vec2(x * 1.4, y * 9.0)));
+        float hInk = exp(-pow((y + 0.73) / 0.014, 2.0)) * (0.62 + 0.24 * vn(vec2(x * 1.3, y * 8.0)));
+
+        // ---- margin graduations and corner brackets
+        float ex = min(x + uW * 0.5, uW * 0.5 - x);
+        float ey = min(y + uH * 0.5, uH * 0.5 - y);
+        float txp = x / 0.305;
+        float txd = nearInt(txp) * 0.305;
+        float txMaj = 1.0 - step(0.5, mod(floor(txp + 0.5) + 100.0, 5.0));
+        float tLenX = 0.045 + 0.055 * txMaj;
+        float tickX = exp(-pow(txd / 0.0075, 2.0)) * (1.0 - smoothstep(tLenX - 0.008, tLenX, ey));
+        float typ = y / 0.305;
+        float tyd = nearInt(typ) * 0.305;
+        float tyMaj = 1.0 - step(0.5, mod(floor(typ + 0.5) + 100.0, 5.0));
+        float tLenY = 0.045 + 0.055 * tyMaj;
+        float tickY = exp(-pow(tyd / 0.0075, 2.0)) * (1.0 - smoothstep(tLenY - 0.008, tLenY, ex));
+        float cbH = exp(-pow((ey - 0.20) / 0.0075, 2.0)) * step(ex, 0.20);
+        float cbV = exp(-pow((ex - 0.20) / 0.0075, 2.0)) * step(ey, 0.20);
+        float corner = max(cbH, cbV) * step(ex, 0.24) * step(ey, 0.24);
+
+        // ---- compose: ink darkens the hanji; minium red is laid on top only where it belongs
+        float ink = max(max(netInk + trail, orbInk), core * 0.97);
+        ink = max(ink, rim * 0.85);
+        ink = max(ink, ticks * 0.78);
+        ink = max(ink, inS * 0.94);
+        ink = max(ink, ring2 * 0.55 + tick2 * 0.42);
+        ink = max(ink, mAll * (1.0 - step(0.82, h21(gc + 21.0))) * 0.88);
+        ink = max(ink, vln * 0.66);
+        ink = max(ink, hInk * 0.68);
+        ink = max(ink, tickX * 0.55 + tickY * 0.55);
+        ink = max(ink, corner * 0.62);
+
+        float red = max(max(dot2, mRed * 0.90), hRed * 0.86);
+
+        vec3 col = paper * (1.0 - 0.93 * clamp(ink, 0.0, 1.0));
+        col = mix(col, vec3(0.70, 0.215, 0.125), clamp(red, 0.0, 1.0) * 0.88);
+        col += vec3(0.98, 0.95, 0.86) * seam * 0.22 * outOrb;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -868,6 +1034,8 @@ export const NAV_CELLS = [
   { id: "r50", zone: "r50", rect: [-32.0, -20.8, -525.0, -512.8] },
   { id: "d_l5051", zone: "r51", rect: [-23.6, -22.0, -525.62, -524.62] },
   { id: "r51", zone: "r51", rect: [-32.0, -20.8, -537.6, -525.4] },
+  { id: "d_l5152", zone: "r52", rect: [-23.6, -22.0, -538.22, -537.22] },
+  { id: "r52", zone: "r52", rect: [-32.0, -20.8, -550.2, -538.0] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -993,7 +1161,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -5348,7 +5516,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -525.01, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LVII. ROOM 51 — THE INTERFERENCE-BEFORE-TOUCH ROOM */
-  // North of the invisible pillars and strata of light, and the last room of the gallery: on one sheet of
+  // North of the invisible pillars and strata of light: on one sheet of
   // hanji two pools of ink face each other across a narrow gap, their capillary ripples overlapping without
   // erasing each other. The floor is the same sheet, quietly alive; on either side wall the two sources, the
   // interference lattice, the platinum and gold threads, and the thin neck pinching to a bead at the centre.
@@ -5360,7 +5528,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H51, -538.0, -525.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H51, -538.0, -525.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H51, -538.0, -537.6, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -538.0, -537.6, H51, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 52
   // the room-51 side of the shared wall with room 50, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -525.42, -525.40, H51, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H51, H51 + 0.4, -538.0, -525.0, [], M.blackWall);   // ceiling
@@ -5402,6 +5570,62 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -531.3, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -531.3, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -537.61, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LVIII. ROOM 52 — THE COORDINATES-LEFT-BY-DARKNESS ROOM */
+  // North of the interference before touch, and the last room of the gallery: on one pale sheet of faded
+  // hanji two families of hairline coordinates bend around a golden crossing and crowd inward until the
+  // paper between them disappears into one darkness. The floor is the same sheet, quietly alive; on either
+  // side wall the coordinate net, the darkness and its dial, the small second darkness and the survey crosses.
+  const R52 = { x0: -32.0, x1: -20.8, z0: -550.2, z1: -537.6, cx: -26.4, cz: -543.9 };
+  const H52 = 5.4;
+
+  // threshold through the doorway from room 51's north wall
+  addFloor(-23.6, -22.0, -538.0, -537.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H52, -550.6, -537.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H52, -550.6, -537.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H52, -550.6, -550.2, M.blackWall);                // north — the plate wall (the last room)
+  // the room-52 side of the shared wall with room 51, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -538.02, -538.00, H52, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H52, H52 + 0.4, -550.6, -537.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 52
+  {
+    const geo = new THREE.PlaneGeometry(R52.x1 - R52.x0, R52.z1 - R52.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture52, toneMapped: false }));
+    m.position.set(R52.cx, 0.006, R52.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: coordinates left by darkness
+  {
+    const wallMat = coordsWallMaterial();
+    wallPanel(R52, H52, -1, wallMat);
+    wallPanel(R52, H52, 1, wallMat);
+  }
+
+  // the sheet's cool bone glow on the floor, the great darkness, the small one and the axis lines
+  planeMesh(G.decal, 6.4, 2.6, glowRectMaterial(0xd8d2be, 0.07, 0.5, 0.5, 2.0), { pos: [R52.cx, 0.02, R52.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.05, 2.05, glowRectMaterial(0x2a3042, 0.42, 0.5, 0.5, 1.2), { pos: [R52.cx - 1.354, 0.022, R52.cz - 1.764], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.56, 0.56, glowRectMaterial(0x2e3340, 0.40, 0.5, 0.5, 1.2), { pos: [R52.cx + 1.34, 0.024, R52.cz + 1.70], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.13, 0.13, glowRectMaterial(0xb63a24, 0.45, 0.5, 0.5, 1.4), { pos: [R52.cx + 1.34, 0.03, R52.cz + 1.70], rot: [-PI / 2, 0, 0], rawUv: true, order: 4 });
+  planeMesh(G.decal, 0.030, 12.0, glowRectMaterial(0xd8d2c0, 0.22, 0.5, 0.5, 1.6), { pos: [R52.cx - 1.354, 0.024, R52.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.030, 12.0, glowRectMaterial(0xd8d2c0, 0.22, 0.5, 0.5, 1.6), { pos: [R52.cx + 1.34, 0.024, R52.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 11.8, 0.050, threadMaterial(0xb63a24, 0.52), { pos: [R52.cx, 0.026, R52.cz - 1.764], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 11.8, 0.045, glowRectMaterial(0x3a3c48, 0.30, 0.5, 0.5, 1.6), { pos: [R52.cx, 0.026, R52.cz + 1.70], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 52 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xeef0e6, 0.24, 1.8), { pos: [R52.cx, 2.0, -550.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 52
+  ao(-26.4, -538.03, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -543.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -543.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -550.21, 0, 1, 11.2, 0.72, 0.45);
+
 
 
 
@@ -5515,7 +5739,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -5567,6 +5791,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w49, { face: "+z", center: [-26.4, 1.62, -512.4], size: [1.8, 2.4], texture: loadTex("49") });
   addArtwork(w50, { face: "+z", center: [-26.4, 1.62, -525.0], size: [1.8, 2.4], texture: loadTex("50") });
   addArtwork(w51, { face: "+z", center: [-26.4, 1.62, -537.6], size: [1.8, 2.4], texture: loadTex("51") });
+  addArtwork(w52, { face: "+z", center: [-26.4, 1.62, -550.2], size: [1.8, 2.4], texture: loadTex("52") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -5626,6 +5851,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w49, "+z", [-28.9, 1.62, -512.388], 1.0, true);
   addMark(w50, "+z", [-28.9, 1.62, -524.988], 1.0, true);
   addMark(w51, "+z", [-28.9, 1.62, -537.588], 1.0, true);
+  addMark(w52, "+z", [-28.9, 1.62, -550.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -6301,6 +6527,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -533.9);
     S.target.position.set(-26.4, 1.78, -537.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 52 — the coordinates-left-by-darkness room; a pale bone centre light, a cool slate left light, a minium right light, one wash on the plate.
+  L = new THREE.PointLight(0xe2dac6, 3.2, 20, 2); L.position.set(-26.4, 2.4, -543.9); scene.add(L);
+  L = new THREE.PointLight(0x8ea2c2, 1.5, 10, 2); L.position.set(-31.3, 1.6, -543.9); scene.add(L);
+  L = new THREE.PointLight(0xb85a38, 1.5, 10, 2); L.position.set(-21.5, 1.6, -543.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xeef0e6, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -546.5);
+    S.target.position.set(-26.4, 1.78, -550.2);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

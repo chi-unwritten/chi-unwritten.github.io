@@ -2,7 +2,7 @@
 
 치(`@chi.unwritten`)의 첫 온라인 웹 전시관. 정적 파일만으로 동작한다. 빌드 없음.
 
-- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself / First Breath After the Fold / Grain Touched by Breath / Where the Breath Became Colour / Where the Colour Turns / Where the Breath Pooled / The Line That Crossed the Night / Density of Silence / Where Two Waves Passed / Temperature Before the Fold / Strata Where Light Rested / Breath Without Edge / The Angle the Red Thread Remembers / Lattice Beneath Dark Water / Reverberation After Light / Paper Left by Sound / Architecture of Passed Light / Arc Left by Folded Time / Chamber of Unwritten Resonance / Lattice Where Infinity Folded / Invisible Pillars and Strata of Light / Interference Before Touch**, 2026
+- 전시: **Unwritten Revision / Breathing Grid / Exposed Several Times / The Last Stroke / Where They Touched / After the Water Left / Where the Water Returned / Where It Dried Twice / Where It Was Touched / The Terrain After the Hand / Where the Frost Flowered / Where the Frost Became Water / Where the Red Settled / Where the Light Lingered / Where the Afterimage Slipped / Where the Light Echoed / Where the Light Erased Itself / Where the Rift Became Light / Where the Light Overflowed / Where the Light Cooled / Grain Left on the Ash / What Grew Beneath the Ash / Where the Jade Met the Wind / What the Wind Left Behind / Where the Sunken Sky Reflected / Where the Depth Turned Over / The Rings Left by the Eddy / After the Nodes Cooled / Where the Constellation Folded / Where the Light Folded Into Itself / First Breath After the Fold / Grain Touched by Breath / Where the Breath Became Colour / Where the Colour Turns / Where the Breath Pooled / The Line That Crossed the Night / Density of Silence / Where Two Waves Passed / Temperature Before the Fold / Strata Where Light Rested / Breath Without Edge / The Angle the Red Thread Remembers / Lattice Beneath Dark Water / Reverberation After Light / Paper Left by Sound / Architecture of Passed Light / Arc Left by Folded Time / Chamber of Unwritten Resonance / Lattice Where Infinity Folded / Invisible Pillars and Strata of Light / Interference Before Touch / Coordinates Left by Darkness**, 2026
 - 색: 종이 `#F3F0E9` · 먹 `#151417` · 붉은 표식 `#96422D`
 - 언어: EN / KR 토글(기본 EN, 선택은 `localStorage`에 저장, `?lang=ko`로도 진입)
 
@@ -10,9 +10,9 @@
 
 ```
 chi_exhibition/
-  index.html              전시장 로비 — 압축한 히어로(2문장 EN/KR), 대표작 11점(51·50·49·48·47·46·45·02·09·14·34), 7개 연작 챕터 입구, 작가 소개 (#artist). 옛 해시 링크 `#work-09`는 `./works/09.html`로 즉시 이동(location.replace)
-  works.html              도록 — 51점 전체를 7개 연작 그리드로, 매체 필터(All / Interactive / Still), 연작 점프(#series-1 … #series-7)
-  works/01.html … 51.html 개별 작품 페이지 — 도판 · 메타 · 한·영 작가노트 · 라이브 캔버스(02·09·45·46·47·48·49·50·51), 이전/다음 네비게이션(← 50 / 51 → off), 3D 전시관 방 링크(../space/#workNN)
+  index.html              전시장 로비 — 압축한 히어로(2문장 EN/KR), 대표작 12점(52·51·50·49·48·47·46·45·02·09·14·34), 7개 연작 챕터 입구, 작가 소개 (#artist). 옛 해시 링크 `#work-09`는 `./works/09.html`로 즉시 이동(location.replace)
+  works.html              도록 — 52점 전체를 7개 연작 그리드로, 매체 필터(All / Interactive / Still), 연작 점프(#series-1 … #series-7)
+  works/01.html … 52.html 개별 작품 페이지 — 도판 · 메타 · 한·영 작가노트 · 라이브 캔버스(02·09·45·46·47·48·49·50·51·52), 이전/다음 네비게이션(← 51 / 52 → off), 3D 전시관 방 링크(../space/#workNN)
   css/site.css            전체 스타일 (종이/먹/붉은 표식, EN/KR 전환, 아카이브 레이아웃)
   js/breathing-grid.js    작품 02의 Canvas 2D 엔진 (외부 라이브러리 없음)
   js/touched-paper.js     작품 09의 인터랙티브 엔진 — 손이 닿은 자리에서만 물이 스며 마름 (외부 라이브러리 없음)
@@ -24,6 +24,7 @@ chi_exhibition/
   live_49_lattice_where_infinity_folded.html  작품 49의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — works/49.html 안의 iframe이 `../live_49_lattice_where_infinity_folded.html`을 그대로 불러오고, 새 창으로도 열 수 있다. 지평선의 빛에서 작은 접힘이 흘러나와 격자를 건너고, 화면을 누르거나 끌면 접힘이 격자를 지나며 면의 접힘 각도가 깊어지고 빛이 꺾이며, 아래의 FOLD DEPTH 축으로 모든 격자 면의 접힘 깊이를 옮긴다 (SOUND 기본 꺼짐 · New sheet · Save)
   live_50_invisible_pillars_and_strata_of_light.html  작품 50의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — works/50.html 안의 iframe이 `../live_50_invisible_pillars_and_strata_of_light.html`을 그대로 불러오고, 새 창으로도 열 수 있다. 지층이 느리게 출렁이고, 누르면 닿은 지층의 높이를 따라 빛의 파동이 퍼지며 기둥에 닿으면 가장자리만 잠깐 타오르고, 머물면 위아래로 빛의 금이 선다. 아래의 STRATUM DENSITY 축으로 지층의 밀도를 옮긴다 (SOUND 기본 꺼짐 · New sheet · Save)
   live_51_interference_before_touch.html  작품 51의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — works/51.html 안의 iframe이 `../live_51_interference_before_touch.html`을 그대로 불러오고, 새 창으로도 열 수 있다. 한지 위 두 안료의 못에서 동심의 물결이 퍼져 겹치고(마루에서 안료가 걷혀 한지가 드러나고 골에서 가라앉는다), 틈의 가느다란 목이 방울을 맺으려 한다. 좌우로 끌면 두 진원지가 벌어지고 좁아지며, 위아래로 끌면 위상이 어긋나고, 빈 곳을 누르면 물방울이 떨어진다. 아래의 DISTANCE·PHASE Δ 축으로도 같은 일을 한다 (SOUND 기본 꺼짐 · New sheet · Save)
+  live_52_coordinates_left_by_darkness.html  작품 52의 살아 있는 실시간 캔버스 (Canvas 2D + Web Audio, 외부 라이브러리 없음) — works/52.html 안의 iframe이 `../live_52_coordinates_left_by_darkness.html`을 그대로 불러오고, 새 창으로도 열 수 있다. 바랜 한지 위에 유선과 등퍼텐셜선 두 벌의 좌표선이 흐르며, 어둠의 자리에서 조여들어 종이를 지우고, 수천 개의 작은 입자가 제 대열을 따라 점선의 궤적을 남긴다. 화면을 누르면 손 아래에서 어둠이 솟아오르고 좌표망이 그 자리로 휘며, 손을 떼면 십자 표식이 남는다. 누른 채 끌면 어둠이 손을 따라 움직이고, 아래의 COORDINATE DENSITY 축으로 선들의 밀도를 옮긴다 (SOUND 기본 꺼짐 · NEW SHEET · SAVE)
   assets/
     work_01.jpg           작품 01, 표시·확대용 (1800 × 2400, q93 4:4:4, 505 KB)
     work_01.png           작품 01 원본 복사 (1800 × 2400, 3.0 MB) — 보존용
@@ -79,6 +80,7 @@ chi_exhibition/
     work_49.jpg           작품 49, 표시·확대용 (1800 × 2400, q92 4:4:4)
     work_50.jpg           작품 50, 표시·확대용 (1800 × 2400, q92 4:4:4)
     work_51.jpg           작품 51, 표시·확대용 (1800 × 2400, q92 4:4:4)
+    work_52.jpg           작품 52, 표시·확대용 (1800 × 2400, q92 4:4:4)
     work_01_md.jpg …      도록 본문용 경량본 (900 × 1200, q82) — `srcset`으로 본문은 이것만 로드하고 확대 보기에서만 원본 1800 × 2400을 연다
     work_02_still.jpg     작품 02 스틸 (1400 × 1400, 247 KB)
     avatar.jpg            프로필 심볼 크롭 (480 × 480, 12 KB)
@@ -88,9 +90,9 @@ chi_exhibition/
     index.html            3D 전시관 (three.js, WebGL; 2D 도록으로 돌아가는 링크는 `../works.html`, 패널의 2D 링크는 `../works/NN.html`; `../space/#work09` 해시로 그 작품의 방을 바로 연다)
     css/gallery.css       3D 전시관 스타일
     js/                   장면·건축·카메라·작품 패널·앰비언스 (data.js의 TWO_D_URL = "../")
-                          조명은 방마다 저작된 소스(포인트 154·스포트 60)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
+                          조명은 방마다 저작된 소스(포인트 157·스포트 61)를 8+4 고정 풀에 매핑하고, 작품 도판은 첫 방(01·03·04)만 먼저 받고 나머지는 백그라운드로 합성한다
     vendor/               three.module.min.js
-    assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘, 33실 바닥의 바탕(floor_33.jpg, 720 × 960)과 물결 도착 시각 마스크(floor_33_masks.png, 225 × 300), 35~51실 바닥의 바탕(floor_35.jpg ~ floor_51.jpg, 300 × 400 — platefloor.js가 살아 있는 결로 그린다)
+    assets/               3D 전시관용 도판 (900 × 1200, q85로 리사이즈)·파비콘, 33실 바닥의 바탕(floor_33.jpg, 720 × 960)과 물결 도착 시각 마스크(floor_33_masks.png, 225 × 300), 35~52실 바닥의 바탕(floor_35.jpg ~ floor_52.jpg, 300 × 400 — platefloor.js가 살아 있는 결로 그린다)
 ```
 
 ## 로컬에서 보기
@@ -164,3 +166,4 @@ python3 -m http.server 8000
 - 작품 49(「무한을 접은 빛의 격자」)는 한 장의 한지가 끝없이 접혀, 격자의 칸마다 다시 네 개의 삼각 면으로 접히며 면들이 겹겹의 얇은 막(먹·쪽빛·백금·주홍)으로 포개져 지평선의 한 줄기 빛을 향해 좁아지는 작업이다. 비스듬한 빛이 왼쪽 면은 백금빛 종이로, 오른쪽 면은 쪽빛과 먹으로 가라앉히고, 접힘의 골마다 안료가 가라앉아 가는 침전선이 내려앉으며, 두 백금빛 수직선과 하나의 주홍빛 수평선이 비례를 가른다. 정지 도판과 살아 있는 캔버스(`live_49_lattice_where_infinity_folded.html`) 두 매체 — 살아 있는 캔버스에서는 화면을 누르거나 끌어 접힘을 보내고, 머물러 격자를 깊게 하며, 아래의 FOLD DEPTH 축으로 모든 면의 접힘 깊이를 옮기고, SOUND를 켤 수 있다(기본 꺼짐). 3D 전시관 49실(LV · The Lattice-Where-Infinity-Folded Room, 48실 북쪽 벽의 문에서 이어짐)은 그 판을 바닥 전체의 살아 있는 결로 삼고, 좌우 벽에는 먹의 밤과 빛의 지평선, 삼각 면의 접힘 들, 비스듬한 빛의 길, 주홍의 맥과 백금 수직선을 벽면 셰이더 그림으로 두었다.
 - 작품 50(「보이지 않는 기둥과 빛의 지층」)은 쉰 번째 작업으로, 한밤의 먹 위에 빛의 지층이 수평의 파동으로 겹겹이 놓이고 그 앞에 그려지지 않은 다섯 기둥이 서 있는 방이다. 백금빛, 오래된 금빛, 맑은 푸른 기운과 두 줄의 주홍 맥이 두께를 달리하는 지층을 이루고, 기둥이 서 있는 자리에서 지층의 빛이 멈추며 지층이 기둥의 곁에서 휘어 오르고, 밝은 지층이 스치는 가장자리에만 가는 빛의 실이 걸린다. 밝은 띠 안에는 고운 결정이 내려앉고, 세 백금빛 수직선(한가운데 선은 가장 큰 기둥의 몸 위를 지난다)과 두 주홍빛 수평선이 화면을 가른다. 정지 도판과 살아 있는 캔버스(`live_50_invisible_pillars_and_strata_of_light.html`) 두 매체 — 살아 있는 캔버스에서는 지층을 눌러 그 높이를 따라 빛의 파동을 보내고, 끌어 이어 가며, 머물러 위아래로 빛의 금을 세우고, 아래의 STRATUM DENSITY 축으로 지층의 밀도를 옮기며, SOUND를 켤 수 있다(기본 꺼짐). 3D 전시관 50실(LVI · The Invisible-Pillars-and-Strata-of-Light Room, 49실 북쪽 벽의 문에서 이어지는 마지막 방)은 그 판을 바닥 전체의 살아 있는 결로 삼고, 좌우 벽에는 지층과 다섯 기둥, 기둥 곁에서 휘어 오르는 빛, 가장자리의 실과 결정, 백금과 주홍의 축선을 벽면 셰이더 그림으로 두었다.
 - 작품 51(「닿기 직전의 간섭」)은 한 장의 한지 위에 두 진원지가 마주 서 있는 작업이다. 왼쪽에는 쪽빛과 먹, 오른쪽에는 구운 주홍과 흙빛의 안료가 고여 있고, 두 진원지에서 동심의 모세관 물결이 퍼져 나와 아직 닿지 않은 좁은 틈에서 겹친다. 마루가 겹치는 자리에서는 안료가 걷혀 한지가 드러나고 골이 겹치는 자리에서는 안료가 가라앉아 밤이 되며, 마루가 골을 만나는 자리에는 조용한 쌍곡선의 격자가 놓인다. 왼쪽 파면에는 백금빛 실, 오른쪽 파면에는 오래된 금빛 실이 얹히고, 틈의 한가운데에는 표면장력이 뽑아 올린 가느다란 액체의 목이 방울을 맺으려 한다. 위아래로는 먹구름이 밀려와 밤을 이루고, 세 백금빛 수직선(황금비 자리 둘과 한가운데 — 틈의 방울 위를 지난다)과 두 주홍빛 수평선이 화면을 가른다. 정지 도판과 살아 있는 캔버스(`live_51_interference_before_touch.html`) 두 매체 — 살아 있는 캔버스에서는 좌우로 끌어 두 진원지를 벌리거나 가까이 밀고, 위아래로 끌어 오른쪽 물결의 위상을 밀며, 빈 곳을 누르거나 DISTANCE·PHASE Δ 축으로 물방울을 떨어뜨린다(SOUND를 켜면 거의 같은 높이의 두 목소리가 맥놀이한다, 기본 꺼짐). 3D 전시관 51실(LVII · The Interference-Before-Touch Room, 50실 북쪽 벽의 문에서 이어지는 마지막 방)은 그 판을 바닥 전체의 살아 있는 결로 삼고, 좌우 벽에는 두 진원지와 물결의 간섭, 백금과 금의 실, 액체의 목과 방울, 백금과 주홍의 축선을 벽면 셰이더 그림으로 두었다.
+- 작품 52(「어둠이 남긴 좌표」)는 바랜 한지 한 장 위에 어둠이 다녀간 자리를 그린 작업이다. 황금비가 만나는 자리 — 화면의 왼쪽 위 — 에 하나의 어둠이 앉아 있고, 그 둘레로 유선과 등퍼텐셜선 두 벌의 가는 좌표선이 흐르다가 어둠에 가까워질수록 서로를 향해 조여들어 끝내 한 점으로 모여 스스로 검게 굳었다. 두 벌의 선은 어디서나 직각으로 만나며, 좌표망 위로 수천 개의 작은 어두운 입자가 밀려 흘러 점선과 짧은 실선의 궤적을 남기고 어둠의 가장자리에서 사라진다. 어둠의 둘레에는 성긴 눈금이 하나의 계기판처럼 둘러 있고, 황금비의 다른 교차점인 오른쪽 아래에는 연단빛 점을 품은 작은 어둠이 하나 더 있으며, 좌표망의 마디마디에는 먹빛과 연단빛의 십자 표식이 꽂혀 있다. 두 줄의 세로선과 가로선 — 위의 것은 연단빛, 아래의 것은 먹빛 — 이 화면을 가르고 가장자리에는 측정 눈금이 놓인다. 정지 도판과 살아 있는 캔버스(`live_52_coordinates_left_by_darkness.html`) 두 매체 — 살아 있는 캔버스에서는 화면을 눌러 그 자리에 어둠을 솟게 하고, 누른 채 끌어 어둠과 좌표선을 손길 따라 옮기며, 손을 떼어 십자 표식을 남기고, 아래의 COORDINATE DENSITY 축으로 선들의 밀도를 옮긴다(SOUND 기본 꺼짐 · NEW SHEET · SAVE). 3D 전시관 52실(LVIII · The Coordinates-Left-by-Darkness Room, 51실 북쪽 벽의 문에서 이어지는 마지막 방)은 그 판을 바닥 전체의 살아 있는 결로 삼고, 좌우 벽에는 한지 뼈빛 바탕 위의 먹빛 좌표망, 계기판 눈금을 두른 어둠, 작은 어둠과 십자 표식, 연단빛과 먹빛의 축선을 벽면 셰이더 그림으로 두었다.
