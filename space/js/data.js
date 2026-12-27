@@ -1496,6 +1496,36 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "58",
+    slug: "work-58",
+    en: "The Hexagons Where Warmth Rises",
+    ko: "온기가 오르는 육각형",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_58.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last four works painted the places light leaves as it passes through matter and is returned: a thick slab of glass gathering light into a web on the surface beneath, sand sifted over a black lacquer plate settling along the nodal lines where sound had stopped, black ferrofluid in a dish returning the room as a field of peaks, and a soap film on a brass hoop painting colour out of nothing but thickness. This time it is neither a solid passing light nor a film making colour by its thickness. It is a single thin layer of gently warmed, flowing liquid. Oil neither lets light pass nor returns it whole like a mirror; instead its surface swells and dips very slightly with temperature and breaks the lamp of the room into dozens of small mirrors.",
+        "The pan is obsidian. On a black plate where the flow lines of cooling volcanic glass lie long from left to right rests a smooth elliptic surface of oil. The glass wall where the oil touches is a ground, smooth, blue-black glass, and only on its upper-left shoulder, where the pale lamplight falls, does a long cold sheen flash. Around it runs a hammered copper band. Every hammer blow left a round flat facet that scatters the light a little differently; on the upper left the copper glows pale gold and on the lower right it falls to a dark red-green patina. Ten rivets with round heads are set around the band, with a trace of verdigris in the crevices now and then.",
+        "Across the oil lie cells close to hexagons. Each cell rises in the middle on a warm upwelling into a flat top, and at the wall where it meets its neighbours the surface drops steeply into a groove. Each groove, out of the lamp, sinks black and draws the walls of the hexagon; the tops each lean a little in their own direction, so one cell faces the lamp and is bright gold, another turns obliquely away into deep amber, and another catches the filament of the lamp on its shoulder and wears a single white spark on its brow. The cells are a little smaller in the middle and larger toward the edge, and before the cold ring of the border they sink lower and lower and melt into a smooth mirror of oil. At that border a raised meniscus of oil draws the lamp out into a single ring of sheen.",
+        "The lamp hangs overhead, tilted a little to the upper left from the vertical. So every top near the level is warm amber, but a shoulder leaning toward the lamp flashes the brighter gold, and the opposite shoulder and the grooves fall to blue-tinged black. The rest of the room is dark. From the dark the lamp spreads obliquely, laying a faint amber haze on the oil, and within it the golden cells of the hexagons light one by one.",
+        "Outside the pan lie more of the same room. At the lower left a spilled pool of oil spreads flat and takes the lamp as a single bright band, with three small drops rolling beside it like beads of clarified amber. At the upper right a hammered copper lid of the same pan lies face down; its rounded crown takes the lamp, its upper-left shoulder glows softly, and a small spark settles on the knob at its centre. At the lower right lies a small dial thermometer in a brass bezel: on an ivory face tick marks run over 270 degrees, the needle points to the upper right, the warm side, and a white sheen of the glass cover crosses the face obliquely. Thermometer, drops and lid all cast their small shadows toward the lower right, away from the lamp at the upper left.",
+      ],
+      ko: [
+        "지난 네 점은 빛이 물질을 지나고 되비치는 자리를 이어 그렸다. 두꺼운 유리 덩이를 통과한 빛이 상 위에 그물을 맺던 자리, 검은 옻 강판 위에 뿌린 모래가 소리가 멎은 마디선을 따라 능선이 되던 자리, 접시에 담긴 검은 자성 유체가 방의 빛을 되비추며 봉우리를 세우던 자리, 그리고 놋쇠 고리 위의 비눗막이 두께만으로 색을 지던 자리. 이번에는 빛을 지나 보내는 고체도, 두께로 색을 짓는 막도 아니다. 조금 데운, 흐르는 액체 한 겹이다. 기름은 빛을 거의 통과시키지도, 거울처럼 전부 되비추지도 않는다. 대신 그 표면이 온도에 따라 아주 작게 부풀고 가라앉으며, 방의 등불을 수십 개의 작은 거울로 나누어 되비춘다.",
+        "팬은 흑요석이다. 화산유리가 식으며 흐른 결이 좌우로 길게 누운 검은 판 위에, 안쪽으로 완만한 타원의 기름면이 놓여 있다. 기름이 닿는 가장자리의 흑요석 벽은 깎아 낸 듯 매끈한 검푸른 유리로, 창백한 등불빛이 닿는 왼쪽 위 어깨에서만 길게 푸른 윤이 번쩍인다. 그 바깥으로는 망치로 두드린 구리띠가 한 바퀴 두르고 있다. 두드린 자리마다 둥글고 납작한 면이 생겨 빛이 조금씩 다르게 흩어지고, 등불이 닿는 왼쪽 위에서 구리는 황백색으로 달아오르며 오른쪽 아래에서는 검붉은 녹빛으로 가라앉는다. 띠 위에는 둥근 머리의 못이 열 개 박혀 있고, 이따금 틈새에 푸른 녹이 끼어 있다.",
+        "기름면 위에는 육각형에 가까운 세포들이 깔려 있다. 세포마다 가운데는 따뜻한 상승류로 부풀어 올라 평평한 꼭대기를 이루고, 이웃한 세포와 만나는 벽에서는 표면이 가파르게 꺼져 골을 만든다. 그 골은 등불을 벗어나 검게 가라앉아 육각형의 벽을 그리고, 꼭대기는 제각기 다른 방향으로 아주 조금씩 기울어져 있어 어떤 세포는 등불을 정면으로 받아 환한 금빛이고, 어떤 세포는 비스듬히 벗어나 깊은 호박빛이며, 어떤 세포는 어깨에 등불의 필라멘트를 걸어 하얀 반짝임 하나를 이마에 얹고 있다. 세포의 크기는 가운데가 조금 작고 가장자리로 갈수록 커지며, 고리 모양의 차가운 테두리에 닿기 전에 세포들은 점점 낮아져 매끈한 기름 거울로 녹아든다. 그 테두리에는 벽을 타고 오르는 기름의 가장자리가 등불을 길게 늘이며 한 겹의 윤을 두른다.",
+        "등불은 머리 위, 연직에서 살짝 왼쪽 위로 기울어져 있다. 그래서 수평에 가까운 꼭대기는 모두 따뜻한 호박빛이지만, 등불 쪽으로 기운 어깨는 더 밝은 금빛으로 번쩍이고, 등불을 벗어난 반대쪽 어깨와 골은 푸른기가 도는 검정으로 떨어진다. 방의 나머지는 어둡다. 어둠 속에서 등불이 비스듬히 퍼져 기름 위에 아주 약한 호박빛 안개를 깔고, 그 안에서 육각형의 금빛 세포들이 하나씩 켜진다.",
+        "팬 바깥에도 같은 방의 온기가 놓여 있다. 왼쪽 아래에는 흘린 기름 한 웅덩이가 납작하게 퍼져 등불을 한 줄의 밝은 띠로 받고 있고, 그 곁에 작은 방울 셋이 맑은 호박구슬처럼 굴고 있다. 오른쪽 위에는 팬과 같은 망치 구리 뚜껑이 엎어져 있으며, 둥근 꼭대기에서 등불을 받아 왼쪽 어깨가 부드럽게 빛나고 가운데 손잡이에 작은 반짝임이 맺힌다. 오른쪽 아래에는 놋쇠 테두리의 작은 다이얼 온도계가 놓여 있다. 상아빛 문자판에는 270도에 걸쳐 눈금이 새겨져 있고, 바늘은 따뜻한 쪽인 오른쪽 위를 가리키며, 문자판 위로 유리덮개의 흰 윤이 비스듬히 지난다. 온도계와 기름방울, 뚜껑은 모두 왼쪽 위의 등불을 향해 잔그림자를 오른쪽 아래로 드리운다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1569,12 +1599,13 @@ export const ZONES = {
   r55: { en: "LXI · The Ridge-Where-Silence-Settles Room", ko: "LXI · 침묵이 가라앉는 능선의 방" },
   r56: { en: "LXII · The Peaks-Where-Pull-Rises Room", ko: "LXII · 끌림이 세운 봉우리의 방" },
   r57: { en: "LXIII · The Thickness-Where-Light-Overlaps Room", ko: "LXIII · 빛이 겹치는 두께의 방" },
+  r58: { en: "LXIV · The Hexagons-Where-Warmth-Rises Room", ko: "LXIV · 온기가 오르는 육각형의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-seven works in space · 2026", ko: "공간 속의 쉰일곱 점 · 2026" },
+  veilLine: { en: "Fifty-eight works in space · 2026", ko: "공간 속의 쉰여덟 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1672,4 +1703,5 @@ export const VIEWS = {
   work55: { pos: [-26.4, 1.58, -584.6], yaw: 0, pitch: 0.03 },
   work56: { pos: [-26.4, 1.58, -597.2], yaw: 0, pitch: 0.03 },
   work57: { pos: [-26.4, 1.58, -609.8], yaw: 0, pitch: 0.03 },
+  work58: { pos: [-26.4, 1.58, -622.4], yaw: 0, pitch: 0.03 },
 };

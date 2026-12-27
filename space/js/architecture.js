@@ -2023,6 +2023,323 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 58 wall painting */
+// The side walls of room LXIV are painted in the shader itself: a shallow pan of polished black obsidian on a
+// dark smoky table, heated from below. A thin film of oil has risen into a honeycomb of hexagonal cells — each
+// crown tilted a little its own way so the lamp overhead (upper left) breaks into gold on some and falls into
+// dark bronze on others; the grooves between the cells sink into dark amber; a few crowns wear a small star
+// where the filament catches. Around the pan runs a hammered copper band with ten round rivets, inside it a ring
+// of blue-black obsidian wall with a cold sheen on the upper-left shoulder, and a meniscus of oil catching the
+// lamp in a bright arc. A hammered copper lid lies at the upper right, a brass dial thermometer at the lower right
+// and a spilled pool of oil with three drops at the lower left.
+
+function warmHexWallMaterial() {
+  // room 58 — the hexagons where warmth rises: obsidian pan, hammered copper band, hexagonal oil cells.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+// hex tiling: centres at (i, j*sqrt3) and (i+0.5, j*sqrt3+sqrt3/2); circumradius 0.577, inradius 0.5
+vec4 hexCoords(vec2 uv){
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec4 hC = floor(vec4(uv, uv - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+  vec4 h = vec4(uv - hC.xy * s, uv - (hC.zw + 0.5) * s);
+  return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hC.xy) : vec4(h.zw, hC.zw + 0.5);
+}
+
+void main(){
+  float PI = 3.14159265;
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+  float edge = min(min(vUv.x, 1.0 - vUv.x) * uW, min(vUv.y, 1.0 - vUv.y) * uH);
+
+  vec2 pc = vec2(0.0, 0.04);
+  float Ro = 2.22;              // outer copper radius
+  float Rb = Ro - 0.17;         // copper inner = obsidian outer
+  float Rg = Rb - 0.065;        // oil radius (obsidian inner)
+  vec2 q = p - pc;
+  float r = length(q);
+  float ang = atan(q.y, q.x);
+
+  // ---------------------------------------------------------------- the table: dark smoky obsidian floor
+  float v1 = fbm(vec2(x * 0.42 + 2.0, y * 0.85 + 5.0));
+  float v2 = fbm(vec2(x * 1.5 + 8.0, y * 3.0 + 1.0));
+  float cloud = fbm(vec2(x * 0.95 + 13.0, y * 1.7 + 7.0));
+  float stk = 0.6 * vn(vec2(x * 0.5, y * 9.0)) + 0.4 * vn(vec2(x * 1.1 + 3.0, y * 22.0 + 2.0));
+  vec3 table = mix(vec3(0.010, 0.006, 0.005), vec3(0.105, 0.052, 0.030), clamp(0.45 * v1 + 0.30 * v2 + 0.38 * cloud, 0.0, 1.0));
+  table *= 0.68 + 0.50 * stk;
+  // warm lamp glow entering from the upper left
+  float litB = clamp(0.50 - x * 0.080 + y * 0.115, 0.0, 1.0);
+  table *= 0.28 + 1.15 * litB;
+  table += vec3(0.075, 0.036, 0.015) * (0.55 * gs(length(p - vec2(-4.2, 1.9)), 2.8));
+  table += vec3(0.016, 0.008, 0.004) * clamp(0.35 + x * 0.06 - y * 0.06, 0.0, 1.0);
+  // a faint diagonal streak of light across the table (the lamp's sheen)
+  float streak = gs((x * 0.42 + y * 0.90) + 0.9 + 0.25 * vn(p * 0.6), 0.55);
+  table += vec3(0.06, 0.032, 0.015) * (0.35 * streak * clamp(0.55 - x * 0.06 + y * 0.06, 0.0, 1.0));
+  // pan shadow cast to the lower right
+  float sdw = length(q - vec2(0.28, -0.32));
+  table *= 1.0 - 0.52 * smoothstep(Ro + 0.55, Ro - 0.05, sdw);
+  table *= 1.0 - 0.30 * smoothstep(Ro - 0.02, Ro + 0.02, r) * smoothstep(Ro + 0.9, Ro + 0.02, r) * 0.0;
+  vec3 col = table;
+
+  // ---------------------------------------------------------------- the lid, upper right (under the pan shadow layer)
+  {
+    vec2 lc = pc + vec2(2.72, 2.02);
+    float rm = 0.40;
+    vec2 dl = p - lc; float rl = length(dl);
+    float shd = smoothstep(rm + 0.20, rm - 0.06, length(dl - vec2(0.09, -0.10)));
+    col *= 1.0 - 0.45 * shd;
+    float lidM = smoothstep(rm + 0.006, rm - 0.006, rl);
+    if (lidM > 0.001) {
+      float lx = dl.x / rm, ly = dl.y / rm;
+      float llit = clamp(0.60 - lx * 0.42 + ly * 0.46, 0.0, 1.0);
+      float turns = 0.5 + 0.5 * sin(rl * 58.0 + 2.2 * vn(dl * 3.0 + 4.0));
+      float ham = fbm(dl * 5.0 + 7.0);
+      vec3 lidC = mix(vec3(0.14, 0.055, 0.018), vec3(0.88, 0.48, 0.15), pow(llit, 1.25));
+      lidC *= 0.78 + 0.22 * turns + 0.26 * (ham - 0.45);
+      lidC += vec3(1.0, 0.72, 0.36) * (0.50 * pow(llit, 5.0));
+      lidC *= 1.0 - 0.35 * gs(rl - rm, 0.016);
+      lidC += vec3(1.0, 0.86, 0.58) * (0.22 * gs(rl - rm * 0.88, 0.018));
+      // the knob at the centre
+      float kn = smoothstep(0.085, 0.060, rl);
+      if (kn > 0.001) {
+        float kl = clamp(0.55 - dl.x * 9.0 + dl.y * 9.0, 0.0, 1.0);
+        vec3 kc = mix(vec3(0.24, 0.13, 0.05), vec3(1.0, 0.88, 0.58), kl);
+        kc += vec3(1.0, 0.95, 0.8) * (0.55 * gs(length(dl - vec2(-0.022, 0.026)), 0.018));
+        lidC = mix(lidC, kc, kn);
+      }
+      col = mix(col, lidC, lidM);
+    }
+  }
+
+  // ---------------------------------------------------------------- the thermometer, lower right
+  {
+    vec2 tc = pc + vec2(2.92, -2.08);
+    float rm = 0.265;
+    vec2 dt2 = p - tc; float rt = length(dt2);
+    float shd = smoothstep(rm + 0.17, rm - 0.04, length(dt2 - vec2(0.07, -0.08)));
+    col *= 1.0 - 0.42 * shd;
+    float bez = smoothstep(rm + 0.006, rm - 0.006, rt) * smoothstep(rm * 0.80 - 0.006, rm * 0.80 + 0.006, rt);
+    if (bez > 0.001) {
+      float bl = clamp(0.58 - dt2.x / rm * 0.34 + dt2.y / rm * 0.40, 0.0, 1.0);
+      vec3 br = mix(vec3(0.18, 0.10, 0.035), vec3(0.86, 0.62, 0.28), pow(bl, 1.1));
+      br += vec3(1.0, 0.86, 0.55) * (0.35 * pow(bl, 4.0));
+      br *= 1.0 - 0.30 * gs(rt - rm, 0.012);
+      col = mix(col, br, bez);
+    }
+    float face = smoothstep(rm * 0.80 + 0.004, rm * 0.80 - 0.006, rt);
+    if (face > 0.001) {
+      vec3 fc = vec3(0.90, 0.85, 0.74) * (0.88 + 0.10 * (0.5 - dt2.y / rm * 0.5));
+      float aa = atan(dt2.y, dt2.x);
+      float tt = mod(-0.75 * PI - aa, 2.0 * PI);
+      // ticks around the 270-degree dial
+      if (tt < 1.5 * PI) {
+        float tk = abs(fract(tt / (1.5 * PI) * 36.0) - 0.5);
+        float tick = smoothstep(0.46, 0.40, tk) * smoothstep(rm * 0.46, rm * 0.52, rt) * smoothstep(rm * 0.72, rm * 0.66, rt);
+        fc = mix(fc, vec3(0.22, 0.17, 0.12), 0.75 * tick);
+      }
+      // warm zone band (55-135), red
+      float warm = smoothstep(0.64, 0.74, tt) * smoothstep(1.36, 1.26, tt);
+      fc = mix(fc, vec3(0.72, 0.20, 0.10), 0.75 * warm * smoothstep(rm * 0.62, rm * 0.68, rt) * smoothstep(rm * 0.80, rm * 0.74, rt));
+      // needle pointing to the upper right
+      vec2 nd = vec2(0.7071, 0.7071);
+      float along = dot(dt2, nd);
+      float perp = abs(dot(dt2, vec2(-0.7071, 0.7071)));
+      float needle = smoothstep(0.016, 0.006, perp) * smoothstep(0.0, 0.02, along) * smoothstep(rm * 0.74, rm * 0.66, along);
+      fc = mix(fc, vec3(0.72, 0.15, 0.07), needle);
+      fc = mix(fc, vec3(0.30, 0.22, 0.12), smoothstep(0.030, 0.020, rt));
+      // glass sheen across the face
+      float gl = gs((dt2.x * 0.55 + dt2.y * 0.83) + 0.05, 0.045) * (1.0 - smoothstep(rm * 0.1, rm * 0.75, rt)) * 0.35;
+      fc += vec3(1.0, 0.98, 0.94) * gl;
+      fc *= 1.0 - 0.30 * smoothstep(rm * 0.62, rm * 0.82, rt);
+      col = mix(col, fc, face);
+    }
+  }
+
+  // ---------------------------------------------------------------- the spilled pool and three drops, lower left
+  {
+    vec2 pl = pc + vec2(-3.28, -2.02);
+    vec2 dq = p - pl;
+    float ca = cos(-0.26), sa = sin(-0.26);
+    vec2 er = vec2(ca * dq.x - sa * dq.y, sa * dq.x + ca * dq.y);
+    float pn = 0.08 * (vn(p * 3.4 + 5.0) - 0.5);
+    float rr = length(er / vec2(0.66, 0.285)) + pn;
+    float poolM = smoothstep(1.03, 0.96, rr);
+    if (poolM > 0.001) {
+      float dome = sqrt(max(1.0 - rr * rr, 0.0));
+      float pv = 0.5 + 0.5 * er.y / 0.285;       // 0 lower .. 1 upper edge
+      vec3 pcA = mix(vec3(0.16, 0.070, 0.018), vec3(0.72, 0.36, 0.075), clamp(0.25 + 0.75 * dome, 0.0, 1.0));
+      // the lamp's band across the pool
+      float band = gs(er.y + 0.055 + 0.05 * er.x, 0.055);
+      pcA += vec3(1.0, 0.74, 0.30) * (0.80 * band * (0.45 + 0.55 * dome));
+      pcA += vec3(1.0, 0.90, 0.65) * (0.50 * gs(er.y + 0.085 + 0.05 * er.x, 0.018) * dome);
+      // dark contact line and golden rim
+      float contact = smoothstep(0.90, 0.97, rr) * smoothstep(1.03, 0.99, rr);
+      pcA = mix(pcA, vec3(0.05, 0.025, 0.010), 0.55 * contact);
+      pcA += vec3(1.0, 0.70, 0.32) * (0.35 * gs(rr - 0.985, 0.022) * clamp(0.55 - dq.x * 0.5 + dq.y * 0.7, 0.0, 1.0));
+      col = mix(col, pcA, poolM);
+    }
+    // three drops
+    vec2 dc0 = pl + vec2(-0.78, -0.10); float rd0 = 0.075;
+    vec2 dc1 = pl + vec2(-0.60, -0.30); float rd1 = 0.045;
+    vec2 dc2 = pl + vec2(0.72, -0.16);  float rd2 = 0.032;
+    for (int k = 0; k < 3; k++) {
+      vec2 dc = (k == 0) ? dc0 : ((k == 1) ? dc1 : dc2);
+      float rd = (k == 0) ? rd0 : ((k == 1) ? rd1 : rd2);
+      vec2 dd = p - dc;
+      col *= 1.0 - 0.40 * smoothstep(rd * 1.5 + 0.05, rd * 0.5, length(dd - vec2(0.03, -0.03)));
+      float dm = smoothstep(rd + 0.004, rd - 0.004, length(dd));
+      if (dm > 0.001) {
+        float nz = sqrt(max(1.0 - dot(dd, dd) / (rd * rd), 0.0));
+        vec3 dcol = mix(vec3(0.30, 0.14, 0.035), vec3(0.95, 0.55, 0.13), 0.45 + 0.45 * nz);
+        dcol += vec3(1.0, 0.88, 0.60) * (0.70 * gs(length(dd - vec2(-rd * 0.30, rd * 0.34)), rd * 0.34));
+        dcol *= 1.0 - 0.30 * gs(length(dd) - rd, 0.008);
+        col = mix(col, dcol, dm);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- the pan: copper band
+  float band = smoothstep(Ro + 0.006, Ro - 0.008, r) * smoothstep(Rb - 0.006, Rb + 0.008, r);
+  if (band > 0.001) {
+    float ringT = (r - Rb) / (Ro - Rb);
+    float hammer = fbm(vec2(x * 1.15 + 3.7, y * 1.15 + 9.1));
+    float facet = 0.55 * vn(vec2(x * 2.7 + 1.0, y * 2.7 + 4.0)) + 0.45 * vn(vec2(x * 5.6, y * 5.6));
+    float litC = clamp(0.52 - q.x * 0.155 + q.y * 0.185, 0.0, 1.0);
+    vec3 cuDark = vec3(0.13, 0.045, 0.012);
+    vec3 cuMid  = vec3(0.52, 0.225, 0.058);
+    vec3 cuHi   = vec3(1.00, 0.60, 0.20);
+    vec3 cop = mix(cuDark, cuMid, clamp(litC * 1.30, 0.0, 1.0));
+    cop = mix(cop, cuHi, pow(clamp(litC, 0.0, 1.0), 3.0) * 0.70);
+    cop *= 0.56 + 0.58 * hammer + 0.26 * (facet - 0.5);
+    cop *= 0.90 + 0.10 * sin(ringT * 30.0 + 1.5 * vn(p * 2.0));
+    // a faint verdigris in the crevices at the lower right
+    cop = mix(cop, vec3(0.09, 0.16, 0.13), 0.35 * clamp(0.30 - q.x * 0.10 - q.y * 0.06, 0.0, 1.0));
+    cop *= 1.0 - 0.35 * gs(r - Ro, 0.010) - 0.30 * gs(r - Rb, 0.008);
+    // ten round rivets
+    float rk = floor((ang + PI) / (2.0 * PI) * 10.0 + 0.5);
+    float aa = (rk / 10.0) * 2.0 * PI - PI;
+    vec2 rc = vec2(cos(aa), sin(aa)) * (Rb + 0.085);
+    vec2 rq = q - rc; float rrv = length(rq);
+    float riv = smoothstep(0.046, 0.036, rrv);
+    if (riv > 0.001) {
+      float rlit = clamp(0.58 - rq.x * 14.0 + rq.y * 14.0, 0.0, 1.0);
+      vec3 rcol = mix(vec3(0.26, 0.13, 0.05), vec3(1.0, 0.87, 0.58), rlit);
+      rcol *= 0.78 + 0.30 * smoothstep(0.046, 0.006, rrv);
+      rcol *= 1.0 - 0.45 * gs(rrv - 0.044, 0.006);
+      cop = mix(cop, rcol, riv);
+    }
+    col = mix(col, cop, band);
+  }
+
+  // ---------------------------------------------------------------- the obsidian wall inside the band
+  float obsM = smoothstep(Rb + 0.006, Rb - 0.006, r) * smoothstep(Rg - 0.006, Rg + 0.006, r);
+  if (obsM > 0.001) {
+    float sh = exp(-pow((ang - 2.35) / 0.62, 2.0));
+    float sc0 = fbm(vec2(ang * 3.0, (r - Rg) * 22.0));
+    vec3 obs = vec3(0.008, 0.012, 0.022);
+    obs += vec3(0.03, 0.07, 0.15) * (0.10 + 0.90 * sh) * (0.45 + 0.55 * sc0);
+    obs += vec3(0.50, 0.66, 0.84) * (0.55 * pow(sh, 4.0) * gs(r - (Rb - 0.008), 0.010));
+    obs += vec3(0.22, 0.35, 0.52) * (0.25 * pow(sh, 3.0) * gs(r - (Rg + 0.010), 0.008));
+    col = mix(col, obs, obsM);
+  }
+
+  // ---------------------------------------------------------------- the oil: hexagons of warm oil
+  float oilM = smoothstep(Rg + 0.004, Rg - 0.010, r);
+  if (oilM > 0.001) {
+    vec2 lut = vec2(-1.20, 1.08);              // the lamp, in the plane of the pan, upper left
+    vec2 req = -(lut - q) / 4.0;               // the slope that returns the lamp
+
+    // rotate the hex lattice slightly, let the cells grow toward the rim, and warp the walls so they meander
+    float ca = cos(0.20), sa = sin(0.20);
+    float rr = clamp(r / Rg, 0.0, 1.0);
+    vec2 cq = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y) / (0.455 + 0.17 * rr);
+    cq += 0.11 * (vec2(vn(cq * 0.75 + 3.0), vn(cq * 0.75 + 11.0)) - 0.5);
+
+    vec4 hx = hexCoords(cq);
+    vec2 hl = hx.xy; vec2 hid = hx.zw;
+    float e = 0.5 - max(abs(hl.x), 0.5 * abs(hl.x) + 0.8660254 * abs(hl.y));
+    float sc = clamp(e / 0.5, 0.0, 1.0);       // 0 at wall, 1 at centre
+
+    // the cells fade into a smooth mirror ring at the cold rim
+    float cellFade = 1.0 - smoothstep(0.74, 0.95, rr);
+    float top = smoothstep(0.045, 0.25, sc);
+    top *= cellFade;
+
+    // each cell its own tilt and its own warmth
+    float t1 = h21(hid + 1.7), t2 = h21(hid + 5.3), t3 = h21(hid + 9.1);
+    float ta = 6.2831853 * t1;
+    float tm = (0.26 + 0.72 * t2) * (0.70 + 0.42 * length(req));
+    vec2 T = tm * vec2(cos(ta), sin(ta));
+    float d2 = dot(T * cellFade - req, T * cellFade - req);
+    float crown = exp(-d2 / 0.40);
+    // the slight lean of the whole pan toward the lamp
+    crown = mix(crown, 1.0, 0.06 * cellFade);
+    // some cells run hotter than others, and each crown's surface is a little mottled like wet glass
+    float mot = 0.72 + 0.56 * vn(hl * 4.5 + hid * 3.1);
+    crown *= (0.42 + 0.78 * t3) * mot;
+
+    // the smooth amber mirror at the rim
+    float mreq = dot(req, req);
+    float mirror = exp(-mreq / 2.2) * 0.55 + 0.05;
+
+    float b = 0.030 + (0.16 + 0.80 * crown) * top;
+    b = mix(mirror, b, smoothstep(0.0, 0.45, cellFade));
+
+    vec3 cDark = vec3(0.060, 0.022, 0.006);
+    vec3 cAmber = vec3(0.46, 0.21, 0.040);
+    vec3 cGold = vec3(1.00, 0.64, 0.19);
+    vec3 cc = mix(cDark, cAmber, clamp(b * 1.5, 0.0, 1.0));
+    cc = mix(cc, cGold, pow(clamp(b - 0.20, 0.0, 1.0), 1.3) * 1.10);
+    // the crown's dome: a gentle lift toward its centre
+    cc *= 0.78 + 0.40 * smoothstep(0.25, 1.0, sc) * cellFade;
+    // grooves darken toward the wall
+    cc *= 0.55 + 0.45 * top + 0.30 * (1.0 - cellFade) * (0.35 + 0.65 * exp(-mreq / 1.2));
+
+    // a star-like spark where the filament catches a shoulder
+    vec2 sp = vec2((h21(hid + 13.3) - 0.5) * 0.5, (h21(hid + 17.9) - 0.5) * 0.5);
+    float sparkDot = smoothstep(0.060, 0.010, length(hl - sp));
+    float sparkOn = step(0.72, h21(hid + 21.1)) * smoothstep(0.30, 0.70, crown) * cellFade * smoothstep(0.3, 0.7, sc);
+    cc += vec3(1.0, 0.82, 0.50) * (0.75 * sparkDot * sparkOn);
+
+    // the meniscus of oil climbing the obsidian wall: a bright arc on the lamp side
+    float men = gs(r - (Rg - 0.050), 0.036) * (0.22 + 0.78 * pow(0.5 + 0.5 * cos(ang - 2.32), 2.0));
+    cc += vec3(1.00, 0.72, 0.32) * (0.85 * men);
+    // the thin dark shadow the wall casts inside the oil, on the far side from the lamp
+    cc *= 1.0 - 0.50 * gs(r - (Rg - 0.085), 0.030) * (0.35 + 0.65 * pow(0.5 + 0.5 * cos(ang + 0.82), 1.5));
+
+    // a soft warm glow lying on the oil from the lamp
+    cc += vec3(0.10, 0.045, 0.014) * (0.55 * exp(-length(q - lut) * 0.55));
+
+    col = mix(col, cc, oilM);
+  }
+
+  // ---------------------------------------------------------------- finish: filmic tone, vignette, grain
+  col = pow(aces(col * 0.95), vec3(1.0 / 2.2));
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  col = clamp(mix(vec3(lum), col, 1.14), 0.0, 1.0);
+  float vx_ = x / (uW * 0.58), vy_ = y / (uH * 0.58);
+  float rv = sqrt(vx_ * vx_ + vy_ * vy_);
+  col *= 1.0 - 0.38 * smoothstep(0.72, 1.34, rv);
+  col *= 0.92 + 0.12 * smoothstep(0.0, 0.5, edge);
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -2241,6 +2558,8 @@ export const NAV_CELLS = [
   { id: "r56", zone: "r56", rect: [-32.0, -20.8, -600.6, -588.4] },
   { id: "d_l5657", zone: "r57", rect: [-23.6, -22.0, -601.22, -600.22] },
   { id: "r57", zone: "r57", rect: [-32.0, -20.8, -612.8, -600.6] },
+  { id: "d_l5758", zone: "r58", rect: [-23.6, -22.0, -613.82, -612.42] },
+  { id: "r58", zone: "r58", rect: [-32.0, -20.8, -625.4, -613.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -2366,7 +2685,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -7056,7 +7375,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -601.01, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXIII. ROOM 57 — THE THICKNESS-WHERE-LIGHT-OVERLAPS ROOM */
-  // North of the peaks where pull rises, and the last room of the gallery: on a dark slate table a round hoop
+  // North of the peaks where pull rises: on a dark slate table a round hoop
   // of darkened brass stretches a single soap film, its colour born only of thickness — interference bands,
   // Newton rings, a black-film pool, floating bubbles and a spilled puddle. The floor is the film, quietly alive.
   const R57 = { x0: -32.0, x1: -20.8, z0: -613.2, z1: -600.6, cx: -26.4, cz: -606.9 };
@@ -7067,7 +7386,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H57, -613.6, -600.6, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H57, -613.6, -600.6, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H57, -613.6, -613.2, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -613.6, -613.2, H57, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 58
   // the room-57 side of the shared wall with room 56, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -601.02, -601.00, H57, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H57, H57 + 0.4, -613.6, -600.6, [], M.blackWall);   // ceiling
@@ -7108,6 +7427,63 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -606.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -606.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -613.61, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXIV. ROOM 58 — THE HEXAGONS-WHERE-WARMTH-RISES ROOM */
+  // North of the thickness where light overlaps, and the last room of the gallery: a shallow pan of polished black
+  // obsidian holds a thin film of oil heated from below; warm oil rises from the middle of each cell and cool oil
+  // sinks along the walls between them, so the surface has risen into a honeycomb of flat-topped lenses that
+  // return the lamp overhead as gold — some bright, some dark bronze, a few with a small star where the filament
+  // catches. A hammered copper band with ten rivets, a copper lid, a brass dial thermometer and a spilled pool of
+  // oil lie around it. The floor is the same pan, quietly alive.
+  const R58 = { x0: -32.0, x1: -20.8, z0: -625.8, z1: -613.2, cx: -26.4, cz: -619.5 };
+  const H58 = 5.4;
+
+  // threshold through the doorway from room 57's north wall
+  addFloor(-23.6, -22.0, -613.2, -612.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H58, -626.2, -613.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H58, -626.2, -613.2, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H58, -626.2, -625.8, M.blackWall);                // north — the plate wall (the last room)
+  // the room-58 side of the shared wall with room 57, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -613.22, -613.20, H58, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H58, H58 + 0.4, -626.2, -613.2, [], M.blackWall);   // ceiling
+
+  // the floor — the live honeycomb of work 58
+  {
+    const geo = new THREE.PlaneGeometry(R58.x1 - R58.x0, R58.z1 - R58.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture58, toneMapped: false }));
+    m.position.set(R58.cx, 0.006, R58.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the hexagons where warmth rises
+  {
+    const wallMat = warmHexWallMaterial();
+    wallPanel(R58, H58, -1, wallMat);
+    wallPanel(R58, H58, 1, wallMat);
+  }
+
+  // the pan's warm amber glow on the floor, the lamp's slant, the lid, the thermometer, the spilled pool
+  planeMesh(G.decal, 4.8, 4.8, glowRectMaterial(0xffb452, 0.07, 0.5, 0.5, 2.0), { pos: [R58.cx, 0.02, R58.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 0.62, glowRectMaterial(0xffd27a, 0.14, 0.5, 0.5, 1.8), { pos: [R58.cx - 1.15, 0.021, R58.cz - 1.05], rot: [-PI / 2, 0, 0.60], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.48, 0.48, glowRectMaterial(0xffc060, 0.14, 0.5, 0.5, 1.8), { pos: [R58.cx + 1.75, 0.022, R58.cz - 1.62], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.30, 0.30, glowRectMaterial(0xf0e0c0, 0.13, 0.5, 0.5, 1.8), { pos: [R58.cx + 1.62, 0.022, R58.cz + 2.10], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.90, 0.50, glowRectMaterial(0xffa838, 0.11, 0.5, 0.5, 1.8), { pos: [R58.cx - 1.75, 0.022, R58.cz + 1.95], rot: [-PI / 2, 0, 0.30], rawUv: true, order: 3 });
+  // the light pool on the table at the upper left, and a cool dark shadow at the lower right
+  planeMesh(G.decal, 4.2, 3.4, glowRectMaterial(0xffb070, 0.10, 0.5, 0.5, 1.6), { pos: [R58.cx - 2.6, 0.021, R58.cz - 2.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.8, glowRectMaterial(0x2a1a10, 0.12, 0.5, 0.5, 1.6), { pos: [R58.cx + 2.6, 0.021, R58.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 58 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xffe2b4, 0.24, 1.8), { pos: [R58.cx, 2.0, -625.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 58
+  ao(-26.4, -613.23, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -619.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -619.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -626.21, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -7222,7 +7598,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -7280,6 +7656,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w55, { face: "+z", center: [-26.4, 1.62, -588.0], size: [1.8, 2.4], texture: loadTex("55") });
   addArtwork(w56, { face: "+z", center: [-26.4, 1.62, -600.6], size: [1.8, 2.4], texture: loadTex("56") });
   addArtwork(w57, { face: "+z", center: [-26.4, 1.62, -613.2], size: [1.8, 2.4], texture: loadTex("57") });
+  addArtwork(w58, { face: "+z", center: [-26.4, 1.62, -625.8], size: [1.8, 2.4], texture: loadTex("58") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -7345,6 +7722,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w55, "+z", [-28.9, 1.62, -587.988], 1.0, true);
   addMark(w56, "+z", [-28.9, 1.62, -600.588], 1.0, true);
   addMark(w57, "+z", [-28.9, 1.62, -613.188], 1.0, true);
+  addMark(w58, "+z", [-28.9, 1.62, -625.788], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -8086,6 +8464,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xeaf0f2, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -609.5);
     S.target.position.set(-26.4, 1.78, -613.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 58 — the hexagons-where-warmth-rises room; a warm amber centre light, a honey-gold left light, a deep copper right light, one wash on the plate.
+  L = new THREE.PointLight(0xffd8a0, 3.0, 20, 2); L.position.set(-26.4, 2.4, -619.5); scene.add(L);
+  L = new THREE.PointLight(0xd98a34, 1.6, 10, 2); L.position.set(-31.3, 1.6, -619.5); scene.add(L);
+  L = new THREE.PointLight(0x9a5426, 1.5, 10, 2); L.position.set(-21.5, 1.6, -619.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xffe6bc, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -622.1);
+    S.target.position.set(-26.4, 1.78, -625.8);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

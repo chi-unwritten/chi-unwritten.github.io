@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>온기가 오르는 육각형 — The Hexagons Where Warmth Rises · CHI</title>
+<style>
+  :root {
+    --floor: #0a0908;
+    --paper: #ecdfc8;
+    --dim: rgba(236, 223, 200, .60);
+    --accent: #f2d7a4;
+    --gold: #e0aa58;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(240, 228, 208, .82);
+    text-shadow: 0 0 8px rgba(8, 6, 4, .95), 0 0 16px rgba(8, 6, 4, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 19.2%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .06em; line-height: 1.6;
+    color: rgba(240, 228, 208, .78); text-align: center;
+    text-shadow: 0 0 7px rgba(8, 6, 4, .95), 0 0 14px rgba(8, 6, 4, .85);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 17.5%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .10em; color: rgba(240, 228, 208, .55);
+    text-shadow: 0 0 7px rgba(8, 6, 4, .9), 0 0 12px rgba(8, 6, 4, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.8%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 204, .62);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(8, 6, 4, .9);
+  }
+  .tool:hover { color: rgba(250, 240, 220, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(242, 215, 164, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(216, 186, 132, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #edb768; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--gold);
+    box-shadow: 0 0 0 3px rgba(224, 170, 88, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.6%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(242, 215, 164, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(220, 200, 164, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(220, 200, 164, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f0d8ae;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(216, 170, 104, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(220, 200, 164, .60); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(220, 200, 164, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #title .nm { font-size: 10px; letter-spacing: .07em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; bottom: 17.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.6%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Hexagons Where Warmth Rises: a shallow obsidian pan with a hammered copper band, filled with a thin film of golden oil heated from below, its surface rising into a honeycomb of hexagonal cells that mirror a warm lamp — some cells bright gold, some deep bronze, each with a small spark. Hold to warm the oil under your finger until its cells swell and a new cell buds; drag to leave a warm trail; tap to drop a bead of oil that sends ripples across the pan. Move the Heat slider from cold oil to rolling cells. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 58</div>
+    <div class="nm">온기가 오르는 육각형 <span>· The Hexagons Where Warmth Rises</span></div>
+  </div>
+  <div id="hint">누르면 그 자리가 데워져 세포가 부풀어 오릅니다 — 끌면 온기의 길이 남습니다 · 두드리면 기름방울이 떨어집니다</div>
+  <div id="hint-en">hold to warm the oil and swell its cells · drag to leave a warm trail · tap to drop a bead of oil</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New pan</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Heat — from cold oil to rolling cells"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Heat</div>
+    <div class="axis-ends" id="axis-val">gentle cells</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Hexagons Where Warmth Rises (온기가 오르는 육각형), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A shallow obsidian pan with a hammered copper band, filled with a thin
+     film of oil heated from below. Warm oil rises in the middle of each cell
+     and cools along the walls between them — Bénard–Marangoni convection.
+     Each cell is a flat-topped tile of raised surface: where the surface
+     levels out for a moment it mirrors the warm lamp overhead (gold), where
+     its shoulder tilts away the flanks fall into the dark of the room (deep
+     bronze to black). The mirror and its Fresnel reflectance turn that
+     slope field into the light.
+
+     Hold: warm the oil under your finger — nearby cells swell, brighten and
+     breathe faster; held long enough a new cell buds beside your finger.
+     Drag: leaves a warm trail that lingers and cools.
+     Tap: a bead of oil falls — a damped ripple runs out across the pan.
+     HEAT: the whole pan, from cold flat oil to vigorously rolling cells.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var rad = function (d) { return d * PI / 180; };
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var CX = 600.0, CY = 726.7;        // centre of the pan
+  var AF = 408.0, BF = 346.7;        // oil surface — ellipse semi-axes
+  var RHO_LIP = 1.082, RHO_CU = 1.168;
+
+  var LIGHT_AZ = rad(-128.5);
+  var LDX = Math.cos(LIGHT_AZ), LDY = Math.sin(LIGHT_AZ);
+
+  // the overhead lamp (same room as the still plate)
+  var LAMP_EL = 0.045, LAMP_AZ = rad(-128.5);
+  var LLX = Math.sin(LAMP_EL) * Math.cos(LAMP_AZ);
+  var LLY = Math.sin(LAMP_EL) * Math.sin(LAMP_AZ);
+  var LLZ = Math.cos(LAMP_EL);
+  var LAMP_COL = [1.0, 0.42, 0.105], FIL_COL = [1.0, 0.80, 0.52], AMB_COL = [0.48, 0.61, 0.96];
+  var L_DISC = 0.34, L_FIL = 0.90, L_AMB = 0.006, L_HALO = 0.10;
+  var F0 = 0.030;
+  var OIL_DEEP = [0.085, 0.028, 0.010], OIL_BODY = [0.48, 0.24, 0.07];
+
+  // the cells
+  var H_TILE = 0.633;                // unit px of surface height per tile unit
+  var CELL_A = 108.0;                // lattice spacing (units)
+  var CELL_BOUND = 0.80;             // cells live inside this elliptic radius
+  var HEAT_DEF = 0.50;               // Heat slider default
+  var VENT_SIG = 62.0;               // radius of one warm breath (units)
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ tone curve LUT (ACES + gamma)
+  var TONE_N = 2048, TONE_MAX = 2.4, TONE = new Uint8Array(TONE_N + 1);
+  (function buildTone() {
+    for (var i = 0; i <= TONE_N; i++) {
+      var x = i / TONE_N * TONE_MAX;
+      var y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      if (y < 0) y = 0; if (y > 1) y = 1;
+      y = y * y * (3 - 2 * y) * 0.30 + y * 0.70;
+      TONE[i] = Math.round(Math.pow(y, 1 / 2.2) * 255);
+    }
+  })();
+
+  // ------------------------------------------------------------ the room as a function of angle to the lamp
+  var ENV_N = 1024, ENV_MAX = 0.9, ENV_K = ENV_N / ENV_MAX;
+  var ENV_R = new Float32Array(ENV_N + 2), ENV_G = new Float32Array(ENV_N + 2), ENV_B = new Float32Array(ENV_N + 2);
+  var ENV_S = new Float32Array(ENV_N + 2);
+  (function buildEnv() {
+    var amb = 0.62;
+    for (var i = 0; i <= ENV_N + 1; i++) {
+      var ang = Math.min(i, ENV_N) / ENV_K;
+      var disc = 1.0 - ss(0.030, 0.072, ang);
+      var shade = disc * (0.55 + 0.60 * Math.exp(-(ang / 0.045) * (ang / 0.045)));
+      var halo = Math.exp(-Math.pow(ang / 0.14, 1.5));
+      var fil = Math.exp(-(ang / 0.0035) * (ang / 0.0035)) + 0.22 * Math.exp(-(ang / 0.011) * (ang / 0.011));
+      ENV_R[i] = LAMP_COL[0] * (L_DISC * shade + L_HALO * halo) + FIL_COL[0] * (L_FIL * fil) + AMB_COL[0] * (L_AMB * amb);
+      ENV_G[i] = LAMP_COL[1] * (L_DISC * shade + L_HALO * halo) + FIL_COL[1] * (L_FIL * fil) + AMB_COL[1] * (L_AMB * amb);
+      ENV_B[i] = LAMP_COL[2] * (L_DISC * shade + L_HALO * halo) + FIL_COL[2] * (L_FIL * fil) + AMB_COL[2] * (L_AMB * amb);
+      ENV_S[i] = shade;
+    }
+  })();
+
+  // ------------------------------------------------------------ state & buffers
+  var cells = [], vents = [], beads = [], flowModes = [];
+  var simTime = 0, lastInput = -99;
+  var heatBase = HEAT_DEF, heatCur = HEAT_DEF;
+  var charge = 0;
+  var handX = 0, handY = 0, handOn = false;
+  var ptr = { down: false, drag: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, t0: 0, moved: 0, hold: 0, spawned: false };
+  var spawnCount = 0, autoDropCount = 0, autoVentCount = 0, dropCount = 0, rippleCount = 0;
+  var nextAuto = 3.4, nextAutoDrop = 4.0, lastSpawnTry = -9;
+  var breathX = 0, breathY = 0, breathAmp = 0, breathT = 0;
+  var shimmer = 0;
+
+  // resolution
+  var NGW0 = 176, NGH0 = 150, NBW0 = 384, NBH0 = 326;
+  var NGW = NGW0, NGH = NGH0, NBW = NBW0, NBH = NBH0;
+  var hG, gxG, gyG, heatG, wA, wB, wC;
+  var oilCanvas, oilCtx, oilImg, oilData;
+  var s00, s01, s10, s11, sw00, sw01, sw10, sw11, mAlpha, bNoise;
+  var bgCanvas, bgCtx;
+  var W = 0, H = 0, cw = 0, chh = 0, k = 1, DPR = 1, resScale = 1, lvl = 0;
+  var MIN_RES = 1.0;
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+
+  // ------------------------------------------------------------ the cells
+  function makeCell(x, y, T, born) {
+    var r = CELL_A * 0.5;
+    return {
+      x: x, y: y, r: r, r0: r,
+      T: T, h: 1.0, ph: Math.random() * TAU, w: 0.9 + Math.random() * 0.9,
+      th: Math.random() * TAU, wt: 0.45 + Math.random() * 0.75,
+      tm: 0.006 + Math.random() * 0.036, ta: Math.random() * TAU, dir: Math.random() < 0.5 ? -1 : 1,
+      born: born, age: born < 0 ? 9 : 0
+    };
+  }
+
+  function initCells(seed) {
+    var r = mulberry32(seed);
+    var out = [];
+    var a = CELL_A, dy = a * Math.sqrt(3) / 2;
+    var rot = 0.28;
+    var ca = Math.cos(rot), sa = Math.sin(rot);
+    for (var row = -6; row <= 6; row++) {
+      for (var col = -6; col <= 6; col++) {
+        var lx = (col + (row & 1 ? 0.5 : 0)) * a;
+        var ly = row * dy;
+        var x = lx * ca - ly * sa + (r() - 0.5) * 14;
+        var y = lx * sa + ly * ca + (r() - 0.5) * 14;
+        var rho = Math.sqrt((x / AF) * (x / AF) + (y / BF) * (y / BF));
+        if (rho < CELL_BOUND - 0.02) out.push(makeCell(CX + x, CY + y, 1.0, -1));
+      }
+    }
+    return out;
+  }
+
+  function buildFlow() {
+    flowModes.length = 0;
+    var mk = [
+      [0.0105, 0.0135, 0.065, 0.6],
+      [-0.0160, 0.0090, 0.050, 2.1],
+      [0.0210, -0.0120, 0.042, 4.0],
+      [0.0260, 0.0180, 0.030, 5.2]
+    ];
+    var rr = mulberry32(5802);
+    for (var i = 0; i < mk.length; i++) {
+      var kx = mk[i][0], ky = mk[i][1], om = mk[i][2], ph = mk[i][3] + rr() * 1.5;
+      var kk = Math.sqrt(kx * kx + ky * ky);
+      var amp = mk[i][2 + 1] * 0 + (6.5 - i * 1.0) / kk;   // stream-function amplitude → a few units per second
+      flowModes.push([kx, ky, amp, om, ph]);
+    }
+  }
+
+  function flowAt(x, y, t) {
+    var vx = 0, vy = 0;
+    for (var m = 0; m < flowModes.length; m++) {
+      var f = flowModes[m];
+      var arg = f[0] * x + f[1] * y + f[4] + f[3] * t;
+      var c = Math.cos(arg) * f[2];
+      vx += c * f[1];
+      vy -= c * f[0];
+    }
+    return [vx, vy];
+  }
+
+  // ------------------------------------------------------------ grid & buffer allocation
+  function allocGrid() {
+    var n = NGW * NGH;
+    hG = new Float32Array(n); gxG = new Float32Array(n); gyG = new Float32Array(n); heatG = new Float32Array(n);
+    wA = new Float32Array(n); wB = new Float32Array(n); wC = new Float32Array(n);
+  }
+
+  function allocBuffer() {
+    oilCanvas = document.createElement("canvas");
+    oilCanvas.width = NBW; oilCanvas.height = NBH;
+    oilCtx = oilCanvas.getContext("2d");
+    oilImg = oilCtx.createImageData(NBW, NBH);
+    oilData = oilImg.data;
+
+    var n = NBW * NBH;
+    s00 = new Int32Array(n); s01 = new Int32Array(n); s10 = new Int32Array(n); s11 = new Int32Array(n);
+    sw00 = new Float32Array(n); sw01 = new Float32Array(n); sw10 = new Float32Array(n); sw11 = new Float32Array(n);
+    mAlpha = new Uint8Array(n);
+    bNoise = new Float32Array(n);
+
+    var rr = mulberry32(5821);
+    for (var j = 0; j < NBH; j++) {
+      var fj = (j + 0.5) / NBH * (NGH - 1);
+      var j0 = Math.floor(fj); if (j0 > NGH - 2) j0 = NGH - 2; var tj = fj - j0;
+      for (var i = 0; i < NBW; i++) {
+        var fi = (i + 0.5) / NBW * (NGW - 1);
+        var i0 = Math.floor(fi); if (i0 > NGW - 2) i0 = NGW - 2; var ti = fi - i0;
+        var p = j * NBW + i;
+        s00[p] = j0 * NGW + i0; s01[p] = s00[p] + 1; s10[p] = s00[p] + NGW; s11[p] = s10[p] + 1;
+        sw00[p] = (1 - ti) * (1 - tj); sw01[p] = ti * (1 - tj); sw10[p] = (1 - ti) * tj; sw11[p] = ti * tj;
+        var ux = (CX - AF) + (i + 0.5) / NBW * 2 * AF;
+        var uy = (CY - BF) + (j + 0.5) / NBH * 2 * BF;
+        var rho = Math.sqrt(((ux - CX) / AF) * ((ux - CX) / AF) + ((uy - CY) / BF) * ((uy - CY) / BF));
+        mAlpha[p] = Math.round(255 * ss(1.0, 0.995, rho));
+        bNoise[p] = rr();
+      }
+    }
+    // soften the body noise
+    var tmp = new Float32Array(n);
+    for (var jj = 1; jj < NBH - 1; jj++) for (var ii = 1; ii < NBW - 1; ii++) {
+      var q = jj * NBW + ii;
+      tmp[q] = (bNoise[q] * 2 + bNoise[q - 1] + bNoise[q + 1] + bNoise[q - NBW] + bNoise[q + NBW]) / 6;
+    }
+    bNoise = tmp;
+  }
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, filt = null, isOn = false;
+    var hum = [], humG = [], humF = [87.31, 130.81, 174.61, 261.63, 349.23];
+    var humBase = [0.24, 0.12, 0.10, 0.045, 0.025];
+    var noiseBuf = null, airSrc = null, airFilt = null, airGain = null;
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      filt = ac.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 620; filt.Q.value = 0.4;
+      filt.connect(master); master.connect(ac.destination);
+      for (var i = 0; i < humF.length; i++) {
+        var o = ac.createOscillator(); o.type = i < 2 ? "triangle" : "sine"; o.frequency.value = humF[i];
+        var g = ac.createGain(); g.gain.value = humBase[i];
+        o.connect(g); g.connect(filt); o.start();
+        hum.push(o); humG.push(g);
+      }
+      var nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.8), ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      airSrc = ac.createBufferSource(); airSrc.buffer = nb; airSrc.loop = true;
+      airFilt = ac.createBiquadFilter(); airFilt.type = "bandpass"; airFilt.frequency.value = 1500; airFilt.Q.value = 0.7;
+      airGain = ac.createGain(); airGain.gain.value = 0.0;
+      airSrc.connect(airFilt); airFilt.connect(airGain); airGain.connect(master); airSrc.start();
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.20, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    function tick(h, sh, amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var kf = 0.94 + 0.14 * h + 0.06 * amp;
+      for (var i = 0; i < hum.length; i++) hum[i].frequency.setTargetAtTime(humF[i] * kf, t0, 0.12);
+      filt.frequency.setTargetAtTime(420 + 620 * h + 520 * amp, t0, 0.15);
+      for (var j = 0; j < humG.length; j++) humG[j].gain.setTargetAtTime(humBase[j] * (0.55 + 0.45 * h + 0.35 * amp), t0, 0.18);
+      airGain.gain.setTargetAtTime(0.008 + 0.018 * h + 0.030 * sh + 0.055 * amp, t0, 0.15);
+      airFilt.frequency.setTargetAtTime(1100 + 700 * h + 1500 * sh, t0, 0.2);
+    }
+    function plop(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(540, t0);
+      o.frequency.exponentialRampToValueAtTime(210, t0 + 0.10);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.20 * (0.5 + amp), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.30);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.34);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(980, t0 + 0.01);
+      o2.frequency.exponentialRampToValueAtTime(620, t0 + 0.09);
+      var g2 = ac.createGain(); g2.gain.setValueAtTime(0.0001, t0 + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.045 * (0.5 + amp), t0 + 0.02);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o2.connect(g2); g2.connect(master); o2.start(t0 + 0.01); o2.stop(t0 + 0.2);
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 1.4;
+        var ng = ac.createGain(); ng.gain.setValueAtTime(0.030 * (0.5 + amp), t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+        ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t0); ns.stop(t0 + 0.13);
+      }
+    }
+    function bloop() {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(250, t0); o.frequency.exponentialRampToValueAtTime(120, t0 + 0.12);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.26);
+    }
+    function chime(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var rs = [1, 1.5, 2.0], gs = [0.06, 0.035, 0.02], dec = [1.0, 0.75, 0.5];
+      var f0 = 262 + 90 * Math.random();
+      for (var i = 0; i < rs.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f0 * rs[i];
+        var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gs[i] * amp, t0 + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec[i]);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dec[i] + 0.1);
+      }
+    }
+    return { setOn: setOn, tick: tick, plop: plop, bloop: bloop, chime: chime, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ pan dynamics
+  function unitsToGrid(x, y) {
+    return [(x - (CX - AF)) / (2 * AF) * (NGW - 1), (y - (CY - BF)) / (2 * BF) * (NGH - 1)];
+  }
+
+  function addWaveAt(x, y, amp) {
+    var g = unitsToGrid(x, y);
+    var gx = g[0], gy = g[1];
+    var i0 = Math.max(1, Math.floor(gx - 4)), i1 = Math.min(NGW - 2, Math.ceil(gx + 4));
+    var j0 = Math.max(1, Math.floor(gy - 4)), j1 = Math.min(NGH - 2, Math.ceil(gy + 4));
+    for (var j = j0; j <= j1; j++) {
+      var dy = j - gy;
+      for (var i = i0; i <= i1; i++) {
+        var dx = i - gx;
+        wA[j * NGW + i] += amp * Math.exp(-(dx * dx + dy * dy) / (2 * 1.15 * 1.15));
+      }
+    }
+  }
+
+  function stepWaves() {
+    var c2 = 0.17, damp = 0.993;
+    for (var j = 0; j < NGH; j++) {
+      var jm = j > 0 ? j - 1 : 0, jp = j < NGH - 1 ? j + 1 : NGH - 1;
+      for (var i = 0; i < NGW; i++) {
+        var im = i > 0 ? i - 1 : 0, ip = i < NGW - 1 ? i + 1 : NGW - 1;
+        var q = j * NGW + i;
+        var lap = wA[j * NGW + im] + wA[j * NGW + ip] + wA[jp * NGW + i] + wA[jm * NGW + i] - 4 * wA[q];
+        wC[q] = (2 * wA[q] - wB[q]) * damp + c2 * lap;
+      }
+    }
+    var t = wB; wB = wA; wA = wC; wC = t;
+  }
+
+  function dropAt(x, y) {
+    var dx = (x - CX) / AF, dy = (y - CY) / BF;
+    if (dx * dx + dy * dy > 0.97 * 0.97) return false;
+    dropCount++;
+    beads.push({ x: x, y: y, sig: 7.5, amp: 1.45, life: 0 });
+    addWaveAt(x, y, 1.15);
+    rippleCount++;
+    Sound.plop(0.6);
+    return true;
+  }
+
+  function triespawn() {
+    if (cells.length >= 96) return false;
+    var best = null, bestD = -1;
+    var rr = mulberry32((simTime * 1000) | 0);
+    for (var k = 0; k < 24; k++) {
+      var ang = rr() * TAU;
+      var radd = CELL_A * (0.55 + rr() * 0.50);
+      var px = handX + Math.cos(ang) * radd, py = handY + Math.sin(ang) * radd;
+      var rpx = (px - CX) / AF, rpy = (py - CY) / BF;
+      var rho = Math.sqrt(rpx * rpx + rpy * rpy);
+      if (rho > CELL_BOUND - 0.03) continue;
+      var mD = 1e9;
+      for (var c = 0; c < cells.length; c++) {
+        var ddx = px - cells[c].x, ddy = py - cells[c].y;
+        var dd = Math.sqrt(ddx * ddx + ddy * ddy);
+        if (dd < mD) mD = dd;
+      }
+      if (mD > bestD) { bestD = mD; best = [px, py]; }
+    }
+    if (!best || bestD < CELL_A * 0.55) return false;
+    var nc = makeCell(best[0], best[1], 1.55, simTime);
+    nc.age = 0; nc.r0 = CELL_A * 0.42; nc.r = nc.r0;
+    cells.push(nc);
+    spawnCount++;
+    addWaveAt(best[0], best[1], 0.6);
+    Sound.bloop();
+    return true;
+  }
+
+  function step(dt) {
+    simTime += dt;
+    heatCur += (heatBase - heatCur) * Math.min(1, dt * 5);
+
+    // --- vents: warm breaths drifting through the oil
+    for (var v = vents.length - 1; v >= 0; v--) {
+      var vt = vents[v];
+      vt.life -= dt;
+      if (vt.life <= 0) { vents.splice(v, 1); continue; }
+      if (vt.follow) { vt.x = handX; vt.y = handY; vt.s = 0.22 + 0.85 * charge; }
+    }
+    if (ptr.down) {
+      ptr.hold += dt;
+      charge += dt / 0.9; if (charge > 1) charge = 1;
+      var hv = null;
+      for (var v2 = 0; v2 < vents.length; v2++) if (vents[v2].follow) hv = vents[v2];
+      if (!hv) { hv = { x: handX, y: handY, s: 0.3, life: 0.5, follow: true }; vents.push(hv); }
+      hv.life = 0.5; hv.x = handX; hv.y = handY; hv.s = 0.22 + 0.85 * charge;
+      if (ptr.hold > 1.40 && !ptr.spawned && ptr.moved < 30 && simTime - lastSpawnTry > 0.55) {
+        lastSpawnTry = simTime;
+        if (triespawn()) ptr.spawned = true;
+      }
+    } else {
+      ptr.hold = 0;
+      charge -= dt * 1.3; if (charge < 0) charge = 0;
+    }
+
+    // --- autonomous warmth: the heater wells up under the pan now and then
+    nextAuto -= dt;
+    if (nextAuto <= 0) {
+      nextAuto = 5.0 + Math.random() * 4.0;
+      var ax, ay;
+      if (cells.length) {
+        // a plume wells up under one of the cells, nudged a little off its centre
+        var cc = cells[(Math.random() * cells.length) | 0];
+        ax = cc.x + (Math.random() - 0.5) * 36; ay = cc.y + (Math.random() - 0.5) * 36;
+      } else {
+        var aa = Math.random() * TAU, ar = Math.sqrt(Math.random()) * 0.62;
+        ax = CX + Math.cos(aa) * ar * AF; ay = CY + Math.sin(aa) * ar * BF;
+      }
+      vents.push({ x: ax, y: ay, s: 0.60, life: 5.5, follow: false });
+      autoVentCount++;
+      breathX = ax; breathY = ay; breathAmp = 0.60; breathT = 0;
+    }
+    breathT += dt;
+    if (breathAmp > 0.01) breathAmp = Math.max(0, breathAmp * Math.exp(-dt / 3.5));
+
+    // --- an oil bead falls of its own accord now and then
+    nextAutoDrop -= dt;
+    if (nextAutoDrop <= 0) {
+      nextAutoDrop = 5.0 + Math.random() * 5.0;
+      var da = Math.random() * TAU, dr2 = Math.sqrt(Math.random()) * 0.68;
+      var dx = CX + Math.cos(da) * dr2 * AF, dy = CY + Math.sin(da) * dr2 * BF;
+      beads.push({ x: dx, y: dy, sig: 7.0, amp: 1.15, life: 0 });
+      addWaveAt(dx, dy, 0.9);
+      autoDropCount++; dropCount++; rippleCount++;
+    }
+
+    // --- the cells
+    var nc = cells.length, nV = vents.length;
+    var shSum = 0;
+    var sig2 = 2 * VENT_SIG * VENT_SIG;
+    for (var c = 0; c < nc; c++) {
+      var cl = cells[c];
+      cl.age += dt;
+      var tt = 1.0;
+      for (var w = 0; w < nV; w++) {
+        var vv = vents[w];
+        var ddx = cl.x - vv.x, ddy = cl.y - vv.y;
+        var d2 = ddx * ddx + ddy * ddy;
+        if (d2 < sig2 * 4.5) tt += vv.s * Math.exp(-d2 / sig2);
+      }
+      if (tt > 1.9) tt = 1.9;
+      cl.T += (tt - cl.T) * Math.min(1, dt / 0.55);
+
+      cl.ph += dt * cl.w * (0.85 + 0.55 * (cl.T - 1));
+      var breath = Math.sin(cl.ph);
+      shSum += Math.abs(breath);
+      var ageK = ss(0, 1.4, cl.age);
+      cl.h = (0.94 + 0.09 * breath) * (0.66 + 0.44 * cl.T) * (0.35 + 0.65 * ageK);
+
+      cl.th += dt * cl.wt;
+      var tm = cl.tm * (0.55 + 0.60 * Math.sin(cl.th));
+      var ta = cl.ta + cl.th * 0.11 * cl.dir;
+      cl.tx = tm * Math.cos(ta);
+      cl.ty = tm * Math.sin(ta);
+      cl.r = cl.r0 * (1 + 0.035 * Math.sin(cl.ph * 0.5 + cl.ta)) * (0.94 + 0.10 * (cl.T - 1));
+
+      var fv = flowAt(cl.x, cl.y, simTime);
+      cl.x += fv[0] * dt;
+      cl.y += fv[1] * dt;
+    }
+    shimmer = nc > 0 ? shSum / nc : 0;
+
+    // --- cells keep their distance (soft repulsion)
+    for (var i = 0; i < nc; i++) {
+      var ci = cells[i];
+      for (var j = i + 1; j < nc; j++) {
+        var cj = cells[j];
+        var rx = ci.x - cj.x, ry = ci.y - cj.y;
+        var d2b = rx * rx + ry * ry;
+        var minD = 0.90 * (ci.r + cj.r);
+        if (d2b < minD * minD && d2b > 1e-6) {
+          var d = Math.sqrt(d2b);
+          var push = (minD - d) / d * 0.06;
+          var px = rx * push, py = ry * push;
+          ci.x += px; ci.y += py; cj.x -= px; cj.y -= py;
+        }
+      }
+    }
+    // --- soft wall: the cold rim pushes the cells back inside
+    for (var i2 = 0; i2 < nc; i2++) {
+      var c2 = cells[i2];
+      var bx0 = (c2.x - CX) / AF, by0 = (c2.y - CY) / BF;
+      var rho = Math.sqrt(bx0 * bx0 + by0 * by0);
+      if (rho > CELL_BOUND) {
+        var f = (CELL_BOUND + (rho - CELL_BOUND) * 0.25) / rho;
+        c2.x = CX + (c2.x - CX) * f; c2.y = CY + (c2.y - CY) * f;
+      }
+    }
+
+    // --- beads: the oil spreads and sinks in
+    for (var b = beads.length - 1; b >= 0; b--) {
+      var bd = beads[b];
+      bd.life += dt;
+      bd.sig += dt * 2.6;
+      bd.amp *= Math.exp(-dt / 1.5);
+      if (bd.amp < 0.03) beads.splice(b, 1);
+    }
+
+    stepWaves();
+    Sound.tick(clamp((heatCur - 0.2) * 1.1 + 0.15 * charge, 0, 1), shimmer, charge);
+  }
+
+  // ------------------------------------------------------------ the tile field on the grid
+  function computeGrid() {
+    var du = 2 * AF / (NGW - 1), dv = 2 * BF / (NGH - 1);
+    var ampG = ss(0.02, 0.30, heatCur);
+    var tiltG = 0.35 + 1.05 * heatCur;
+    var nc = cells.length;
+    var x0 = CX - AF, y0 = CY - BF;
+
+    if (ampG <= 0.0005 || nc === 0) {
+      hG.fill(0); heatG.fill(0);
+    } else {
+      for (var j = 0; j < NGH; j++) {
+        var y = y0 + j * dv;
+        var ny = (y - CY) / BF;
+        for (var i = 0; i < NGW; i++) {
+          var x = x0 + i * du;
+          var nx = (x - CX) / AF;
+          var q1 = 1e18, q2 = 1e18, k1 = -1;
+          for (var c = 0; c < nc; c++) {
+            var cl = cells[c];
+            var dx = x - cl.x, dy = y - cl.y;
+            var q = (dx * dx + dy * dy) / (cl.r * cl.r);
+            if (q < q1) { q2 = q1; q1 = q; k1 = c; } else if (q < q2) { q2 = q; }
+          }
+          var idx = j * NGW + i;
+          var s1 = Math.sqrt(q1), s2 = Math.sqrt(q2);
+          var s = 1 - 2 * s1 / (s1 + s2 + 1e-9);
+          if (s < 0) s = 0;
+          var pr = ss(0.02, 0.30, s) + 0.30 * s * s;
+          var c1 = cells[k1];
+          var rho = Math.sqrt(nx * nx + ny * ny);
+          var fade = 1 - ss(0.80, 0.96, rho);
+          var tilt = (c1.tx * (x - c1.x) + c1.ty * (y - c1.y)) * tiltG;
+          var h = fade * pr * (H_TILE * ampG * c1.h + tilt) * 1.45;
+          hG[idx] = h;
+          heatG[idx] = fade * (0.22 + 0.78 * s) * Math.min(1.4, c1.T * 0.85);
+        }
+      }
+    }
+
+    // beads rest on the surface
+    for (var b = 0; b < beads.length; b++) {
+      var bd = beads[b];
+      var sg = bd.sig, r3 = 3.2 * sg;
+      var i0 = Math.max(0, Math.floor((bd.x - r3 - x0) / du)), i1 = Math.min(NGW - 1, Math.ceil((bd.x + r3 - x0) / du));
+      var j0 = Math.max(0, Math.floor((bd.y - r3 - y0) / dv)), j1 = Math.min(NGH - 1, Math.ceil((bd.y + r3 - y0) / dv));
+      var inv = 1 / (2 * sg * sg);
+      for (var jj = j0; jj <= j1; jj++) {
+        var by = y0 + jj * dv - bd.y;
+        for (var ii = i0; ii <= i1; ii++) {
+          var bx = x0 + ii * du - bd.x;
+          hG[jj * NGW + ii] += bd.amp * Math.exp(-(bx * bx + by * by) * inv);
+        }
+      }
+    }
+
+    // gradient of (tiles + waves)
+    for (var j2 = 0; j2 < NGH; j2++) {
+      var jm = j2 > 0 ? j2 - 1 : 0, jp = j2 < NGH - 1 ? j2 + 1 : NGH - 1;
+      var row = j2 * NGW;
+      for (var i2 = 0; i2 < NGW; i2++) {
+        var im = i2 > 0 ? i2 - 1 : 0, ip = i2 < NGW - 1 ? i2 + 1 : NGW - 1;
+        var q = row + i2;
+        var hp = hG[row + ip] + wA[row + ip];
+        var hm = hG[row + im] + wA[row + im];
+        var hq = hG[row + i2] + wA[row + i2];
+        var hu = hG[jp * NGW + i2] + wA[jp * NGW + i2];
+        var hd = hG[jm * NGW + i2] + wA[jm * NGW + i2];
+        gxG[q] = (hp - hm) / ((ip - im) * du);
+        gyG[q] = (hu - hd) / ((jp - jm) * dv);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ shade the oil buffer
+  function renderOil() {
+    var n = NBW * NBH;
+    var data = oilData;
+    var lx = LLX, ly = LLY, lz = LLZ;
+    var w00 = sw00, w01 = sw01, w10 = sw10, w11 = sw11;
+    var a0 = s00, a1 = s01, a2 = s10, a3 = s11;
+    var GX = gxG, GY = gyG, HT = heatG;
+    var tk = (TONE_N / TONE_MAX) | 0;
+    for (var p = 0, i4 = 0; p < n; p++, i4 += 4) {
+      var b0 = a0[p], b1 = a1[p], b2 = a2[p], b3 = a3[p];
+      var u0 = w00[p], u1 = w01[p], u2 = w10[p], u3 = w11[p];
+      var gx = GX[b0] * u0 + GX[b1] * u1 + GX[b2] * u2 + GX[b3] * u3;
+      var gy = GY[b0] * u0 + GY[b1] * u1 + GY[b2] * u2 + GY[b3] * u3;
+      var ht = HT[b0] * u0 + HT[b1] * u1 + HT[b2] * u2 + HT[b3] * u3;
+
+      var g2 = gx * gx + gy * gy;
+      var inv = 1 / (1 + g2);
+      var rx = -2 * gx * inv, ry = -2 * gy * inv, rz = (1 - g2) * inv;
+      var c = rx * lx + ry * ly + rz * lz;
+      if (c > 1) c = 1; else if (c < -1) c = -1;
+      var ang = Math.acos(c);
+      var li = (ang * ENV_K) | 0;
+      if (li > ENV_N) li = ENV_N;
+
+      var nz = 1 / Math.sqrt(1 + g2);
+      var om = 1 - nz;
+      var Rr = (F0 + (1 - F0) * om * om * om * om * om) / F0;
+      var nb = bNoise[p];
+      var bn = 0.55 + 0.30 * nb;
+      var lr = ENV_R[li] * Rr + OIL_DEEP[0] * bn + OIL_BODY[0] * (0.070 * ht + 0.015 * ENV_S[li]);
+      var lg = ENV_G[li] * Rr + OIL_DEEP[1] * bn + OIL_BODY[1] * (0.070 * ht + 0.015 * ENV_S[li]);
+      var lb = ENV_B[li] * Rr + OIL_DEEP[2] * bn + OIL_BODY[2] * (0.070 * ht + 0.015 * ENV_S[li]);
+
+      var ri = (lr * tk) | 0; if (ri > TONE_N) ri = TONE_N;
+      var gi = (lg * tk) | 0; if (gi > TONE_N) gi = TONE_N;
+      var bi = (lb * tk) | 0; if (bi > TONE_N) bi = TONE_N;
+
+      data[i4] = TONE[ri];
+      data[i4 + 1] = TONE[gi];
+      data[i4 + 2] = TONE[bi];
+      data[i4 + 3] = mAlpha[p];
+    }
+    oilCtx.putImageData(oilImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ compose
+  function render() {
+    if (!cw || !chh) return;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(bgCanvas, 0, 0);
+    g.drawImage(oilCanvas, (CX - AF) * k, (CY - BF) * k, 2 * AF * k, 2 * BF * k);
+  }
+
+  // ------------------------------------------------------------ the static painting (glass table, copper band, lip, lid, thermometer, pools)
+  function ellipseRing(g, rx, ry, rx2, ry2) {
+    g.beginPath();
+    g.ellipse(CX, CY, rx, ry, 0, 0, TAU);
+    g.ellipse(CX, CY, rx2, ry2, 0, 0, TAU, true);
+  }
+
+  function buildBg() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+
+    // ---- the obsidian slab
+    var grd = g.createLinearGradient(0, 0, UW * 0.78, UH);
+    grd.addColorStop(0, "#33291f");
+    grd.addColorStop(0.30, "#201914");
+    grd.addColorStop(0.66, "#0f0d0d");
+    grd.addColorStop(1, "#070708");
+    g.fillStyle = grd; g.fillRect(0, 0, UW, UH);
+
+    var r = mulberry32(5803);
+    for (var i = 0; i < 64; i++) {
+      var px = r() * UW, py = r() * UH, pr = 70 + r() * 240;
+      var rg = g.createRadialGradient(px, py, 0, px, py, pr);
+      if (i % 3 === 0) rg.addColorStop(0, "rgba(126,82,44," + (0.03 + r() * 0.05).toFixed(3) + ")");
+      else rg.addColorStop(0, "rgba(86,92,110," + (0.02 + r() * 0.04).toFixed(3) + ")");
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = rg; g.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+    }
+    // smoky flow bands running upper-left to lower-right
+    for (var b = 0; b < 26; b++) {
+      var y0 = r() * UH * 1.25 - 160, x0 = r() * UW * 0.7 - 80;
+      g.strokeStyle = "rgba(150,118,80," + (0.012 + r() * 0.020).toFixed(3) + ")";
+      g.lineWidth = 12 + r() * 44;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.bezierCurveTo(x0 + 170, y0 - 90, x0 + 360, y0 - 200, x0 + 560, y0 - 300);
+      g.stroke();
+    }
+    // scratches
+    for (var s2 = 0; s2 < 220; s2++) {
+      var sx = r() * UW, sy = r() * UH;
+      var ang = (r() - 0.5) * 0.8 + (r() < 0.2 ? r() * 3.0 : 0);
+      var ln = 24 + r() * 210;
+      var lit2 = 1 - ss(0, 1.4, (sx + sy) / (UW + UH));
+      g.strokeStyle = "rgba(150,150,168," + ((0.02 + r() * 0.06) * (0.3 + 0.7 * lit2)).toFixed(3) + ")";
+      g.lineWidth = 0.5 + r() * 0.7;
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(ang) * ln, sy + Math.sin(ang) * ln); g.stroke();
+    }
+    // tiny bubbles caught in the glass
+    for (var gl = 0; gl < 240; gl++) {
+      var gx2 = r() * UW, gy2 = r() * UH;
+      var lit3 = 1 - ss(0, 1.5, (gx2 + gy2) / (UW + UH));
+      g.fillStyle = "rgba(190,186,178," + ((0.05 + r() * 0.18) * (0.25 + 0.75 * lit3)).toFixed(3) + ")";
+      g.beginPath(); g.arc(gx2, gy2, 0.5 + r() * 0.9, 0, TAU); g.fill();
+    }
+    // the lamp's quiet reflection on the glass, upper left
+    var lg = g.createRadialGradient(300, 330, 0, 300, 330, 620);
+    lg.addColorStop(0, "rgba(255,190,112,0.22)");
+    lg.addColorStop(0.45, "rgba(236,158,84,0.075)");
+    lg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = lg; g.fillRect(0, 0, UW, UH);
+    g.save();
+    g.translate(300, 340); g.rotate(rad(45));
+    var sg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    sg.addColorStop(0, "rgba(255,214,150,0.10)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+    g.scale(420, 90); g.fillStyle = sg; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill();
+    g.restore();
+    // corner fall
+    var dg = g.createLinearGradient(UW * 0.25, UH * 0.15, UW, UH);
+    dg.addColorStop(0, "rgba(0,0,0,0)"); dg.addColorStop(1, "rgba(0,0,0,0.42)");
+    g.fillStyle = dg; g.fillRect(0, 0, UW, UH);
+
+    // ---- warm spill of the hot pan onto the glass (strongest below it)
+    g.save();
+    g.translate(CX, CY + BF * 0.16);
+    g.scale(1, BF / AF);
+    var spg = g.createRadialGradient(0, 0, AF * RHO_CU * 0.95, 0, 0, AF * 1.72);
+    spg.addColorStop(0, "rgba(232,150,72,0.26)");
+    spg.addColorStop(0.35, "rgba(196,112,52,0.10)");
+    spg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = spg; g.beginPath(); g.arc(0, 0, AF * 1.74, 0, TAU); g.fill();
+    g.restore();
+    // copper band mirrored softly in the glass below the pan
+    g.save();
+    g.globalAlpha = 0.30;
+    g.strokeStyle = "rgba(226,142,74,0.55)"; g.lineWidth = 10; g.filter = "blur(7px)";
+    g.beginPath(); g.ellipse(CX, CY + 16, AF * RHO_CU * 1.015, BF * RHO_CU * 1.015, 0, rad(26), rad(154)); g.stroke();
+    g.filter = "none"; g.restore();
+
+    // ---- pan shadow + contact occlusion
+    var shd = g.createRadialGradient(CX + 14, CY + 20, AF * RHO_CU * 0.86, CX + 14, CY + 20, AF * RHO_CU * 1.24);
+    shd.addColorStop(0, "rgba(0,0,0,0.78)"); shd.addColorStop(1, "rgba(0,0,0,0)");
+    g.save(); g.translate(CX + 14, CY + 20); g.scale(1, BF / AF);
+    g.fillStyle = shd; g.beginPath(); g.arc(0, 0, AF * RHO_CU * 1.25, 0, TAU); g.fill(); g.restore();
+    var ao = g.createRadialGradient(CX, CY, AF * RHO_CU * 0.99, CX, CY, AF * RHO_CU * 1.08);
+    ao.addColorStop(0, "rgba(0,0,0,0.55)"); ao.addColorStop(1, "rgba(0,0,0,0)");
+    g.save(); g.translate(CX, CY); g.scale(1, BF / AF);
+    g.fillStyle = ao; g.beginPath(); g.arc(0, 0, AF * RHO_CU * 1.09, 0, TAU); g.fill(); g.restore();
+
+    // ---- the hammered copper band
+    g.save();
+    ellipseRing(g, AF * RHO_CU, BF * RHO_CU, AF * RHO_LIP, BF * RHO_LIP);
+    g.clip("evenodd");
+    var cg = g.createLinearGradient(CX + LDX * AF * RHO_CU, CY + LDY * BF * RHO_CU, CX - LDX * AF * RHO_CU, CY - LDY * BF * RHO_CU);
+    cg.addColorStop(0.00, "#f6b87c");
+    cg.addColorStop(0.10, "#d98c4c");
+    cg.addColorStop(0.30, "#90552c");
+    cg.addColorStop(0.55, "#4c2a16");
+    cg.addColorStop(0.80, "#25130b");
+    cg.addColorStop(1.00, "#140a06");
+    g.fillStyle = cg; g.fillRect(CX - AF * RHO_CU - 4, CY - BF * RHO_CU - 4, AF * RHO_CU * 2 + 8, BF * RHO_CU * 2 + 8);
+    // hammer facets
+    for (var hf = 0; hf < 420; hf++) {
+      var ha = r() * TAU, hr = 0.5 * (RHO_LIP + RHO_CU) + (r() - 0.5) * (RHO_CU - RHO_LIP) * 0.9;
+      var hx = CX + Math.cos(ha) * AF * hr, hy = CY + Math.sin(ha) * BF * hr;
+      var hrr = 3 + r() * 9;
+      var hgd = g.createRadialGradient(hx - 1.5, hy - 1.5, 0, hx, hy, hrr);
+      if (r() < 0.5) { hgd.addColorStop(0, "rgba(255,196,130," + (0.05 + r() * 0.10).toFixed(3) + ")"); hgd.addColorStop(1, "rgba(255,196,130,0)"); }
+      else { hgd.addColorStop(0, "rgba(12,6,3," + (0.06 + r() * 0.12).toFixed(3) + ")"); hgd.addColorStop(1, "rgba(12,6,3,0)"); }
+      g.fillStyle = hgd; g.beginPath(); g.arc(hx, hy, hrr, 0, TAU); g.fill();
+    }
+    // spun lines
+    g.lineWidth = 0.5;
+    for (var rr2 = 0.002; rr2 < 0.10; rr2 += 0.008) {
+      g.strokeStyle = "rgba(255,206,150,0.05)";
+      g.beginPath(); g.ellipse(CX, CY, AF * (RHO_LIP + rr2), BF * (RHO_LIP + rr2), 0, 0, TAU); g.stroke();
+      g.strokeStyle = "rgba(0,0,0,0.10)";
+      g.beginPath(); g.ellipse(CX, CY, AF * (RHO_LIP + rr2 + 0.004), BF * (RHO_LIP + rr2 + 0.004), 0, 0, TAU); g.stroke();
+    }
+    // lit shoulder arcs
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(255,206,142,0.80)"; g.lineWidth = 4.6;
+    g.shadowColor = "rgba(255,180,110,0.55)"; g.shadowBlur = 9;
+    g.beginPath(); g.ellipse(CX, CY, AF * (RHO_LIP + 0.045), BF * (RHO_LIP + 0.045), 0, LIGHT_AZ - 0.72, LIGHT_AZ + 0.72); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(255,232,196,0.55)"; g.lineWidth = 1.3;
+    g.beginPath(); g.ellipse(CX, CY, AF * (RHO_CU - 0.012), BF * (RHO_CU - 0.012), 0, LIGHT_AZ - 0.95, LIGHT_AZ + 0.95); g.stroke();
+    // groove against the lip
+    g.strokeStyle = "rgba(4,2,1,0.75)"; g.lineWidth = 3.2;
+    g.beginPath(); g.ellipse(CX, CY, AF * (RHO_LIP + 0.006), BF * (RHO_LIP + 0.006), 0, 0, TAU); g.stroke();
+    // outer contour
+    g.strokeStyle = "rgba(0,0,0,0.70)"; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(CX, CY, AF * RHO_CU, BF * RHO_CU, 0, 0, TAU); g.stroke();
+    g.restore();
+
+    // ---- rivets
+    for (var rv = 0; rv < 10; rv++) {
+      var ra = TAU * (rv + 0.5) / 10 - 0.22;
+      var rx0 = CX + AF * 0.5 * (RHO_LIP + RHO_CU) * Math.cos(ra);
+      var ry0 = CY + BF * 0.5 * (RHO_LIP + RHO_CU) * Math.sin(ra);
+      var rr3 = 6.5;
+      var rg2 = g.createRadialGradient(rx0 - 2.2, ry0 - 2.2, 0.4, rx0, ry0, rr3);
+      rg2.addColorStop(0, "rgba(255,226,180,0.95)");
+      rg2.addColorStop(0.35, "rgba(196,120,66,0.95)");
+      rg2.addColorStop(1, "rgba(48,24,12,0.95)");
+      g.fillStyle = rg2; g.beginPath(); g.arc(rx0, ry0, rr3, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 1.0; g.stroke();
+    }
+
+    // ---- the obsidian lip
+    g.save();
+    ellipseRing(g, AF * RHO_LIP, BF * RHO_LIP, AF, BF);
+    g.clip("evenodd");
+    var lg2 = g.createLinearGradient(CX + LDX * AF * RHO_LIP, CY + LDY * BF * RHO_LIP, CX - LDX * AF * RHO_LIP, CY - LDY * BF * RHO_LIP);
+    lg2.addColorStop(0.00, "#39445a");
+    lg2.addColorStop(0.14, "#1d2432");
+    lg2.addColorStop(0.40, "#0d1119");
+    lg2.addColorStop(0.75, "#07090d");
+    lg2.addColorStop(1.00, "#040507");
+    g.fillStyle = lg2; g.fillRect(CX - AF * 1.1, CY - BF * 1.1, AF * 2.2, BF * 2.2);
+    // knapped scallops
+    for (var sc = 0; sc < 26; sc++) {
+      var sa = TAU * sc / 26 + 0.1;
+      var sx2 = CX + AF * 1.041 * Math.cos(sa), sy2 = CY + BF * 1.041 * Math.sin(sa);
+      var sgd = g.createRadialGradient(sx2, sy2, 0, sx2, sy2, 20);
+      sgd.addColorStop(0, "rgba(150,168,200,0.10)"); sgd.addColorStop(1, "rgba(150,168,200,0)");
+      g.fillStyle = sgd; g.beginPath(); g.arc(sx2, sy2, 20, 0, TAU); g.fill();
+    }
+    // cold specular lane along the crown of the lip, lit arc
+    g.strokeStyle = "rgba(188,204,232,0.50)"; g.lineWidth = 5.0;
+    g.shadowColor = "rgba(170,192,232,0.45)"; g.shadowBlur = 8;
+    g.beginPath(); g.ellipse(CX, CY, AF * 1.041, BF * 1.041, 0, LIGHT_AZ - 0.82, LIGHT_AZ + 0.82); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(236,240,250,0.50)"; g.lineWidth = 1.3;
+    g.beginPath(); g.ellipse(CX, CY, AF * 1.041, BF * 1.041, 0, LIGHT_AZ - 0.55, LIGHT_AZ + 0.55); g.stroke();
+    g.restore();
+    // contact lines
+    g.strokeStyle = "rgba(0,0,0,0.78)"; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(CX, CY, AF * 1.001, BF * 1.001, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(255,214,156,0.30)"; g.lineWidth = 1.0;
+    g.beginPath(); g.ellipse(CX, CY, AF * 0.997, BF * 0.997, 0, LIGHT_AZ - 0.9, LIGHT_AZ + 0.9); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(CX, CY, AF * RHO_LIP, BF * RHO_LIP, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(255,190,130,0.20)"; g.lineWidth = 1.0;
+    g.beginPath(); g.ellipse(CX, CY, AF * (RHO_LIP - 0.004), BF * (RHO_LIP - 0.004), 0, LIGHT_AZ - 0.9, LIGHT_AZ + 0.9); g.stroke();
+
+    // ---- the hammered copper lid, upper right
+    (function () {
+      var lx = 1035, ly = 200, lr = 80;
+      var shg = g.createRadialGradient(lx + 12, ly + 15, lr * 0.5, lx + 12, ly + 15, lr * 1.5);
+      shg.addColorStop(0, "rgba(0,0,0,0.60)"); shg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = shg; g.beginPath(); g.arc(lx + 12, ly + 15, lr * 1.5, 0, TAU); g.fill();
+      var dg2 = g.createRadialGradient(lx - lr * 0.35, ly - lr * 0.38, lr * 0.05, lx, ly, lr * 1.02);
+      dg2.addColorStop(0.00, "#f0b57a");
+      dg2.addColorStop(0.22, "#c87c46");
+      dg2.addColorStop(0.55, "#7a4424");
+      dg2.addColorStop(0.85, "#3a1f12");
+      dg2.addColorStop(1.00, "#21110a");
+      g.fillStyle = dg2; g.beginPath(); g.arc(lx, ly, lr, 0, TAU); g.fill();
+      // spun lines
+      for (var q = 8; q < lr; q += 5) {
+        g.strokeStyle = q % 10 < 5 ? "rgba(255,200,140,0.06)" : "rgba(0,0,0,0.10)";
+        g.lineWidth = 0.8;
+        g.beginPath(); g.arc(lx, ly, q, 0, TAU); g.stroke();
+      }
+      // hammer dents
+      for (var h2 = 0; h2 < 90; h2++) {
+        var ha2 = r() * TAU, hr2 = Math.sqrt(r()) * lr * 0.9;
+        var hx2 = lx + Math.cos(ha2) * hr2, hy2 = ly + Math.sin(ha2) * hr2;
+        var hg2 = g.createRadialGradient(hx2, hy2, 0, hx2, hy2, 6 + r() * 8);
+        if (r() < 0.5) { hg2.addColorStop(0, "rgba(255,190,124," + (0.05 + r() * 0.08).toFixed(3) + ")"); hg2.addColorStop(1, "rgba(255,190,124,0)"); }
+        else { hg2.addColorStop(0, "rgba(10,5,2," + (0.06 + r() * 0.10).toFixed(3) + ")"); hg2.addColorStop(1, "rgba(10,5,2,0)"); }
+        g.fillStyle = hg2; g.beginPath(); g.arc(hx2, hy2, 12, 0, TAU); g.fill();
+      }
+      // specular shoulder on the lit side
+      g.strokeStyle = "rgba(255,214,150,0.70)"; g.lineWidth = 3.0; g.shadowColor = "rgba(255,180,110,0.5)"; g.shadowBlur = 6;
+      g.beginPath(); g.arc(lx, ly, lr * 0.93, LIGHT_AZ - 0.62, LIGHT_AZ + 0.25); g.stroke();
+      g.shadowBlur = 0;
+      g.strokeStyle = "rgba(255,224,176,0.42)"; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(lx, ly, lr * 0.40, LIGHT_AZ - 1.1, LIGHT_AZ - 0.25); g.stroke();
+      // rim contour
+      g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(lx, ly, lr, 0, TAU); g.stroke();
+      // knob
+      var kg = g.createRadialGradient(lx - 5, ly - 5, 0.5, lx, ly, 17);
+      kg.addColorStop(0, "#ffe0b0"); kg.addColorStop(0.4, "#c07a44"); kg.addColorStop(1, "#4a2812");
+      g.fillStyle = kg; g.beginPath(); g.arc(lx, ly, 16, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 1.2; g.stroke();
+    })();
+
+    // ---- brass dial thermometer, lower right
+    (function () {
+      var tx = 965, ty = 1381, RD = 49;
+      var shg = g.createRadialGradient(tx + 8, ty + 10, RD * 0.5, tx + 8, ty + 10, RD * 1.45);
+      shg.addColorStop(0, "rgba(0,0,0,0.62)"); shg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = shg; g.beginPath(); g.arc(tx + 8, ty + 10, RD * 1.45, 0, TAU); g.fill();
+      // brass case
+      var bg1 = g.createLinearGradient(tx + LDX * RD, ty + LDY * RD, tx - LDX * RD, ty - LDY * RD);
+      bg1.addColorStop(0, "#f4c488"); bg1.addColorStop(0.25, "#b47742"); bg1.addColorStop(0.6, "#5a3719"); bg1.addColorStop(1, "#1d1008");
+      g.fillStyle = bg1; g.beginPath(); g.arc(tx, ty, RD, 0, TAU); g.fill();
+      for (var q = RD - 14; q < RD; q += 1.6) {
+        g.strokeStyle = "rgba(255,214,160,0.07)"; g.lineWidth = 0.7;
+        g.beginPath(); g.arc(tx, ty, q, 0, TAU); g.stroke();
+      }
+      // ivory face
+      var fg = g.createRadialGradient(tx - 6, ty - 8, 2, tx, ty, RD - 14);
+      fg.addColorStop(0, "#e6d6b6"); fg.addColorStop(0.7, "#c7b28c"); fg.addColorStop(1, "#8f7c5c");
+      g.fillStyle = fg; g.beginPath(); g.arc(tx, ty, RD - 14, 0, TAU); g.fill();
+      // dial ticks
+      g.lineCap = "butt";
+      for (var tk2 = 0; tk2 <= 36; tk2++) {
+        var deg = -135 + tk2 * 7.5;
+        var aa = rad(deg - 90);
+        var major = (tk2 % 5) === 0;
+        var r1 = RD - 16, r2 = major ? RD - 23.5 : RD - 20.5;
+        g.strokeStyle = "rgba(46,32,22,0.85)"; g.lineWidth = major ? 1.5 : 0.8;
+        g.beginPath();
+        g.moveTo(tx + Math.cos(aa) * r1, ty + Math.sin(aa) * r1);
+        g.lineTo(tx + Math.cos(aa) * r2, ty + Math.sin(aa) * r2);
+        g.stroke();
+      }
+      // red warm zone
+      g.strokeStyle = "rgba(150,40,22,0.85)"; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(tx, ty, RD - 18, rad(55 - 90), rad(135 - 90)); g.stroke();
+      // needle
+      var na = rad(64 - 90);
+      g.strokeStyle = "#a82a16"; g.lineWidth = 2.6; g.lineCap = "round";
+      g.beginPath(); g.moveTo(tx - Math.cos(na) * 5, ty - Math.sin(na) * 5);
+      g.lineTo(tx + Math.cos(na) * (RD - 18), ty + Math.sin(na) * (RD - 18)); g.stroke();
+      // pin
+      var pg = g.createRadialGradient(tx - 1.5, ty - 1.5, 0.3, tx, ty, 4.8);
+      pg.addColorStop(0, "#ffe2b0"); pg.addColorStop(1, "#5a3418");
+      g.fillStyle = pg; g.beginPath(); g.arc(tx, ty, 4.6, 0, TAU); g.fill();
+      // glass glints
+      g.strokeStyle = "rgba(255,248,232,0.35)"; g.lineWidth = 5;
+      g.beginPath(); g.arc(tx, ty, RD - 22, LIGHT_AZ - 0.55, LIGHT_AZ + 0.10); g.stroke();
+      g.strokeStyle = "rgba(255,248,232,0.20)"; g.lineWidth = 2;
+      g.beginPath(); g.arc(tx, ty, RD - 30, LIGHT_AZ + 2.2, LIGHT_AZ + 2.7); g.stroke();
+      g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(tx, ty, RD, 0, TAU); g.stroke();
+    })();
+
+    // ---- spilled oil at lower left
+    (function () {
+      var px0 = 220, py0 = 1392, aP = 108, bP = 49;
+      g.save();
+      g.translate(px0, py0); g.rotate(rad(-14));
+      var shg = g.createRadialGradient(12, 14, bP * 0.5, 12, 14, aP * 1.25);
+      shg.addColorStop(0, "rgba(0,0,0,0.55)"); shg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = shg; g.beginPath(); g.ellipse(12, 14, aP * 1.25, bP * 1.5, 0, 0, TAU); g.fill();
+      g.beginPath();
+      for (var q = 0; q <= 64; q++) {
+        var tt = q / 64 * TAU;
+        var wob = 1.0 + 0.06 * Math.sin(tt * 3 + 0.7) + 0.04 * Math.sin(tt * 5 + 2.1);
+        var xx = Math.cos(tt) * aP * wob, yy = Math.sin(tt) * bP * wob;
+        if (q === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+      }
+      g.closePath();
+      var pg = g.createLinearGradient(-aP * 0.8, -bP, aP * 0.6, bP);
+      pg.addColorStop(0, "#d08a42"); pg.addColorStop(0.35, "#9a5a24"); pg.addColorStop(1, "#5c3214");
+      g.fillStyle = pg; g.fill();
+      g.save(); g.clip();
+      var hl = g.createRadialGradient(-aP * 0.45, -bP * 0.35, 2, -aP * 0.45, -bP * 0.35, aP * 0.55);
+      hl.addColorStop(0, "rgba(255,214,150,0.60)"); hl.addColorStop(1, "rgba(255,214,150,0)");
+      g.fillStyle = hl; g.fillRect(-aP, -bP, aP * 2, bP * 2);
+      g.restore();
+      g.strokeStyle = "rgba(255,196,128,0.45)"; g.lineWidth = 1.2; g.stroke();
+      g.restore();
+      // small drops
+      var drops = [[127, 1448, 19], [191, 1471, 10.5], [365, 1399, 8]];
+      for (var d = 0; d < drops.length; d++) {
+        var dx = drops[d][0], dy = drops[d][1], dr = drops[d][2];
+        var dgd = g.createRadialGradient(dx - dr * 0.35, dy - dr * 0.4, 0.5, dx, dy, dr);
+        dgd.addColorStop(0, "#ffd28c"); dgd.addColorStop(0.4, "#b06c2c"); dgd.addColorStop(1, "#4a2810");
+        g.fillStyle = dgd; g.beginPath(); g.arc(dx, dy, dr, 0, TAU); g.fill();
+        g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 0.9; g.stroke();
+      }
+    })();
+
+    // ---- vignette
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.47, UW * 0.30, UW * 0.5, UH * 0.47, UH * 0.70);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+  }
+
+  // ------------------------------------------------------------ pointer
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function pointerDownAt(x, y) {
+    hideHint();
+    lastInput = simTime;
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y;
+    ptr.t0 = simTime; ptr.moved = 0; ptr.hold = 0; ptr.spawned = false;
+    handX = x; handY = y; handOn = true;
+  }
+  function pointerMoveAt(x, y) {
+    lastInput = simTime;
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    var d2 = dx * dx + dy * dy;
+    ptr.moved = Math.max(ptr.moved, Math.sqrt(d2));
+    if (!ptr.drag && d2 > 12 * 12) ptr.drag = true;
+    if (ptr.drag) {
+      var seg = Math.sqrt((x - ptr.lx) * (x - ptr.lx) + (y - ptr.ly) * (y - ptr.ly));
+      var steps = Math.max(1, Math.min(6, Math.round(seg / 16)));
+      for (var s = 1; s <= steps; s++) {
+        var px = lerp(ptr.lx, x, s / steps), py = lerp(ptr.ly, y, s / steps);
+        var rho = Math.sqrt(((px - CX) / AF) * ((px - CX) / AF) + ((py - CY) / BF) * ((py - CY) / BF));
+        if (rho < 0.96 && (s === steps || seg > 15)) {
+          vents.push({ x: px, y: py, s: 0.42, life: 3.6, follow: false });
+        }
+      }
+    }
+    handX = x; handY = y;
+    ptr.lx = x; ptr.ly = y;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    lastInput = simTime;
+    ptr.down = false; handOn = false;
+    if (!ptr.drag) {
+      var held = simTime - ptr.t0;
+      if (held < 0.26 && ptr.moved < 10) dropAt(ptr.x0, ptr.y0);
+    }
+    ptr.drag = false;
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ Heat slider
+  var axisDrag = false;
+  function heatWord(v) { return v < 0.26 ? "cold oil" : (v < 0.72 ? "gentle cells" : "rolling cells"); }
+  function syncAxis() {
+    axisKnob.style.left = (heatBase * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(heatBase * 100));
+    axisVal.textContent = heatWord(heatBase);
+  }
+  function setHeat(v) { heatBase = clamp(v, 0, 1); syncAxis(); }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setHeat((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) { axisDrag = true; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  axis.addEventListener("pointermove", function (e) { if (!axisDrag) return; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setHeat(heatBase - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setHeat(heatBase + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setHeat(0); e.preventDefault(); }
+    else if (e.key === "End") { setHeat(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ adaptive detail & loop
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl === 0) { lvl = 1; NGW = Math.round(NGW0 * 0.86); NGH = Math.round(NGH0 * 0.86); NBW = Math.round(NBW0 * 0.86); NBH = Math.round(NBH0 * 0.86); rebuildRes(); }
+      else if (lvl === 1) { lvl = 2; NGW = Math.round(NGW0 * 0.74); NGH = Math.round(NGH0 * 0.74); NBW = Math.round(NBW0 * 0.74); NBH = Math.round(NBH0 * 0.74); rebuildRes(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl === 2) { lvl = 1; NGW = Math.round(NGW0 * 0.86); NGH = Math.round(NGH0 * 0.86); NBW = Math.round(NBW0 * 0.86); NBH = Math.round(NBH0 * 0.86); rebuildRes(); }
+      else if (lvl === 1) { lvl = 0; NGW = NGW0; NGH = NGH0; NBW = NBW0; NBH = NBH0; rebuildRes(); }
+    }
+  }
+
+  function rebuildRes() {
+    allocGrid();
+    allocBuffer();
+    render();
+  }
+
+  var raf = 0, last = 0;
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    step(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    computeGrid();
+    renderOil();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t3 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    buildBg();
+    render();
+  }
+
+  function newPan() {
+    heatBase = HEAT_DEF; heatCur = HEAT_DEF; charge = 0;
+    ptr.down = false; ptr.drag = false; ptr.hold = 0; ptr.spawned = false;
+    vents.length = 0; beads.length = 0;
+    spawnCount = 0; autoDropCount = 0; autoVentCount = 0; dropCount = 0; rippleCount = 0;
+    simTime = 0; nextAuto = 3.4; nextAutoDrop = 4.0; lastSpawnTry = -9;
+    breathAmp = 0; breathT = 0; shimmer = 0;
+    NGW = NGW0; NGH = NGH0; NBW = NBW0; NBH = NBH0; lvl = 0;
+    cells = initCells(5805);
+    buildFlow();
+    allocGrid();
+    allocBuffer();
+    syncAxis();
+    render();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-hexagons-where-warmth-rises.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPan);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  bgCanvas = document.createElement("canvas");
+  bgCtx = bgCanvas.getContext("2d");
+  cells = initCells(5805);
+  buildFlow();
+  allocGrid();
+  allocBuffer();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simTime = 0;
+  start();
+
+  // ------------------------------------------------------------ state for checks and stills
+  window.ChiPan = {
+    state: function () {
+      var n = cells.length, sT = 0, mxT = 0, mnT = 9, chk = 0, i;
+      for (i = 0; i < n; i++) {
+        var c = cells[i];
+        sT += c.T; if (c.T > mxT) mxT = c.T; if (c.T < mnT) mnT = c.T;
+        chk += c.x * 0.013 + c.y * 0.017 + c.T * 0.31 + c.tx * 3.1;
+      }
+      if (n) chk /= n;
+      var sp = -1, spH = -1;
+      if (handOn && n) {
+        var bd2 = 1e18;
+        for (i = 0; i < n; i++) {
+          var dd = (cells[i].x - handX) * (cells[i].x - handX) + (cells[i].y - handY) * (cells[i].y - handY);
+          if (dd < bd2) { bd2 = dd; sp = cells[i].T; spH = cells[i].h; }
+        }
+      }
+      var hsum = 0, hmax = 0, gmax = 0, gsum = 0;
+      for (i = 0; i < hG.length; i++) {
+        var hv = hG[i]; hsum += Math.abs(hv); if (Math.abs(hv) > hmax) hmax = Math.abs(hv);
+        var gv = Math.abs(gxG[i]) + Math.abs(gyG[i]); gsum += gv; if (gv > gmax) gmax = gv;
+      }
+      return {
+        t: simTime, heat: heatBase, heatCur: heatCur, heatScale: ss(0.02, 0.30, heatCur), charge: charge, hold: ptr.hold,
+        cells: n, spawns: spawnCount, drops: dropCount, autoDrops: autoDropCount, vents: vents.length, autoVents: autoVentCount,
+        ripples: rippleCount, beads: beads.length,
+        meanT: n ? sT / n : 0, maxT: mxT, minT: mnT, cCheck: chk,
+        sp: sp, spH: spH, handX: handX, handY: handY, breathAmp: breathAmp, breathX: breathX, breathY: breathY, shimmer: shimmer,
+        hmax: hmax, hmean: hsum / Math.max(1, hG.length), gmax: gmax, gmean: gsum / Math.max(1, gxG.length),
+        NGW: NGW, NBW: NBW, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs,
+        raf: !!raf, sound: Sound.isOn(), ptrDown: ptr.down, dragging: ptr.drag, lvl: lvl
+      };
+    },
+    reset: newPan,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setHeat: setHeat,
+    getHeat: function () { return heatBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    drop: function (x, y) { return dropAt(x, y); },
+    ping: function () { Sound.chime(0.5); }
+  };
+})();
+</script>
+</body>
+</html>

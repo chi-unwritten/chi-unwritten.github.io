@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Fifty-seven works in space", 88, 356);
+  ctx.fillText("Fifty-eight works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("쉰일곱 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("쉰여덟 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -362,6 +362,7 @@ function titleWallTexture() {
     ["55", "The Ridge Where Silence Settles", "침묵이 가라앉는 능선"],
     ["56", "The Peaks Where Pull Rises", "끌림이 세운 봉우리"],
     ["57", "The Thickness Where Light Overlaps", "빛이 겹치는 두께"],
+    ["58", "The Hexagons Where Warmth Rises", "온기가 오르는 육각형"],
   ];
   let y = 436;
   for (const [n, en, ko] of rows) {
@@ -378,8 +379,8 @@ function titleWallTexture() {
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 10.2); ctx.lineTo(936, y + 10.2); ctx.stroke();
-    y += 12.45;
+    ctx.beginPath(); ctx.moveTo(88, y + 10.0); ctx.lineTo(936, y + 10.0); ctx.stroke();
+    y += 12.20;
   }
 
   ctx.fillStyle = soft;
