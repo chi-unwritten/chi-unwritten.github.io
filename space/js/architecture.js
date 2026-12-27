@@ -1729,6 +1729,300 @@ function magneticPeaksWallMaterial() {
   });
 }
 
+/* ---------------------------------------------------- room 57 wall painting */
+// The side walls of room LXIII are painted in the shader itself: on a dark slate table a round hoop of darkened
+// brass stretches a single soap film, just lifted from the basin. Its colour is born only of thickness: the Airy
+// reflectance of a film of index 1.34 is read at 655 / 532 / 440 nm and multiplied by the room's light — a warm
+// mullioned window at the upper left, a pale sky, blue darkness and two small lamps. The thickness field is a
+// domain-warped, swirled scalar in six soft plateaux — black film, gold, magenta, blue, amber, rose — threaded by
+// thin rainbow lines where it crosses an order, with a dark black-film pool just below centre and Newton rings
+// climbing the inner wall of the rim. Two soap bubbles float at the upper right, three small bubbles rest at the
+// lower left and a spilled puddle of soap solution pools in blue and violet with a warm rim at the lower right; a
+// small brass tab with a slotted screw hangs from the hoop at six o'clock.
+
+function soapFilmWallMaterial() {
+  // room 57 — the thickness where light overlaps: slate table, brass hoop, soap film.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+const float NW = 1.34;
+const float PI = 3.14159265;
+
+// thin-film reflectance (Airy, small-r approximation), three channels at 640 / 532 / 458 nm
+vec3 filmRefl(float d, float cosT){
+  vec3 lam = vec3(655.0, 532.0, 440.0);
+  vec3 ph = 6.2831853 * NW * d * cosT / lam;
+  vec3 s = sin(ph);
+  return 0.088 * s * s;
+}
+
+// the room's light around direction (e, az): mullioned window at upper left, pale sky, darkness, two small lamps
+vec3 roomEnv(float e, float az){
+  float da = az - 2.243; // window azimuth 128.5 deg (upper left)
+  da = mod(da + PI, 6.2831853) - PI;
+  float wa = 1.0 - smoothstep(0.15, 0.25, abs(da));
+  float we = smoothstep(0.115, 0.155, e) * (1.0 - smoothstep(0.385, 0.425, e));
+  float mull = (1.0 - 0.86 * gs(da, 0.016)) * (1.0 - 0.84 * gs(e - 0.27, 0.016));
+  float prof = 0.55 + 0.45 * exp(-pow((e - 0.27) / 0.15, 2.0));
+  vec3 c = vec3(1.000, 0.968, 0.905) * (9.2 * prof * wa * we * mull);
+  float sky = 1.35 * exp(-e * e / 0.55) * (0.55 + 0.45 * cos(da));
+  c += vec3(0.93, 0.95, 0.97) * sky;
+  c += vec3(0.030, 0.040, 0.060) * (0.30 + 1.0 * e);
+  // two small lamps: elevation 0.36 az -100 deg, elevation 0.14 az -152 deg
+  float d1 = length(vec2((e - 0.36) / 0.055, (az - 1.745) * 0.92 / 0.055));
+  float d2 = length(vec2((e - 0.14) / 0.060, (az - 2.653) * 0.96 / 0.060));
+  c += vec3(1.0, 0.95, 0.86) * (40.0 * exp(-d1 * d1) + 9.0 * exp(-d2 * d2));
+  return c;
+}
+
+// one floating or resting bubble: sphere normal -> reflected room * doubled-film interference
+vec4 bubbleLayer(vec2 p, vec2 bc, float rb, float seed, float floating){
+  vec2 d = (p - bc) / rb;
+  float rr = length(d);
+  if (rr > 1.0) return vec4(0.0);
+  float nz = sqrt(max(1.0 - rr * rr, 0.0001));
+  vec3 rd = vec3(2.0 * d.x * nz, 2.0 * d.y * nz, 2.0 * nz * nz - 1.0);
+  float e = acos(clamp(rd.z, -1.0, 1.0));
+  float az = atan(rd.y, rd.x);
+  vec3 E = roomEnv(e, az);
+  // a bubble floats above the table and takes the window as a broad sky all around
+  E += vec3(1.0, 0.95, 0.88) * (0.95 * smoothstep(1.45, 0.25, e) + 0.50 * exp(-pow((e - 1.05) / 0.35, 2.0)));
+  float tb = 2.0 * (95.0 + 245.0 * (0.5 - 0.5 * d.y) + 26.0 * sin(d.x * 5.0 + d.y * 2.4 + seed));
+  vec3 R = filmRefl(tb, max(nz, 0.22));
+  vec3 c = E * R * 0.82 + vec3(0.012, 0.016, 0.020) * nz;
+  // soft white bloom of the window at the heart of a floating bubble
+  c += vec3(1.0, 0.97, 0.90) * (floating * (0.18 * exp(-pow(rr / 0.50, 2.0)) + 0.34 * exp(-pow(rr / 0.52, 2.0)) * smoothstep(-0.35, 0.55, dot(d, vec2(-0.42, 0.91)))) * nz);
+  // thin pale rim turning at the lower edge
+  float rim = pow(1.0 - nz, 2.4);
+  c += vec3(0.55, 0.62, 0.70) * (0.28 * rim * smoothstep(-0.2, 0.8, 0.5 - 0.5 * d.y));
+  c *= 1.0 - 0.38 * smoothstep(0.90, 1.0, rr);
+  return vec4(c, smoothstep(1.0, 0.965, rr));
+}
+
+// the spilled puddle of soap solution: an irregular thin film, thickest at its edge
+vec4 puddleLayer(vec2 p, vec2 bc, vec2 ra, float seed){
+  vec2 d = (p - bc) / ra;
+  float rr = length(d);
+  float a = atan(d.y, d.x);
+  float edgeN = 0.20 * (fbm(p * 2.9 + seed) - 0.5) + 0.07 * sin(a * 4.0 + seed);
+  float rb = rr + edgeN;
+  if (rb > 1.05) return vec4(0.0);
+  float m = smoothstep(1.02, 0.92, rb);
+  vec2 sw = vec2(0.055 * (fbm(p * 2.3 + seed) - 0.5) + 0.035 * sin(p.y * 6.0 + p.x * 2.2 + seed),
+                 0.055 * (fbm(p * 2.3 + seed + 4.0) - 0.5) + 0.035 * sin(p.x * 5.4 - p.y * 2.6 + seed));
+  vec2 rd = vec2(-0.047, 0.174) + sw * 1.8;
+  float e = length(rd);
+  float az = atan(rd.y, rd.x);
+  vec3 E = roomEnv(e, az);
+  float tp = 220.0 + 130.0 * (fbm(p * 2.7 + seed) - 0.5) + 235.0 * exp(-max(1.0 - rb, 0.0) / 0.15);
+  vec3 R = filmRefl(tp, 0.95);
+  vec3 c = E * R * 0.72 + vec3(0.014, 0.018, 0.024);
+  c *= 0.70 + 0.30 * smoothstep(1.0, 0.45, rb);
+  return vec4(c, m);
+}
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+  float edge = min(min(vUv.x, 1.0 - vUv.x) * uW, min(vUv.y, 1.0 - vUv.y) * uH);
+
+  vec2 pc = vec2(-0.18, 0.06);
+  float Rf = 1.92;
+  float Ro = 2.045;
+  vec2 q = p - pc;
+  float r = length(q);
+  float ang = atan(q.y, q.x);
+
+  // ---- the table: old honed slate, pale clouds, left-right honing streaks, mica specks, fine scratches
+  float v1 = fbm(vec2(x * 0.42 + 2.0, y * 1.02 + 5.0));
+  float v2 = fbm(vec2(x * 1.65 + 8.0, y * 3.5 + 1.0));
+  float cloud = fbm(vec2(x * 0.92 + 13.0, y * 1.75 + 7.0));
+  float stk = 0.62 * vn(vec2(x * 0.32, y * 21.0)) + 0.38 * vn(vec2(x * 0.88 + 3.0, y * 50.0 + 2.0));
+  vec3 table = mix(vec3(0.020, 0.024, 0.032), vec3(0.086, 0.094, 0.112), clamp(0.40 * v1 + 0.32 * v2 + 0.34 * cloud, 0.0, 1.0));
+  table *= 0.68 + 0.52 * stk;
+  // mica
+  vec2 mg = p * 9.0; vec2 mi = floor(mg), mf = fract(mg) - 0.5;
+  float mh = h21(mi + 4.7);
+  vec2 mj = (vec2(h21(mi + 1.9), h21(mi + 6.3)) - 0.5) * 0.85;
+  float mica = gs(length(mf - mj), 0.060) * step(0.86, mh);
+  table += vec3(0.55, 0.62, 0.72) * (mica * (0.18 + 0.42 * h21(mi + 2.2)));
+  // scratches (two crossing families)
+  float sa1 = (-x * 0.42 + y * 0.91) * 1.6 + 0.10 * vn(p * 0.7 + 3.0);
+  float sl1 = floor(sa1), sf1 = abs(fract(sa1) - 0.5);
+  float lg1 = x * 0.91 + y * 0.42;
+  float seg1 = step(0.82, h21(vec2(sl1, 3.7))) * step(0.55, vn(vec2(lg1 * 1.2 + sl1 * 7.3, sl1 * 2.1)));
+  table += vec3(0.42, 0.47, 0.52) * (gs(sf1, 0.006) * seg1 * 0.16);
+  float sa2 = (x * 0.72 + y * 0.69) * 1.25 + 0.10 * vn(p * 0.6 + 11.0);
+  float sl2 = floor(sa2), sf2 = abs(fract(sa2) - 0.5);
+  float lg2 = -x * 0.69 + y * 0.72;
+  float seg2 = step(0.87, h21(vec2(sl2, 9.1))) * step(0.60, vn(vec2(lg2 * 1.1 + sl2 * 5.7, sl2 * 3.3)));
+  table += vec3(0.42, 0.47, 0.52) * (gs(sf2, 0.006) * seg2 * 0.12);
+  // light from the upper left; blue darkness at the lower right
+  float litB = clamp(0.50 - x * 0.080 + y * 0.090, 0.0, 1.0);
+  table *= 0.38 + 1.10 * litB;
+  table += vec3(0.080, 0.090, 0.106) * (0.55 * gs(length(p - vec2(-4.5, 1.8)), 2.8));
+  table += vec3(0.010, 0.018, 0.034) * clamp(0.30 + x * 0.085 - y * 0.095, 0.0, 1.0);
+
+  // soft shadow of the hoop cast to the lower right
+  float sdw = length(q - vec2(0.14, -0.16));
+  table *= 1.0 - 0.52 * smoothstep(Ro + 0.50, Ro - 0.05, sdw);
+
+  // 6 o'clock brass tab: its soft shadow on the slate
+  vec2 tc = pc + vec2(0.0, -Ro - 0.105);
+  vec2 td = p - tc;
+  table *= 1.0 - 0.42 * smoothstep(0.30, 0.05, length(td - vec2(0.06, -0.07)));
+
+  // faint damp ring around the hoop
+  float wet = gs(r - (Ro + 0.085), 0.060);
+  table += vec3(0.045, 0.052, 0.066) * wet * (0.35 + 0.65 * clamp(0.55 - x * 0.10 + y * 0.12, 0.0, 1.0));
+
+  vec3 col = table;
+
+  // ---- floating bubbles at the upper right, small resting bubbles at the lower left, spilled puddle at the lower right
+  // soft shadows on the slate beneath the bubbles and the puddle
+  col *= 1.0 - 0.30 * smoothstep(0.62, 0.16, length(p - (pc + vec2(Rf * 1.06, -Rf * 0.66))));
+  col *= 1.0 - 0.26 * smoothstep(0.95, 0.30, length((p - (pc + vec2(Rf * 0.90, -Rf * 1.14))) / vec2(1.0, 0.72)));
+
+  vec4 pl = puddleLayer(p, pc + vec2(Rf * 0.90, -Rf * 1.12), vec2(Rf * 0.44, Rf * 0.30), 5.0);
+  col = mix(col, pl.rgb, pl.a);
+
+  vec4 b1 = bubbleLayer(p, pc + vec2(Rf * 1.04, Rf * 0.62), 0.235 * Rf, 1.0, 1.0);
+  col = mix(col, b1.rgb, b1.a);
+  vec4 b2 = bubbleLayer(p, pc + vec2(Rf * 1.30, Rf * 1.26), 0.072 * Rf, 2.0, 1.0);
+  col = mix(col, b2.rgb, b2.a);
+  vec4 b3 = bubbleLayer(p, pc + vec2(-Rf * 0.98, -Rf * 1.28), 0.062 * Rf, 3.0, 0.5);
+  col = mix(col, b3.rgb, b3.a);
+  vec4 b4 = bubbleLayer(p, pc + vec2(-Rf * 1.09, -Rf * 1.38), 0.022 * Rf, 4.0, 0.5);
+  col = mix(col, b4.rgb, b4.a);
+  vec4 b5 = bubbleLayer(p, pc + vec2(-Rf * 0.86, -Rf * 1.37), 0.030 * Rf, 5.0, 0.5);
+  col = mix(col, b5.rgb, b5.a);
+
+  // ---- the film inside the hoop
+  if (r < Rf + 0.02) {
+    vec2 u = q / Rf;
+    float gap = max(Rf - r, 0.0);
+
+    // thickness field: domain-warped folds in six soft plateaux — black film, gold, magenta, blue, amber, rose
+    float w1 = fbm(u * 2.1 + vec2(2.7, 5.3));
+    float w2 = fbm(u * 2.1 + vec2(9.1, 1.4));
+    vec2 uw = u + 0.66 * (vec2(w1, w2) - 0.5);
+    float tw = 1.9 * fbm(u * 1.45 + vec2(6.0, 1.0)) - 0.95 + 0.55 * length(u);
+    float cs = cos(tw), sn = sin(tw);
+    uw = vec2(cs * uw.x - sn * uw.y, sn * uw.x + cs * uw.y);
+    float f1 = fbm(uw * 1.85 + vec2(4.2, 2.9));
+    float f2 = fbm(uw * 3.7 + vec2(12.0, 7.0));
+    float f3 = fbm(uw * 5.6 + vec2(2.0, 15.0));
+    float s = 0.5 + 0.84 * (f1 - 0.5) + 0.16 * (f2 - 0.5) + 0.10 * (f3 - 0.5) + 0.16 * sin(4.6 * uw.y + 2.8 * uw.x + 2.2 * f1);
+    s = clamp(s, 0.0, 0.999);
+    float sf = s * 6.0;
+    float qb = floor(sf);
+    float fr = fract(sf);
+    float p6 = qb + smoothstep(0.26, 0.66, fr);
+    float d = 8.0 + 474.0 * pow(p6 / 6.0, 0.86);
+    d += 26.0 * (f2 - 0.5) + 14.0 * sin(uw.x * 9.0 + uw.y * 7.0 + 3.0 * f1);
+    // thin rainbow threads where the folded thickness crosses an order
+    float tA = fract(uw.x * 1.15 + uw.y * 0.80 + 2.6 * fbm(uw * 1.6 + vec2(3.0, 7.0)) + 0.6);
+    float tB = fract(uw.x * 0.55 - uw.y * 1.35 + 2.2 * fbm(uw * 1.9 + vec2(9.0, 2.0)) + 0.15);
+    float thread = exp(-pow((tA - 0.5) / 0.040, 2.0)) + 0.85 * exp(-pow((tB - 0.5) / 0.034, 2.0));
+    d += 150.0 * thread;
+
+    // the black-film pool just below and left of centre
+    vec2 bq = (u - vec2(-0.10, -0.13)) / vec2(0.30, 0.22);
+    float bAng = atan(bq.y, bq.x);
+    float bR = length(bq) + 0.24 * (fbm(u * 3.2 + 8.0) - 0.5) + 0.08 * sin(bAng * 3.0 + 0.7);
+    float blackM = smoothstep(1.0, 0.70, bR);
+    d = mix(d, 4.0 + 6.0 * f2, blackM);
+
+    // Newton rings climbing the inner wall of the rim
+    d += 330.0 * exp(-gap / 0.070) + 60.0 * exp(-gap / 0.012);
+    d *= 1.0 + 0.03 * sin(3.1 * u.x + 2.3 * u.y);
+
+    // the film's slow swells -> reflected direction
+    vec2 sw;
+    sw.x = 0.052 * cos(u.x * 3.3 + 1.1 * sin(u.y * 2.2 + 0.4) + 0.6) + 0.030 * sin(u.y * 5.0 + u.x * 1.7 + 1.0);
+    sw.y = 0.052 * cos(u.y * 4.1 + 1.2 * sin(u.x * 2.6 - 0.7) + 1.4) + 0.030 * sin(u.x * 4.3 - u.y * 2.1 + 2.0);
+    float men = exp(-gap / 0.12);
+    sw += (q / max(r, 0.001)) * (-0.080 * men);
+    vec2 rd = vec2(-0.047, 0.174) + sw;
+    float e = length(rd);
+    float az = atan(rd.y, rd.x);
+    vec3 E = roomEnv(e, az);
+
+    vec3 R = filmRefl(d, 0.995);
+    vec3 film = E * R * 0.76 + table * 0.42 + vec3(0.004, 0.007, 0.012);
+    float flum = dot(film, vec3(0.299, 0.587, 0.114));
+    film = max(mix(vec3(flum), film, 1.26), 0.0);
+    // the rim's thin shadow on the film
+    film *= 1.0 - 0.50 * exp(-gap / 0.045);
+    // a soft bloom of colour just inside the rim
+    film += vec3(0.30, 0.26, 0.18) * (0.16 * exp(-gap / 0.020));
+
+    float fm = smoothstep(Rf + 0.004, Rf - 0.008, r);
+    col = mix(col, film, fm);
+  }
+
+  // ---- the darkened brass hoop
+  float rimM = smoothstep(Rf - 0.003, Rf + 0.005, r) * smoothstep(Ro + 0.004, Ro - 0.005, r);
+  if (rimM > 0.001) {
+    float rn = clamp((r - Rf) / (Ro - Rf), 0.0, 1.0);
+    float grooves = 0.5 + 0.5 * sin(rn * 150.0 + 2.0 * vn(vec2(ang * 4.0, rn * 30.0)));
+    float litA = pow(0.5 + 0.5 * cos(ang - 2.243), 3.2);
+    vec3 brass = mix(vec3(0.040, 0.028, 0.014), vec3(0.22, 0.155, 0.062), 0.20 + 0.34 * grooves + 0.30 * litA);
+    // the long gold glint on the upper-left shoulder
+    float shoulder = pow(max(cos(ang - 2.243), 0.0), 3.0);
+    brass += vec3(1.0, 0.80, 0.45) * (0.55 * shoulder * (0.35 + 0.65 * sin(rn * PI)));
+    // outer and inner edge lines
+    float oEdge = gs(r - (Ro - 0.012), 0.012);
+    float iEdge = gs(r - (Rf + 0.010), 0.010);
+    brass += vec3(0.95, 0.80, 0.52) * (0.20 * oEdge * (0.22 + 0.78 * litA) + 0.14 * iEdge * (0.2 + 0.8 * litA));
+    brass *= 1.0 - 0.55 * gs(r - Ro, 0.008) - 0.42 * gs(r - Rf, 0.008);
+    col = mix(col, brass, rimM);
+  }
+
+  // ---- the small brass tab with its slotted screw at six o'clock
+  {
+    vec2 hq = abs(td) - vec2(0.082, 0.120);
+    float bsd = length(max(hq, 0.0)) + min(max(hq.x, hq.y), 0.0) - 0.028;
+    float tabM = smoothstep(0.006, -0.006, bsd);
+    if (tabM > 0.001) {
+      float tlit = clamp(0.62 - td.x * 2.4 + td.y * 1.2, 0.0, 1.0);
+      vec3 tb = mix(vec3(0.20, 0.15, 0.08), vec3(0.62, 0.50, 0.28), tlit);
+      tb *= 0.86 + 0.14 * sin(td.x * 90.0 + td.y * 30.0);
+      float sr = length(td - vec2(0.0, 0.012));
+      float screw = smoothstep(0.030, 0.025, sr);
+      float slot = smoothstep(0.007, 0.002, abs(dot(td - vec2(0.0, 0.012), vec2(cos(0.62), sin(0.62))))) * smoothstep(0.028, 0.022, sr);
+      tb = mix(tb, vec3(0.40, 0.33, 0.19), screw);
+      tb = mix(tb, vec3(0.025, 0.020, 0.014), slot);
+      tb *= 1.0 - 0.30 * smoothstep(0.75, 1.0, length(td / vec2(0.11, 0.148)));
+      col = mix(col, tb, tabM);
+    }
+  }
+
+  // ---- finish: filmic tone, vignette, grain
+  col = pow(aces(col * 1.04), vec3(1.0 / 2.2));
+  float vx_ = x / (uW * 0.60), vy_ = y / (uH * 0.60);
+  float rv = sqrt(vx_ * vx_ + vy_ * vy_);
+  col *= 1.0 - 0.40 * smoothstep(0.70, 1.32, rv);
+  col *= 0.92 + 0.12 * smoothstep(0.0, 0.5, edge);
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -1945,6 +2239,8 @@ export const NAV_CELLS = [
   { id: "r55", zone: "r55", rect: [-32.0, -20.8, -588.0, -575.8] },
   { id: "d_l5556", zone: "r56", rect: [-23.6, -22.0, -588.62, -587.62] },
   { id: "r56", zone: "r56", rect: [-32.0, -20.8, -600.6, -588.4] },
+  { id: "d_l5657", zone: "r57", rect: [-23.6, -22.0, -601.22, -600.22] },
+  { id: "r57", zone: "r57", rect: [-32.0, -20.8, -612.8, -600.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -2070,7 +2366,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -6704,7 +7000,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -588.41, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXII. ROOM 56 — THE PEAKS-WHERE-PULL-RISES ROOM */
-  // North of the ridge where silence settles, and the last room of the gallery: on a dark slate table a
+  // North of the ridge where silence settles: on a dark slate table a
   // round glass dish holds a pool of black ferrofluid, and a hidden magnet pulls the mirror surface up
   // into a hexagonal lattice of black peaks. The floor is the same dish, quietly alive; on either side
   // wall the table, the dish, the peaks with the window on their shoulders, the ring of smooth mirror,
@@ -6717,7 +7013,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H56, -601.0, -588.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H56, -601.0, -588.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H56, -601.0, -600.6, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -601.0, -600.6, H56, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 57
   // the room-56 side of the shared wall with room 55, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -588.42, -588.40, H56, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H56, H56 + 0.4, -601.0, -588.0, [], M.blackWall);   // ceiling
@@ -6758,6 +7054,60 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -594.3, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -594.3, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -601.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXIII. ROOM 57 — THE THICKNESS-WHERE-LIGHT-OVERLAPS ROOM */
+  // North of the peaks where pull rises, and the last room of the gallery: on a dark slate table a round hoop
+  // of darkened brass stretches a single soap film, its colour born only of thickness — interference bands,
+  // Newton rings, a black-film pool, floating bubbles and a spilled puddle. The floor is the film, quietly alive.
+  const R57 = { x0: -32.0, x1: -20.8, z0: -613.2, z1: -600.6, cx: -26.4, cz: -606.9 };
+  const H57 = 5.4;
+
+  // threshold through the doorway from room 56's north wall
+  addFloor(-23.6, -22.0, -601.0, -600.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H57, -613.6, -600.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H57, -613.6, -600.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H57, -613.6, -613.2, M.blackWall);                // north — the plate wall (the last room)
+  // the room-57 side of the shared wall with room 56, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -601.02, -601.00, H57, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H57, H57 + 0.4, -613.6, -600.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live film of work 57
+  {
+    const geo = new THREE.PlaneGeometry(R57.x1 - R57.x0, R57.z1 - R57.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture57, toneMapped: false }));
+    m.position.set(R57.cx, 0.006, R57.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the thickness where light overlaps
+  {
+    const wallMat = soapFilmWallMaterial();
+    wallPanel(R57, H57, -1, wallMat);
+    wallPanel(R57, H57, 1, wallMat);
+  }
+
+  // the film's soft prismatic glow, the window-lit patches, the floating bubbles, the spilled puddle
+  planeMesh(G.decal, 4.6, 4.6, glowRectMaterial(0x9fd6d0, 0.06, 0.5, 0.5, 2.0), { pos: [R57.cx, 0.02, R57.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 0.70, glowRectMaterial(0xf2ecd8, 0.12, 0.5, 0.5, 1.8), { pos: [R57.cx - 1.15, 0.021, R57.cz - 1.15], rot: [-PI / 2, 0, 0.55], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.52, 0.52, glowRectMaterial(0xd8e4e6, 0.13, 0.5, 0.5, 1.8), { pos: [R57.cx + 1.72, 0.022, R57.cz - 1.55], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.22, 0.22, glowRectMaterial(0xd8e4e6, 0.10, 0.5, 0.5, 1.8), { pos: [R57.cx + 2.28, 0.022, R57.cz - 2.12], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.80, 0.52, glowRectMaterial(0x6f7fd0, 0.09, 0.5, 0.5, 1.8), { pos: [R57.cx + 1.30, 0.022, R57.cz + 2.15], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  // the light pool on the table at the upper left, and a cool blue shadow at the lower right
+  planeMesh(G.decal, 4.2, 3.4, glowRectMaterial(0x9aa8bc, 0.09, 0.5, 0.5, 1.6), { pos: [R57.cx - 2.6, 0.021, R57.cz - 2.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.8, glowRectMaterial(0x2f4058, 0.10, 0.5, 0.5, 1.6), { pos: [R57.cx + 2.6, 0.021, R57.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 57 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xeaf0f2, 0.24, 1.8), { pos: [R57.cx, 2.0, -613.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 57
+  ao(-26.4, -601.03, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -606.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -606.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -613.61, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -6872,7 +7222,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -6929,6 +7279,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w54, { face: "+z", center: [-26.4, 1.62, -575.4], size: [1.8, 2.4], texture: loadTex("54") });
   addArtwork(w55, { face: "+z", center: [-26.4, 1.62, -588.0], size: [1.8, 2.4], texture: loadTex("55") });
   addArtwork(w56, { face: "+z", center: [-26.4, 1.62, -600.6], size: [1.8, 2.4], texture: loadTex("56") });
+  addArtwork(w57, { face: "+z", center: [-26.4, 1.62, -613.2], size: [1.8, 2.4], texture: loadTex("57") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -6993,6 +7344,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w54, "+z", [-28.9, 1.62, -575.388], 1.0, true);
   addMark(w55, "+z", [-28.9, 1.62, -587.988], 1.0, true);
   addMark(w56, "+z", [-28.9, 1.62, -600.588], 1.0, true);
+  addMark(w57, "+z", [-28.9, 1.62, -613.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -7723,6 +8075,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8eef6, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -596.9);
     S.target.position.set(-26.4, 1.78, -600.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 57 — the thickness-where-light-overlaps room; a cool pearly centre light, a deep-teal left light, a warm window-white right light, one wash on the plate.
+  L = new THREE.PointLight(0xeaf0f0, 3.0, 20, 2); L.position.set(-26.4, 2.4, -606.9); scene.add(L);
+  L = new THREE.PointLight(0x6f9fa0, 1.5, 10, 2); L.position.set(-31.3, 1.6, -606.9); scene.add(L);
+  L = new THREE.PointLight(0xf2e6cf, 1.6, 10, 2); L.position.set(-21.5, 1.6, -606.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xeaf0f2, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -609.5);
+    S.target.position.set(-26.4, 1.78, -613.2);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

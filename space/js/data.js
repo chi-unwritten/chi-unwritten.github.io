@@ -1466,6 +1466,36 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "57",
+    slug: "work-57",
+    en: "The Thickness Where Light Overlaps",
+    ko: "빛이 겹치는 두께",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_57.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last three works painted the places light left as it passed through matter: a thick slab of glass gathering light into a web on the table beneath, sand sifted over a black lacquer plate settling along the nodal lines where sound had stopped, and black ferrofluid in a dish returning the room as a field of hexagonal peaks. This time it is neither a thick body that passes light nor a black mirror that returns it whole. It is a film so thin that its thickness is about the wavelength of light, and invisible to the eye. You cannot mix a pigment to make its colour, because the colour is only thickness: one and the same film is black here, magenta there, gold elsewhere.",
+        "The rim is darkened brass. Close turning grooves run all the way round it, and only on the upper-left shoulder, where the window strikes, does a long gold glint catch. At six o'clock a small brass tab with a slotted screw hangs from the rim, saying that the film was lifted out of the basin and laid down here just as it is. Where the film meets the inner wall it climbs a little and thickens, and that thickness grows again by wavelength after wavelength, inscribing tight concentric colour rings — Newton rings — around the rim. In a broad region slightly off centre the thickness drops below the first dark minimum: hardly any light is reflected there and it grows black and empty. That is the 'black film' of soap films, and the deepest darkness in this painting is precisely that transparent gap.",
+        "The colour bands do not flow in round bubbles only; they stretch and fold and twist into fingers. A divergence-free flow drifting slowly across the film carries the thickness and stretches and folds it. A small feedback — thicker film a little heavier and sinking, thin film lighter and lifting — is added, so the colour bands swirl and grow their own pattern.",
+        "Light enters obliquely from the upper left. The film lies nearly flat, so what it mirrors is the window overhead — a rectangular window at the upper-left azimuth crossed by a cross of mullions. Where the window falls the film glows brightest; where a mullion falls, a thin dark thread is drawn over the colour rings. Beyond the window the film takes only the pale light of the ceiling and its colours deepen and darken. Besides the window, two small lamps hang in the room, leaving small glints where the film tilts toward them.",
+        "Above and right of the hoop, two soap bubbles are still floating in the air. A bubble is two films back to back, so the path doubles; its thickness slips downward, wrapping colour rings around the sphere, and the window's soft light blooms white at its centre. At the lower left three small bubbles rest on the table, and at the lower right a spilled puddle of soap solution pools in hazy violet and blue. The table is old honed slate with tiny mica specks, cloudy veins lying left to right and fine scratches; the light brightens the upper-left corner broadly and leaves the lower right in blue darkness. Around the hoop a faint damp ring remains, as if the film had just been set down.",
+      ],
+      ko: [
+        "지난 세 점은 빛이 물질을 지나는 자리를 그렸다. 두꺼운 유리 한 덩이를 통과한 빛이 상 위에 그물을 맺던 자리, 검은 옻 강판 위에 뿌린 모래가 소리가 멎은 마디선을 따라 능선이 되던 자리, 그리고 접시에 담긴 검은 자성 유체가 방의 빛을 고스란히 되비추며 봉우리를 세우던 자리. 이번에는 빛을 지나 보내는 두꺼운 물질도, 빛을 통째로 되비추는 검은 거울도 아니다. 두께가 빛의 파장만 한, 눈에도 보이지 않는 얇은 막이다. 물감을 섞어 색을 만들 수 없으니, 색은 오직 두께에서 나온다. 같은 한 장의 막이 어디서는 검고, 어디서는 자주이고, 어디서는 금빛이다.",
+        "테두리는 검게 녹이 슨 놋쇠이다. 원형 선반에 한 바퀴 돌려 깎은 결이 촘촘히 나 있고, 창문이 닿는 왼쪽 위 어깨에서만 금빛이 길게 번쩍인다. 여섯 시 방향에는 슬롯이 파인 나사를 박은 작은 놋쇠 손잡이가 달려 있어, 막을 건져 올려 탁자에 내려놓은 그대로의 자리임을 말해 준다. 테두리가 막과 만나는 안쪽 벽으로 막은 살짝 벽을 타오르며 두꺼워지고, 그 두께가 다시 파장만큼씩 늘어나며 테두리 둘레에 촘촘한 동심의 색 고리 — 뉴턴 고리 — 를 새긴다. 막을 가운데에서 조금 벗어난 넓은 영역에는 두께가 첫 번째 어두운 극소보다도 얇아진 곳이 있어, 빛을 거의 되비추지 못하고 검게 비어 있다. 그것이 비눗막이 흔히 '검은 막'이라 불리는 부분이고, 이 그림에서 가장 깊은 어둠은 바로 그 투명한 틈이다.",
+        "막의 색 고리들은 거품처럼 둥글게만 흐르지 않고, 손가락처럼 길게 늘어나고 접히고 뒤틀려 있다. 막 위를 천천히 지나가는 발산 없는 흐름이 두께를 실어 나르며 늘리고 접기 때문이다. 두꺼운 곳은 조금 무겁게 가라앉고 얇은 곳은 가볍게 떠오르려는 작은 피드백이 거기에 더해져, 색 띠는 천천히 소용돌이치며 스스로 무늬를 만든다.",
+        "빛은 왼쪽 위에서 비스듬히 들어온다. 막이 거의 평평하게 놓여 있으므로 막이 비추는 것은 머리 위에 떠 있는 창문이다 — 왼쪽 위 방위에 걸린 직사각의 창과 그 안의 십자 창살. 창문이 비낀 자리에서 막은 가장 환하게 탄색하고, 창살이 비낀 가느다란 자리에는 색 고리 위로 검은 실 같은 선이 그어진다. 창문을 벗어난 곳에서는 천장의 옅은 빛만 받아 색이 어둡고 깊어진다. 창문 외에도 작은 등 두 개가 방 안에 떠 있어, 막이 그 방향으로 기울어진 자리에 작은 반짝임을 남긴다.",
+        "테두리 바깥 오른쪽 위에는 아직 공중에 떠 있는 비눗방울 두 개가 있다. 방울은 앞뒤로 두 겹의 막이므로 걸음이 두 배가 되고, 아래로 갈수록 두꺼워지는 두께가 구슬 표면을 따라 색 고리를 두르며, 창문의 부드러운 빛이 가운데에 하얗게 번진다. 왼쪽 아래 탁자에는 작은 방울 셋이 내려앉아 있고, 오른쪽 아래에는 흘린 비눗물 한 웅덩이가 흐릿한 자줏빛과 푸른빛으로 고여 있다. 탁자는 오래 닦은 점판암으로, 미세한 운모의 점과 좌우로 누운 결, 가는 긁힌 자리가 남아 있으며, 빛은 왼쪽 위 모서리를 넓게 밝히고 오른쪽 아래를 푸른 어둠으로 남긴다. 테두리 둘레에는 방금 막을 올려놓은 듯한 흐릿한 젖은 자국이 한 겹 돌아 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1538,12 +1568,13 @@ export const ZONES = {
   r54: { en: "LX · The Depth-Where-Light-Gathers Room", ko: "LX · 빛이 모이는 깊이의 방" },
   r55: { en: "LXI · The Ridge-Where-Silence-Settles Room", ko: "LXI · 침묵이 가라앉는 능선의 방" },
   r56: { en: "LXII · The Peaks-Where-Pull-Rises Room", ko: "LXII · 끌림이 세운 봉우리의 방" },
+  r57: { en: "LXIII · The Thickness-Where-Light-Overlaps Room", ko: "LXIII · 빛이 겹치는 두께의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-six works in space · 2026", ko: "공간 속의 쉰여섯 점 · 2026" },
+  veilLine: { en: "Fifty-seven works in space · 2026", ko: "공간 속의 쉰일곱 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1640,4 +1671,5 @@ export const VIEWS = {
   work54: { pos: [-26.4, 1.58, -572.0], yaw: 0, pitch: 0.03 },
   work55: { pos: [-26.4, 1.58, -584.6], yaw: 0, pitch: 0.03 },
   work56: { pos: [-26.4, 1.58, -597.2], yaw: 0, pitch: 0.03 },
+  work57: { pos: [-26.4, 1.58, -609.8], yaw: 0, pitch: 0.03 },
 };

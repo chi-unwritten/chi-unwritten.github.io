@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>빛이 겹치는 두께 — The Thickness Where Light Overlaps · CHI</title>
+<style>
+  :root {
+    --floor: #0a0b0d;
+    --paper: #e6e2d2;
+    --dim: rgba(230, 224, 206, .60);
+    --accent: #efe1c0;
+    --gold: #d9b56b;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(236, 232, 216, .80);
+    text-shadow: 0 0 8px rgba(6, 8, 6, .95), 0 0 16px rgba(6, 8, 6, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 12.8%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .06em; line-height: 1.6;
+    color: rgba(236, 232, 216, .76); text-align: center;
+    text-shadow: 0 0 7px rgba(6, 8, 6, .95), 0 0 14px rgba(6, 8, 6, .85);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.0%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .10em; color: rgba(236, 232, 216, .55);
+    text-shadow: 0 0 7px rgba(6, 8, 6, .9), 0 0 12px rgba(6, 8, 6, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.8%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 228, 212, .60);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(6, 8, 6, .9);
+  }
+  .tool:hover { color: rgba(248, 244, 228, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(239, 225, 192, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 196, 160, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #e8c27a; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201, 154, 62, .2);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.6%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(239, 225, 192, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(214, 206, 180, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214, 206, 180, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 30%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #ecdfc0;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(214, 186, 130, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(214, 206, 178, .60); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(214, 206, 178, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #title .nm { font-size: 10px; letter-spacing: .07em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; bottom: 12.0%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.6%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Thickness Where Light Overlaps: a hoop of dark brass on a slate table, a soap film stretched across it in marbled interference colours — gold, magenta, violet, teal — with a dark black-film pool near the centre and the window reflected in a bright sweep. Hold to thin the film under your finger until it bursts a small hole; drag to draw a thinning trail; tap to drop a bead of soap that sends ripples of colour across the film. Move the Thinning slider from a fresh film to a black film. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 57</div>
+    <div class="nm">빛이 겹치는 두께 <span>· The Thickness Where Light Overlaps</span></div>
+  </div>
+  <div id="hint">누르면 숨이 닿아 막이 얇아지고 색이 바뀝니다 — 끌면 손끝을 따라 길이 남습니다 · 두드리면 한 방울이 떨어집니다</div>
+  <div id="hint-en">hold to thin the film and turn its colours · drag to leave a trail · tap to drop a bead of soap</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New film</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Thinning — from a fresh thick film to a black film"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Thinning</div>
+    <div class="axis-ends" id="axis-val">flowing colour</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Thickness Where Light Overlaps (빛이 겹치는 두께), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A hoop of dark brass on a slate table; across it a soap film, just
+     lifted from the basin. There is no pigment anywhere. The colour is
+     thickness: light reflected from the front face of the film and light
+     reflected from its back face travel different distances and return to
+     overlap — the interference reflectance of a thin film,
+
+        R(λ, d) = [4r² sin²(2π n d cosθt / λ)] / [(1 − r²)² + 4r² sin²(...)]
+
+     integrated over 380–780 nm with the CIE 1931 colour-matching functions.
+     The thickness field d(x, y) is a scalar carried by an unsteady
+     incompressible flow (stream function ψ = Σ A sin(k·p + φ(t))), solved
+     each frame by semi-Lagrangian advection — so the marbled colour bands
+     fold, stretch and drift on their own.
+
+     The film is also a mirror: the computed spectral reflectance is
+     multiplied by the room's radiance in the reflected direction (the
+     window overhead, its mullions, the dim ceiling, two small lamps).
+
+     Hold: your breath thins the film under your finger (colours walk down
+     the interference orders) — held long enough it bursts a small hole.
+     Drag: leaves a thinning trail that the flow then carries and folds.
+     Tap: drop a bead of soap — a damped wave of thickness runs out.
+     THINNING: the whole film from fresh and thick to black film.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var rad = function (d) { return d * PI / 180; };
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+
+  // the hoop (units) — same composition as the still plate
+  var CX = 600.0, CY = 800.0, RF = 400.0, HW = 19.0, ROUT = RF + HW;
+  var SIM_L = 880.0;                                   // simulation square side (units)
+  var RIM_T1 = 340.0, RIM_L1 = 13.9;                   // thickness surge at the wall (nm / units)
+  var RIM_T2 = 60.0, RIM_L2 = 2.5;
+  var N_FILM = 1.34;
+  var D_MAXLUT = 640.0;                                // colour LUT spans 0..640 nm
+
+  // thickness palette: rank 0..1 of the scalar → nm (the same allocation as the still plate)
+  var PAL_U = [0.000, 0.045, 0.055, 0.110, 0.200, 0.320, 0.420, 0.530, 0.640, 0.730, 0.830, 0.910, 1.000];
+  var PAL_D = [2.0,   9.0,   60.0,  93.0,  136.0, 165.0, 196.0, 227.0, 266.0, 315.0, 356.0, 406.0, 466.0];
+
+  var THIN_DEF = 0.30;                                 // Thinning slider default (0 = fresh · 1 = black)
+  var THIN_SCL0 = 1.35, THIN_SCL1 = 0.075;            // thickness scale at the two ends
+  var WAVE_NM = 78.0;                                  // 1 wave unit → nm of thickness
+  var DROP_NM = 190.0;                                 // a bead of soap sitting on the film
+  var BURST_SPEED = 46.0, HEAL_SPEED = 60.0, BURST_S = 0.050;
+
+  // asymmetry of the room: light enters from the upper left
+  var LIGHT_AZ = rad(-128.5);
+  var LDX = Math.cos(LIGHT_AZ), LDY = Math.sin(LIGHT_AZ);
+
+  // room radiance constants (same as the still plate)
+  var WIN = [1.000, 0.968, 0.905], SKY = [0.880, 0.940, 1.000], AMB = [0.640, 0.780, 1.000];
+  var L_WIN = 10.5, L_SKY = 1.30, L_AMB = 0.030;
+  var BCX = [0.45, 0.48, 0.56], BCL = [0.13, 0.137, 0.15], BCW = [0.075, 0.062, 0.048];
+  var UNDER_D = [0.004, 0.005, 0.007], UNDER_B = [0.016, 0.019, 0.024];
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ spectral colour of the film (LUT)
+  var NLUT = 1536, LUT_S = (NLUT - 1) / D_MAXLUT;
+  var LUT_R = new Float32Array(NLUT), LUT_G = new Float32Array(NLUT), LUT_B = new Float32Array(NLUT);
+
+  (function buildColorLUT() {
+    var lam = [], i, L;
+    for (i = 380; i <= 780; i += 5) lam.push(i);
+    L = lam.length;
+    var X_ = new Float64Array(L), Y_ = new Float64Array(L), Z_ = new Float64Array(L);
+    function gg(x, mu, s1, s2) {
+      var s = x < mu ? s1 : s2;
+      return Math.exp(-0.5 * Math.pow((x - mu) / s, 2));
+    }
+    var sx = 0, sy = 0, sz = 0;
+    for (i = 0; i < L; i++) {
+      var l = lam[i];
+      X_[i] = 1.056 * gg(l, 599.8, 37.9, 31.0) + 0.362 * gg(l, 442.0, 16.0, 26.7) - 0.065 * gg(l, 501.1, 20.4, 26.2);
+      Y_[i] = 0.821 * gg(l, 568.8, 46.9, 40.5) + 0.286 * gg(l, 530.9, 16.3, 31.1);
+      Z_[i] = 1.217 * gg(l, 437.0, 11.8, 36.0) + 0.681 * gg(l, 459.0, 26.0, 13.8);
+      sx += X_[i]; sy += Y_[i]; sz += Z_[i];
+    }
+    var M = [[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]];
+    var WR = M[0][0] * sx + M[0][1] * sy + M[0][2] * sz;
+    var WG = M[1][0] * sx + M[1][1] * sy + M[1][2] * sz;
+    var WB = M[2][0] * sx + M[2][1] * sy + M[2][2] * sz;
+    var r1 = (N_FILM - 1.0) / (N_FILM + 1.0), AF = 4.0 * r1 * r1, BF = (1.0 - r1 * r1) * (1.0 - r1 * r1);
+    var meanR = 0, meanG = 0, meanB = 0, cnt = 0;
+    var lo = Math.round(42.0 * LUT_S), hi = Math.round(560.0 * LUT_S);
+    var dl = 0.05;
+    for (var k = 0; k < NLUT; k++) {
+      var d = k / LUT_S;
+      var O = 2.0 * N_FILM * d;
+      var X = 0, Y = 0, Z = 0;
+      for (i = 0; i < L; i++) {
+        var ph = TAU * O / lam[i];
+        var sn = Math.sin(ph); sn = sn * sn;
+        var R = AF * sn / (BF + AF * sn);
+        X += R * X_[i]; Y += R * Y_[i]; Z += R * Z_[i];
+      }
+      X *= dl / 100.0; Y *= dl / 100.0; Z *= dl / 100.0;
+      var rr = (M[0][0] * X + M[0][1] * Y + M[0][2] * Z) / WR;
+      var rg = (M[1][0] * X + M[1][1] * Y + M[1][2] * Z) / WG;
+      var rb = (M[2][0] * X + M[2][1] * Y + M[2][2] * Z) / WB;
+      LUT_R[k] = rr; LUT_G[k] = rg; LUT_B[k] = rb;
+      if (k >= lo && k <= hi) { meanR += rr; meanG += rg; meanB += rb; cnt++; }
+    }
+    meanR /= cnt; meanG /= cnt; meanB /= cnt;
+    var sR = 0.0405 / meanR, sG = 0.0405 / meanG, sB = 0.0405 / meanB;
+    for (k = 0; k < NLUT; k++) {
+      LUT_R[k] = clamp(LUT_R[k] * sR, 0, 1);
+      LUT_G[k] = clamp(LUT_G[k] * sG, 0, 1);
+      LUT_B[k] = clamp(LUT_B[k] * sB, 0, 1);
+    }
+  })();
+
+  // palette LUT: scalar s ∈ [0,1] → thickness nm
+  var NPAL = 2048;
+  var PAL_LUT = new Float32Array(NPAL + 1);
+  (function buildPalLUT() {
+    var seg = 0;
+    for (var i = 0; i <= NPAL; i++) {
+      var u = i / NPAL;
+      while (seg < PAL_U.length - 2 && u > PAL_U[seg + 1]) seg++;
+      var t = (u - PAL_U[seg]) / (PAL_U[seg + 1] - PAL_U[seg]);
+      t = clamp(t, 0, 1);
+      PAL_LUT[i] = PAL_D[seg] + (PAL_D[seg + 1] - PAL_D[seg]) * t;
+    }
+  })();
+
+  // tone LUT: linear value 0..4 → sRGB byte (ACES approximation, gamma 2.2)
+  var TONE_N = 4096, TONE_S = (TONE_N - 1) / 4.0;
+  var TONE = new Uint8Array(TONE_N + 1);
+  (function buildTone() {
+    for (var i = 0; i <= TONE_N; i++) {
+      var v = i / TONE_S;
+      var a = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14);
+      a = clamp(a, 0, 1);
+      TONE[i] = Math.round(Math.pow(a, 1 / 2.2) * 255);
+    }
+  })();
+
+  // ------------------------------------------------------------ the room (what the film reflects)
+  var _envOut = [0, 0, 0];
+  function envRGB(rx, ry, rz, winOut) {
+    var t = Math.sqrt(rx * rx + ry * ry);
+    if (t < 1e-9) t = 1e-9;
+    var elev = Math.atan2(t, rz);
+    var hx = rx / t, hy = ry / t;
+    var dot = hx * LDX + hy * LDY;
+    var crs = hx * LDY - hy * LDX;
+    var delta = Math.atan2(crs, dot);
+    // the window overhead (upper-left azimuth)
+    var w_az = 1.0 - ss(0.15, 0.24, Math.abs(delta));
+    var w_el = ss(0.14, 0.20, elev) * (1.0 - ss(0.32, 0.40, elev));
+    var core = 0.72 + 0.40 * Math.exp(-Math.pow((elev - 0.25) / 0.16, 2));
+    var bar_az = Math.exp(-Math.pow(delta / 0.010, 2));
+    var bar_el = Math.exp(-Math.pow((elev - 0.245) / 0.0085, 2));
+    var mull = 1.0 - 0.85 * clamp(bar_az + bar_el, 0, 1);
+    var win = w_az * w_el * core * mull;
+    var pane = w_az * w_el * core;
+    var sky = (0.50 + 0.50 * ss(-0.90, 0.85, dot)) * (1.0 - ss(0.38, 0.95, elev));
+    var amb = 0.55 + 0.45 * (1.0 - ss(0.0, 0.8, elev));
+    var c1 = rx * (-0.071) + ry * (-0.402) + rz * 0.913;
+    var c2 = rx * (-0.176) + ry * (-0.093) + rz * 0.980;
+    var l1 = 42.0 * Math.exp(-2.0 * clamp(1.0 - c1, 0, 1) / 0.00085);
+    var l2 = 13.0 * Math.exp(-2.0 * clamp(1.0 - c2, 0, 1) / 0.0016);
+    var wv = L_WIN * win + l1 + l2;
+    var skyTerm = L_SKY * (0.90 * sky + 0.30 * pane);
+    var ambTerm = L_AMB * amb;
+    _envOut[0] = WIN[0] * wv + SKY[0] * skyTerm + AMB[0] * ambTerm;
+    _envOut[1] = WIN[1] * wv + SKY[1] * skyTerm + AMB[1] * ambTerm;
+    _envOut[2] = WIN[2] * wv + SKY[2] * skyTerm + AMB[2] * ambTerm;
+    if (winOut) winOut[0] = win;
+    return _envOut;
+  }
+
+  // ------------------------------------------------------------ state & buffers
+  var W = 0, H = 0, DPR = 1, resScale = 1.0, frameMs = 16.7, simMs = 0, renderMs = 0;
+  var MIN_RES = 0.62;
+  var k = 1, cw = 0, chh = 0;                          // device px per unit
+  var NG0 = 160, NB0 = 448, NG = 160, NB = 448;
+  var lvl = 0, emaMs = 16.7, slowTime = 0, fastTime = 0;
+
+  var bgCanvas = document.createElement("canvas");
+  var bgCtx = bgCanvas.getContext("2d");
+  var filmCanvas = document.createElement("canvas");
+  var filmCtx = filmCanvas.getContext("2d");
+  var filmImg = null;
+
+  // grid arrays (NG × NG)
+  var QX, QY, RRHO, CHW;                    // cell coords (units rel centre), radius, checksum weights
+  var SINm = [], COSm = [], MODES = [];     // precomputed mode bases
+  var sG, sTmp, wA, wB, wTmp, dropG;        // scalar, advection temp, wave (2), wave temp, bead thickness
+  var uA, vA;                               // velocity fields
+  var sIni;                                 // initial scalar (for reset / gentle restoring)
+  var CH_sfactor = 0;
+
+  // film buffer statics (NB × NB)
+  var BMASK, BRAD, ENVR, ENVG, ENVB, UNDR, UNDG, UNDB, RIMADD;
+  var CBI0, CBTX, CBJ0, CBTY;               // bilinear sample tables (buffer pixel → grid)
+
+  // ------------------------------------------------------------ grid setup
+  function allocGrid() {
+    var NC = NG * NG;
+    QX = new Float32Array(NC); QY = new Float32Array(NC); RRHO = new Float32Array(NC); CHW = new Float32Array(NC);
+    sG = new Float32Array(NC); sTmp = new Float32Array(NC);
+    wA = new Float32Array(NC); wB = new Float32Array(NC); wTmp = new Float32Array(NC);
+    dropG = new Float32Array(NC);
+    uA = new Float32Array(NC); vA = new Float32Array(NC);
+    var rng = mulberry32(5703);
+    var cell = SIM_L / NG;
+    for (var j = 0; j < NG; j++) {
+      var py = (j + 0.5) * cell - SIM_L / 2;
+      for (var i = 0; i < NG; i++) {
+        var px = (i + 0.5) * cell - SIM_L / 2;
+        var id = j * NG + i;
+        QX[id] = px; QY[id] = py;
+        RRHO[id] = Math.sqrt(px * px + py * py) / RF;
+        CHW[id] = (rng() - 0.5) + 0.5 * Math.sin(px * 0.031 + py * 0.023);
+      }
+    }
+  }
+
+  function buildFlowModes() {
+    SINm = []; COSm = []; MODES = [];
+    var rng = mulberry32(5702);
+    var kks = [1.3, 1.7, 2.2, 2.6, 3.1, 3.7, 4.4, 5.2];
+    var amps = [0.55, 0.60, 0.65, 0.55, 0.45, 0.35, 0.28, 0.20];
+    var SPEED0 = 20.0;                                   // units / s scale of the flow
+    var NC = NG * NG;
+    for (var m = 0; m < kks.length; m++) {
+      for (var rep = 0; rep < 2; rep++) {
+        var kk = kks[m], amp = amps[m];
+        var ang = rng() * TAU;
+        var kx = Math.cos(ang) * kk * TAU / SIM_L;
+        var ky = Math.sin(ang) * kk * TAU / SIM_L;
+        var uamp = SPEED0 * amp;                         // peak speed of this mode
+        var A = uamp / kk;                               // ψ amplitude such that |u| peak ~ uamp (kk·A = uamp·kk/kk)
+        A = uamp / Math.sqrt(kx * kx + ky * ky);         // |u| = A·|k| → A = uamp / |k|
+        var om = (rng() * 2 - 1) * 0.34;                 // phase drift rad/s
+        var ph0 = rng() * TAU;
+        var sa = new Float32Array(NC), ca = new Float32Array(NC);
+        for (var j = 0; j < NG; j++) {
+          var y = QY[j * NG] * ky;
+          for (var i = 0; i < NG; i++) {
+            var id = j * NG + i;
+            var a = QX[id] * kx + y;
+            sa[id] = Math.sin(a); ca[id] = Math.cos(a);
+          }
+        }
+        SINm.push(sa); COSm.push(ca);
+        MODES.push({ Aky: A * ky, Akx: A * kx, om: om, ph0: ph0 });
+      }
+    }
+  }
+
+  // value-noise scalar (seeded), then rank-equalised to a uniform [0,1] over the film
+  function initScalar(seed) {
+    var NC = NG * NG;
+    var rng = mulberry32(seed);
+    var octs = [[3, 0.50], [6, 0.28], [13, 0.15], [26, 0.07]];
+    var raw = new Float32Array(NC);
+    for (var o = 0; o < octs.length; o++) {
+      var n = octs[o][0], wt = octs[o][1];
+      var g = new Float32Array((n + 2) * (n + 2));
+      for (var q = 0; q < g.length; q++) g[q] = rng();
+      for (var j = 0; j < NG; j++) {
+        var fy = (j + 0.5) / NG * n, j0 = Math.floor(fy), ty = fy - j0;
+        var sy = ty * ty * (3 - 2 * ty);
+        for (var i = 0; i < NG; i++) {
+          var fx = (i + 0.5) / NG * n, i0 = Math.floor(fx), tx = fx - i0;
+          var sx = tx * tx * (3 - 2 * tx);
+          var a = g[j0 * (n + 2) + i0], b = g[j0 * (n + 2) + i0 + 1];
+          var c = g[(j0 + 1) * (n + 2) + i0], d = g[(j0 + 1) * (n + 2) + i0 + 1];
+          var v = (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+          raw[j * NG + i] += v * wt;
+        }
+      }
+    }
+    // standardise & squash
+    var mean = 0, i2;
+    for (i2 = 0; i2 < NC; i2++) mean += raw[i2];
+    mean /= NC;
+    var sd = 0;
+    for (i2 = 0; i2 < NC; i2++) { var dv = raw[i2] - mean; sd += dv * dv; }
+    sd = Math.sqrt(sd / NC) + 1e-9;
+    for (i2 = 0; i2 < NC; i2++) raw[i2] = Math.tanh((raw[i2] - mean) / sd);
+    // rank-equalise over cells inside the film
+    var vals = [];
+    for (i2 = 0; i2 < NC; i2++) if (RRHO[i2] < 1.04) vals.push(raw[i2]);
+    vals.sort(function (a, b) { return a - b; });
+    var nv = vals.length;
+    for (i2 = 0; i2 < NC; i2++) {
+      // binary search rank
+      var lo = 0, hi = nv;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (vals[mid] < raw[i2]) lo = mid + 1; else hi = mid; }
+      sG[i2] = clamp(lo / nv, 0.0005, 0.9995);
+    }
+    sIni = new Float32Array(sG);
+  }
+
+  // ------------------------------------------------------------ buffer setup (statics per resolution)
+  function allocBuffer() {
+    filmCanvas.width = NB; filmCanvas.height = NB;
+    filmImg = filmCtx.createImageData(NB, NB);
+    var NB2 = NB * NB;
+    BMASK = new Float32Array(NB2); BRAD = new Float32Array(NB2);
+    ENVR = new Float32Array(NB2); ENVG = new Float32Array(NB2); ENVB = new Float32Array(NB2);
+    UNDR = new Float32Array(NB2); UNDG = new Float32Array(NB2); UNDB = new Float32Array(NB2);
+    RIMADD = new Float32Array(NB2);
+    CBI0 = new Int32Array(NB); CBTX = new Float32Array(NB);
+    CBJ0 = new Int32Array(NB); CBTY = new Float32Array(NB);
+    var i, j;
+    for (i = 0; i < NB; i++) {
+      var cc = (i + 0.5) / NB * 2 * RF - RF;             // units rel centre
+      var gc = (cc + SIM_L / 2) / SIM_L * NG - 0.5;
+      var c0 = Math.floor(gc);
+      var t = gc - c0;
+      if (c0 < 0) { c0 = 0; t = 0; }
+      if (c0 > NG - 2) { c0 = NG - 2; t = 1; }
+      CBI0[i] = c0; CBTX[i] = t; CBJ0[i] = c0; CBTY[i] = t;
+    }
+    // per-pixel room radiance & rim (the film's gentle undulation, as in the still plate)
+    var SC = 632.0 / RF;                                  // still-plate px per live unit
+    var TILT_AZ = rad(-105.0), TILT_EL = 0.18;
+    var txw = -(TILT_EL * Math.cos(TILT_AZ) / 2.0), tyw = -(TILT_EL * Math.sin(TILT_AZ) / 2.0);
+    var wA1 = 0.55, wB1 = 0.36, wC1 = 0.22;
+    var k1x = 0.00052, k1y = 0.00031, ph1 = 0.6;
+    var k2x = -0.00034, k2y = 0.00057, ph2 = 2.1;
+    var k3x = 0.00079, k3y = -0.00046, ph3 = 4.0;
+    var winOut = [0];
+    for (j = 0; j < NB; j++) {
+      var py = (j + 0.5) / NB * 2 * RF - RF;
+      for (i = 0; i < NB; i++) {
+        var px = (i + 0.5) / NB * 2 * RF - RF;
+        var id = j * NB + i;
+        var r = Math.sqrt(px * px + py * py);
+        BMASK[id] = ss(RF + 0.4, RF - 1.6, r);
+        BRAD[id] = r;
+        var gap = Math.max(RF - r, 0);
+        RIMADD[id] = RIM_T1 * Math.exp(-gap / RIM_L1) + RIM_T2 * Math.exp(-gap / RIM_L2);
+        if (BMASK[id] <= 0.002) continue;
+        // surface gradient in still-plate coordinates → reflection direction
+        var xs = px * SC, ys = py * SC;
+        var a1 = TAU * (k1x * xs + k1y * ys) + ph1;
+        var a2 = TAU * (k2x * xs + k2y * ys) + ph2;
+        var a3 = TAU * (k3x * xs + k3y * ys) + ph3;
+        var Wamp = 58.0;
+        var gx = -Wamp * TAU * (wA1 * k1x * Math.sin(a1) + wB1 * k2x * Math.sin(a2) + wC1 * k3x * Math.sin(a3)) + txw;
+        var gy = -Wamp * TAU * (wA1 * k1y * Math.sin(a1) + wB1 * k2y * Math.sin(a2) + wC1 * k3y * Math.sin(a3)) + tyw;
+        if (r > 1e-3) {
+          var mg = (22.0 / 7.5) * Math.exp(-gap / 7.5);   // d/dr of MEN_H·exp(−gap/MEN_L) (still px)
+          gx += mg * (xs / (r * SC)); gy += mg * (ys / (r * SC));
+        }
+        gx *= SC; gy *= SC;                               // gradient per live unit
+        var ndv = 1.0 / Math.sqrt(gx * gx + gy * gy + 1.0);
+        var k2 = 2.0 * ndv * ndv;
+        var rx = -k2 * gx, ry = -k2 * gy;
+        var E = envRGB(rx, ry, 2 * ndv * ndv - 1.0, winOut);
+        ENVR[id] = E[0]; ENVG[id] = E[1]; ENVB[id] = E[2];
+        var wn = winOut[0];
+        UNDR[id] = UNDER_D[0] + UNDER_B[0] * (0.45 + 0.30 * wn);
+        UNDG[id] = UNDER_D[1] + UNDER_B[1] * (0.45 + 0.30 * wn);
+        UNDB[id] = UNDER_D[2] + UNDER_B[2] * (0.45 + 0.30 * wn);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ simulation state
+  var thinBase = THIN_DEF, thinCur = THIN_DEF;
+  var charge = 0.0;                                    // hold → breath presses in
+  var driftW = 1.0;                                    // 1 = left to itself (breath wandering)
+  var breathX = 0, breathY = 0, breathAmp = 0;
+  var simTime = 0, frameNo = 0, lastInput = -99;
+  var drops = [];                                      // beads of soap (screen-fixed)
+  var holes = [];                                      // bursts in the film
+  var dropCount = 0, autoDropCount = 0, burstCount = 0, rippleCount = 0;
+  var nextAuto = 6.0;
+  var autoRng = mulberry32(5704);
+  var flowT = 0;
+  var ptr = { down: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, drag: false, t0: 0, moved: 0 };
+  var handX = 0, handY = 0;                            // pointer in units rel centre
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, filt = null, isOn = false;
+    var hum = [], humG = [], humF = [146.83, 220.0, 293.66, 440.0, 587.33];
+    var humBase = [0.26, 0.13, 0.11, 0.05, 0.028];
+    var noiseBuf = null, airSrc = null, airFilt = null, airGain = null;
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      filt = ac.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 780; filt.Q.value = 0.4;
+      filt.connect(master); master.connect(ac.destination);
+      for (var i = 0; i < humF.length; i++) {
+        var o = ac.createOscillator(); o.type = i < 2 ? "triangle" : "sine"; o.frequency.value = humF[i];
+        var g = ac.createGain(); g.gain.value = humBase[i];
+        o.connect(g); g.connect(filt); o.start();
+        hum.push(o); humG.push(g);
+      }
+      var nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.8), ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      airSrc = ac.createBufferSource(); airSrc.buffer = nb; airSrc.loop = true;
+      airFilt = ac.createBiquadFilter(); airFilt.type = "bandpass"; airFilt.frequency.value = 1300; airFilt.Q.value = 0.7;
+      airGain = ac.createGain(); airGain.gain.value = 0.0;
+      airSrc.connect(airFilt); airFilt.connect(airGain); airGain.connect(master); airSrc.start();
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.20, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    function tick(th, ch, amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var kf = 0.98 - 0.16 * th + 0.10 * ch;
+      for (var i = 0; i < hum.length; i++) hum[i].frequency.setTargetAtTime(humF[i] * kf, t0, 0.09);
+      filt.frequency.setTargetAtTime(520 + 760 * (1 - th) + 520 * ch, t0, 0.12);
+      for (var j = 0; j < humG.length; j++) humG[j].gain.setTargetAtTime(humBase[j] * (0.55 + 0.45 * (1 - th) + 0.45 * ch), t0, 0.15);
+      airGain.gain.setTargetAtTime(0.010 + 0.022 * amp + 0.065 * ch, t0, 0.15);
+      airFilt.frequency.setTargetAtTime(900 + 900 * (1 - th) + 1500 * ch, t0, 0.2);
+    }
+    function plip(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(820, t0);
+      o.frequency.exponentialRampToValueAtTime(330, t0 + 0.11);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.20 * (0.5 + amp), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.30);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(1660, t0); o2.frequency.exponentialRampToValueAtTime(1200, t0 + 0.06);
+      var g2 = ac.createGain(); g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.exponentialRampToValueAtTime(0.05 * (0.5 + amp), t0 + 0.006);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+      o2.connect(g2); g2.connect(master); o2.start(t0); o2.stop(t0 + 0.15);
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2100; bp.Q.value = 1.6;
+        var ng = ac.createGain(); ng.gain.setValueAtTime(0.035 * (0.5 + amp), t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.10);
+        ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t0); ns.stop(t0 + 0.12);
+      }
+    }
+    function pop() {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(62, t0 + 0.09);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.24, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.2);
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(1600, t0);
+        bp.frequency.exponentialRampToValueAtTime(420, t0 + 0.08); bp.Q.value = 1.1;
+        var ng = ac.createGain(); ng.gain.setValueAtTime(0.16, t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+        ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t0); ns.stop(t0 + 0.14);
+      }
+    }
+    function chime(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var rs = [1, 1.5, 2.02, 2.76], gs = [0.085, 0.05, 0.03, 0.018], dec = [1.1, 0.8, 0.6, 0.45];
+      var f0 = 392 + 180 * Math.random();
+      for (var i = 0; i < rs.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f0 * rs[i];
+        var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gs[i] * amp, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec[i]);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dec[i] + 0.1);
+      }
+    }
+    return { setOn: setOn, tick: tick, plip: plip, pop: pop, chime: chime, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ film dynamics
+  function applyThinAt(gx, gy, amt) {
+    // gx, gy in grid coords; thin the scalar inside a small gaussian
+    var R = 9.5;                                         // cells
+    var i0 = Math.max(0, Math.floor(gx - R)), i1 = Math.min(NG - 1, Math.ceil(gx + R));
+    var j0 = Math.max(0, Math.floor(gy - R)), j1 = Math.min(NG - 1, Math.ceil(gy + R));
+    var inv = 1.0 / (2.0 * 4.2 * 4.2);
+    for (var j = j0; j <= j1; j++) {
+      var dy = j - gy;
+      for (var i = i0; i <= i1; i++) {
+        var dx = i - gx;
+        var g = Math.exp(-(dx * dx + dy * dy) * inv);
+        var id = j * NG + i;
+        var v = sG[id] - amt * g;
+        sG[id] = v < 0.0005 ? 0.0005 : v;
+      }
+    }
+  }
+
+  function addWaveAt(gx, gy, amp) {
+    var R = 3.2;
+    var i0 = Math.max(1, Math.floor(gx - R)), i1 = Math.min(NG - 2, Math.ceil(gx + R));
+    var j0 = Math.max(1, Math.floor(gy - R)), j1 = Math.min(NG - 2, Math.ceil(gy + R));
+    var inv = 1.0 / (2.0 * 1.25 * 1.25);
+    for (var j = j0; j <= j1; j++) {
+      var dy = j - gy;
+      for (var i = i0; i <= i1; i++) {
+        var dx = i - gx;
+        var g = Math.exp(-(dx * dx + dy * dy) * inv);
+        wA[j * NG + i] += amp * g;
+      }
+    }
+  }
+
+  function addDropGAt(gx, gy, amt) {
+    var R = 3.6;
+    var i0 = Math.max(0, Math.floor(gx - R)), i1 = Math.min(NG - 1, Math.ceil(gx + R));
+    var j0 = Math.max(0, Math.floor(gy - R)), j1 = Math.min(NG - 1, Math.ceil(gy + R));
+    var inv = 1.0 / (2.0 * 1.6 * 1.6);
+    for (var j = j0; j <= j1; j++) {
+      var dy = j - gy;
+      for (var i = i0; i <= i1; i++) {
+        var dx = i - gx;
+        var g = Math.exp(-(dx * dx + dy * dy) * inv);
+        dropG[j * NG + i] += amt * g;
+      }
+    }
+  }
+
+  function unitsToGrid(x, y) {
+    // x, y units rel centre → grid coords
+    return [(x + SIM_L / 2) / SIM_L * NG - 0.5, (y + SIM_L / 2) / SIM_L * NG - 0.5];
+  }
+
+  function dropAt(x, y) {
+    var dx = x - CX, dy = y - CY;
+    var r = Math.sqrt(dx * dx + dy * dy);
+    if (r > RF * 0.96) return false;
+    var g = unitsToGrid(dx, dy);
+    addWaveAt(g[0], g[1], 1.0);
+    addDropGAt(g[0], g[1], 1.0);
+    drops.push({ x: dx, y: dy, t0: simTime });
+    if (drops.length > 10) drops.shift();
+    dropCount++; rippleCount++;
+    Sound.plip(0.6);
+    return true;
+  }
+
+  function burstAt(x, y) {
+    var dx = x - CX, dy = y - CY;
+    for (var i = 0; i < holes.length; i++) {
+      var h = holes[i];
+      if ((h.x - dx) * (h.x - dx) + (h.y - dy) * (h.y - dy) < (0.28 * RF) * (0.28 * RF)) return false;
+    }
+    holes.push({ x: dx, y: dy, r: 5.0 });
+    if (holes.length > 3) holes.shift();
+    burstCount++;
+    Sound.pop();
+    return true;
+  }
+
+  // ------------------------------------------------------------ the per-frame physics
+  function computeVelocity(dt) {
+    var NC = NG * NG, nm = MODES.length, i, m;
+    var eu = uA, ev = vA;
+    for (i = 0; i < NC; i++) { eu[i] = 0; ev[i] = 0; }
+    flowT += dt;
+    for (m = 0; m < nm; m++) {
+      var md = MODES[m];
+      var ph = md.ph0 + md.om * flowT;
+      var c = Math.cos(ph), s = Math.sin(ph);
+      var ca = COSm[m], sa = SINm[m];
+      var ck_u = md.Aky, ck_v = -md.Akx;
+      for (i = 0; i < NC; i++) {
+        var cs = ca[i] * c - sa[i] * s;                  // cos(arg)
+        eu[i] += ck_u * cs;
+        ev[i] += ck_v * cs;
+      }
+    }
+    // the hand also stirs the film a little (a soft push outward around the finger)
+    if (ptr.down) {
+      var hg = unitsToGrid(handX, handY);
+      var R = 7.0, i0 = Math.max(0, Math.floor(hg[0] - R)), i1 = Math.min(NG - 1, Math.ceil(hg[0] + R));
+      var j0 = Math.max(0, Math.floor(hg[1] - R)), j1 = Math.min(NG - 1, Math.ceil(hg[1] + R));
+      for (var j = j0; j <= j1; j++) {
+        for (var ii = i0; ii <= i1; ii++) {
+          var ddx = ii - hg[0], ddy = j - hg[1];
+          var d2 = ddx * ddx + ddy * ddy;
+          var g = Math.exp(-d2 / (2 * 3.2 * 3.2));
+          var id = j * NG + ii;
+          var sp = 9.0 * g * dt;
+          eu[id] -= ddx / (Math.sqrt(d2) + 0.4) * sp * 6.5;
+          ev[id] -= ddy / (Math.sqrt(d2) + 0.4) * sp * 6.5;
+        }
+      }
+    }
+  }
+
+  function advect(dt) {
+    var cell = SIM_L / NG;
+    var invCell = 1.0 / cell;
+    for (var j = 0; j < NG; j++) {
+      for (var i = 0; i < NG; i++) {
+        var id = j * NG + i;
+        var bx = i - uA[id] * dt * invCell;
+        var by = j - vA[id] * dt * invCell;
+        var x0 = Math.floor(bx), y0 = Math.floor(by);
+        var tx = bx - x0, ty = by - y0;
+        var xa = ((x0 % NG) + NG) % NG, xb = (xa + 1) % NG;
+        var ya = ((y0 % NG) + NG) % NG, yb = (ya + 1) % NG;
+        var r0 = ya * NG, r1 = yb * NG;
+        var v = (sG[r0 + xa] * (1 - tx) + sG[r0 + xb] * tx) * (1 - ty)
+              + (sG[r1 + xa] * (1 - tx) + sG[r1 + xb] * tx) * ty;
+        var vn = sG[(j > 0 ? id - NG : id)] + sG[(j < NG - 1 ? id + NG : id)] + sG[(i > 0 ? id - 1 : id)] + sG[(i < NG - 1 ? id + 1 : id)];
+        v += 0.0016 * (vn * 0.25 - v);
+        sTmp[id] = v;
+      }
+    }
+    var tmp = sG; sG = sTmp; sTmp = tmp;
+  }
+
+  function stepWaves(dt) {
+    // damped wave equation  w_tt = c² ∇²w − γ w_t
+    var C2 = 0.115, DAMP = 0.014;
+    for (var j = 1; j < NG - 1; j++) {
+      for (var i = 1; i < NG - 1; i++) {
+        var id = j * NG + i;
+        var lap = wA[id - 1] + wA[id + 1] + wA[id - NG] + wA[id + NG] - 4 * wA[id];
+        var nv = 2 * wA[id] - wB[id] + C2 * lap - DAMP * (wA[id] - wB[id]);
+        if (nv > 5) nv = 5; else if (nv < -5) nv = -5;
+        wTmp[id] = nv;
+      }
+    }
+    // borders copy inward
+    for (var q = 0; q < NG; q++) {
+      wTmp[q] = wTmp[NG + q]; wTmp[(NG - 1) * NG + q] = wTmp[(NG - 2) * NG + q];
+      wTmp[q * NG] = wTmp[q * NG + 1]; wTmp[q * NG + NG - 1] = wTmp[q * NG + NG - 2];
+    }
+    var t = wB; wB = wA; wA = wTmp; wTmp = t;
+  }
+
+  function decayDropG(dt) {
+    var f = Math.exp(-dt / 3.2);
+    for (var i = 0, n = NG * NG; i < n; i++) dropG[i] *= f;
+  }
+
+  // ------------------------------------------------------------ render the film buffer
+  function renderFilm() {
+    var nb = NB, nbm1 = NB - 1;
+    var data = filmImg.data;
+    var s = sG, NGm = NG;
+    var pal = PAL_LUT, PLS = NPAL / 1.0;
+    var LR = LUT_R, LG = LUT_G, LB = LUT_B, LSC = LUT_S, LMAX = NLUT - 1;
+    var ER = ENVR, EG = ENVG, EB = ENVB, UR = UNDR, UG = UNDG, UB = UNDB, RIM = RIMADD, BM = BMASK;
+    var TN = TONE, TS = TONE_S, TMAX = TONE_N;
+    var thinS = THIN_SCL0 + (THIN_SCL1 - THIN_SCL0) * thinCur;
+    var bi0 = CBI0, btx = CBTX, bj0 = CBJ0, bty = CBTY;
+    var o = 0;
+    for (var j = 0; j < nb; j++) {
+      var jj = bj0[j], ty = bty[j];
+      var r0 = jj * NGm, r1 = r0 + NGm;
+      var oty = 1 - ty;
+      for (var i = 0; i < nb; i++) {
+        var mask = BM[j * nb + i];
+        if (mask <= 0.004) { data[o + 3] = 0; o += 4; continue; }
+        var ii = bi0[i], tx = btx[i];
+        var w00 = (1 - tx) * oty, w10 = tx * oty, w01 = (1 - tx) * ty, w11 = tx * ty;
+        var sv = s[r0 + ii] * w00 + s[r0 + ii + 1] * w10 + s[r1 + ii] * w01 + s[r1 + ii + 1] * w11;
+        var wv = wA[r0 + ii] * w00 + wA[r0 + ii + 1] * w10 + wA[r1 + ii] * w01 + wA[r1 + ii + 1] * w11;
+        var dg = dropG[r0 + ii] * w00 + dropG[r0 + ii + 1] * w10 + dropG[r1 + ii] * w01 + dropG[r1 + ii + 1] * w11;
+        if (sv < 0) sv = 0; else if (sv > 1) sv = 1;
+        var d = pal[(sv * NPAL) | 0] * thinS + RIM[j * nb + i] + wv * WAVE_NM + dg * DROP_NM;
+        if (d < 0) d = 0; else if (d > D_MAXLUT - 0.01) d = D_MAXLUT - 0.01;
+        var fi = d * LSC, f0 = fi | 0, fr = fi - f0;
+        if (f0 >= LMAX) { f0 = LMAX - 1; fr = 1; }
+        var cr = LR[f0] + (LR[f0 + 1] - LR[f0]) * fr;
+        var cg = LG[f0] + (LG[f0 + 1] - LG[f0]) * fr;
+        var cb = LB[f0] + (LB[f0 + 1] - LB[f0]) * fr;
+        var meanC = (cr + cg + cb) * 0.3333;
+        var fadeU = 1.0 - 0.9 * clamp(meanC / 0.08, 0, 1);
+        var lr = cr * ER[j * nb + i] + UR[j * nb + i] * fadeU;
+        var lg = cg * EG[j * nb + i] + UG[j * nb + i] * fadeU;
+        var lb = cb * EB[j * nb + i] + UB[j * nb + i] * fadeU;
+        var tr = (lr * TS) | 0, tg = (lg * TS) | 0, tb = (lb * TS) | 0;
+        if (tr > TMAX) tr = TMAX; if (tg > TMAX) tg = TMAX; if (tb > TMAX) tb = TMAX;
+        data[o] = TN[tr]; data[o + 1] = TN[tg]; data[o + 2] = TN[tb];
+        data[o + 3] = (mask * 255) | 0;
+        o += 4;
+      }
+    }
+    filmCtx.putImageData(filmImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ SOUND tick + step
+  function step(dt) {
+    simTime += dt;
+    frameNo++;
+    // --- hand vs. drift
+    if (ptr.down) charge = clamp(charge + dt / 0.80, 0, 1);
+    else charge += (0 - charge) * Math.min(1, dt * 4.5);
+    var wT = ptr.down ? 0.0 : 1.0;
+    driftW += (wT - driftW) * Math.min(1, dt * (ptr.down ? 4.5 : 0.7));
+    var idle = simTime - lastInput;
+    var bT = (ptr.down || idle < 2.6) ? 0.0 : 1.0;
+    breathAmp += (bT - breathAmp) * Math.min(1, dt * (bT > breathAmp ? 0.45 : 2.4));
+    breathX = RF * (0.34 * Math.sin(simTime * 0.21 + 0.5) + 0.11 * Math.sin(simTime * 0.37));
+    breathY = RF * (0.30 * Math.sin(simTime * 0.17 + 2.0) + 0.10 * Math.cos(simTime * 0.29));
+
+    thinCur += (thinBase - thinCur) * Math.min(1, dt * 6.0);
+
+    // --- velocity, advection
+    computeVelocity(dt);
+    advect(dt);
+
+    // --- the hand thins the film
+    if (ptr.down) {
+      var hg = unitsToGrid(handX, handY);
+      applyThinAt(hg[0], hg[1], dt * (0.45 + 0.75 * charge));
+      // held long enough over an already black spot → the film bursts a small hole
+      var gi = Math.round(hg[0]), gj = Math.round(hg[1]);
+      if (gi >= 0 && gi < NG && gj >= 0 && gj < NG) {
+        var sv = sG[gj * NG + gi];
+        if (charge > 0.92 && sv < BURST_S) burstAt(CX + handX, CY + handY);
+      }
+    }
+    // --- the autonomous breath wanders and thins the film softly
+    if (breathAmp > 0.02) {
+      var bg = unitsToGrid(breathX, breathY);
+      applyThinAt(bg[0], bg[1], dt * 0.34 * breathAmp);
+      if (simTime > nextAuto) {
+        nextAuto = simTime + 8.0 + autoRng() * 7.0;
+        var ax = breathX * 1.4 + (autoRng() - 0.5) * 0.3 * RF;
+        var ay = breathY * 1.4 + (autoRng() - 0.5) * 0.3 * RF;
+        if (ax * ax + ay * ay < (RF * 0.8) * (RF * 0.8)) {
+          var ag = unitsToGrid(ax, ay);
+          addWaveAt(ag[0], ag[1], 0.45);
+          addDropGAt(ag[0], ag[1], 0.35);
+          autoDropCount++;
+        }
+      }
+    }
+
+    // --- holes: grow while the hand presses, heal when let go
+    for (var hi = holes.length - 1; hi >= 0; hi--) {
+      var ho = holes[hi];
+      if (ptr.down) {
+        ho.r = Math.min(RF * 0.42, ho.r + BURST_SPEED * dt);
+      } else {
+        ho.r -= HEAL_SPEED * dt;
+        if (ho.r <= 1.2) holes.splice(hi, 1);
+      }
+    }
+    // --- waves & bead thickness
+    stepWaves(dt);
+    decayDropG(dt);
+    // --- prune old beads
+    for (var di = drops.length - 1; di >= 0; di--) if (simTime - drops[di].t0 > 6.5) drops.splice(di, 1);
+
+    if (Sound.isOn() && frameNo % 3 === 0) Sound.tick(clamp(thinCur, 0, 1), charge, clamp(breathAmp, 0, 1));
+  }
+
+  // ------------------------------------------------------------ the static painting (slate, hoop, tab, puddle, bubbles)
+  function drawBubbleSprite(rpx, hbase, hgrad, swAmp, ph, floating) {
+    var S = Math.ceil(rpx * 2) + 2;
+    var cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+    var g2 = cv.getContext("2d");
+    var im = g2.createImageData(S, S), dd = im.data;
+    var cnt = S / 2;
+    var wx = -0.201, wy = -0.253, wz = 0.946;
+    for (var j = 0; j < S; j++) {
+      for (var i = 0; i < S; i++) {
+        var nx = (i + 0.5) / cnt - 1, ny = (j + 0.5) / cnt - 1;
+        var r2 = nx * nx + ny * ny, o = (j * S + i) * 4;
+        if (r2 >= 1) { dd[o + 3] = 0; continue; }
+        var nz = Math.sqrt(1 - r2);
+        var rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1;
+        var E = envRGB(rx, ry, rz, null);
+        var cang = clamp(rx * wx + ry * wy + rz * wz, -1, 1);
+        var lobe = Math.exp(-Math.pow((1 - cang) / 0.30, 1.3));
+        var glint = Math.exp(-(1 - cang) / 0.0020) + 0.6 * Math.exp(-(1 - cang) / 0.0006);
+        var lr = E[0] + WIN[0] * (5.5 * lobe + 26.0 * glint) + SKY[0] * 1.15 * (0.35 + 0.65 * (0.5 + 0.5 * rz));
+        var lg = E[1] + WIN[1] * (5.5 * lobe + 26.0 * glint) + SKY[1] * 1.15 * (0.35 + 0.65 * (0.5 + 0.5 * rz));
+        var lb = E[2] + WIN[2] * (5.5 * lobe + 26.0 * glint) + SKY[2] * 1.15 * (0.35 + 0.65 * (0.5 + 0.5 * rz));
+        var sw = Math.sin(3.1 * nx + 2.2 * ny + ph) * 0.6 + Math.sin(-2.4 * nx + 3.3 * ny + 1.7 * ph) * 0.4;
+        var h = hbase + hgrad * ny + swAmp * sw * (0.35 + 0.65 * nz);
+        h = clamp(h, 3.0, 330.0);
+        var cosT = Math.sqrt(Math.max(0.05, 1 - r2 / (N_FILM * N_FILM)));
+        var dcol = clamp(h * 2.0 * cosT, 0, D_MAXLUT - 0.5);
+        var fi = dcol * LUT_S, f0 = fi | 0, fr = fi - f0;
+        if (f0 >= NLUT - 1) { f0 = NLUT - 2; fr = 1; }
+        var cr = LUT_R[f0] + (LUT_R[f0 + 1] - LUT_R[f0]) * fr;
+        var cg = LUT_G[f0] + (LUT_G[f0 + 1] - LUT_G[f0]) * fr;
+        var cb = LUT_B[f0] + (LUT_B[f0 + 1] - LUT_B[f0]) * fr;
+        var amb = 0.05 * (0.5 + 0.5 * nz);
+        var rimv = Math.exp(-Math.pow((Math.sqrt(r2) - 0.94) / 0.06, 2));
+        var rr = cr * lr + amb * (1 + 0.06 * rimv), rg = cg * lg + amb * (1 + 0.06 * rimv), rb = cb * lb + amb * (1 + 0.06 * rimv);
+        var tr = (rr * TONE_S) | 0, tg = (rg * TONE_S) | 0, tb = (rb * TONE_S) | 0;
+        if (tr > TONE_N) tr = TONE_N; if (tg > TONE_N) tg = TONE_N; if (tb > TONE_N) tb = TONE_N;
+        dd[o] = TONE[tr]; dd[o + 1] = TONE[tg]; dd[o + 2] = TONE[tb];
+        dd[o + 3] = Math.round(255 * ss(1.0, 0.955, Math.sqrt(r2)));
+      }
+    }
+    g2.putImageData(im, 0, 0);
+    return cv;
+  }
+
+  function buildBg() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+
+    // ---- the slate table
+    var grd = g.createLinearGradient(0, 0, UW * 0.85, UH);
+    grd.addColorStop(0, "#181b21"); grd.addColorStop(0.45, "#111318"); grd.addColorStop(1, "#08090c");
+    g.fillStyle = grd; g.fillRect(0, 0, UW, UH);
+    var r = mulberry32(5701);
+    for (var v = 0; v < 80; v++) {
+      var vx = r() * UW, vy = r() * UH, vr = 100 + r() * 300;
+      var vg = g.createRadialGradient(vx, vy, 0, vx, vy, vr);
+      vg.addColorStop(0, "rgba(118,130,150," + (0.025 + r() * 0.045).toFixed(3) + ")");
+      vg.addColorStop(1, "rgba(118,130,150,0)");
+      g.fillStyle = vg; g.fillRect(vx - vr, vy - vr, vr * 2, vr * 2);
+    }
+    for (var s_ = 0; s_ < 240; s_++) {
+      var yy = r() * UH, x0 = r() * UW * 0.6 - 120, ln = 240 + r() * 760;
+      g.strokeStyle = "rgba(178,186,204," + (0.007 + r() * 0.018).toFixed(3) + ")";
+      g.lineWidth = 0.4 + r() * 0.9;
+      g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + ln, yy + (r() - 0.5) * 2.6); g.stroke();
+    }
+    for (var gl = 0; gl < 420; gl++) {
+      var gx = r() * UW, gy = r() * UH;
+      var lit = 1 - ss(0, 1.5, (gx + gy) / (UW + UH));
+      g.fillStyle = "rgba(196,204,216," + ((0.05 + r() * 0.18) * (0.25 + 0.75 * lit)).toFixed(3) + ")";
+      g.fillRect(gx, gy, 0.8 + r() * 0.9, 0.8 + r() * 0.9);
+    }
+    var lg2 = g.createRadialGradient(140, 70, 0, 140, 70, 1100);
+    lg2.addColorStop(0, "rgba(210,220,236,0.20)");
+    lg2.addColorStop(0.5, "rgba(190,200,220,0.06)");
+    lg2.addColorStop(1, "rgba(190,200,220,0)");
+    g.fillStyle = lg2; g.fillRect(0, 0, UW, UH);
+    var dg = g.createLinearGradient(UW * 0.3, UH * 0.2, UW, UH);
+    dg.addColorStop(0, "rgba(0,0,0,0)"); dg.addColorStop(1, "rgba(0,0,0,0.42)");
+    g.fillStyle = dg; g.fillRect(0, 0, UW, UH);
+
+    // ---- the damp halo the hoop left on the slate
+    g.save();
+    g.strokeStyle = "rgba(0,0,0,0.30)"; g.lineWidth = 18;
+    g.beginPath(); g.arc(CX, CY, ROUT + 10, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(200,214,236,0.055)"; g.lineWidth = 5;
+    g.beginPath(); g.arc(CX, CY, ROUT + 8, LIGHT_AZ - 1.1, LIGHT_AZ + 1.1); g.stroke();
+    g.restore();
+
+    // ---- hoop shadow + contact occlusion
+    var shd = g.createRadialGradient(CX + 12, CY + 16, ROUT * 0.94, CX + 12, CY + 16, ROUT * 1.30);
+    shd.addColorStop(0, "rgba(0,0,0,0.70)"); shd.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = shd; g.beginPath(); g.arc(CX + 12, CY + 16, ROUT * 1.32, 0, TAU); g.fill();
+    var ao = g.createRadialGradient(CX, CY, ROUT - 1, CX, CY, ROUT + 15);
+    ao.addColorStop(0, "rgba(0,0,0,0.62)"); ao.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = ao; g.beginPath(); g.arc(CX, CY, ROUT + 16, 0, TAU); g.fill();
+
+    // ---- the brass hoop (annulus between RF and ROUT)
+    g.save();
+    g.beginPath(); g.arc(CX, CY, ROUT, 0, TAU); g.arc(CX, CY, RF - 0.6, 0, TAU, true);
+    g.clip("evenodd");
+    var hg = g.createLinearGradient(CX + LDX * ROUT, CY + LDY * ROUT, CX - LDX * ROUT, CY - LDY * ROUT);
+    hg.addColorStop(0.00, "#b98a4a");
+    hg.addColorStop(0.16, "#8e6230");
+    hg.addColorStop(0.38, "#5a3c1d");
+    hg.addColorStop(0.62, "#33210f");
+    hg.addColorStop(0.84, "#1d1209");
+    hg.addColorStop(1.00, "#120b05");
+    g.fillStyle = hg;
+    g.fillRect(CX - ROUT - 2, CY - ROUT - 2, ROUT * 2 + 4, ROUT * 2 + 4);
+    // lathe turning grooves
+    for (var rr = RF + 0.8; rr < ROUT; rr += 1.15) {
+      var ph = ((rr - RF) * 1.85) % 3.1;
+      g.strokeStyle = ph < 1.55 ? "rgba(255,224,170,0.055)" : "rgba(0,0,0,0.16)";
+      g.lineWidth = 0.55;
+      g.beginPath(); g.arc(CX, CY, rr, 0, TAU); g.stroke();
+    }
+    // a long specular lane on the inner shoulder, lit arc
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(255,236,196,0.92)"; g.lineWidth = 2.4;
+    g.shadowColor = "rgba(255,214,150,0.65)"; g.shadowBlur = 7;
+    g.beginPath(); g.arc(CX, CY, RF + 4.2, LIGHT_AZ - 0.46, LIGHT_AZ + 0.46); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(255,230,186,0.60)"; g.lineWidth = 2.0;
+    g.beginPath(); g.arc(CX, CY, RF + 4.2, LIGHT_AZ - 0.85, LIGHT_AZ - 0.46); g.stroke();
+    g.beginPath(); g.arc(CX, CY, RF + 4.2, LIGHT_AZ + 0.46, LIGHT_AZ + 0.85); g.stroke();
+    // outer bevel catch-light
+    g.strokeStyle = "rgba(255,222,170,0.50)"; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(CX, CY, ROUT - 2.0, LIGHT_AZ - 1.05, LIGHT_AZ + 1.05); g.stroke();
+    // dark fall on the far arc
+    g.strokeStyle = "rgba(4,3,2,0.62)"; g.lineWidth = 3.0;
+    g.beginPath(); g.arc(CX, CY, RF + 4.0, LIGHT_AZ + TAU / 2 - 0.9, LIGHT_AZ + TAU / 2 + 0.9); g.stroke();
+    g.restore();
+    // contour lines at the edges
+    g.strokeStyle = "rgba(0,0,0,0.66)"; g.lineWidth = 1.1; g.beginPath(); g.arc(CX, CY, ROUT - 0.3, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 0.9; g.beginPath(); g.arc(CX, CY, RF + 0.2, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(255,232,190,0.25)"; g.lineWidth = 0.8;
+    g.beginPath(); g.arc(CX, CY, RF + 1.0, LIGHT_AZ - 0.95, LIGHT_AZ + 0.95); g.stroke();
+
+    // ---- small brass tab with slotted screw at 6 o'clock
+    (function () {
+      var tx = CX, ty = CY + ROUT + 17;
+      g.save();
+      g.fillStyle = "rgba(0,0,0,0.55)";
+      g.beginPath();
+      if (g.roundRect) g.roundRect(tx - 27 + 5, ty - 20 + 7, 54, 42, 10); else g.rect(tx - 27 + 5, ty - 20 + 7, 54, 42);
+      g.fill();
+      var tg = g.createLinearGradient(tx - 27, ty - 22, tx + 24, ty + 22);
+      tg.addColorStop(0, "#b68a4c"); tg.addColorStop(0.45, "#6c4a22"); tg.addColorStop(1, "#2a1a0c");
+      g.fillStyle = tg;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(tx - 27, ty - 20, 54, 42, 10); else g.rect(tx - 27, ty - 20, 54, 42);
+      g.fill();
+      g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 0.8; g.stroke();
+      // screw
+      g.fillStyle = "#3a2712"; g.beginPath(); g.arc(tx, ty + 1, 9.2, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(255,228,180,0.55)"; g.lineWidth = 1.0;
+      g.beginPath(); g.arc(tx, ty + 1, 8.6, LIGHT_AZ - 1.1, LIGHT_AZ + 1.1); g.stroke();
+      g.save(); g.translate(tx, ty + 1); g.rotate(rad(-32));
+      g.strokeStyle = "rgba(4,3,2,0.85)"; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(-7.0, 0); g.lineTo(7.0, 0); g.stroke();
+      g.restore();
+      g.restore();
+    })();
+
+    // ---- spilled soap solution puddle (lower right)
+    (function () {
+      var px0 = 940, py0 = 1300, aP = 128, bP = 78, ang = rad(-14);
+      g.save();
+      g.translate(px0, py0); g.rotate(ang);
+      g.beginPath();
+      for (var q = 0; q <= 60; q++) {
+        var tt = q / 60 * TAU;
+        var wob = 1.0 + 0.10 * Math.sin(tt * 3 + 0.7) + 0.06 * Math.sin(tt * 5 + 2.1);
+        var xx = Math.cos(tt) * aP * wob, yy = Math.sin(tt) * bP * wob;
+        if (q === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+      }
+      g.closePath();
+      g.save(); g.clip();
+      var pg = g.createLinearGradient(-aP, -bP, aP, bP);
+      pg.addColorStop(0, "rgba(70,60,120,0.75)");
+      pg.addColorStop(0.3, "rgba(150,86,60,0.62)");
+      pg.addColorStop(0.55, "rgba(70,120,140,0.55)");
+      pg.addColorStop(0.8, "rgba(140,80,140,0.50)");
+      pg.addColorStop(1, "rgba(60,70,110,0.62)");
+      g.fillStyle = pg; g.fillRect(-aP - 4, -bP - 4, aP * 2 + 8, bP * 2 + 8);
+      for (var w2 = 0; w2 < 8; w2++) {
+        var wx0 = (r() - 0.5) * aP * 1.5, wy0 = (r() - 0.5) * bP * 1.4;
+        var wr = 20 + r() * 46;
+        var wg = g.createRadialGradient(wx0, wy0, 0, wx0, wy0, wr);
+        wg.addColorStop(0, "rgba(230,200,150," + (0.10 + r() * 0.10).toFixed(3) + ")");
+        wg.addColorStop(0.6, "rgba(120,180,200," + (0.08 + r() * 0.08).toFixed(3) + ")");
+        wg.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = wg; g.fillRect(wx0 - wr, wy0 - wr, wr * 2, wr * 2);
+      }
+      // darker core where the film is thinnest
+      var cg2 = g.createRadialGradient(10, 4, 2, 10, 4, bP * 0.8);
+      cg2.addColorStop(0, "rgba(8,10,14,0.55)"); cg2.addColorStop(1, "rgba(8,10,14,0)");
+      g.fillStyle = cg2; g.fillRect(-aP, -bP, aP * 2, bP * 2);
+      g.restore();
+      g.strokeStyle = "rgba(220,232,246,0.32)"; g.lineWidth = 1.2; g.stroke();
+      g.restore();
+    })();
+
+    // ---- bubbles: two floating (upper right), three resting (lower left)
+    var bub = [
+      [978, 298, 66, 62, 92, 34, 0.4, false],
+      [1092, 152, 26, 76, 58, 26, 2.2, false],
+      [212, 1302, 21, 84, 50, 20, 1.1, true],
+      [266, 1338, 12, 72, 36, 16, 3.0, true],
+      [172, 1340, 7.0, 90, 24, 12, 4.3, true]
+    ];
+    for (var bi = 0; bi < bub.length; bi++) {
+      var b = bub[bi];
+      var cx = b[0], cy = b[1], br = b[2];
+      if (b[7]) {
+        var sb = g.createRadialGradient(cx + br * 0.32, cy + br * 0.40, br * 0.2, cx + br * 0.32, cy + br * 0.40, br * 1.5);
+        sb.addColorStop(0, "rgba(0,0,0,0.50)"); sb.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = sb; g.beginPath(); g.arc(cx + br * 0.32, cy + br * 0.40, br * 1.5, 0, TAU); g.fill();
+      }
+      var spr = drawBubbleSprite(Math.max(8, br * k), b[3], b[4], b[5], b[6], !b[7]);
+      g.drawImage(spr, cx - br, cy - br, br * 2, br * 2);
+    }
+
+    // ---- vignette
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.48, UW * 0.30, UW * 0.5, UH * 0.48, UH * 0.72);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.40)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+  }
+
+  // ------------------------------------------------------------ pointer
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function pointerDownAt(x, y) {
+    hideHint();
+    lastInput = simTime;
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y;
+    ptr.t0 = simTime; ptr.moved = 0;
+    handX = x - CX; handY = y - CY;
+  }
+  function pointerMoveAt(x, y) {
+    lastInput = simTime;
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    var d2 = dx * dx + dy * dy;
+    ptr.moved = Math.max(ptr.moved, Math.sqrt(d2));
+    if (!ptr.drag && d2 > 12 * 12) ptr.drag = true;
+    // thin along the segment so a quick drag leaves a continuous trail
+    var steps = Math.max(1, Math.min(8, Math.round(Math.sqrt((x - ptr.lx) * (x - ptr.lx) + (y - ptr.ly) * (y - ptr.ly)) / 9)));
+    for (var s = 1; s <= steps; s++) {
+      var px = lerp(ptr.lx, x, s / steps) - CX, py = lerp(ptr.ly, y, s / steps) - CY;
+      if (px * px + py * py < (RF * 0.96) * (RF * 0.96)) {
+        var g = unitsToGrid(px, py);
+        applyThinAt(g[0], g[1], 0.040 * (0.5 + 0.5 * charge));
+      }
+    }
+    handX = x - CX; handY = y - CY;
+    ptr.lx = x; ptr.ly = y;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    lastInput = simTime;
+    ptr.down = false;
+    if (!ptr.drag) {
+      var held = simTime - ptr.t0;
+      if (held < 0.26 && ptr.moved < 10) dropAt(ptr.x0, ptr.y0);
+    }
+    ptr.drag = false;
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ Thinning slider
+  var axisDrag = false;
+  function thinWord(v) { return v < 0.34 ? "fresh film" : (v < 0.66 ? "flowing colour" : "black film"); }
+  function syncAxis() {
+    axisKnob.style.left = (thinBase * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(thinBase * 100));
+    axisVal.textContent = thinWord(thinBase);
+  }
+  function setThin(v) { thinBase = clamp(v, 0, 1); syncAxis(); }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setThin((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) { axisDrag = true; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  axis.addEventListener("pointermove", function (e) { if (!axisDrag) return; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setThin(thinBase - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setThin(thinBase + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setThin(0); e.preventDefault(); }
+    else if (e.key === "End") { setThin(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ render (compose)
+  function render() {
+    if (!cw || !chh) return;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(bgCanvas, 0, 0);
+    // the living film
+    var dx = (CX - RF) * k, dy = (CY - RF) * k, dw = 2 * RF * k, dh = 2 * RF * k;
+    g.drawImage(filmCanvas, dx, dy, dw, dh);
+    // burst holes: the slate shows through; the torn rim catches the light
+    if (holes.length) {
+      g.setTransform(k, 0, 0, k, 0, 0);
+      for (var i = 0; i < holes.length; i++) {
+        var h = holes[i];
+        if (h.r < 5.5) continue;
+        var hx = CX + h.x, hy = CY + h.y, hr = h.r;
+        g.save();
+        g.beginPath(); g.arc(hx, hy, hr, 0, TAU);
+        var hg = g.createRadialGradient(hx - hr * 0.25, hy - hr * 0.25, hr * 0.1, hx, hy, hr);
+        hg.addColorStop(0, "#1a1d24"); hg.addColorStop(0.7, "#101216"); hg.addColorStop(1, "#07080b");
+        g.fillStyle = hg; g.fill();
+        g.clip();
+        // faint wet glint inside the cleared patch
+        g.strokeStyle = "rgba(180,196,220,0.10)"; g.lineWidth = 1.2;
+        g.beginPath(); g.arc(hx, hy, hr * 0.72, LIGHT_AZ - 0.7, LIGHT_AZ + 0.4); g.stroke();
+        g.restore();
+        // torn rim: a coloured ring of thick film
+        g.save();
+        var rg = g.createLinearGradient(hx - hr, hy - hr, hx + hr, hy + hr);
+        rg.addColorStop(0, "rgba(255,232,170,0.96)");
+        rg.addColorStop(0.35, "rgba(255,120,210,0.85)");
+        rg.addColorStop(0.7, "rgba(110,220,255,0.85)");
+        rg.addColorStop(1, "rgba(255,214,120,0.70)");
+        g.strokeStyle = rg; g.lineWidth = 2.6; g.shadowColor = "rgba(255,220,170,0.55)"; g.shadowBlur = 6;
+        g.beginPath(); g.arc(hx, hy, hr + 0.8, 0, TAU); g.stroke();
+        g.shadowBlur = 0;
+        if (hr > 4.5) {
+          g.strokeStyle = "rgba(10,8,6,0.6)"; g.lineWidth = 0.9;
+          g.beginPath(); g.arc(hx, hy, hr - 1.4, 0, TAU); g.stroke();
+        }
+        g.restore();
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+    }
+  }
+
+  // ------------------------------------------------------------ adaptive detail & loop
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl === 0) { lvl = 1; NG = Math.round(NG0 * 0.88); NB = Math.round(NB0 * 0.86); rebuildRes(); }
+      else if (lvl === 1) { lvl = 2; NG = Math.round(NG0 * 0.76); NB = Math.round(NB0 * 0.74); rebuildRes(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl === 2) { lvl = 1; NG = Math.round(NG0 * 0.88); NB = Math.round(NB0 * 0.86); rebuildRes(); }
+      else if (lvl === 1) { lvl = 0; NG = NG0; NB = NB0; rebuildRes(); }
+    }
+  }
+
+  function rebuildRes() {
+    var keep = (sG && sG.length === NG * NG) ? sG : null;
+    var oldNG = keep ? Math.round(Math.sqrt(sG.length)) : 0;
+    if (oldNG && oldNG !== NG && keep) {
+      // resample the current scalar onto the new grid
+      var ns = new Float32Array(NG * NG);
+      var sc = oldNG / NG;
+      for (var j = 0; j < NG; j++) {
+        var fy = (j + 0.5) * sc - 0.5, j0 = Math.floor(fy), ty = fy - j0;
+        var ja = ((j0 % oldNG) + oldNG) % oldNG, jb = (ja + 1) % oldNG;
+        for (var i = 0; i < NG; i++) {
+          var fx = (i + 0.5) * sc - 0.5, i0 = Math.floor(fx), tx = fx - i0;
+          var ia = ((i0 % oldNG) + oldNG) % oldNG, ib = (ia + 1) % oldNG;
+          ns[j * NG + i] = (keep[ja * oldNG + ia] * (1 - tx) + keep[ja * oldNG + ib] * tx) * (1 - ty)
+                         + (keep[jb * oldNG + ia] * (1 - tx) + keep[jb * oldNG + ib] * tx) * ty;
+        }
+      }
+      allocGrid(); buildFlowModes();
+      sG = ns; sTmp = new Float32Array(NG * NG);
+      wA = new Float32Array(NG * NG); wB = new Float32Array(NG * NG); wTmp = new Float32Array(NG * NG);
+      dropG = new Float32Array(NG * NG); uA = new Float32Array(NG * NG); vA = new Float32Array(NG * NG);
+      allocBuffer(); render();
+    } else {
+      allocGrid(); buildFlowModes();
+      if (!sG || sG.length !== NG * NG) initScalar(5705);
+      allocBuffer(); render();
+    }
+  }
+
+  var raf = 0, last = 0;
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    step(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    renderFilm();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t3 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    buildBg();
+    render();
+  }
+
+  function newFilm() {
+    thinBase = THIN_DEF; thinCur = THIN_DEF; charge = 0;
+    driftW = 1; breathAmp = 0; lastInput = -99;
+    drops.length = 0; holes.length = 0;
+    dropCount = 0; autoDropCount = 0; burstCount = 0; rippleCount = 0;
+    ptr.down = false; ptr.drag = false;
+    simTime = 0; nextAuto = 6.0; flowT = 0;
+    NG = NG0; NB = NB0; lvl = 0;
+    allocGrid(); buildFlowModes(); initScalar(5705);
+    wA.fill(0); wB.fill(0); dropG.fill(0);
+    allocBuffer(); syncAxis(); render();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-thickness-where-light-overlaps.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newFilm);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  syncAxis();
+  allocGrid(); buildFlowModes(); initScalar(5705);
+  allocBuffer();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simTime = 0;
+  start();
+
+  // ------------------------------------------------------------ state for checks and stills
+  window.ChiFilm = {
+    state: function () {
+      // scalar statistics over the film and a weighted checksum of the field
+      var n = 0, sum = 0, s2 = 0, mn = 2, mx = -1, chk = 0, i;
+      for (i = 0; i < NG * NG; i++) {
+        if (RRHO[i] < 0.98) {
+          var v = sG[i];
+          n++; sum += v; s2 += v * v; if (v < mn) mn = v; if (v > mx) mx = v;
+          chk += v * CHW[i];
+        }
+      }
+      chk /= n;
+      var sp = -1;
+      if (ptr.down) {
+        var gi = Math.round((handX + SIM_L / 2) / SIM_L * NG - 0.5), gj = Math.round((handY + SIM_L / 2) / SIM_L * NG - 0.5);
+        if (gi >= 0 && gi < NG && gj >= 0 && gj < NG) sp = sG[gj * NG + gi];
+      }
+      var thinScale = THIN_SCL0 + (THIN_SCL1 - THIN_SCL0) * thinCur;
+      return {
+        t: simTime, thin: thinBase, thinScale: thinScale, charge: charge, driftW: driftW,
+        breathAmp: breathAmp, breathX: breathX, breathY: breathY,
+        drops: dropCount, autoDrops: autoDropCount, bursts: burstCount, ripples: rippleCount,
+        holes: holes.length, dropsLive: drops.length,
+        smean: sum / n, sstd: Math.sqrt(Math.max(0, s2 / n - (sum / n) * (sum / n))), smin: mn, smax: mx, sCheck: chk,
+        sp: sp, handX: handX, handY: handY,
+        NG: NG, NB: NB, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs,
+        raf: !!raf, sound: Sound.isOn(), ptrDown: ptr.down, dragging: ptr.drag, lvl: lvl
+      };
+    },
+    reset: newFilm,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setThin: setThin,
+    getThin: function () { return thinBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    drop: function (x, y) { return dropAt(x, y); },
+    ping: function () { Sound.chime(0.5); }
+  };
+})();
+</script>
+</body>
+</html>
