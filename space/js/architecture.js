@@ -228,6 +228,300 @@ function sedimentLineMaterial(color, opacity) {
   });
 }
 
+
+/* ---------------------------------------------------- rooms 48–50 wall paintings */
+// The side walls of the last three rooms are painted in the shader itself: additive light over the dark
+// wall, so each room costs two planes instead of hundreds of strips and stays sharp on a phone.
+
+function resonanceWallMaterial() {
+  // room 48 — the chamber of unwritten resonance: nested straight openings narrowing toward a far slot
+  // of light, its diffraction fans, the thin echo frames of the slot, platinum verticals and cinnabar
+  // horizontals over a deep umber and navy ink ground.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y + 0.42;
+        float ax = abs(x), ay = abs(y);
+        // ink ground — umber and navy laid on hanji, the paper's grain showing through
+        float n1 = vn(vec2(x * 0.30, y * 0.55) + 2.3);
+        float n2 = vn(vec2(x * 1.25 + 4.0, y * 1.6 + 1.0));
+        float n3 = vn(vec2(x * 7.0, y * 9.0));
+        vec3 umber = vec3(0.080, 0.048, 0.030);
+        vec3 navy  = vec3(0.026, 0.040, 0.082);
+        vec3 col = mix(umber, navy, smoothstep(0.34, 0.74, n1)) * (0.50 + 0.55 * n2) * (0.86 + 0.28 * n3);
+
+        // eight openings, each narrower and lower than the one before, sharing one centre
+        float wk[8]; float hk[8]; float q[8];
+        for (int k = 0; k < 8; k++) {
+          float t = float(k) / 7.0;
+          wk[k] = mix(2.72, 0.115, pow(t, 0.80));
+          hk[k] = mix(2.02, 0.60, pow(t, 0.90));
+          q[k] = max(ax / wk[k], ay / hk[k]);
+        }
+        vec3 hanji = vec3(0.96, 0.90, 0.78);
+        vec3 plat = vec3(0.95, 0.93, 0.87);
+        vec3 cinn = vec3(0.72, 0.23, 0.14);
+        float lip = 0.0, band = 0.0, haze = 0.0;
+        vec3 bandCol = vec3(0.0);
+        for (int k = 0; k < 8; k++) {
+          float t = float(k) / 7.0;
+          float dl = abs(q[k] - 1.0) * hk[k];
+          lip += exp(-pow(dl / 0.017, 2.0)) * mix(0.10, 0.80, t * t);
+          haze += step(q[k], 1.0) * 0.045;
+          if (k < 7) {
+            float m = step(q[k], 1.0) * step(1.0, q[k + 1]);
+            float d = (q[k + 1] - 1.0) * hk[k + 1];
+            float bw = max(hk[k] - hk[k + 1], 0.06);
+            float prof = exp(-d / (0.46 * bw + 0.06));
+            float w = m * prof * mix(0.30, 1.0, t);
+            band += w;
+            bandCol += w * mix(vec3(0.86, 0.74, 0.55), vec3(0.98, 0.95, 0.88), t);
+          }
+        }
+        // the innermost opening — the far slot of light — and its bloom
+        float inSlot = step(q[7], 1.0);
+        float taper = 1.0 - 0.32 * pow(min(ay / hk[7], 1.0), 2.2);
+        float dSlot = max(q[7] - 1.0, 0.0) * hk[7];
+        float bloom = exp(-dSlot / 0.17) * 0.50 * step(1.0, q[7]);
+
+        // echoes — thin frames in the likeness of the far slot, ringing outward between the openings
+        float echo = 0.0;
+        for (int j = 1; j <= 5; j++) {
+          float he = 0.60 + 0.52 * float(j);
+          float we = 0.115 * (he / 0.60);
+          float qe = max(ax / we, ay / he);
+          float de = abs(qe - 1.0) * he;
+          echo += exp(-pow(de / 0.011, 2.0)) * 0.62 * pow(0.74, float(j));
+        }
+
+        // diffraction — fine bands fanning above and below the slot and spreading to either side
+        float diff = 0.0, blue = 0.0;
+        float dy = ay - hk[7];
+        if (dy > 0.0) {
+          float ph = ax / (0.10 + 0.62 * dy) * 8.5;
+          float fan = pow(0.5 + 0.5 * cos(ph), 5.0);
+          float reach = 1.0 - smoothstep(0.30, 0.95, ax / (0.34 + 0.85 * dy));
+          float amp = exp(-dy * 0.55) * reach * smoothstep(0.0, 0.05, dy);
+          diff += fan * amp * 0.62;
+          blue += fan * amp * 0.28 * smoothstep(0.35, 0.9, ax / (0.34 + 0.85 * dy));
+        }
+        float dxs = ax - wk[7];
+        if (dxs > 0.0) {
+          float ph = ay / (0.08 + 0.52 * dxs) * 10.0;
+          float fan = pow(0.5 + 0.5 * cos(ph), 5.0);
+          float reach = 1.0 - smoothstep(0.25, 0.80, ay / (0.30 + 0.75 * dxs));
+          diff += fan * exp(-dxs * 1.3) * reach * 0.18;
+        }
+
+        // axis lines — three platinum verticals (golden sections and the axis), two cinnabar horizontals
+        float vline = 0.0;
+        for (int i = 0; i < 3; i++) {
+          float vx = (i == 0) ? -1.32 : ((i == 1) ? 0.0 : 1.32);
+          float w = (i == 1) ? 0.013 : 0.011;
+          float br = 0.72 + 0.22 * sin(y * 5.0 + float(i) * 1.9);
+          vline += exp(-pow((x - vx) / w, 2.0)) * br;
+        }
+        float hline = 0.0;
+        for (int i = 0; i < 2; i++) {
+          float hyy = (i == 0) ? -0.64 : 0.64;
+          float br = 0.68 + 0.30 * sin(x * 4.0 + float(i) * 2.3);
+          hline += exp(-pow((y - hyy) / 0.010, 2.0)) * br;
+        }
+
+        col += bandCol * band * 0.92;
+        col += plat * lip * 0.46;
+        col += hanji * haze * 0.55;
+        col += hanji * inSlot * taper * 1.02;
+        col += hanji * bloom * 0.55;
+        col += plat * echo * 0.42;
+        col += vec3(0.84, 0.90, 0.99) * diff * 0.50;
+        col += vec3(0.42, 0.60, 1.0) * blue * 0.50;
+        col += plat * vline * 0.46;
+        col += cinn * hline * 0.62;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
+function latticeWallMaterial() {
+  // room 49 — the lattice where infinity folded: a dark sky over a thin horizon of light, below it a
+  // folded field of triangular facets that recede toward the horizon, oblique light from the upper left
+  // turning one face to platinum and the next to indigo, a cinnabar seam and platinum verticals.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y;
+        float yh = 0.92;                       // the horizon
+        float dd = yh - y;
+        vec3 ink    = vec3(0.022, 0.030, 0.066);
+        vec3 indigo = vec3(0.115, 0.175, 0.400);
+        vec3 plat   = vec3(0.95, 0.92, 0.84);
+        vec3 cinn   = vec3(0.70, 0.22, 0.13);
+        float n1 = vn(vec2(x * 0.30 + 1.0, y * 0.50));
+        float n2 = vn(vec2(x * 1.60, y * 2.20 + 5.0));
+        vec3 col = mix(ink, vec3(0.050, 0.070, 0.140), n1 * 0.6) * (0.70 + 0.50 * n2);
+        // horizon: a thin line of light and its halo
+        float hg = exp(-pow((y - yh) / 0.055, 2.0));
+        float halo = exp(-abs(y - yh) / 0.30) * 0.40;
+        col += plat * (hg * 1.25 + halo);
+
+        if (dd > 0.0) {
+          float inv = 1.0 / (dd + 0.16);
+          float gx = x * inv * 1.9;
+          float gy = inv * 1.55;
+          vec2 r = vec2(gx + gy, gx - gy) * 0.7071;
+          vec2 id = floor(r);
+          vec2 f = fract(r);
+          vec2 c = f - 0.5;
+          float cx = abs(c.x), cy = abs(c.y);
+          float isX = step(cy, cx);
+          float left = isX * step(c.x, 0.0);
+          float right = isX * step(0.0, c.x);
+          float top = (1.0 - isX) * step(0.0, c.y);
+          float bot = (1.0 - isX) * step(c.y, 0.0);
+          float facet = left * 1.0 + top * 0.46 + bot * 0.26 + right * 0.055;
+          float fade = smoothstep(0.10, 0.62, dd);
+          // the oblique path of light, upper left to lower right
+          float sd = (dd - 0.708 * x - 1.84) / 1.225;
+          float path = exp(-pow(sd / 0.95, 2.0));
+          float cellVar = 0.78 + 0.44 * h21(id + 3.0);
+          float b = facet * (0.22 + 1.05 * path) * cellVar * fade;
+          // layered films: a faint second grid slipped out of register
+          b *= 0.86 + 0.14 * cos((r.x - r.y) * 1.3 + 1.2 * sin(r.y * 0.7));
+          vec3 lc = mix(vec3(0.10, 0.16, 0.36), plat, clamp(facet * 1.25, 0.0, 1.0));
+          // sediment lines in the creases and along the folded ridges
+          float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+          float eLine = smoothstep(0.055, 0.0, edge) * (0.30 + 0.70 * path) * fade;
+          float dLine = smoothstep(0.050, 0.0, abs(cx - cy) * 0.7071) * step(0.30, facet) * fade;
+          col += lc * b * 0.95;
+          col += plat * eLine * 0.46;
+          col += plat * dLine * 0.30 * (0.4 + 0.6 * path);
+          // a faint cinnabar seam across the field
+          float cl = exp(-pow((y + 0.62) / 0.014, 2.0)) * (0.55 + 0.45 * sin(x * 3.1 + 0.6));
+          col += cinn * cl * 0.75 * smoothstep(0.05, 0.5, dd);
+        }
+
+        // platinum verticals on the golden sections — clear in the sky, faint and broken over the field
+        float vx = abs(x) - 1.32;
+        float pl = exp(-pow(vx / 0.012, 2.0));
+        float vbr = (y > yh) ? (0.62 + 0.12 * sin(y * 6.0)) : (0.20 + 0.14 * sin(y * 9.0 + x));
+        col += plat * pl * max(vbr, 0.0);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
+function strataWallMaterial() {
+  // room 50 — invisible pillars and strata of light: horizontal strata of pale platinum, old gold, a
+  // clear pale blue and two thin cinnabar veins swell across a deep ink field and stop at five pillars
+  // that are never drawn; the strata bend upward beside them and a thin thread catches on each edge.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y + 0.10;
+        const int NL = 14;
+        float ycs[NL] = float[NL](2.36, 1.80, 1.38, 0.96, 0.60, 0.28, -0.06, -0.50, -0.80, -1.12, -1.55, -2.00, -2.38, -0.29);
+        float ths[NL] = float[NL](0.36, 0.15, 0.24, 0.34, 0.055, 0.22, 0.40, 0.24, 0.05, 0.26, 0.34, 0.24, 0.20, 0.10);
+        float its[NL] = float[NL](0.17, 0.30, 0.23, 0.28, 0.72, 0.30, 0.88, 0.42, 0.78, 0.34, 0.26, 0.16, 0.10, 0.42);
+        vec3 ccs[NL] = vec3[NL](
+          vec3(0.42, 0.55, 0.78), vec3(0.92, 0.90, 0.84), vec3(0.78, 0.62, 0.36), vec3(0.86, 0.84, 0.78),
+          vec3(0.72, 0.24, 0.15), vec3(0.50, 0.66, 0.92), vec3(0.96, 0.90, 0.76), vec3(0.80, 0.62, 0.34),
+          vec3(0.72, 0.24, 0.15), vec3(0.90, 0.88, 0.82), vec3(0.76, 0.60, 0.36), vec3(0.44, 0.56, 0.80),
+          vec3(0.52, 0.54, 0.62), vec3(0.90, 0.88, 0.82));
+
+        // ink ground
+        float n1 = vn(vec2(x * 0.30, y * 0.55) + 1.7);
+        float n2 = vn(vec2(x * 1.4 + 3.0, y * 1.7));
+        vec3 col = mix(vec3(0.060, 0.040, 0.026), vec3(0.022, 0.034, 0.070), smoothstep(0.32, 0.74, n1)) * (0.55 + 0.5 * n2);
+
+        // the five pillars: (x centre, half width, distance weight)
+        float px[5] = float[5](-5.78, 0.0, 1.42, 2.78, 3.68);
+        float pw[5] = float[5](0.56, 0.42, 0.115, 0.085, 0.14);
+        float pd[5] = float[5](1.0, 1.0, 0.95, 0.55, 0.45);
+        float wave = 0.13 * sin(x * 0.52 + 0.7) + 0.055 * sin(x * 1.27 + 2.1) + 0.022 * sin(x * 2.9 + 0.3);
+        float lift = 0.0, inside = 0.0, edgeD = 9.0, edgeK = 0.0;
+        for (int k = 0; k < 5; k++) {
+          float d = abs(x - px[k]) - pw[k];
+          float near = exp(-max(d, 0.0) / 0.30);
+          lift += (0.30 + 0.10 * sin(float(k) * 1.7 + 0.5)) * pd[k] * near;
+          float ins = 1.0 - smoothstep(-0.012, 0.012, d);
+          inside = max(inside, ins * (0.5 + 0.5 * pd[k]));
+          float ed = abs(d);
+          if (ed < edgeD) { edgeD = ed; edgeK = pd[k]; }
+        }
+        float yy = y - wave - lift;
+        float S = 0.0;
+        vec3 C = vec3(0.0);
+        for (int i = 0; i < NL; i++) {
+          float d = (yy - ycs[i]) / ths[i];
+          float band = smoothstep(1.15, 0.70, abs(d));
+          float lam = 0.74 + 0.26 * sin(d * 13.0 + float(i) * 1.9 + 0.9 * sin(x * 0.85 + float(i)));
+          float edg = exp(-pow((abs(d) - 1.0) * 1.9, 2.0)) * 0.55;
+          float v = (band * lam + edg) * its[i];
+          C += ccs[i] * v;
+          S += v;
+        }
+        float env = 0.42 + 0.40 * exp(-pow((x - 0.35) / 3.5, 2.0));
+        float nz = 0.86 + 0.28 * vn(vec2(x * 0.6, yy * 2.4) + 3.0);
+        float atten = 1.0 - 0.95 * inside;
+        vec3 strataCol = C * env * nz * atten;
+        // the faint ghost of the strata inside a pillar's body, and its vertical grain
+        float grain = 0.86 + 0.14 * sin(x * 57.0 + sin(y * 1.3));
+        strataCol *= mix(1.0, grain, inside);
+        col += strataCol * 0.66;
+        // fine crystals settled in the bright bands
+        vec2 gp = vec2(x, yy) * 44.0;
+        vec2 gi = floor(gp); vec2 gf = fract(gp) - 0.5;
+        float star = step(0.95, h21(gi + 11.0)) * smoothstep(0.30, 0.0, length(gf)) * clamp(S * atten, 0.0, 1.0);
+        col += vec3(1.0, 0.95, 0.82) * star * 0.55;
+        // the thread of light caught on a pillar's edge, only where a bright stratum meets it
+        float thread = exp(-pow(edgeD / 0.012, 2.0)) * edgeK * clamp(S, 0.0, 1.3) * 0.95;
+        float eglow = exp(-edgeD / 0.11) * edgeK * clamp(S, 0.0, 1.0) * 0.13;
+        col += vec3(0.96, 0.92, 0.82) * (thread + eglow);
+
+        // axis lines — straight on the sheet, over pillar and strata alike
+        float hl = exp(-pow((y + 0.64) / 0.010, 2.0)) * (0.66 + 0.30 * sin(x * 4.2 + 1.0))
+                 + exp(-pow((y - 0.64) / 0.010, 2.0)) * (0.66 + 0.30 * sin(x * 3.6 + 2.4));
+        float vl = exp(-pow((x + 1.32) / 0.011, 2.0)) * (0.66 + 0.22 * sin(y * 5.0 + 0.4))
+                 + exp(-pow(x / 0.013, 2.0)) * (0.74 + 0.20 * sin(y * 4.4 + 1.8))
+                 + exp(-pow((x - 1.32) / 0.011, 2.0)) * (0.66 + 0.22 * sin(y * 5.0 + 3.1));
+        col += vec3(0.72, 0.23, 0.14) * hl * 0.58;
+        col += vec3(0.95, 0.93, 0.87) * vl * 0.50;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -426,6 +720,12 @@ export const NAV_CELLS = [
   { id: "r46", zone: "r46", rect: [-32.0, -20.8, -475.0, -463.2] },
   { id: "d_l4647", zone: "r47", rect: [-23.6, -22.0, -475.62, -474.62] },
   { id: "r47", zone: "r47", rect: [-32.0, -20.8, -487.2, -475.4] },
+  { id: "d_l4748", zone: "r48", rect: [-23.6, -22.0, -487.82, -486.82] },
+  { id: "r48", zone: "r48", rect: [-32.0, -20.8, -499.8, -487.6] },
+  { id: "d_l4849", zone: "r49", rect: [-23.6, -22.0, -500.42, -499.42] },
+  { id: "r49", zone: "r49", rect: [-32.0, -20.8, -512.4, -499.8] },
+  { id: "d_l4950", zone: "r50", rect: [-23.6, -22.0, -513.02, -512.02] },
+  { id: "r50", zone: "r50", rect: [-32.0, -20.8, -525.0, -512.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -551,7 +851,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -4587,7 +4887,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -475.01, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LIII. ROOM 47 — THE ARC-LEFT-BY-FOLDED-TIME ROOM */
-  // North of the architecture-of-passed-light room, and the last room of the gallery: a time axis is one
+  // North of the architecture-of-passed-light room: a time axis is one
   // straight line laid open; fold it and at the crease every moment gathers, and each layer opens its arc at
   // its own angle. Deep navy and umber arcs gather at fold points and fan outward across warm hanji, fine
   // parallel arcs stacked inside each broad band, pale platinum hairlines and a few thin cinnabar threads
@@ -4601,7 +4901,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H47, -487.6, -475.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H47, -487.6, -475.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H47, -487.6, -487.2, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -487.6, -487.2, H47, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 48
   // the room-47 side of the shared wall with room 46, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -475.42, -475.40, H47, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H47, H47 + 0.4, -487.6, -475.0, [], M.blackWall);   // ceiling
@@ -4736,6 +5036,176 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-20.79, -481.1, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -487.21, 0, 1, 11.2, 0.72, 0.45);
 
+  // a shader wall panel: the painting of a side wall laid over the dark wall of the room
+  function wallPanel(room, H, side, mat) {
+    const ry = side < 0 ? PI / 2 : -PI / 2;
+    const wx = side < 0 ? room.x0 + 0.02 : room.x1 - 0.02;
+    const zc = (room.z0 + room.z1 - 0.4) / 2;
+    return planeMesh(G.decal, 12.2, H, mat, { pos: [wx, H / 2, zc], rot: [0, ry, 0], rawUv: true, order: 2 });
+  }
+
+  /* ============================================== LIV. ROOM 48 — THE CHAMBER-OF-UNWRITTEN-RESONANCE ROOM */
+  // North of the arc-left-by-folded-time room: one narrow slot of light very far away; light passes
+  // through nested rectangular openings and bends around their edges, leaving its echo on the sheet.
+  // The floor is the same sheet, quietly alive; on either side wall the chamber is painted — nested
+  // openings, diffraction fans, echo frames, platinum verticals and cinnabar horizontals.
+  const R48 = { x0: -32.0, x1: -20.8, z0: -499.8, z1: -487.2, cx: -26.4, cz: -493.5 };
+  const H48 = 5.4;
+
+  // threshold through the doorway from room 47's north wall
+  addFloor(-23.6, -22.0, -487.6, -487.2, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H48, -500.2, -487.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H48, -500.2, -487.2, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -500.2, -499.8, H48, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 49
+  // the room-48 side of the shared wall with room 47, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -487.62, -487.60, H48, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H48, H48 + 0.4, -500.2, -487.2, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 48
+  {
+    const geo = new THREE.PlaneGeometry(R48.x1 - R48.x0, R48.z1 - R48.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture48, toneMapped: false }));
+    m.position.set(R48.cx, 0.006, R48.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the chamber of unwritten resonance
+  {
+    const wallMat = resonanceWallMaterial();
+    wallPanel(R48, H48, -1, wallMat);
+    wallPanel(R48, H48, 1, wallMat);
+  }
+
+  // the sheet's faint warmth on the floor, the platinum verticals and the two cinnabar horizontals
+  planeMesh(G.decal, 6.4, 2.4, glowRectMaterial(0xd8c9a6, 0.09, 0.5, 0.5, 2.0), { pos: [R48.cx, 0.02, R48.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 0.032, 11.6, glowRectMaterial(0xece4cf, 0.26, 0.5, 0.5, 1.6), { pos: [R48.cx, 0.022, R48.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.026, 11.4, glowRectMaterial(0xece4cf, 0.20, 0.5, 0.5, 1.6), { pos: [R48.cx - 1.32, 0.022, R48.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.026, 11.4, glowRectMaterial(0xece4cf, 0.20, 0.5, 0.5, 1.6), { pos: [R48.cx + 1.32, 0.022, R48.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.8, 0.045, threadMaterial(0xb63a24, 0.55), { pos: [R48.cx, 0.024, R48.cz - 0.64], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.8, 0.045, threadMaterial(0xb63a24, 0.55), { pos: [R48.cx, 0.024, R48.cz + 0.64], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 48 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R48.cx, 2.0, -499.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 48
+  ao(-26.4, -487.63, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -493.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -493.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -499.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LV. ROOM 49 — THE LATTICE-WHERE-INFINITY-FOLDED ROOM */
+  // North of the chamber of unwritten resonance: one sheet of hanji folded without end, the lattice
+  // faces layered in thin films toward a thin horizon of light where the infinite folds shut. The floor
+  // is the same sheet, quietly alive; on either side wall the night of ink, the horizon of light and
+  // the folded field of triangular facets with the oblique path of light across it.
+  const R49 = { x0: -32.0, x1: -20.8, z0: -512.4, z1: -499.8, cx: -26.4, cz: -506.1 };
+  const H49 = 5.4;
+
+  // threshold through the doorway from room 48's north wall
+  addFloor(-23.6, -22.0, -500.2, -499.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H49, -512.8, -499.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H49, -512.8, -499.8, M.blackWall);                // east
+  wallZ(G.shell, -32.4, -20.4, -512.8, -512.4, H49, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 50
+  // the room-49 side of the shared wall with room 48, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -500.22, -500.20, H49, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H49, H49 + 0.4, -512.8, -499.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 49
+  {
+    const geo = new THREE.PlaneGeometry(R49.x1 - R49.x0, R49.z1 - R49.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture49, toneMapped: false }));
+    m.position.set(R49.cx, 0.006, R49.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the lattice where infinity folded
+  {
+    const wallMat = latticeWallMaterial();
+    wallPanel(R49, H49, -1, wallMat);
+    wallPanel(R49, H49, 1, wallMat);
+  }
+
+  // the sheet's cool glow on the floor, a band of horizon light, the cinnabar seam and the platinum verticals
+  planeMesh(G.decal, 6.4, 2.6, glowRectMaterial(0x8ea2c8, 0.09, 0.5, 0.5, 2.0), { pos: [R49.cx, 0.02, R49.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 11.4, 0.30, glowRectMaterial(0xf4f0e4, 0.24, 0.5, 0.5, 1.6), { pos: [R49.cx, 0.022, R49.cz - 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.028, 11.4, glowRectMaterial(0xece4cf, 0.22, 0.5, 0.5, 1.6), { pos: [R49.cx - 1.32, 0.022, R49.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.028, 11.4, glowRectMaterial(0xece4cf, 0.22, 0.5, 0.5, 1.6), { pos: [R49.cx + 1.32, 0.022, R49.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.6, 0.050, threadMaterial(0xb63a24, 0.55), { pos: [R49.cx, 0.024, R49.cz + 1.3], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 49 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R49.cx, 2.0, -512.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 49
+  ao(-26.4, -500.23, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -506.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -506.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -512.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LVI. ROOM 50 — THE INVISIBLE-PILLARS-AND-STRATA-OF-LIGHT ROOM */
+  // North of the lattice where infinity folded, and the last room of the gallery: horizontal strata of
+  // light swell across a deep ink field and stop at five pillars that are never drawn. The floor is the
+  // same sheet, quietly alive; on either side wall the strata of pale platinum, old gold, pale blue and
+  // two cinnabar veins, the bent light and the threads caught on the pillars' edges.
+  const R50 = { x0: -32.0, x1: -20.8, z0: -525.0, z1: -512.4, cx: -26.4, cz: -518.7 };
+  const H50 = 5.4;
+
+  // threshold through the doorway from room 49's north wall
+  addFloor(-23.6, -22.0, -512.8, -512.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H50, -525.4, -512.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H50, -525.4, -512.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H50, -525.4, -525.0, M.blackWall);                // north — the plate wall (the last room)
+  // the room-50 side of the shared wall with room 49, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -512.82, -512.80, H50, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H50, H50 + 0.4, -525.4, -512.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 50
+  {
+    const geo = new THREE.PlaneGeometry(R50.x1 - R50.x0, R50.z1 - R50.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture50, toneMapped: false }));
+    m.position.set(R50.cx, 0.006, R50.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: invisible pillars and strata of light
+  {
+    const wallMat = strataWallMaterial();
+    wallPanel(R50, H50, -1, wallMat);
+    wallPanel(R50, H50, 1, wallMat);
+  }
+
+  // the sheet's faint glow on the floor, strata of light lying across it, and the axis lines
+  planeMesh(G.decal, 6.4, 2.4, glowRectMaterial(0xc9b48a, 0.09, 0.5, 0.5, 2.0), { pos: [R50.cx, 0.02, R50.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 11.0, 0.50, glowRectMaterial(0xd9c9a0, 0.22, 0.5, 0.5, 1.6), { pos: [R50.cx, 0.022, R50.cz - 0.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.4, 0.26, glowRectMaterial(0xb38a4a, 0.18, 0.5, 0.5, 1.6), { pos: [R50.cx, 0.022, R50.cz - 0.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.8, 0.22, glowRectMaterial(0x8fa8d0, 0.16, 0.5, 0.5, 1.6), { pos: [R50.cx, 0.022, R50.cz + 0.75], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.030, 11.6, glowRectMaterial(0xece4cf, 0.24, 0.5, 0.5, 1.6), { pos: [R50.cx, 0.024, R50.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.026, 11.4, glowRectMaterial(0xece4cf, 0.20, 0.5, 0.5, 1.6), { pos: [R50.cx - 1.32, 0.024, R50.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.026, 11.4, glowRectMaterial(0xece4cf, 0.20, 0.5, 0.5, 1.6), { pos: [R50.cx + 1.32, 0.024, R50.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.6, 0.050, threadMaterial(0xb63a24, 0.55), { pos: [R50.cx, 0.026, R50.cz - 0.64], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 10.6, 0.050, threadMaterial(0xb63a24, 0.55), { pos: [R50.cx, 0.026, R50.cz + 0.64], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 50 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8f2ee, 0.26, 1.8), { pos: [R50.cx, 2.0, -524.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 50
+  ao(-26.4, -512.83, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -518.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -518.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -525.01, 0, 1, 11.2, 0.72, 0.45);
+
+
   /* ============================================================== ARTWORKS */
 
   const workInfo = {};
@@ -4846,7 +5316,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -4894,6 +5364,9 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w45, { face: "+z", center: [-26.4, 1.62, -462.8], size: [1.8, 2.4], texture: loadTex("45") });
   addArtwork(w46, { face: "+z", center: [-26.4, 1.62, -475.0], size: [1.8, 2.4], texture: loadTex("46") });
   addArtwork(w47, { face: "+z", center: [-26.4, 1.62, -487.2], size: [1.8, 2.4], texture: loadTex("47") });
+  addArtwork(w48, { face: "+z", center: [-26.4, 1.62, -499.8], size: [1.8, 2.4], texture: loadTex("48") });
+  addArtwork(w49, { face: "+z", center: [-26.4, 1.62, -512.4], size: [1.8, 2.4], texture: loadTex("49") });
+  addArtwork(w50, { face: "+z", center: [-26.4, 1.62, -525.0], size: [1.8, 2.4], texture: loadTex("50") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -4949,6 +5422,9 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w45, "+z", [-28.9, 1.62, -462.788], 1.0, true);
   addMark(w46, "+z", [-28.9, 1.62, -474.988], 1.0, true);
   addMark(w47, "+z", [-28.9, 1.62, -487.188], 1.0, true);
+  addMark(w48, "+z", [-28.9, 1.62, -499.788], 1.0, true);
+  addMark(w49, "+z", [-28.9, 1.62, -512.388], 1.0, true);
+  addMark(w50, "+z", [-28.9, 1.62, -524.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -5580,6 +6056,39 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -483.8);
     S.target.position.set(-26.4, 1.78, -487.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 48 — the chamber-of-unwritten-resonance room; a warm centre light, cool ink-blue side lights, one wash on the plate.
+  L = new THREE.PointLight(0xd8c9a8, 3.0, 20, 2); L.position.set(-26.4, 2.4, -493.5); scene.add(L);
+  L = new THREE.PointLight(0x8692b4, 1.7, 10, 2); L.position.set(-31.3, 1.6, -493.5); scene.add(L);
+  L = new THREE.PointLight(0x8692b4, 1.7, 10, 2); L.position.set(-21.5, 1.6, -493.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -496.1);
+    S.target.position.set(-26.4, 1.78, -499.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 49 — the lattice-where-infinity-folded room; a cool platinum centre light, indigo side lights, one wash on the plate.
+  L = new THREE.PointLight(0xcfd4de, 3.0, 20, 2); L.position.set(-26.4, 2.4, -506.1); scene.add(L);
+  L = new THREE.PointLight(0x6f80b6, 1.7, 10, 2); L.position.set(-31.3, 1.6, -506.1); scene.add(L);
+  L = new THREE.PointLight(0x6f80b6, 1.7, 10, 2); L.position.set(-21.5, 1.6, -506.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -508.7);
+    S.target.position.set(-26.4, 1.78, -512.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 50 — the invisible-pillars-and-strata-of-light room; a warm old-gold centre light, pale side lights, one wash on the plate.
+  L = new THREE.PointLight(0xd9c49c, 3.0, 20, 2); L.position.set(-26.4, 2.4, -518.7); scene.add(L);
+  L = new THREE.PointLight(0x9a9484, 1.7, 10, 2); L.position.set(-31.3, 1.6, -518.7); scene.add(L);
+  L = new THREE.PointLight(0x9a9484, 1.7, 10, 2); L.position.set(-21.5, 1.6, -518.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8f2ee, 44, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -521.3);
+    S.target.position.set(-26.4, 1.78, -525.0);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

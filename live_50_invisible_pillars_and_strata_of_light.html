@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>보이지 않는 기둥과 빛의 지층 — Invisible Pillars and Strata of Light · CHI</title>
+<style>
+  :root {
+    --floor: #07080a;
+    --ink: #1d2129;
+    --paper: #efe8d8;
+    --dim: rgba(230, 223, 206, .62);
+    --accent: #e7d6ad;
+    --cinn: #d4553a;
+    --gold: #d9b26a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: #0a0b10;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(232, 226, 210, .68);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.4%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .08em; line-height: 1.6;
+    color: rgba(232, 224, 206, .74); text-align: center;
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.6%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .12em; color: rgba(232, 224, 206, .52);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 7.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(224, 216, 198, .64);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: var(--paper); }
+  .tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(207, 194, 164, .40);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: var(--accent); }
+  .tool[aria-pressed="true"]::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(231, 214, 173, .18);
+  }
+  /* ---- stratum density ---- */
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.8%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(231, 214, 173, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(214, 203, 178, .42);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214,203,178,.34) 0 1px, transparent 1px 8%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: var(--accent);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(231, 214, 173, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(214, 203, 178, .58); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(214, 203, 178, .42); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .02em; bottom: 14.4%; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 8.0%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Invisible Pillars and Strata of Light: strata of light laid in horizontal swells across a deep navy-ink night, threaded with thin platinum laminae, old gold sediment and cinnabar veins. Vertical pillars cross the strata; they are not drawn — the light simply stops at their place, and only a thin rim marks where they stand. Press to send a ripple of light along a stratum, hold to raise a seam of light through the pillars, drag the stratum density slider. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 50</div>
+    <div class="nm">보이지 않는 기둥과 빛의 지층 <span>· Invisible Pillars and Strata of Light</span></div>
+  </div>
+  <div id="hint">지층을 눌러 빛의 파동을 보내 보세요 — 머물면 기둥 사이로 빛의 금이 섭니다</div>
+  <div id="hint-en">press a stratum to send a wave of light · hold to raise a seam through the pillars</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Stratum density — from broad sparse strata to fine dense laminae"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Stratum density</div>
+    <div class="axis-ends" id="axis-val">measured</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Invisible Pillars and Strata of Light (보이지 않는 기둥과 빛의 지층), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     Deep navy ink over hanji. Strata of light lie in slow horizontal swells
+     — thin platinum laminae, old gold sediment, cinnabar veins, fine crystal
+     drifts. Vertical pillars cross them: a colossal dark monolith slightly
+     left of centre, a sliver of another cut by the left edge, a slender one
+     further back, and faint distant ones through the haze. The pillars are
+     not drawn; the light stops at their place and bends up around their feet,
+     and only a hair-thin rim marks where they stand.
+
+     Press the sheet: a ripple of light runs outward along the stratum you
+     touched, at that stratum's own hue, bending with the swells.
+     Drag: ripples follow your hand through the strata.
+     Hold still: light gathers at your finger and a vertical seam of light
+     rises through the pillars — the nearest one flares.
+     Move the stratum density slider: the strata compress into fine laminae
+     or open into broad slow bands.
+     SOUND (off by default): polyphonic organ-like resonances of the hall.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = Math.PI * 2;
+  var SW = 1800, SH = 2400;
+  var GW = 360, GH = 480, N = GW * GH;
+  var ASPECT = GH / GW;
+
+  // ------------------------------------------------------------ palette (0..1)
+  var PAPER  = [0.945, 0.918, 0.855];
+  var INK_N  = [0.024, 0.034, 0.062];
+  var INK_U  = [0.042, 0.032, 0.026];
+  var PILLAR = [0.017, 0.021, 0.037];
+  var PLAT   = [0.985, 0.965, 0.905];
+  var PLAT_C = [0.700, 0.820, 1.000];
+  var GOLD   = [0.870, 0.670, 0.340];
+  var CINN   = [0.845, 0.225, 0.120];
+
+  // ------------------------------------------------------------ geometry (sheet px)
+  var PCs = [36.0, 640.0, 1178.0];     // pillar centres
+  var PH  = [96.0, 152.0, 24.0];       // half widths
+  var PA  = [28.0, 40.0, 12.0];        // bend amplitude near edges
+  var DIST = [[428.0, 8.0], [1424.0, 12.0]];
+  var GXL = 1800.0 / 1.6180339887 / 1.6180339887;   // 687.6
+  var GXR = 1800.0 - GXL;
+  var GYT = 2400.0 / 1.6180339887 / 1.6180339887;   // 916.7
+  var GYB = 2400.0 - GYT;
+
+  // bands: [centre S, half thickness, amplitude, wP, wG, wC, wK]
+  var BANDS = [
+    [150.0, 26.0, 0.14, 0.70, 0.10, 0.00, 0.40],
+    [305.0, 66.0, 0.36, 0.75, 0.10, 0.00, 0.25],
+    [445.0, 12.0, 0.64, 0.15, 0.90, 0.00, 0.00],
+    [610.0, 46.0, 0.42, 0.55, 0.05, 0.00, 0.45],
+    [756.0, 140.0, 0.26, 0.15, 0.00, 0.00, 0.85],
+    [902.0, 22.0, 0.74, 1.00, 0.18, 0.00, 0.00],
+    [1024.0, 140.0, 1.16, 0.85, 0.45, 0.00, 0.00],
+    [1136.0, 9.0, 0.86, 0.08, 0.05, 0.95, 0.00],
+    [1248.0, 40.0, 0.66, 0.30, 0.85, 0.00, 0.00],
+    [1404.0, 110.0, 0.24, 0.25, 0.00, 0.00, 0.80],
+    [1502.0, 18.0, 0.72, 1.00, 0.12, 0.00, 0.00],
+    [1622.0, 86.0, 0.46, 0.25, 0.88, 0.00, 0.00],
+    [1730.0, 10.0, 0.84, 0.08, 0.05, 0.95, 0.00],
+    [1872.0, 100.0, 0.34, 0.45, 0.10, 0.00, 0.55],
+    [2032.0, 32.0, 0.58, 1.00, 0.20, 0.00, 0.00],
+    [2185.0, 60.0, 0.20, 0.40, 0.80, 0.00, 0.00]
+  ];
+
+  // ------------------------------------------------------------ small math
+  var EXP_N = 1024, EXP = new Float32Array(EXP_N + 1);
+  var COS_N = 1024, COS = new Float32Array(COS_N);
+  for (var ie = 0; ie <= EXP_N; ie++) EXP[ie] = Math.exp(-(ie / EXP_N) * 9.0);
+  for (var ic = 0; ic < COS_N; ic++) COS[ic] = Math.cos(TAU * ic / COS_N);
+
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function eexp(x) {                 // exp(-x) for x >= 0 (x > 9 → 0)
+    if (x <= 0) return 1;
+    var i = (x * (EXP_N / 9.0)) | 0;
+    return i >= EXP_N ? 0 : EXP[i];
+  }
+  function cos2pi(t) {
+    var i = ((t - Math.floor(t)) * COS_N) | 0;
+    return COS[i & (COS_N - 1)];
+  }
+  function sin2pi(t) { return cos2pi(t - 0.25); }
+
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function makeN1d(rng, cell) {
+    var len = Math.ceil(2400 / cell) + 5;
+    var g = new Float32Array(len);
+    for (var i = 0; i < len; i++) g[i] = rng();
+    return function (S) {
+      var tt = S / cell; if (tt < 0) tt = 0; if (tt > len - 2.001) tt = len - 2.001;
+      var i0 = tt | 0, f = tt - i0;
+      f = f * f * (3 - 2 * f);
+      return g[i0] * (1 - f) + g[i0 + 1] * f;
+    };
+  }
+
+  // ------------------------------------------------------------ strata LUT (1-D in S)
+  var LUT_N = 2402;
+  var lutP = new Float32Array(LUT_N), lutG = new Float32Array(LUT_N),
+      lutC = new Float32Array(LUT_N), lutK = new Float32Array(LUT_N);
+
+  function buildLUT() {
+    var r = mulberry32(5051);
+    var lam = [];
+    var cw = [], totw = 0, b;
+    for (b = 0; b < BANDS.length; b++) { cw.push(BANDS[b][1]); totw += BANDS[b][1]; }
+    function pickC() {
+      var u = r() * totw, acc = 0, bi = 0;
+      for (bi = 0; bi < BANDS.length; bi++) { acc += cw[bi]; if (u <= acc) break; }
+      if (bi >= BANDS.length) bi = BANDS.length - 1;
+      return BANDS[bi][0] + (r() * 2 - 1) * 1.15 * BANDS[bi][1];
+    }
+    var i, k;
+    for (i = 0; i < 150; i++) {
+      var c1 = pickC(), w1 = 0.7 + r() * 1.6, a1 = 0.10 + r() * 0.20, k1 = r(), h1;
+      if (k1 < 0.55) h1 = [1.0, 0.12, 0, 0]; else if (k1 < 0.80) h1 = [0.22, 0.88, 0, 0];
+      else if (k1 < 0.92) h1 = [0.15, 0.10, 0.80, 0]; else h1 = [0.10, 0, 0, 0.85];
+      lam.push([c1, w1, a1, h1]);
+    }
+    for (i = 0; i < 22; i++) {
+      var c2 = pickC(), w2 = 1.2 + r() * 1.8, a2 = 0.24 + r() * 0.26, k2 = r(), h2;
+      if (k2 < 0.52) h2 = [1.0, 0.15, 0, 0]; else if (k2 < 0.86) h2 = [0.25, 0.9, 0, 0];
+      else if (k2 < 0.95) h2 = [0.15, 0.1, 0.9, 0]; else h2 = [0.1, 0, 0, 0.85];
+      lam.push([c2, w2, a2, h2]);
+    }
+    for (i = 0; i < 26; i++) {
+      var c3 = 70 + r() * 2265, w3 = 0.7 + r() * 1.1, a3 = 0.05 + r() * 0.09;
+      lam.push([c3, w3, a3, (r() < 0.6 ? [1.0, 0.12, 0, 0] : [0.22, 0.85, 0, 0])]);
+    }
+
+    var n7 = makeN1d(r, 7.0), n26 = makeN1d(r, 2.6), n31 = makeN1d(r, 3.1),
+        n36 = makeN1d(r, 3.6), n13 = makeN1d(r, 1.3);
+
+    for (var S = 0; S < LUT_N; S++) {
+      var Sf = S;
+      var sub = 0.78 + 0.28 * n7(Sf) + 0.15 * n26(Sf);
+      var sub2 = 0.88 + 0.24 * n31(Sf);
+      var P = 0, G = 0, C = 0, K = 0;
+      for (b = 0; b < BANDS.length; b++) {
+        var bd = BANDS[b];
+        var d = Sf - bd[0], ad = d < 0 ? -d : d;
+        var slab = ss(bd[1], bd[1] * 0.46, ad);
+        var bw = bd[1] * 0.085 + 1.1;
+        var e1 = (d - bd[1] * 0.84) / bw; e1 = e1 * e1; if (e1 > 9) e1 = 9;
+        var e2 = (d + bd[1] * 0.84) / (bw * 1.3); e2 = e2 * e2; if (e2 > 9) e2 = 9;
+        var bed = 0.30 * Math.exp(-e1) + 0.14 * Math.exp(-e2);
+        var prof = bd[2] * (slab * sub * sub2 + bed * 0.55);
+        P += prof * bd[3]; G += prof * bd[4]; C += prof * bd[5]; K += prof * bd[6];
+      }
+      for (k = 0; k < lam.length; k++) {
+        var lm = lam[k];
+        var dl = (Sf - lm[0]) / lm[1];
+        var gg = dl * dl; if (gg > 9) continue;
+        var gv = Math.exp(-gg) * lm[2];
+        P += gv * lm[3][0]; G += gv * lm[3][1]; C += gv * lm[3][2]; K += gv * lm[3][3];
+      }
+      var gr = 0.87 + 0.26 * n36(Sf) * n13(Sf);
+      lutP[S] = Math.min(1.35, P * gr * 0.94);
+      lutG[S] = Math.min(1.35, G * gr * 0.96);
+      lutC[S] = Math.min(1.35, C * gr * 1.00);
+      lutK[S] = Math.min(1.35, K * gr * 1.00);
+    }
+    // antialias the profile for the sampling pitch of the live grid, then bake the wide glow
+    prefilter(lutP); prefilter(lutG); prefilter(lutC); prefilter(lutK);
+    // baked wide glow: light bleeding softly into the dark
+    addBlur(lutP, 22, 0.10); addBlur(lutG, 22, 0.10); addBlur(lutC, 22, 0.08); addBlur(lutK, 22, 0.10);
+    addBlur(lutP, 70, 0.085); addBlur(lutG, 70, 0.08); addBlur(lutC, 70, 0.05); addBlur(lutK, 70, 0.085);
+  }
+  function prefilter(arr) {
+    // gaussian-like kernel for a grid whose rows sample the profile every ~5 px
+    var k = [1, 4, 6, 4, 1], tmp = new Float32Array(LUT_N), i, j, s, w;
+    w = 16;
+    for (i = 0; i < LUT_N; i++) {
+      s = 0;
+      for (j = -2; j <= 2; j++) { var ii = i + j; if (ii < 0) ii = 0; if (ii >= LUT_N) ii = LUT_N - 1; s += arr[ii] * k[j + 2]; }
+      tmp[i] = s / w;
+    }
+    for (i = 0; i < LUT_N; i++) {
+      s = 0;
+      for (j = -2; j <= 2; j++) { var jj = i + j; if (jj < 0) jj = 0; if (jj >= LUT_N) jj = LUT_N - 1; s += tmp[jj] * k[j + 2]; }
+      arr[i] = s / w;
+    }
+  }
+  function addBlur(arr, r, amt) {
+    var tmp = new Float32Array(LUT_N), out = new Float32Array(LUT_N), i, j, acc, cnt;
+    for (i = 0; i < LUT_N; i++) {
+      acc = 0; cnt = 0;
+      for (j = -r; j <= r; j += 4) { var ii = i + j; if (ii >= 0 && ii < LUT_N) { acc += arr[ii]; cnt++; } }
+      tmp[i] = acc / cnt;
+    }
+    for (i = 0; i < LUT_N; i++) {
+      acc = 0; cnt = 0;
+      for (j = -r; j <= r; j += 4) { var jj = i + j; if (jj >= 0 && jj < LUT_N) { acc += tmp[jj]; cnt++; } }
+      out[i] = acc / cnt;
+    }
+    for (i = 0; i < LUT_N; i++) arr[i] += amt * out[i];
+  }
+
+  // ------------------------------------------------------------ fields
+  var xs = new Float32Array(GW), ys = new Float32Array(GH);
+  var wx1 = new Float32Array(GW), wx2 = new Float32Array(GW), wx3 = new Float32Array(GW);
+  var ry1 = new Float32Array(GH), ry2 = new Float32Array(GH);
+  var liftArr = new Float32Array(GW), menArr = new Float32Array(GW), exArr = new Float32Array(GW);
+  var eyArr = new Float32Array(GH), occArr = new Float32Array(GW), distArr = new Float32Array(GW);
+  var pidArr = new Int8Array(GW), sideArr = new Int8Array(GW);
+
+  var ground = new Float32Array(N * 3);
+  var lift3 = new Float32Array(N * 3);
+  var G2 = new Float32Array(N);
+  var inArr = new Float32Array(N);
+  var bodyR = new Float32Array(N), bodyG = new Float32Array(N), bodyB = new Float32Array(N);
+  var vstrF = new Float32Array(N);
+  var glowSide = [];   // per pillar, 2 sides × GH rows: static edge glow (0..1)
+
+  // smooth 2-D value noise for slow pinch-out of strata along x
+  var MOD_GW = 7, MOD_GH = 9, modGrid = null;
+  function buildMod() {
+    var r = mulberry32(5055);
+    modGrid = new Float32Array((MOD_GW + 1) * (MOD_GH + 1));
+    for (var i = 0; i < modGrid.length; i++) modGrid[i] = r();
+  }
+  function modAt(X, Y) {
+    var fx = X / SW * MOD_GW, fy = Y / SH * MOD_GH;
+    var ix = fx | 0, iy = fy | 0; if (ix > MOD_GW - 1) ix = MOD_GW - 1; if (iy > MOD_GH - 1) iy = MOD_GH - 1;
+    var tx = fx - ix, ty = fy - iy; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    var row = MOD_GW + 1;
+    var a = modGrid[iy * row + ix], b = modGrid[iy * row + ix + 1];
+    var c = modGrid[(iy + 1) * row + ix], d = modGrid[(iy + 1) * row + ix + 1];
+    var v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    return 0.68 + 0.62 * v;
+  }
+
+  function liftAt(X) {
+    var L = 0;
+    for (var p = 0; p < 3; p++) {
+      var de = Math.abs(X - PCs[p]) - PH[p]; if (de < 0) de = 0;
+      L += PA[p] * eexp(de / 60.0);
+    }
+    return L;
+  }
+  function menAt(X) {
+    var m = 0;
+    for (var p = 0; p < 3; p++) {
+      var de = Math.abs(X - PCs[p]) - PH[p]; if (de < 0) de = 0;
+      m += 0.42 * eexp(de / 30.0);
+    }
+    return m;
+  }
+  function exAt(X) {
+    var z = (X - 1090.0) / 620.0;
+    return 0.20 + 0.74 * Math.exp(-z * z);
+  }
+  function eyAt(Y) {
+    var z = (Y - 1055.0) / 720.0;
+    return (0.58 + 0.42 * Math.exp(-z * z)) * (0.14 + 0.86 * ss(0.0, 230.0, Y)) * (0.14 + 0.86 * ss(2435.0, 2140.0, Y));
+  }
+  function waveAt(X, Y, t) {
+    return 28 * sin2pi(X / 1180 + 0.1433 + 0.0875 * sin2pi(Y / 1700 + 0.05 * t))
+         + 12 * sin2pi(X / 520 + 0.3660 + 0.0637 * sin2pi(Y / 1100 + 0.03 * t))
+         + 4.5 * sin2pi(X / 235 + 0.0318);
+  }
+  var densF = 1.0;      // set by density slider: 0.62 .. 1.38
+  function statTot(X, Y) {
+    var wv = waveAt(X, Y, 0);
+    var S = Y - wv - liftAt(X);
+    var q = S * densF; if (q < 0) q = 0; else if (q > 2399) q = 2399;
+    var qi = q | 0;
+    return (lutP[qi] + lutG[qi] + lutC[qi] + lutK[qi]) * exAt(X) * (1 + menAt(X)) * eyAt(Y) * modAt(X, Y);
+  }
+
+  // value noise on the grid (for ink ground), as in the still plate
+  function valueField(r, gw, gh) {
+    var g = new Float32Array((gw + 2) * (gh + 2));
+    for (var i = 0; i < g.length; i++) g[i] = r();
+    var out = new Float32Array(N);
+    for (var j = 0; j < GH; j++) {
+      var fy = (j / GH) * gh, y0 = fy | 0, ty = fy - y0; ty = ty * ty * (3 - 2 * ty);
+      for (var i2 = 0; i2 < GW; i2++) {
+        var fx = (i2 / GW) * gw, x0 = fx | 0, tx = fx - x0; tx = tx * tx * (3 - 2 * tx);
+        var a = g[y0 * (gw + 2) + x0], b = g[y0 * (gw + 2) + x0 + 1];
+        var c = g[(y0 + 1) * (gw + 2) + x0], d = g[(y0 + 1) * (gw + 2) + x0 + 1];
+        out[j * GW + i2] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+      }
+    }
+    return out;
+  }
+  function fbm(r, freqs) {
+    var out = new Float32Array(N), tot = 0;
+    for (var k = 0; k < freqs.length; k++) {
+      var f = freqs[k], wgt = 1 / Math.pow(k + 1, 0.85);
+      var gw = Math.max(2, Math.round(1 / f)), gh = Math.max(2, Math.round(ASPECT / f));
+      var fld = valueField(r, gw, gh);
+      for (var i = 0; i < N; i++) out[i] += fld[i] * wgt;
+      tot += wgt;
+    }
+    for (var j = 0; j < N; j++) out[j] /= tot;
+    return out;
+  }
+
+  function buildStatics() {
+    var i, j, p;
+    buildMod();
+    for (i = 0; i < GW; i++) { xs[i] = (i + 0.5) / GW * SW; wx1[i] = xs[i] / 1180; wx2[i] = xs[i] / 520; wx3[i] = xs[i] / 235; }
+    for (j = 0; j < GH; j++) { ys[j] = (j + 0.5) / GH * SH; ry1[j] = ys[j] / 1700; ry2[j] = ys[j] / 1100; }
+
+    for (i = 0; i < GW; i++) {
+      var X = xs[i];
+      liftArr[i] = liftAt(X); menArr[i] = menAt(X); exArr[i] = exAt(X);
+      // pillars: which one (if any) owns this column
+      var pid = -1, side = 0, inw = 0;
+      for (p = 0; p < 3; p++) {
+        var dd = Math.abs(X - PCs[p]);
+        if (dd < PH[p]) { pid = p; side = (X < PCs[p]) ? 0 : 1; inw = PH[p] - dd; break; }
+      }
+      if (pid >= 0) {
+        pidArr[i] = pid; sideArr[i] = side;
+        var tr = 0.065 + 0.035 * modAt(X, 1200);      // slight transmission inside
+        occArr[i] = tr;
+      } else { pidArr[i] = -1; occArr[i] = 1; }
+      // distant pillars: faint occlusion
+      var dm = 0;
+      for (p = 0; p < DIST.length; p++) {
+        var dmk = ss(4.0, -4.0, Math.abs(X - DIST[p][0]) - DIST[p][1]);
+        if (dmk > dm) dm = dmk;
+      }
+      distArr[i] = dm;
+      occArr[i] *= 1.0 - 0.42 * dm;
+    }
+    for (j = 0; j < GH; j++) eyArr[j] = eyAt(ys[j]);
+
+    // ---- ink ground (navy night with veins of umber soot)
+    var r = mulberry32(5050);
+    var g1 = fbm(r, [0.62, 0.31, 0.15, 0.075]);
+    var g2 = fbm(r, [0.19, 0.095, 0.05]);
+    var gt = fbm(r, [0.44, 0.22, 0.11]);
+    var gran = fbm(r, [0.012, 0.006, 0.003]);
+    var hstr = valueField(r, 3, 160);
+    var vstr = valueField(r, 220, 4);
+    for (j = 0; j < GH; j++) {
+      for (i = 0; i < GW; i++) {
+        var k = j * GW + i, k3 = k * 3;
+        var mixu = ss(0.38, 0.66, gt[k]);
+        var streak = 0.80 + 0.30 * hstr[k] + 0.16 * vstr[k] * vstr[k];
+        var D = 0.985 - 0.17 * ss(0.30, 0.72, g1[k]) * (0.55 + 0.45 * g2[k]);
+        D = D * (0.90 + 0.14 * streak) * (0.985 + 0.03 * gran[k]);
+        if (D < 0) D = 0; if (D > 1) D = 1;
+        var inr = INK_N[0] * (1 - mixu) + INK_U[0] * mixu;
+        var ing = INK_N[1] * (1 - mixu) + INK_U[1] * mixu;
+        var inb = INK_N[2] * (1 - mixu) + INK_U[2] * mixu;
+        ground[k3]     = PAPER[0] * (1 - D) + inr * D;
+        ground[k3 + 1] = PAPER[1] * (1 - D) + ing * D;
+        ground[k3 + 2] = PAPER[2] * (1 - D) + inb * D;
+        var L = 0.97 * D;
+        lift3[k3]     = L * (PAPER[0] - inr);
+        lift3[k3 + 1] = L * (PAPER[1] - ing);
+        lift3[k3 + 2] = L * (PAPER[2] - inb);
+        vstrF[k] = vstr[k];
+        G2[k] = exArr[i] * (1 + menArr[i]) * eyArr[j] * modAt(xs[i], ys[j]);
+      }
+    }
+
+    // ---- static edge glow per pillar side, per row; and pillar bodies
+    glowSide = [];
+    for (p = 0; p < 3; p++) {
+      for (var sd = 0; sd < 2; sd++) {
+        var edgeX = PCs[p] + (sd === 0 ? -(PH[p] + 3) : (PH[p] + 3));
+        if (edgeX < 0) edgeX = 0; if (edgeX > SW) edgeX = SW;
+        var arr = new Float32Array(GH);
+        for (j = 0; j < GH; j++) {
+          var eE = statTot(edgeX, ys[j]);
+          arr[j] = 0.30 + 0.70 * ss(0.06, 0.80, eE);
+        }
+        glowSide.push(arr);
+      }
+    }
+    for (j = 0; j < GH; j++) {
+      var Y = ys[j];
+      for (i = 0; i < GW; i++) {
+        var kk = j * GW + i;
+        var pid2 = pidArr[i];
+        if (pid2 < 0) continue;
+        inArr[kk] = 1;
+        var cx = PCs[pid2], hw = PH[pid2];
+        var dd2 = Math.abs(xs[i] - cx);
+        var inw2 = hw - dd2;
+        var flute = 0.5 + 0.5 * Math.sin((xs[i] - cx) / hw * PI * 5.5 + 0.7 * pid2 + 0.6 * Math.sin(Y / 260 + pid2));
+        var bfac = 1.0 + 0.16 * (flute - 0.5) + 0.10 * (vstrF[kk] - 0.5);
+        var br = PILLAR[0] * bfac, bg = PILLAR[1] * bfac, bb = PILLAR[2] * bfac;
+        var glow = glowSide[pid2 * 2 + sideArr[i]][j];
+        // ghost of the strata behind
+        var eSt = statTot(xs[i], Y);
+        var gh1 = eSt * 0.13 * 0.9;
+        gh1 = gh1 > 1 ? 1 : gh1;
+        br = 1 - (1 - br) * (1 - PLAT[0] * gh1);
+        bg = 1 - (1 - bg) * (1 - PLAT[1] * gh1);
+        bb = 1 - (1 - bb) * (1 - PLAT[2] * gh1);
+        // inner face washed by light wrapping in from the edge
+        var inw = eexp(inw2 / 9.0) * (0.14 + 0.86 * glow) * 0.52;
+        if (inw > 1) inw = 1;
+        br = 1 - (1 - br) * (1 - PLAT[0] * inw);
+        bg = 1 - (1 - bg) * (1 - PLAT[1] * inw);
+        bb = 1 - (1 - bb) * (1 - PLAT[2] * inw);
+        bodyR[kk] = br; bodyG[kk] = bg; bodyB[kk] = bb;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ crystal specks (strata space)
+  var specks = [];
+  function buildSpecks() {
+    var r = mulberry32(5053);
+    var tries = 0;
+    while (specks.length < 620 && tries < 40000) {
+      tries++;
+      var X = r() * SW, q0 = r() * 2400;
+      if (q0 > 2399) continue;
+      var qi = q0 | 0;
+      var p0 = lutP[qi], g0 = lutG[qi], c0 = lutC[qi], k0 = lutK[qi];
+      var tot = (p0 + g0 + c0 + k0) * exAt(X) * eyAt(q0);
+      if (r() > Math.min(1, tot) * Math.min(1, tot) * 1.4) continue;
+      // skip inside pillars
+      var inP = false;
+      for (var p = 0; p < 3; p++) if (Math.abs(X - PCs[p]) < PH[p] - 2) inP = true;
+      if (inP) continue;
+      var u = r(), col;
+      var tt = p0 + g0 + c0 + k0 + 1e-6;
+      if (u < c0 / tt * 0.8) col = [226, 96, 62];
+      else if (u < c0 / tt * 0.8 + g0 / tt * 0.95) col = [235, 196, 118];
+      else if (u < c0 / tt * 0.8 + g0 / tt * 0.95 + 0.28) col = [214, 228, 250];
+      else col = [247, 240, 222];
+      var kind = r();
+      var sz = kind < 0.72 ? (1.2 + r() * 1.6) : (kind < 0.96 ? (2.6 + r() * 3.0) : (4.5 + r() * 3.5));
+      specks.push({
+        x: X, q: q0, sz: sz, col: col, star: kind >= 0.96,
+        ph: r() * TAU, sp: 0.6 + r() * 1.8, a: 0.30 + r() * 0.62
+      });
+    }
+  }
+
+  // ------------------------------------------------------------ state
+  var density = 0.5;
+  var simTime = 0;
+  var pulses = [];               // {x, s, t, amp}
+  var hold = { x: 0, s: 0, y: 0, charge: 0, down: false };
+  var energy = 0.0;
+  var lastAmbient = -10;
+
+  function addPulse(x, s, amp) {
+    if (pulses.length > 11) pulses.shift();
+    pulses.push({ x: x, s: s, t: simTime, amp: amp });
+  }
+  function strataS(X, Y) { return Y - waveAt(X, Y, simTime) - liftAt(X); }
+
+  // ------------------------------------------------------------ dom
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  var W = 0, H = 0, DPR = 1;
+  var simCanvas = document.createElement("canvas");
+  simCanvas.width = GW; simCanvas.height = GH;
+  var simCtx = simCanvas.getContext("2d");
+  var simImg = simCtx.createImageData(GW, GH);
+  var pix = simImg.data;
+
+  // static rim strips (one per pillar side): 3 px wide, GH tall
+  var rimStrips = [], rimColL = [], rimColR = [];
+  function buildRimStrips() {
+    rimStrips = []; rimColL = []; rimColR = [];
+    for (var p = 0; p < 3; p++) {
+      for (var sd = 0; sd < 2; sd++) {
+        var glowRow = glowSide[p * 2 + sd];
+        var xEdge;
+        if (sd === 0) xEdge = Math.max(0, PCs[p] - PH[p] - 3);
+        else xEdge = Math.min(SW, PCs[p] + PH[p] + 3);
+        var cnv = document.createElement("canvas"); cnv.width = 3; cnv.height = GH;
+        var cx2 = cnv.getContext("2d");
+        var im = cx2.createImageData(3, GH);
+        var R = [], Gc = [], B = [], A = [];
+        for (var j = 0; j < GH; j++) {
+          var eE = 0;
+          var wv = waveAt(xEdge, ys[j], 0);
+          var S = ys[j] - wv - liftAt(xEdge);
+          var q = S * densF; if (q < 0) q = 0; else if (q > 2399) q = 2399;
+          var qi = q | 0;
+          eE = (lutP[qi] + lutG[qi] + lutC[qi] + lutK[qi]) * exAt(xEdge) * (1 + menAt(xEdge)) * eyAt(ys[j]) * modAt(xEdge, ys[j]);
+          var glow = 0.30 + 0.70 * ss(0.06, 0.80, eE);
+          var ra = (0.30 + 0.64 * glow) * (0.72 + 0.36 * ss(0.02, 0.5, eE));
+          if (ra > 0.96) ra = 0.96;
+          var kG = Math.min(1, eE) * 0.45;
+          var cr = PLAT[0] * (1 - kG) + GOLD[0] * kG;
+          var cg = PLAT[1] * (1 - kG) + GOLD[1] * kG;
+          var cb = PLAT[2] * (1 - kG) + GOLD[2] * kG;
+          for (var xx = 0; xx < 3; xx++) {
+            var o = (j * 3 + xx) * 4;
+            im.data[o] = cr * 255; im.data[o + 1] = cg * 255; im.data[o + 2] = cb * 255; im.data[o + 3] = ra * 255;
+          }
+        }
+        cx2.putImageData(im, 0, 0);
+        rimStrips.push({ cv: cnv, x: xEdge, p: p, sd: sd });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ render
+  function render() {
+    var t = simTime, p = 0, i, j, k = 0;
+    var nP = pulses.length;
+    var holdC = hold.charge;
+    var df = densF;
+    var hx = hold.x, hs = hold.s;
+    var seamAmp = holdC * (0.22 + 0.78 * Math.min(1, holdC));
+
+    if (nP > 0 || holdC > 0.001) {
+      // precompute pulse params once per frame
+      var pfront = new Float32Array(nP), pw = new Float32Array(nP), pamp = new Float32Array(nP),
+          psig = new Float32Array(nP), ps = new Float32Array(nP), px = new Float32Array(nP);
+      var np = 0;
+      for (var pi = 0; pi < nP; pi++) {
+        var pu = pulses[pi]; var age = t - pu.t;
+        if (age > 7 || age < 0) continue;
+        pfront[np] = age * 520; pw[np] = 34 + 70 * age; psig[np] = 30 + 58 * age;
+        pamp[np] = pu.amp * eexp(age * 0.52) * 2.0; ps[np] = pu.s; px[np] = pu.x; np++;
+      }
+      var hv = holdC > 0.001;
+      var sGain = Math.min(1, seamAmp);
+      for (j = 0; j < GH; j++) {
+        var y = ys[j], ry1j = ry1[j], ry2j = ry2[j];
+        var s1b = sin2pi(ry1j + 0.05 * t), s2b = sin2pi(ry2j + 0.03 * t);
+        for (i = 0; i < GW; i++, k++, p += 4) {
+          var wv = 28 * sin2pi(wx1[i] + 0.0875 * s1b) + 12 * sin2pi(wx2[i] + 0.0637 * s2b) + 4.5 * sin2pi(wx3[i]);
+          var S = y - wv - liftArr[i];
+          var q = S * df; if (q < 0) q = 0; else if (q > 2399) q = 2399;
+          var qi = q | 0;
+          var p0 = lutP[qi], g0 = lutG[qi], c0 = lutC[qi], k0 = lutK[qi];
+          var tot0 = p0 + g0 + c0 + k0;
+          var e = tot0 * G2[k];
+          if (np > 0) {
+            var dyn = 0;
+            for (var pj = 0; pj < np; pj++) {
+              var dxp = xs[i] - px[pj]; if (dxp < 0) dxp = -dxp;
+              var zz = (dxp - pfront[pj]) / pw[pj];
+              if (zz > 2.6 || zz < -3.4) continue;
+              var dv = S - ps[pj]; var z2 = dv / psig[pj];
+              if (z2 > 2.6 || z2 < -2.6) continue;
+              var ring = eexp(zz * zz);
+              if (zz < -0.9) ring += 0.45 * eexp((zz + 1.5) * (zz + 1.5) / 2.2);   // wake behind the front
+              dyn += pamp[pj] * ring * eexp(z2 * z2);
+            }
+            e += dyn;
+          }
+          if (hv) {
+            var du = xs[i] - hx; if (du < 0) du = -du;
+            var zs = du / (16 + 54 * holdC);
+            if (zs < 2.8) e += eexp(zs * zs) * sGain * (0.22 + 0.72 * Math.min(1, tot0 * 0.85));
+            var zo = du / 105, zv = (S - hs) / 140;
+            var zo2 = zo * zo + zv * zv;
+            if (zo2 < 6.2) e += eexp(zo2) * holdC * 0.85;
+          }
+          e *= occArr[i];
+          var ef = e > 1 ? 1 : e; if (ef < 0) ef = 0;
+          var k3 = k * 3;
+          var r = ground[k3] + ef * lift3[k3];
+          var gc = ground[k3 + 1] + ef * lift3[k3 + 1];
+          var b = ground[k3 + 2] + ef * lift3[k3 + 2];
+          if (tot0 > 0.001) {
+            var inv = (e > 1 ? 1 : e) / (tot0 + 1e-4) * occArr[i];
+            // e already carries occlusion; hue fractions from the stratum here
+            var aG = 0.86 * g0 * inv; if (aG > 1) aG = 1;
+            var aC = 0.88 * c0 * inv; if (aC > 1) aC = 1;
+            var aK = 0.70 * k0 * inv; if (aK > 1) aK = 1;
+            r *= (1 - 0.130 * aG) * (1 - 0.155 * aC) * (1 - 0.300 * aK);
+            gc *= (1 - 0.330 * aG) * (1 - 0.775 * aC) * (1 - 0.180 * aK);
+            b *= (1 - 0.660 * aG) * (1 - 0.880 * aC) * (1 - 0.000 * aK);
+          }
+          if (inArr[k] > 0) {
+            r = bodyR[k]; gc = bodyG[k]; b = bodyB[k];
+          }
+          pix[p]     = r >= 1 ? 255 : (r <= 0 ? 0 : (r * 255) | 0);
+          pix[p + 1] = gc >= 1 ? 255 : (gc <= 0 ? 0 : (gc * 255) | 0);
+          pix[p + 2] = b >= 1 ? 255 : (b <= 0 ? 0 : (b * 255) | 0);
+          pix[p + 3] = 255;
+        }
+      }
+    } else {
+      // fast path without pulses
+      for (j = 0; j < GH; j++) {
+        var y2 = ys[j], r1 = ry1[j], r2 = ry2[j];
+        var s1c = sin2pi(r1 + 0.05 * t), s2c = sin2pi(r2 + 0.03 * t);
+        for (i = 0; i < GW; i++, k++, p += 4) {
+          var wv2 = 28 * sin2pi(wx1[i] + 0.0875 * s1c) + 12 * sin2pi(wx2[i] + 0.0637 * s2c) + 4.5 * sin2pi(wx3[i]);
+          var S2 = y2 - wv2 - liftArr[i];
+          var q2 = S2 * df; if (q2 < 0) q2 = 0; else if (q2 > 2399) q2 = 2399;
+          var qj = q2 | 0;
+          var P0 = lutP[qj], G0 = lutG[qj], C0 = lutC[qj], K0 = lutK[qj];
+          var tt0 = P0 + G0 + C0 + K0;
+          var e2 = tt0 * G2[k] * occArr[i];
+          var ef2 = e2 > 1 ? 1 : e2; if (ef2 < 0) ef2 = 0;
+          var kk3 = k * 3;
+          var R = ground[kk3] + ef2 * lift3[kk3];
+          var Gc = ground[kk3 + 1] + ef2 * lift3[kk3 + 1];
+          var B = ground[kk3 + 2] + ef2 * lift3[kk3 + 2];
+          if (tt0 > 0.001) {
+            var iv2 = ef2 / (tt0 + 1e-4);
+            var bG = 0.86 * G0 * iv2; if (bG > 1) bG = 1;
+            var bC = 0.88 * C0 * iv2; if (bC > 1) bC = 1;
+            var bK = 0.70 * K0 * iv2; if (bK > 1) bK = 1;
+            R *= (1 - 0.130 * bG) * (1 - 0.155 * bC) * (1 - 0.300 * bK);
+            Gc *= (1 - 0.330 * bG) * (1 - 0.775 * bC) * (1 - 0.180 * bK);
+            B *= (1 - 0.660 * bG) * (1 - 0.880 * bC) * (1 - 1.000 * bK);
+          }
+          if (inArr[k] > 0) { R = bodyR[k]; Gc = bodyG[k]; B = bodyB[k]; }
+          pix[p]     = R >= 1 ? 255 : (R <= 0 ? 0 : (R * 255) | 0);
+          pix[p + 1] = Gc >= 1 ? 255 : (Gc <= 0 ? 0 : (Gc * 255) | 0);
+          pix[p + 2] = B >= 1 ? 255 : (B <= 0 ? 0 : (B * 255) | 0);
+          pix[p + 3] = 255;
+        }
+      }
+    }
+
+    simCtx.putImageData(simImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(simCanvas, 0, 0, canvas.width, canvas.height);
+
+    // ---------------- vector overlay
+    ctx.save();
+    ctx.scale(DPR, DPR);
+    var cw = W, chh = H;
+    function PX(X) { return X / SW * cw; }
+    function PY(Y) { return Y / SH * chh; }
+
+    // crystal specks drifting within the strata (twinkling)
+    for (var si = 0; si < specks.length; si++) {
+      var sp = specks[si];
+      var qq = sp.q * df;
+      var yy = qq / df;                        // = sp.q
+      var wy = waveAt(sp.x, yy, t);
+      var pyS = yy + wy + liftAt(sp.x);
+      if (pyS < 0 || pyS > SH) continue;
+      var tw = 0.55 + 0.45 * Math.sin(t * sp.sp + sp.ph);
+      var al = sp.a * tw;
+      if (al < 0.04) continue;
+      var sx = PX(sp.x), sy = PY(pyS);
+      var wpx = Math.max(0.9, sp.sz / SW * cw * 1.4);
+      ctx.fillStyle = "rgba(" + sp.col[0] + "," + sp.col[1] + "," + sp.col[2] + "," + al.toFixed(3) + ")";
+      ctx.fillRect(sx - wpx / 2, sy - wpx / 2, wpx, wpx);
+      if (sp.star) {
+        ctx.strokeStyle = "rgba(" + sp.col[0] + "," + sp.col[1] + "," + sp.col[2] + "," + (al * 0.5).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(0.6, wpx * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(sx - wpx * 2.6, sy); ctx.lineTo(sx + wpx * 2.6, sy);
+        ctx.moveTo(sx, sy - wpx * 2.6); ctx.lineTo(sx, sy + wpx * 2.6);
+        ctx.stroke();
+      }
+    }
+
+    // platinum verticals and cinnabar horizontals (the armature of the sheet)
+    var axesV = [GXL, GXR, 900.0];
+    for (var a1 = 0; a1 < 3; a1++) {
+      var xp = PX(axesV[a1]);
+      ctx.strokeStyle = "rgba(250, 244, 228, 0.16)";
+      ctx.lineWidth = Math.max(2.0, cw * 0.0055);
+      ctx.beginPath(); ctx.moveTo(xp, 0); ctx.lineTo(xp, chh); ctx.stroke();
+      ctx.strokeStyle = "rgba(250, 244, 228, 0.78)";
+      ctx.lineWidth = Math.max(0.7, cw * 0.0016);
+      ctx.beginPath(); ctx.moveTo(xp, 0); ctx.lineTo(xp, chh); ctx.stroke();
+    }
+    var axesH = [GYT, GYB];
+    for (var a2 = 0; a2 < 2; a2++) {
+      var yp = PY(axesH[a2]);
+      ctx.strokeStyle = "rgba(212, 85, 58, 0.20)";
+      ctx.lineWidth = Math.max(2.0, cw * 0.0050);
+      ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(cw, yp); ctx.stroke();
+      ctx.strokeStyle = "rgba(214, 74, 44, 0.80)";
+      ctx.lineWidth = Math.max(0.7, cw * 0.0015);
+      ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(cw, yp); ctx.stroke();
+    }
+
+    // pillar rims: static strips (rows) + dynamic flare when a ripple strikes the edge
+    for (var ri = 0; ri < rimStrips.length; ri++) {
+      var rs = rimStrips[ri];
+      var xpx = PX(rs.x);
+      var lw = Math.max(1.6, cw * 0.0021);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(rs.cv, xpx - lw / 2, 0, lw, chh);
+      // dynamic flare
+      var fl = 0;
+      for (var fpi = 0; fpi < pulses.length; fpi++) {
+        var fpu = pulses[fpi], fage = t - fpu.t;
+        if (fage > 7 || fage < 0) continue;
+        var fdd = Math.abs(rs.x - fpu.x) - fage * 520;
+        var fw = 34 + 70 * fage;
+        var fz = fdd / fw; if (fz > 2.6 || fz < -2.6) continue;
+        fl += fpu.amp * eexp(fage * 0.52) * eexp(fz * fz);
+      }
+      if (hold.charge > 0.05) {
+        var hd = Math.abs(rs.x - hold.x);
+        var hz = hd / (50 + 220 * hold.charge);
+        if (hz < 2.6) fl += hold.charge * 0.75 * eexp(hz * hz);
+      }
+      if (fl > 0.03) {
+        var fa = Math.min(1, fl * 0.8);
+        ctx.strokeStyle = "rgba(252, 240, 210, " + (fa * 0.32).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(3.0, cw * 0.018);
+        ctx.beginPath(); ctx.moveTo(xpx, 0); ctx.lineTo(xpx, chh); ctx.stroke();
+        ctx.strokeStyle = "rgba(255, 248, 230, " + (fa * 0.85).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(1.1, cw * 0.0030);
+        ctx.beginPath(); ctx.moveTo(xpx, 0); ctx.lineTo(xpx, chh); ctx.stroke();
+      }
+    }
+    // distant pillars: faint edge threads
+    for (var di = 0; di < DIST.length; di++) {
+      for (var ds = 0; ds < 2; ds++) {
+        var dxe = DIST[di][0] + (ds === 0 ? -DIST[di][1] : DIST[di][1]);
+        if (dxe < 0 || dxe > SW) continue;
+        ctx.strokeStyle = "rgba(215, 228, 250, 0.10)";
+        ctx.lineWidth = Math.max(1.0, cw * 0.0016);
+        ctx.beginPath(); ctx.moveTo(PX(dxe), 0); ctx.lineTo(PX(dxe), chh); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------ loop
+  var raf = 0, last = 0, acc = 0, frameNo = 0;
+  var frameMs = 16.7;
+
+  function step() {
+    simTime += 1 / 60;
+    frameNo++;
+    if (simTime - lastAmbient > 4.4) {
+      lastAmbient = simTime;
+      // the bright court breathes a slow ripple along its main stratum
+      addPulse(1050 + 90 * Math.sin(simTime * 0.07), 1024, 0.34);
+    }
+    if (hold.down) hold.charge += (1 - hold.charge) * 0.034;
+    else hold.charge *= 0.962;
+    if (hold.charge < 0.001) hold.charge = 0;
+
+    var e = hold.charge * 0.75;
+    for (var i = 0; i < pulses.length; i++) {
+      var a = simTime - pulses[i].t;
+      if (a < 5) e += pulses[i].amp * Math.exp(-a * 1.05) * 0.55;
+    }
+    energy += (Math.min(1, e) - energy) * 0.06;
+    for (var j = pulses.length - 1; j >= 0; j--) if (simTime - pulses[j].t > 7.2) pulses.splice(j, 1);
+    if (Sound.on && frameNo % 4 === 0) Sound.tick(energy);
+  }
+
+  var lastRenderT = 0;
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var dt = Math.min(0.09, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var n = 0;
+    while (acc >= 1 / 60 && n < 3) { step(); acc -= 1 / 60; n++; }
+    if (n === 3) acc = 0;
+    // render every animation frame (real-time)
+    var tr = performance.now();
+    render();
+    frameMs += (performance.now() - tr - frameMs) * 0.06;
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ pointer on sheet
+  var ptr = { down: false, lx: 0, ly: 0 };
+
+  function toSheet(e) {
+    var r = canvas.getBoundingClientRect();
+    var X = ((e.clientX - r.left) / r.width) * SW;
+    var Y = ((e.clientY - r.top) / r.height) * SH;
+    if (X < 0) X = 0; if (X > SW) X = SW;
+    if (Y < 0) Y = 0; if (Y > SH) Y = SH;
+    return [X, Y];
+  }
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var p = toSheet(e);
+    ptr.down = true; ptr.lx = p[0]; ptr.ly = p[1];
+    hold.x = p[0]; hold.y = p[1]; hold.s = strataS(p[0], p[1]); hold.down = true; hold.charge = 0;
+    addPulse(p[0], hold.s, 0.95);
+    Sound.strike(p[0] / SW - 0.5, p[1] / SH, 1.0);
+    hideHint();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    if (!raf) start();
+  }, { passive: false });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    var p = toSheet(e);
+    var dx = p[0] - ptr.lx, dy = p[1] - ptr.ly;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > 72) {
+      hold.x = p[0]; hold.y = p[1]; hold.s = strataS(p[0], p[1]);
+      addPulse(p[0], hold.s, 0.62);
+      Sound.strike(p[0] / SW - 0.5, p[1] / SH, 0.6);
+      ptr.lx = p[0]; ptr.ly = p[1];
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  function endPointer() {
+    if (!ptr.down) return;
+    ptr.down = false; hold.down = false;
+    addPulse(hold.x, hold.s, 0.5 + 0.4 * hold.charge);
+    Sound.strike(hold.x / SW - 0.5, hold.y / SH, 0.8);
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ------------------------------------------------------------ density slider
+  function setDensity(d) {
+    d = Math.max(0, Math.min(1, d));
+    density = d;
+    densF = 0.62 + 0.76 * d;
+    axisKnob.style.left = (d * 100).toFixed(2) + "%";
+    axis.setAttribute("aria-valuenow", String(Math.round(d * 100)));
+    axisVal.textContent = d < 0.33 ? "sparse" : (d < 0.66 ? "measured" : "dense");
+    if (rimStrips.length) buildRimStrips();     // rims follow the strata
+    if (Sound.on) Sound.densityMoved(d);
+  }
+  var axisDrag = false;
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setDensity((clientX - r.left) / Math.max(1, r.width));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    axisDrag = true; axisFromX(e.clientX);
+    try { axis.setPointerCapture(e.pointerId); } catch (err) {}
+    hideHint();
+    e.preventDefault();
+  }, { passive: false });
+  axis.addEventListener("pointermove", function (e) {
+    if (!axisDrag) return;
+    axisFromX(e.clientX);
+    e.preventDefault();
+  }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setDensity(density - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setDensity(density + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setDensity(0); e.preventDefault(); }
+    else if (e.key === "End") { setDensity(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ sound
+  var Sound = (function () {
+    var ac = null, master = null, lp = null, delay = null, fb = null, wet = null;
+    var parts = [];       // { g, o1, o2, fq, base, pan, panBase }
+    var strikeGain = null, strikePan = null, holdGain = null, holdOsc = null;
+    var api = { on: false };
+
+    function ensure() {
+      if (ac) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (err) { return false; }
+
+      master = ac.createGain(); master.gain.value = 0;
+      lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 820; lp.Q.value = 0.4;
+      master.connect(lp); lp.connect(ac.destination);
+
+      // the hall's long tail
+      delay = ac.createDelay(2.0); delay.delayTime.value = 0.5;
+      fb = ac.createGain(); fb.gain.value = 0.40;
+      wet = ac.createGain(); wet.gain.value = 0.50;
+      lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(ac.destination);
+
+      // organ-like ranks: C G A C D G A C E — pillars of tone, placed across the hall
+      var spec = [
+        [ 65.41, 0.30, -0.70],
+        [ 98.00, 0.24,  0.60],
+        [110.00, 0.18, -0.25],
+        [130.81, 0.20,  0.30],
+        [146.83, 0.14, -0.85],
+        [196.00, 0.14,  0.85],
+        [220.00, 0.10, -0.45],
+        [261.63, 0.09,  0.45],
+        [329.63, 0.06, -0.15],
+        [392.00, 0.035, 0.15],
+        [523.25, 0.02, -0.55]
+      ];
+      for (var i = 0; i < spec.length; i++) {
+        var g = ac.createGain(); g.gain.value = 0;
+        var o1 = ac.createOscillator(); o1.type = (i % 3 === 0) ? "sine" : "triangle";
+        o1.frequency.value = spec[i][0];
+        var o2 = ac.createOscillator(); o2.type = "sine";
+        o2.frequency.value = spec[i][0] * 2 + 0.5 + 0.31 * i;      // octave, slightly detuned
+        var g2 = ac.createGain(); g2.gain.value = 0.20;
+        o1.connect(g); o2.connect(g2); g2.connect(g);
+        var pan = null;
+        if (ac.createStereoPanner) { pan = ac.createStereoPanner(); pan.pan.value = spec[i][2]; g.connect(pan); pan.connect(master); }
+        else { g.connect(master); }
+        o1.start(); o2.start();
+        parts.push({ g: g, base: spec[i][1], f: o1.frequency, f2: o2.frequency, fq: spec[i][0], pan: pan, panBase: spec[i][2] });
+      }
+      // struck ripple: a soft glass tone
+      strikeGain = ac.createGain(); strikeGain.gain.value = 0;
+      var b1 = ac.createOscillator(); b1.type = "sine"; b1.frequency.value = 587.33;
+      var b2 = ac.createOscillator(); b2.type = "sine"; b2.frequency.value = 880.0;
+      var bg2 = ac.createGain(); bg2.gain.value = 0.3;
+      b1.connect(strikeGain); b2.connect(bg2); bg2.connect(strikeGain);
+      strikePan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      if (strikePan) { strikeGain.connect(strikePan); strikePan.connect(master); } else strikeGain.connect(master);
+      b1.start(); b2.start();
+
+      // held seam: a rising pillar of tone
+      holdGain = ac.createGain(); holdGain.gain.value = 0;
+      holdOsc = ac.createOscillator(); holdOsc.type = "triangle"; holdOsc.frequency.value = 146.83;
+      var holdOsc2 = ac.createOscillator(); holdOsc2.type = "sine"; holdOsc2.frequency.value = 220.4;
+      var hg2 = ac.createGain(); hg2.gain.value = 0.3;
+      holdOsc.connect(holdGain); holdOsc2.connect(hg2); hg2.connect(holdGain);
+      holdGain.connect(master);
+      holdOsc.start(); holdOsc2.start();
+      return true;
+    }
+
+    api.setOn = function (v) {
+      api.on = !!v;
+      btnSound.setAttribute("aria-pressed", api.on ? "true" : "false");
+      btnSound.textContent = api.on ? "Sound on" : "Sound off";
+      if (api.on) {
+        if (!ensure()) return;
+        if (ac.state === "suspended") ac.resume();
+        var t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(0.07, t, 0.9);
+      } else if (ac) {
+        var t2 = ac.currentTime;
+        master.gain.cancelScheduledValues(t2);
+        master.gain.setTargetAtTime(0, t2, 0.35);
+      }
+    };
+
+    api.tick = function (en) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var lvl = 0.38 + 0.62 * Math.min(1, en);
+      for (var i = 0; i < parts.length; i++) {
+        var breathe = 0.58 + 0.42 * Math.sin(simTime * (0.14 + 0.041 * i) + i * 1.9);
+        parts[i].g.gain.setTargetAtTime(parts[i].base * lvl * breathe * 0.52, t, 0.30);
+        if (parts[i].pan) {
+          parts[i].pan.pan.setTargetAtTime(parts[i].panBase * (0.55 + 0.45 * Math.cos(simTime * 0.09 + i * 0.8)), t, 0.6);
+        }
+      }
+      lp.frequency.setTargetAtTime(560 + 560 * density + 240 * en, t, 0.45);
+      // held seam tone
+      var hg = hold.charge > 0.01 ? hold.charge * 0.075 : 0;
+      holdGain.gain.setTargetAtTime(hg, t, 0.12);
+      holdOsc.frequency.setTargetAtTime(146.83 * (1 + 0.5 * hold.charge), t, 0.3);
+    };
+
+    api.densityMoved = function (d) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      for (var i = 0; i < parts.length; i++) {
+        var f = parts[i].fq * (0.92 + 0.16 * d);
+        parts[i].f.setTargetAtTime(f, t, 0.5);
+        parts[i].f2.setTargetAtTime(f * 2 + 0.5 + 0.31 * i, t, 0.5);
+      }
+      delay.delayTime.setTargetAtTime(0.34 + 0.24 * d, t, 0.3);
+      fb.gain.setTargetAtTime(0.30 + 0.20 * d, t, 0.3);
+    };
+
+    api.strike = function (pan, y, amt) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var a = 0.10 * (amt || 1);
+      strikeGain.gain.cancelScheduledValues(t);
+      strikeGain.gain.setTargetAtTime(a, t, 0.04);
+      strikeGain.gain.setTargetAtTime(0, t + 0.10, 0.7);
+      if (strikePan) strikePan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan * 1.5)), t, 0.02);
+      // pitch follows the height of the stratum touched
+      var f = 293.66 * Math.pow(2, (1 - y) * 1.1);
+      if (strikeOsc) strikeOsc.frequency.setTargetAtTime(f, t, 0.02);
+    };
+    var strikeOsc = null;
+    // hook strike osc after ensure creates it
+    var origEnsure = ensure;
+    ensure = function () {
+      if (ac) return true;
+      var ok = origEnsure();
+      if (ok) {
+        strikeOsc = ac.createOscillator(); strikeOsc.type = "sine";
+        strikeOsc.frequency.value = 587.33;
+        strikeOsc.connect(strikeGain); strikeOsc.start();
+      }
+      return ok;
+    };
+    return api;
+  })();
+
+  // ------------------------------------------------------------ layout / actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    if (ww === lastW && hh === lastH) return;
+    lastW = ww; lastH = hh;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    render();
+  }
+
+  function newSheet() {
+    pulses.length = 0;
+    hold.charge = 0; hold.down = false; ptr.down = false;
+    simTime = 0; lastAmbient = 0; energy = 0;
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-invisible-pillars-and-strata-of-light.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a");
+      a2.href = canvas.toDataURL("image/png"); a2.download = name;
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.on); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  // ------------------------------------------------------------ boot
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(function () { layout(); }).observe(sheet);
+  } else {
+    window.addEventListener("resize", layout);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  buildLUT();
+  buildStatics();
+  buildSpecks();
+  buildRimStrips();
+  setDensity(0.5);
+  layout();
+  newSheet();
+  start();
+
+  // for checks and stills
+  window.ChiStrata = {
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
+    setDensity: setDensity,
+    getDensity: function () { return density; },
+    pulseAt: function (X, Y, amp) { addPulse(X, strataS(X, Y), amp === undefined ? 0.85 : amp); },
+    holdAt: function (X, Y, charge) {
+      hold.x = X; hold.y = Y; hold.s = strataS(X, Y);
+      hold.charge = (charge === undefined ? 1 : charge); hold.down = false;
+    },
+    debugStep: function (n) { for (var i = 0; i < n; i++) step(); render(); },
+    setTime: function (t) { simTime = t; },
+    state: function () {
+      return {
+        t: simTime, density: density, densF: densF, energy: energy, pulses: pulses.length,
+        hold: hold.charge, sound: Sound.on, raf: !!raf, W: W, H: H, frameMs: frameMs,
+        specks: specks.length
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

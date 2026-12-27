@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>지워지지 않은 울림의 방 — Chamber of Unwritten Resonance · CHI</title>
+<style>
+  :root {
+    --floor: #08080a;
+    --ink: #1d2129;
+    --paper: #efe8d8;
+    --dim: rgba(230, 223, 206, .62);
+    --accent: #c9d3e8;
+    --cinn: #d4553a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: #0c0d12;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(232, 226, 210, .68);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .75; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .16em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.4%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .10em; line-height: 1.6;
+    color: rgba(232, 224, 206, .70); text-align: center;
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.6%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .12em; color: rgba(232, 224, 206, .50);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 7.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(224, 216, 198, .62);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool:hover { color: var(--paper); }
+  .tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(207, 194, 164, .40);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: var(--accent); }
+  .tool[aria-pressed="true"]::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(201, 211, 232, .18);
+  }
+  /* ---- resonance depth ---- */
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.8%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(201, 211, 232, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(214, 203, 178, .42);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214,203,178,.34) 0 1px, transparent 1px 8%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 100%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: var(--accent);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(201, 211, 232, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(214, 203, 178, .58); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(214, 203, 178, .42); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .02em; bottom: 14.4%; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 8.0%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Chamber of Unwritten Resonance: a chamber of deep umber and navy ink on one sheet of hanji. Nested rectangular openings recede toward a narrow far slit where the bare paper blazes; light diffracts through the openings, echoes ring outward, and thin platinum and cinnabar axis lines divide the sheet. Press or drag the sheet to send a resonance through the chamber; hold to let it gather; move the resonance depth slider to narrow the openings and deepen the chamber."></canvas>
+  <div id="title">
+    <div class="num">CHI — 48</div>
+    <div class="nm">지워지지 않은 울림의 방 <span>· Chamber of Unwritten Resonance</span></div>
+  </div>
+  <div id="hint">화면을 눌러 울림을 보내 보세요 — 머물면 방이 깨어납니다</div>
+  <div id="hint-en">press or drag to send a resonance · hold to let the chamber gather</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Resonance depth — narrow the openings and deepen the chamber"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Resonance depth</div>
+    <div class="axis-ends" id="axis-val">deep</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Chamber of Unwritten Resonance (지워지지 않은 울림의 방), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     One sheet of hanji is inked over in deep umber and navy. Where light
+     passes, the ink is washed thin and the bare paper shows. A chamber of
+     nested rectangular openings recedes toward a narrow far slit; light
+     from the slit diffracts through the opening frames, echoes ring
+     outward, and a thin platinum / cinnabar armature divides the sheet.
+
+     Press or drag the sheet: a resonance leaves the place you touch and
+     travels through the chamber as an expanding square wavefront; drag
+     and it follows your hand. Hold still and the chamber gathers at your
+     finger — light deepens, echoes tighten.
+     Move the resonance depth slider: openings narrow from door to slit,
+     the chamber deepens and its echoes multiply.
+     SOUND (off by default) lets the chamber's modes be heard — many
+     resonances at once, placed left and right in the room.
+     ====================================================================== */
+
+  // ------------------------------------------------------------ grid
+  var GW = 360, GH = 480, N = GW * GH;
+  var ASPECT = GH / GW;              // 4/3 — sheet height in width units
+  var PI = Math.PI;
+
+  // sheet coordinates: u ∈ [-0.5, 0.5], v ∈ [-0.6667, 0.6667] (width units)
+  var VPX = 0.0, VPY = 0.0;          // vanishing point: the centre of the sheet
+  var W0 = 0.38889, H0 = 0.55556;    // half-size of the nearest opening
+  var SS = [1.0, 0.759, 0.576, 0.437, 0.332, 0.2538];
+  var GXL = -0.118, GXR = 0.118;     // golden-section verticals (the jambs of the third opening)
+  var GYT = -0.1573, GYB = 0.1573;   // golden-section horizontals (top/bottom of the far slit)
+
+  // ------------------------------------------------------------ ink / paper
+  var PAPER = [0.945, 0.918, 0.855];
+  var INK_N = [0.026, 0.036, 0.068];  // navy ink
+  var INK_U = [0.046, 0.034, 0.026];  // umber ink
+  var PLAT = [0.985, 0.965, 0.905];
+
+  // ------------------------------------------------------------ static fields
+  var ground = new Float32Array(N * 3);   // dark inked sheet colour
+  var lift = new Float32Array(N * 3);     // colour added per unit exposure
+  var rtex = new Float32Array(N);         // wall surface texture (0.68..1.14)
+  var xs = new Float32Array(GW), ys = new Float32Array(GH);
+
+  // lookup tables (no trig in the pixel loop)
+  var EXP_N = 1024, EXP = new Float32Array(EXP_N + 1);
+  var COS_N = 1024, COS = new Float32Array(COS_N);
+  var SIN_N = 2048, SINC = new Float32Array(SIN_N);     // sinc²(π v), v ∈ [0, 12]
+
+  for (var ii = 0; ii <= EXP_N; ii++) EXP[ii] = Math.exp(-(ii / EXP_N) * 9.0);
+  for (var ic = 0; ic < COS_N; ic++) COS[ic] = Math.cos(2 * PI * ic / COS_N);
+  for (var is = 0; is <= SIN_N; is++) {
+    var vv = (is / SIN_N) * 12.0;
+    var ssinc = (vv < 1e-6) ? 1.0 : Math.sin(PI * vv) / (PI * vv);
+    SINC[is] = ssinc * ssinc;
+  }
+
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function eexp(x) {          // exp(-x) for x >= 0
+    if (x <= 0) return 1;
+    var i = (x * (EXP_N / 9.0)) | 0;
+    return i >= EXP_N ? 0 : EXP[i];
+  }
+  function cos2pi(t) {        // cos(2π t)
+    var i = ((t - Math.floor(t)) * COS_N) | 0;
+    return COS[i & (COS_N - 1)];
+  }
+  function sinc2(v) {         // sinc²(π v)
+    if (v < 0) v = -v;
+    var i = (v * (SIN_N / 12.0)) | 0;
+    return i >= SIN_N ? 0 : SINC[i];
+  }
+
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // value noise on the grid (bicubic-ish, via smooth interpolation)
+  function valueField(r, gw, gh) {
+    var g = new Float32Array((gw + 2) * (gh + 2));
+    for (var i = 0; i < g.length; i++) g[i] = r();
+    var out = new Float32Array(N);
+    for (var j = 0; j < GH; j++) {
+      var fy = (j / GH) * gh, y0 = fy | 0, ty = fy - y0;
+      ty = ty * ty * (3 - 2 * ty);
+      for (var i2 = 0; i2 < GW; i2++) {
+        var fx = (i2 / GW) * gw, x0 = fx | 0, tx = fx - x0;
+        tx = tx * tx * (3 - 2 * tx);
+        var a = g[y0 * (gw + 2) + x0], b = g[y0 * (gw + 2) + x0 + 1];
+        var c = g[(y0 + 1) * (gw + 2) + x0], d = g[(y0 + 1) * (gw + 2) + x0 + 1];
+        out[j * GW + i2] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+      }
+    }
+    return out;
+  }
+
+  function fbm(r, freqs) {
+    // freqs are cells expressed as a fraction of the sheet width (cell = f × width)
+    var out = new Float32Array(N), tot = 0;
+    for (var k = 0; k < freqs.length; k++) {
+      var f = freqs[k], w = 1 / Math.pow(k + 1, 0.85);
+      var gw = Math.max(2, Math.round(1 / f)), gh = Math.max(2, Math.round(ASPECT / f));
+      var fld = valueField(r, gw, gh);
+      for (var i = 0; i < N; i++) out[i] += fld[i] * w;
+      tot += w;
+    }
+    for (var j = 0; j < N; j++) out[j] /= tot;
+    return out;
+  }
+
+  function buildStatics() {
+    var r = mulberry32(4848);
+    for (var x = 0; x < GW; x++) xs[x] = (x + 0.5) / GW - 0.5;
+    for (var y = 0; y < GH; y++) ys[y] = ((y + 0.5) / GH - 0.5) * ASPECT;
+
+    var g1 = fbm(r, [0.62, 0.31, 0.15, 0.075]);
+    var g2 = fbm(r, [0.19, 0.095, 0.05]);
+    var gt = fbm(r, [0.44, 0.22, 0.11]);
+    var gran = fbm(r, [0.012, 0.006, 0.003]);
+    var hstr = valueField(r, 6, 300);          // long horizontal brush drags
+    var vstr = valueField(r, 300, 5);          // vertical drifts
+    var rtexF = valueField(r, 14, 80);         // wall striation
+    var rtex2 = valueField(r, 8, 40);
+
+    for (var j = 0; j < GH; j++) {
+      for (var i = 0; i < GW; i++) {
+        var k = j * GW + i, k3 = k * 3;
+        var mixu = ss(0.36, 0.64, gt[k]);
+        var streak = 0.80 + 0.30 * hstr[k] + 0.16 * vstr[k] * vstr[k];
+        var D = 0.985 - 0.19 * ss(0.30, 0.72, g1[k]) * (0.55 + 0.45 * g2[k]);
+        D = D * (0.90 + 0.14 * streak) * (0.985 + 0.03 * gran[k]);
+        if (D < 0) D = 0; if (D > 1) D = 1;
+        var inr = INK_N[0] * (1 - mixu) + INK_U[0] * mixu;
+        var ing = INK_N[1] * (1 - mixu) + INK_U[1] * mixu;
+        var inb = INK_N[2] * (1 - mixu) + INK_U[2] * mixu;
+        ground[k3]     = PAPER[0] * (1 - D) + inr * D;
+        ground[k3 + 1] = PAPER[1] * (1 - D) + ing * D;
+        ground[k3 + 2] = PAPER[2] * (1 - D) + inb * D;
+        var L = 0.97 * D;
+        lift[k3]     = L * (PAPER[0] - inr);
+        lift[k3 + 1] = L * (PAPER[1] - ing);
+        lift[k3 + 2] = L * (PAPER[2] - inb);
+        rtex[k] = 0.68 + 0.46 * rtexF[k] * (0.55 + 0.45 * rtex2[k]);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ chamber state
+  var depth = 1.0;                    // resonance depth 0..1 (slider)
+  var HW = new Float32Array(6), HH = new Float32Array(6);
+  var REV = [0.13, 0.22, 0.34, 0.50, 0.70];
+  var RIM = [0.0, 0.30, 0.44, 0.58, 0.72, 0.92];
+
+  function rebuildGeometry() {
+    var wx = 1.30 + 0.86 * depth;     // width narrows faster with depth → opening ratio
+    for (var k = 0; k < 6; k++) {
+      HW[k] = W0 * Math.pow(SS[k], wx);
+      HH[k] = H0 * Math.pow(SS[k], 0.92);
+    }
+  }
+
+  // diffraction parameters (depend on depth)
+  function ulam() { return 0.050 - 0.016 * depth; }
+
+  // ------------------------------------------------------------ pulses & hold
+  var pulses = [];                    // {x, y, t, amp}
+  var hold = { x: 0, y: 0, charge: 0, down: false };
+  var simTime = 0;
+  var energy = 0.0;                   // 0..1 recent resonance level
+  var lastAmbient = -10;
+
+  function addPulse(x, y, amp) {
+    if (pulses.length > 14) pulses.shift();
+    pulses.push({ x: x, y: y, t: simTime, amp: amp });
+  }
+
+  // ------------------------------------------------------------ dom
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  var W = 0, H = 0, DPR = 1;
+  var simCanvas = document.createElement("canvas");
+  simCanvas.width = GW; simCanvas.height = GH;
+  var simCtx = simCanvas.getContext("2d");
+  var simImg = simCtx.createImageData(GW, GH);
+  var pix = simImg.data;
+
+  // ------------------------------------------------------------ render
+  var bandArr = new Int8Array(GW);
+
+  function render() {
+    var p = 0, k, i, j, x, y;
+    var U = ulam();
+    var invU = 1 / U;
+    var slitW = HW[5], slitH = HH[5];
+    var topY = VPY - slitH, botY = VPY + slitH;
+    var nP = pulses.length;
+    var holdC = hold.charge;
+    var rayAmp = (0.40 + 0.24 * depth) * (0.72 + 0.46 * energy);
+    var hazeAmt = 0.030 + 0.070 * depth;
+    var tw = simTime;
+
+    for (j = 0; j < GH; j++) {
+      y = ys[j];
+      var dy0 = Math.abs(y - VPY);
+      var dys = y - VPY;
+      for (i = 0; i < GW; i++, p += 4) {
+        x = xs[i];
+        var idx = j * GW + i;
+        var dx0 = Math.abs(x - VPX);
+
+        // ---- which band of the chamber is this pixel in?
+        var band = -1, ek = 0;
+        for (k = 5; k >= 0; k--) {
+          ek = Math.min(HW[k] - dx0, HH[k] - dy0);
+          if (ek >= 0) { band = k; break; }
+        }
+
+        var E = 0.0;
+
+        if (band === 5) {
+          // the far slit — bare blazing paper
+          var nx = (x - VPX) / slitW; if (nx > 1.2) nx = 1.2; else if (nx < -1.2) nx = -1.2;
+          var nx2 = nx * nx;
+          var core = 1.0 - 0.30 * nx2 * nx2;
+          if (core < 0) core = 0;
+          E = 0.86 + 0.14 * core;
+          E *= 0.92 + 0.08 * (0.5 + 0.5 * cos2pi(nx * 0.75));
+        } else if (band >= 0) {
+          // a ring of chamber surface between opening band and opening band+1
+          var wo = HW[band], ho = HH[band], wi = HW[band + 1], hi = HH[band + 1];
+          var gx = (wo - dx0) / (wo - wi), gy = (ho - dy0) / (ho - hi);
+          var g = gx < gy ? gx : gy;
+          if (g < 0) g = 0; else if (g > 1) g = 1;
+          var gs = ss(0, 1, g);
+          var gl = 0.10 + 0.90 * gs;
+          var rv = REV[band] * gl * gl * rtex[idx];
+          // distance from the inner lip (opening band+1)
+          var dIn = -Math.min(wi - dx0, hi - dy0); if (dIn < 0) dIn = 0;
+          // diffraction fringe from the inner lip (fade when finer than the grid can carry)
+          var fv = 0;
+          var per = [0.0144, 0.0111, 0.0078, 0.0050, 0.0][band];
+          if (per > 0) {
+            var cells = per * GW;
+            var fvis = ss(2.2, 4.2, cells * 0.9);
+            var c1 = cos2pi(dIn / per);
+            var fr = 0.5 + 0.5 * c1;
+            fr = fr * fr * (0.4 + 0.6 * fr);      // sharper bright bands
+            var frEnv = eexp(dIn / (per * 5.0));
+            fv = [0.0, 0.050, 0.085, 0.135, 0.200][band] * fvis * fr * frEnv;
+          }
+          // rim at the inner lip and the outer lip
+          var rimW = 0.0020;
+          var rim = eexp((dIn * dIn) / (rimW * rimW));
+          var rim2 = eexp(((dIn - 0.0011) * (dIn - 0.0011)) / (rimW * rimW * 0.6));
+          var dOut = Math.max(Math.min(wo - dx0, ho - dy0), 0);
+          var rimO = eexp((dOut * dOut) / (rimW * rimW * 1.1));
+          var aRim = RIM[band + 1] * 0.26 * (rim + 0.45 * rim2) + RIM[band] * 0.16 * rimO;
+          // screen-accumulate surface light, fringes and lip rims
+          if (rv > 1) rv = 1;
+          E = 1 - (1 - rv) * (1 - Math.min(1, fv)) * (1 - Math.min(1, aRim));
+          // hazy air inside the chamber
+          var rr2 = Math.sqrt(dx0 * dx0 + dys * dys);
+          E = 1 - (1 - E) * (1 - hazeAmt * eexp(rr2 / 0.13));
+        } else {
+          // near wall outside the great opening: lip + whisper of echo
+          var d0 = -Math.min(HW[0] - dx0, HH[0] - dy0); if (d0 < 0) d0 = 0;
+          var rw = 0.0021;
+          var r1 = eexp((d0 * d0) / (rw * rw));
+          var r1s = eexp((d0 * d0) / (rw * rw * 14));
+          E = 0.34 * r1 + 0.09 * r1s;
+          E = 1 - (1 - E) * (1 - 0.07 * (0.5 + 0.5 * cos2pi(d0 / 0.0134)) * eexp(d0 / 0.044) * ss(0.002, 0.025, d0));
+        }
+
+        // ---- diffraction fans from the slit's top and bottom (inside the chamber)
+        if (band >= 0 && band <= 5) {
+          if (y < topY) {
+            var Dt = topY - y;
+            var rt = Math.sqrt(Dt * Dt + dx0 * dx0);
+            var ut = (VPX - x) / rt; if (ut < 0) ut = -ut;
+            var v1 = ut * invU;
+            var sc = sinc2(v1);
+            var au = ut / 0.40; au = au * au;
+            var f1 = rayAmp * sc * eexp(Dt / 0.355) * eexp(au * 1.0);
+            if (f1 > 0.002) E = 1 - (1 - E) * (1 - Math.min(1, f1));
+          } else if (y > botY) {
+            var Db = y - botY;
+            var rb = Math.sqrt(Db * Db + dx0 * dx0);
+            var ub = (VPX - x) / rb; if (ub < 0) ub = -ub;
+            var v2 = ub * invU;
+            var sc2 = sinc2(v2);
+            var au2 = ub / 0.40; au2 = au2 * au2;
+            var f2 = rayAmp * sc2 * eexp(Db / 0.355) * eexp(au2);
+            if (f2 > 0.002) E = 1 - (1 - E) * (1 - Math.min(1, f2));
+          }
+          // left / right fans along the slit's own height
+          if (dys > -slitH && dys < slitH) {
+            var Dh = dx0 - slitW;
+            if (Dh > 0) {
+              var rh = Math.sqrt(Dh * Dh + dys * dys);
+              var uh = Math.abs(dys) / rh;
+              var sc3 = sinc2(uh * 1.3 * invU);
+              var f3 = 0.40 * sc3 * eexp(Dh / 0.105) * eexp((uh / 0.55) * (uh / 0.55));
+              if (f3 > 0.002) E = 1 - (1 - E) * (1 - Math.min(1, f3));
+            }
+          }
+        }
+
+        // ---- reverberant pool on the floor below the slit
+        if (band >= 0 && y > botY) {
+          var Dp = y - botY;
+          var wcol = slitW + 0.20 * Dp;
+          var q = (x - VPX) / wcol; q = q * q;
+          var pool = eexp(q) * eexp(Dp / 0.183);
+          if (pool > 0.004) {
+            var cycE = 20 * Math.log(1 + 2.5 * Dp);
+            var echo = 0.48 + 0.52 * cos2pi(cycE);
+            var f4 = 0.50 * pool * echo;
+            if (f4 > 0.002) E = 1 - (1 - E) * (1 - Math.min(1, f4));
+          }
+        }
+
+        // ---- resonances sent by hand
+        for (var pi = 0; pi < nP; pi++) {
+          var pu = pulses[pi];
+          var age = tw - pu.t;
+          if (age > 6.5 || age < 0) continue;
+          var px = Math.abs(x - pu.x), py = Math.abs(y - pu.y);
+          var ch = px > py ? px : py;
+          var rad = age * 0.145;
+          var dd = ch - rad;
+          var wdt = 0.030 + 0.020 * age;
+          var e1 = eexp((dd * dd) / (wdt * wdt));
+          var fade = eexp(age * 0.55) * pu.amp;
+          var fp = fade * e1 * 0.52;
+          if (fp > 0.003) E = 1 - (1 - E) * (1 - Math.min(1, fp));
+          // a little static glow at the source, decaying
+          var e2 = eexp((ch * ch) / 0.0018) * fade * 0.30;
+          if (e2 > 0.003) E = 1 - (1 - E) * (1 - Math.min(1, e2));
+        }
+
+        // ---- the place held by hand
+        if (holdC > 0.001) {
+          var hx = Math.abs(x - hold.x), hy = Math.abs(y - hold.y);
+          var hc = hx > hy ? hx : hy;
+          var e3 = eexp((hc * hc) / 0.0040) * holdC * 0.46;
+          if (e3 > 0.002) E = 1 - (1 - E) * (1 - Math.min(1, e3));
+        }
+
+        if (E > 1) E = 1; if (E < 0) E = 0;
+
+        // ---- ink over hanji
+        var k3 = idx * 3;
+        var r = ground[k3]     + E * lift[k3];
+        var g2c = ground[k3 + 1] + E * lift[k3 + 1];
+        var b = ground[k3 + 2] + E * lift[k3 + 2];
+        // slit core glows a little beyond bare paper
+        if (band === 5) {
+          var bz = 0.42 * ss(0, 1, E);
+          r += (PLAT[0] - r) * bz; g2c += (PLAT[1] - g2c) * bz; b += (PLAT[2] - b) * bz;
+        }
+        pix[p]     = r > 1 ? 255 : (r < 0 ? 0 : (r * 255) | 0);
+        pix[p + 1] = g2c > 1 ? 255 : (g2c < 0 ? 0 : (g2c * 255) | 0);
+        pix[p + 2] = b > 1 ? 255 : (b < 0 ? 0 : (b * 255) | 0);
+        pix[p + 3] = 255;
+      }
+    }
+
+    simCtx.putImageData(simImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(simCanvas, 0, 0, canvas.width, canvas.height);
+
+    // ---------------- vector overlay: crisp rims, echoes, axis armature
+    ctx.save();
+    ctx.scale(DPR, DPR);
+    var cw = W, chh = H;
+    function X(u) { return (u + 0.5) * cw; }
+    function Y(v) { return (v + ASPECT / 2) / ASPECT * chh; }
+
+    // opening lips
+    for (var kk = 0; kk < 6; kk++) {
+      var lw = HW[kk] / 0.5 * (cw / 2), lh = HH[kk] / (ASPECT / 2) * (chh / 2);
+      var cx0 = X(VPX), cy0 = Y(VPY);
+      var a = (kk === 5) ? 1.0 : RIM[kk] * 0.9 + 0.14;
+      ctx.strokeStyle = "rgba(250, 242, 224, " + (0.55 * a).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(1.0, cw * 0.0032);
+      ctx.strokeRect(cx0 - lw, cy0 - lh, 2 * lw, 2 * lh);
+      // a second, finer line a hair outside (the rebate of the frame)
+      ctx.strokeStyle = "rgba(250, 242, 224, " + (0.22 * a).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(0.6, cw * 0.0014);
+      var off = Math.max(1.6, cw * 0.0048);
+      ctx.strokeRect(cx0 - lw - off, cy0 - lh - off, 2 * (lw + off), 2 * (lh + off));
+    }
+
+    // echo rectangles between the openings (how many depends on depth)
+    var nE = Math.round(1 + depth * 4);
+    for (var e = 0; e < nE; e++) {
+      var frac = (e + 0.5) / (nE + 0.5);
+      // geometric interpolation between slit (s=0.147) and the great opening (s=1)
+      var sE = Math.pow(SS[5], 1 - frac);
+      var wx2 = 0.85 + 0.50 * depth;
+      var hwE = W0 * Math.pow(sE, wx2), hhE = H0 * Math.pow(sE, 0.92);
+      var lwe = hwE / 0.5 * (cw / 2), lhe = hhE / (ASPECT / 2) * (chh / 2);
+      var cx1 = X(VPX), cy1 = Y(VPY);
+      var al = (0.22 - 0.16 * frac) * (0.55 + 0.65 * energy);
+      ctx.strokeStyle = "rgba(226, 232, 246, " + Math.max(0, al).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(0.6, cw * 0.0013);
+      ctx.strokeRect(cx1 - lwe, cy1 - lhe, 2 * lwe, 2 * lhe);
+    }
+
+    // golden-section armature: platinum verticals, cinnabar horizontals
+    var ax = [GXL, GXR, VPX];
+    for (var q1 = 0; q1 < 3; q1++) {
+      var xp = X(ax[q1]);
+      ctx.strokeStyle = "rgba(250, 244, 228, 0.16)";
+      ctx.lineWidth = Math.max(2.0, cw * 0.0055);
+      ctx.beginPath(); ctx.moveTo(xp, 0); ctx.lineTo(xp, chh); ctx.stroke();
+      ctx.strokeStyle = "rgba(250, 244, 228, 0.80)";
+      ctx.lineWidth = Math.max(0.7, cw * 0.0016);
+      ctx.beginPath(); ctx.moveTo(xp, 0); ctx.lineTo(xp, chh); ctx.stroke();
+    }
+    var ay = [GYT, GYB];
+    for (var q2 = 0; q2 < 2; q2++) {
+      var yp = Y(ay[q2]);
+      ctx.strokeStyle = "rgba(212, 85, 58, 0.20)";
+      ctx.lineWidth = Math.max(2.0, cw * 0.0050);
+      ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(cw, yp); ctx.stroke();
+      ctx.strokeStyle = "rgba(214, 74, 44, 0.82)";
+      ctx.lineWidth = Math.max(0.7, cw * 0.0015);
+      ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(cw, yp); ctx.stroke();
+    }
+
+    // pulse rings drawn crisply on top
+    for (var pj = 0; pj < nP; pj++) {
+      var pp = pulses[pj];
+      var age2 = simTime - pp.t;
+      if (age2 > 6.5 || age2 < 0) continue;
+      var rad2 = age2 * 0.145;
+      var a2 = Math.max(0, 0.34 * pp.amp * Math.exp(-age2 * 0.55));
+      if (a2 < 0.02) continue;
+      var px0 = X(pp.x), py0 = Y(pp.y);
+      var rw2 = rad2 / 0.5 * (cw / 2), rh2 = rad2 / (ASPECT / 2) * (chh / 2);
+      ctx.strokeStyle = "rgba(248, 240, 222, " + a2.toFixed(3) + ")";
+      ctx.lineWidth = Math.max(0.8, cw * 0.0022);
+      ctx.strokeRect(px0 - rw2, py0 - rh2, 2 * rw2, 2 * rh2);
+    }
+    ctx.restore();
+  }
+
+  function rgbExp(z) { return eexp(z); }
+
+  // ------------------------------------------------------------ loop
+  var raf = 0, last = 0, acc = 0, lastRender = 0, frameNo = 0;
+
+  function step() {
+    simTime += 1 / 60;
+    frameNo++;
+    // ambient resonance: the slit keeps sending soft echoes outward
+    if (simTime - lastAmbient > 3.6) {
+      lastAmbient = simTime;
+      addPulse(VPX, VPY, 0.30);
+    }
+    // hold charge grows while pressed, fades otherwise
+    if (hold.down) hold.charge += (1 - hold.charge) * 0.030;
+    else hold.charge *= 0.965;
+    if (hold.charge < 0.001) hold.charge = 0;
+
+    // energy from recent pulses + hold
+    var e = hold.charge * 0.75;
+    for (var i = 0; i < pulses.length; i++) {
+      var a = simTime - pulses[i].t;
+      if (a < 4) e += pulses[i].amp * Math.exp(-a * 1.1) * 0.55;
+    }
+    energy += (Math.min(1, e) - energy) * 0.06;
+
+    // drop dead pulses
+    for (var j = pulses.length - 1; j >= 0; j--) if (simTime - pulses[j].t > 7) pulses.splice(j, 1);
+
+    if (Sound.on && frameNo % 4 === 0) Sound.tick(energy);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var dt = Math.min(0.09, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var n = 0;
+    while (acc >= 1 / 60 && n < 3) { step(); acc -= 1 / 60; n++; }
+    if (n === 3) acc = 0;
+    if (now - lastRender > 30) { lastRender = now; render(); }
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ pointer on sheet
+  var ptr = { down: false, u: 0, v: 0, lu: 0, lv: 0, moved: 0 };
+
+  function toUV(e) {
+    var r = canvas.getBoundingClientRect();
+    var u = ((e.clientX - r.left) / r.width) - 0.5;
+    var v = (((e.clientY - r.top) / r.height) - 0.5) * ASPECT;
+    return [u, v];
+  }
+  function clampUV(u, v) {
+    if (u < -0.5) u = -0.5; if (u > 0.5) u = 0.5;
+    var hh = ASPECT / 2;
+    if (v < -hh) v = -hh; if (v > hh) v = hh;
+    return [u, v];
+  }
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var p = clampUV.apply(null, toUV(e));
+    ptr.down = true; ptr.u = p[0]; ptr.v = p[1]; ptr.lu = p[0]; ptr.lv = p[1]; ptr.moved = 0;
+    hold.x = p[0]; hold.y = p[1]; hold.down = true;
+    addPulse(p[0], p[1], 0.85);
+    Sound.strike(p[0], p[1], 1.0);
+    hideHint();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    if (!raf) start();
+  }, { passive: false });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down) return;
+    var p = clampUV.apply(null, toUV(e));
+    var du = p[0] - ptr.lu, dv = p[1] - ptr.lv;
+    var dist = Math.sqrt(du * du + dv * dv);
+    ptr.moved += dist;
+    hold.x = p[0]; hold.y = p[1];
+    if (dist > 0.055) {
+      addPulse(p[0], p[1], 0.62);
+      Sound.strike(p[0], p[1], 0.6);
+      ptr.lu = p[0]; ptr.lv = p[1];
+    }
+    ptr.u = p[0]; ptr.v = p[1];
+    e.preventDefault();
+  }, { passive: false });
+
+  function endPointer() {
+    if (!ptr.down) return;
+    ptr.down = false; hold.down = false;
+    addPulse(hold.x, hold.y, 0.5 + 0.4 * hold.charge);
+    Sound.strike(hold.x, hold.y, 0.8);
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ------------------------------------------------------------ depth slider
+  function setDepth(d) {
+    d = Math.max(0, Math.min(1, d));
+    depth = d;
+    rebuildGeometry();
+    axisKnob.style.left = (d * 100).toFixed(2) + "%";
+    axis.setAttribute("aria-valuenow", String(Math.round(d * 100)));
+    axisVal.textContent = d > 0.72 ? "deep" : (d > 0.36 ? "deepening" : "shallow");
+    if (Sound.on) Sound.depthMoved(d);
+  }
+
+  var axisDrag = false;
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setDepth((clientX - r.left) / Math.max(1, r.width));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    axisDrag = true; axisFromX(e.clientX);
+    try { axis.setPointerCapture(e.pointerId); } catch (err) {}
+    hideHint();
+    e.preventDefault();
+  }, { passive: false });
+  axis.addEventListener("pointermove", function (e) {
+    if (!axisDrag) return;
+    axisFromX(e.clientX);
+    e.preventDefault();
+  }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setDepth(depth - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setDepth(depth + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setDepth(0); e.preventDefault(); }
+    else if (e.key === "End") { setDepth(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ sound
+  var Sound = (function () {
+    var ac = null, master = null, lp = null, delay = null, fb = null, wet = null;
+    var parts = [];       // { g, pan, f, base }
+    var strikeGain = null;
+    var api = { on: false };
+
+    function ensure() {
+      if (ac) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (err) { return false; }
+
+      master = ac.createGain(); master.gain.value = 0;
+      lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.4;
+      master.connect(lp); lp.connect(ac.destination);
+
+      // a wide room: feedback delay as the chamber's tail
+      delay = ac.createDelay(2.0); delay.delayTime.value = 0.42;
+      fb = ac.createGain(); fb.gain.value = 0.42;
+      wet = ac.createGain(); wet.gain.value = 0.55;
+      lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(ac.destination);
+
+      // modes of the chamber: A-E-A-C-E-A-C-E, each voice placed in stereo
+      var spec = [
+        [ 55.00, 0.30, -0.65],
+        [ 82.41, 0.26,  0.55],
+        [110.00, 0.22, -0.30],
+        [130.81, 0.16,  0.80],
+        [164.81, 0.14, -0.85],
+        [220.00, 0.12,  0.25],
+        [261.63, 0.08, -0.50],
+        [329.63, 0.06,  0.60],
+        [440.00, 0.035, -0.15]
+      ];
+      for (var i = 0; i < spec.length; i++) {
+        var g = ac.createGain(); g.gain.value = 0;
+        var o1 = ac.createOscillator(); o1.type = (i % 2 === 0) ? "sine" : "triangle";
+        o1.frequency.value = spec[i][0];
+        var o2 = ac.createOscillator(); o2.type = "sine";
+        o2.frequency.value = spec[i][0] + 0.6 + 0.37 * i;           // slow beating
+        var g2 = ac.createGain(); g2.gain.value = 0.28;
+        o1.connect(g); o2.connect(g2); g2.connect(g);
+        var pan = null;
+        if (ac.createStereoPanner) { pan = ac.createStereoPanner(); pan.pan.value = spec[i][2]; g.connect(pan); pan.connect(master); }
+        else { g.connect(master); }
+        o1.start(); o2.start();
+        parts.push({ g: g, base: spec[i][1], f: o1.frequency, f2: o2.frequency, fq: spec[i][0], pan: pan, panBase: spec[i][2] });
+      }
+      // struck resonance (a small bell when the sheet is touched)
+      strikeGain = ac.createGain(); strikeGain.gain.value = 0;
+      var b1 = ac.createOscillator(); b1.type = "sine"; b1.frequency.value = 440.0;
+      var b2 = ac.createOscillator(); b2.type = "sine"; b2.frequency.value = 659.25;
+      var bg2 = ac.createGain(); bg2.gain.value = 0.35;
+      b1.connect(strikeGain); b2.connect(bg2); bg2.connect(strikeGain);
+      var sp = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      if (sp) { strikeGain.connect(sp); sp.connect(master); strikePan = sp; } else strikeGain.connect(master);
+      b1.start(); b2.start();
+      return true;
+    }
+    var strikePan = null;
+
+    api.setOn = function (v) {
+      api.on = !!v;
+      btnSound.setAttribute("aria-pressed", api.on ? "true" : "false");
+      btnSound.textContent = api.on ? "Sound on" : "Sound off";
+      if (api.on) {
+        if (!ensure()) return;
+        if (ac.state === "suspended") ac.resume();
+        var t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(0.075, t, 0.9);
+      } else if (ac) {
+        var t2 = ac.currentTime;
+        master.gain.cancelScheduledValues(t2);
+        master.gain.setTargetAtTime(0, t2, 0.35);
+      }
+    };
+
+    api.tick = function (en) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var lvl = 0.35 + 0.65 * Math.min(1, en);
+      for (var i = 0; i < parts.length; i++) {
+        var breathe = 0.60 + 0.40 * Math.sin(simTime * (0.17 + 0.043 * i) + i * 1.7);
+        parts[i].g.gain.setTargetAtTime(parts[i].base * lvl * breathe * 0.55, t, 0.25);
+        if (parts[i].pan) {
+          parts[i].pan.pan.setTargetAtTime(parts[i].panBase * (0.5 + 0.5 * Math.cos(simTime * 0.11 + i)), t, 0.5);
+        }
+      }
+      lp.frequency.setTargetAtTime(620 + 520 * depth + 220 * en, t, 0.4);
+    };
+
+    api.depthMoved = function (d) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      for (var i = 0; i < parts.length; i++) {
+        var f = parts[i].fq * (0.90 + 0.22 * d);
+        parts[i].f.setTargetAtTime(f, t, 0.45);
+        parts[i].f2.setTargetAtTime(f + 0.6 + 0.37 * i, t, 0.45);
+      }
+      delay.delayTime.setTargetAtTime(0.26 + 0.30 * d, t, 0.3);
+      fb.gain.setTargetAtTime(0.30 + 0.22 * d, t, 0.3);
+    };
+
+    api.strike = function (u, amt) {
+      if (!api.on || !ac) return;
+      var t = ac.currentTime;
+      var a = 0.11 * (amt || 1);
+      strikeGain.gain.cancelScheduledValues(t);
+      strikeGain.gain.setTargetAtTime(a, t, 0.04);
+      strikeGain.gain.setTargetAtTime(0, t + 0.10, 0.7);
+      if (strikePan) strikePan.pan.setTargetAtTime(Math.max(-1, Math.min(1, u * 1.5)), t, 0.02);
+    };
+    return api;
+  })();
+
+  // ------------------------------------------------------------ layout / actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    if (ww === lastW && hh === lastH) return;
+    lastW = ww; lastH = hh;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    render();
+  }
+
+  function newSheet() {
+    pulses.length = 0;
+    hold.charge = 0; hold.down = false; ptr.down = false;
+    simTime = 0; lastAmbient = -10; energy = 0;
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-chamber-of-unwritten-resonance.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a");
+      a2.href = canvas.toDataURL("image/png"); a2.download = name;
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.on); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  // ------------------------------------------------------------ boot
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(function () { layout(); }).observe(sheet);
+  } else {
+    window.addEventListener("resize", layout);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  buildStatics();
+  rebuildGeometry();
+  layout();
+  setDepth(1.0);
+  newSheet();
+  start();
+
+  // for checks and stills
+  window.ChiChamber = {
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.on : v); },
+    setDepth: setDepth,
+    getDepth: function () { return depth; },
+    pulseAt: function (u, v, amp) { addPulse(u, v, amp === undefined ? 0.8 : amp); },
+    holdAt: function (u, v, c) { hold.x = u; hold.y = v; hold.charge = (c === undefined ? 1 : c); hold.down = false; },
+    debugStep: function (n) { for (var i = 0; i < n; i++) step(); render(); },
+    state: function () {
+      return {
+        t: simTime, depth: depth, energy: energy, pulses: pulses.length,
+        hold: hold.charge, sound: Sound.on, raf: !!raf, W: W, H: H,
+        hw5: HW[5], hh5: HH[5]
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

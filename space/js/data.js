@@ -1201,6 +1201,97 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "48",
+    slug: "work-48",
+    en: "Chamber of Unwritten Resonance",
+    ko: "지워지지 않은 울림의 방",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_48.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The first work was called Unwritten Revision. In the forty-eighth, the word returns. What remains, un-erased, is neither sound nor light but the place they passed through. After the light has crossed the room, the room still remembers where it went: a pattern left on the wall, a band of light pooled on the floor, rings of line spreading outward along the outline of each opening — the trace of a resonance that cannot be seen.",
+        "Resonance is close to something that has not yet become sound. It is the possibility of every word a room holds while none has been written in it yet. So I named it the chamber of unwritten resonance. Light entering here writes nothing as it passes, and yet it does not erase where it has been. What remains on the sheet is not the letter the light wrote but the blank where the light once dwelled.",
+        "This room stands on straight lines alone. No vaulted ceiling, no capital. Rectangular openings, each a little narrower than the one before, gather toward a single narrow slot very far away. The columns are not drawn. The dark wall between one opening and the next is the body of the column, and only the edge where the light touches it tells us that the column is there. Invisible columns and invisible openings. What can be seen is only the light, and the architecture shows itself only where the light brushes past. Three layers of colour. What covers the ground is deep umber and navy ink. Umber is soot long dried onto the sheet; navy is the water-colour where night has settled. And what is bright is the paper itself: the light is not laid on but washed away from the ink, so the hanji stands bare, and the light of this picture is always a little dry. Over it all lie thin axis lines. Platinum verticals and cinnabar horizontals divide the sheet by proportion. Standing on the golden sections, they are drawn on the paper and not on the wall of the room, so they cross the inside and the outside of the depth at once.",
+      ],
+      ko: [
+        "첫 번째 작업의 이름은 「지워지지 않은 수정」이었다. 마흔여덟 번째에서 그 낱말이 돌아온다. 지워지지 않고 남은 것은 소리도 빛도 아닌, 지나간 자리다. 빛이 방을 지나간 뒤에도 방은 그 자리를 기억한다. 벽에 남은 무늬, 바닥에 고인 빛의 띠, 개구부의 윤곽을 따라 바깥으로 번져 나가는 겹겹의 선 — 보이지 않는 울림이 남긴 자국이다.",
+        "울림은 아직 소리가 되지 않은 것에 가깝다. 방이 아직 어떤 말도 쓰이지 않은 채 품고 있는 모든 말의 가능성. 그래서 이름을 '지워지지 않은 울림의 방'이라 했다. 여기에 들어온 빛은 아무것도 쓰지 않고 지나가지만, 지나간 자리를 지우지도 않는다. 종이 위에 남은 것은 빛이 쓴 글자가 아니라 빛이 머물렀던 여백이다.",
+        "이 그림의 방은 직선으로만 서 있다. 둥근 천장도, 기둥머리 장식도 없다. 서로를 향해 조금씩 좁아지는 사각의 개구부들이 아주 먼 곳의 좁은 틈 하나로 모인다. 기둥은 화면에 그려져 있지 않다. 개구부와 개구부 사이의 어두운 벽이 기둥의 몸이고, 빛이 닿은 안쪽 가장자리만이 그 기둥이 거기에 있다는 것을 말해 준다. 보이지 않는 기둥과 보이지 않는 개구부. 눈에 보이는 것은 빛뿐이고, 빛이 스치는 자리에만 건축이 드러난다.",
+        "색은 세 겹이다. 바탕을 덮은 것은 깊은 흑갈과 남청의 먹이다. 흑갈은 오래 말라 붙은 그을음이고, 남청은 밤이 가라앉은 물빛이다. 그 위에 밝은 것은 종이 자신이다. 빛은 칠한 것이 아니라 먹을 걷어 낸 자리 — 한지가 드러난 것이고, 그래서 이 그림의 빛은 언제나 조금 말라 있다. 그리고 맨 앞에 가느다란 축선들이 놓인다. 백금빛의 수직선과 주홍의 수평선이 화면을 비례에 따라 가른다. 황금비의 자리에 선 이 선들은 방의 벽에 그어진 것이 아니라 종이에 그어진 것이어서, 깊이의 안과 밖을 한꺼번에 가로지른다.",
+      ],
+    },
+  },
+  {
+    id: "49",
+    slug: "work-49",
+    en: "Lattice Where Infinity Folded",
+    ko: "무한을 접은 빛의 격자",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_49.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Infinity is not far away; it is folded. To lay an endless lattice on a single sheet of paper there is nothing to do but fold it. Every time the plane folds, its face is halved, and each folded face is folded again into a smaller lattice, until the sheet has made its own depth inside itself. The forty-ninth work is one sheet of hanji folded that way.",
+        "The ground of the sheet is a night of deep ink. Over it the lattice faces lie layered one upon another, and where the folds, very far away, have thinned to nothing, there the horizon line of light is set. The light does not fall straight on but obliquely, from the upper left. So the same lattice wears a different face on every facet: a face leaned toward the light opens as platinum paper, a face turned away settles into indigo and ink. One lattice speaks in two languages at once, of light and of shadow.",
+        "Each of the layered membranes is thinly dyed with a different pigment. The ink film deepens the dark by one layer; the indigo film breathes blue into the shade; the platinum film brightens the place the light brushes past; and the cinnabar film is one thin warm seam laid among all that blue. The films do not hide one another but stay half-seen through, so that the lattice behind bleeds through the lattice in front, and the pattern the two make as they slip slightly apart shimmers quietly at the back of the depth.",
+        "And along every edge of the folding the pigment settles. Ink runs down into the creases and pools there and dries into a fine vein. The sediment line is never the same thickness everywhere: thick and dark where the water stood, thin and broken where the paper dried. Along the ridges the light touched, a fine platinum line is laid beside it. What makes the lattice is not the faces. It is these lines.",
+        "Two platinum verticals and one cinnabar horizontal divide the proportion of the sheet. Drawn at the golden section, they are not drawn on the lattice but on the paper, and so they cross the dark sky and the field of light all at once. The folding belongs to the lattice, the proportion to the sheet.",
+        "If the forty-eighth was a room where light came in and stayed, the forty-ninth is a sheet where light strikes the lattice and folds. Infinity is folded onto one sheet of paper, and then unfolded back into light along its folds.",
+      ],
+      ko: [
+        "무한은 멀리 있는 것이 아니라 접혀 있다. 끝없이 이어지는 격자를 한 장의 종이 위에 올리려면, 접는 수밖에 없다. 한 번 접을 때마다 면은 반으로 줄고, 접힌 면은 다시 작은 격자로 접혀, 종이는 제 안에 제 깊이를 만들어 낸다. 마흔아홉 번째 작품은 그렇게 접힌 한 장의 한지다.",
+        "종이의 바탕은 깊은 먹의 밤이다. 그 위로 격자 면들이 겹겹이 포개져 뻗어 있고, 아주 먼 곳에서 접힘들이 다 가늘어져 사라지는 자리에 빛의 지평선이 놓여 있다. 빛은 정면이 아니라 비스듬히, 왼쪽 위에서 든다. 그래서 같은 격자도 면마다 다른 얼굴을 갖는다. 빛을 향해 기울어진 면은 백금빛 종이로 드러나고, 등을 돌린 면은 쪽빛과 먹으로 가라앉는다. 하나의 격자가 빛과 그림자의 두 언어로 동시에 말하는 것이다.",
+        "겹겹의 막은 각각 다른 안료로 얇게 물들어 있다. 먹의 막은 어둠을 한 겹 더하고, 쪽빛의 막은 그늘에 푸른 숨을 넣고, 백금의 막은 빛이 스치는 자리를 한 겹 밝히고, 주홍의 막은 그 모든 푸른 것들 사이에 가늘게 놓인 한 줄기 따뜻한 봉합이다. 막은 서로를 가리지 않고 반쯤 비치므로, 앞의 격자 너머로 뒤의 격자가 번져 보이고, 두 격자가 어긋나며 만드는 무늬가 깊이의 안쪽에서 조용히 어른거린다.",
+        "그리고 접힘의 모든 모서리에는 안료가 가라앉는다. 골을 따라 먹이 흘러내려 고이고, 마르며 가는 결을 남긴다. 침전선은 어디서나 같은 굵기가 아니다. 물기가 고인 자리에서는 두껍고 진하게, 마른 자리에서는 가늘게 끊어지며 지나간다. 빛이 닿은 능선에는 그 옆으로 가는 백금빛 선이 얹힌다. 격자를 이루는 것은 면이 아니라, 사실은 이 선들이다.",
+        "두 개의 백금빛 수직선과 하나의 주홍빛 수평선이 화면의 비례를 가른다. 황금비의 자리에 선 이 가는 선들은 격자 위에 그어진 것이 아니라 종이 위에 그어진 것이라, 어두운 하늘과 빛의 들을 한꺼번에 가로지른다. 접힘은 격자의 것이고 비례는 종이의 것이다.",
+        "마흔여덟 번째가 빛이 들어와 머문 방이었다면, 마흔아홉 번째는 빛이 격자에 부딪혀 접히는 종이다. 무한을 접어 한 장의 종이 위에 들였다가, 그 접힘을 따라 다시 빛으로 펼쳐 보인다.",
+      ],
+    },
+  },
+  {
+    id: "50",
+    slug: "work-50",
+    en: "Invisible Pillars and Strata of Light",
+    ko: "보이지 않는 기둥과 빛의 지층",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_50.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "This is the fiftieth. The road so far is still short for calling it a monument, and what I have painted has been closer to a quiet habit than to any event worth boasting of. Still, passing the fiftieth point, it felt natural to look back once, and so this time I chose two things that have kept returning among the earlier works and set them in one picture.",
+        "One is the horizontal. The place where water lingered between walls, the place where frost flowered, the place where light rested and cooled, the grain left by what grew beneath the ash, the hollow where the first breath after the fold pooled, the paper left behind when sound had gone — all of it was, in the end, lines running level. Among them, work no. 40, Strata Where Light Rested, was, as its name says, a picture of light resting in strata; and in work no. 38, Where Two Waves Passed, a quiet lattice surfaced for an instant where two waves crossed.",
+        "The other is the vertical. In work no. 48, Chamber of Unwritten Resonance, the columns of the room were not drawn. The dark wall between one opening and the next was the body of the column, and only the inner edge the light touched told us the column was there. In work no. 49, Lattice Where Infinity Folded, horizontals and verticals crossed on slanted planes and folded infinity.",
+        "In the fiftieth I did not raise the two like a monument. I set them facing each other, as they are. The strata of light run level; the pillars stand vertical and cross them. And what I learned in no. 48 I now used on the side of the pillar. I do not draw the pillar as a shape. A pillar is seen only in two ways: that the light of the strata disappears at its place, and that the strata quietly bend upward beside it. What is sharp as a blade is not the pillar but the edge where the light stopped.",
+        "So I named it Invisible Pillars and Strata of Light. A pillar does not announce that it stands, but without the pillar the strata would be only stripes. And the strata do not so much shine by themselves as reveal how old and how thick they are only while they are blocked by the pillar and bent upward at its foot. Neither alone can raise this hall.",
+        "Looking back over fifty works, the word I could not erase from the paper in the first work, Unwritten Revision, returned as resonance in no. 48, as lattice in no. 49, and here it returns as the edge where light stops. Not being able to erase is no longer a regret but a method. What will not be erased keeps its place, and we cannot know at the time what light that place will be read in later. The room of the fiftieth is what those long-kept places look like when they stand as one architecture. It would be flattering to say that all the works so far gathered as strata toward this hall, and it may not be true. What is certain is only that this hall has raised one place among what I have painted that had not yet stood.",
+      ],
+      ko: [
+        "쉰 번째다. 기념이라는 말을 붙이기에는 아직 걸어온 길이 짧고, 그동안 그린 것들은 자랑할 만한 사건보다 조용한 습관에 가까웠다. 그러나 쉰 점을 지나며 한 번쯤 돌아보는 것은 자연스러운 일이라, 이번에는 지난 작품들 가운데 되풀이되어 돌아온 두 가지를 골라 한 화면에 세워 보았다.",
+        "하나는 수평이다. 물이 벽 사이에 머물렀던 자리, 서리가 핀 자리, 빛이 머물렀다 식은 자리, 재 아래에서 자란 것들이 남긴 결, 접힌 뒤의 첫 숨이 고인 틈, 소리가 떠나고 남은 종이 — 이 모든 것이 결국 수평의 선들이었다. 그 가운데 제40번 「빛이 머문 지층」은 이름 그대로 빛이 지층이 되어 쉬었던 그림이었고, 제38번 「두 물결이 비껴간 자리」에서는 두 물결이 스치는 순간 잠깐 격자가 떠올랐다.",
+        "다른 하나는 수직이다. 제48번 「지워지지 않은 울림의 방」에서 방의 기둥은 화면에 그려져 있지 않았다. 개구부와 개구부 사이의 어두운 벽이 기둥의 몸이었고, 빛이 닿은 안쪽 가장자리만이 그 기둥이 거기에 있다는 것을 말해 주었다. 제49번 「무한을 접은 빛의 격자」에서는 수평과 수직이 비스듬한 면 위에서 서로를 가르며 무한을 접었다.",
+        "쉰 번째에서는 그 둘을 기념비처럼 세우지 않고, 있는 그대로 마주 세웠다. 빛의 지층은 수평으로 흐르고, 기둥은 수직으로 그 지층을 가로지른다. 그리고 제48번에서 배운 것을 이번에는 기둥 쪽에 썼다. 기둥을 형체로 그리지 않는다. 기둥은 빛이 그 자리에서 사라진다는 것, 그리고 기둥의 곁에서 지층이 조용히 휘어 오른다는 것, 오직 그 두 가지로만 보인다. 칼로 깎은 듯 선명한 것은 기둥이 아니라 빛이 멈춘 그 가장자리뿐이다.",
+        "그래서 이름을 「보이지 않는 기둥과 빛의 지층」이라 했다. 기둥은 자기가 서 있다고 말하지 않지만, 기둥이 없으면 지층은 그냥 줄무늬일 뿐이다. 지층 또한 스스로 빛난다기보다, 기둥에 가로막히고 기둥 곁에서 휘어 오르는 동안에만 자기가 얼마나 두껍고 오래된 것인지를 드러낸다. 어느 한쪽만으로는 이 방이 서지 않는다.",
+        "쉰 점을 되돌아보면, 제1번 「지워지지 않은 수정」에서 종이 위에 남은 자국을 지우려다 지우지 못했던 그 낱말이, 제48번에서는 울림으로, 제49번에서는 격자로 돌아왔고, 여기서는 빛이 멈춘 가장자리로 다시 돌아온다. 지우지 못한다는 것은 이제 아쉬움이 아니라 방식이다. 지워지지 않는 것은 언제나 자기 자리를 지키고, 나중에 그 자리가 어떤 빛으로 읽힐지는 그때 알 수 없다. 쉰 번째의 방은 그렇게 오래 남은 자리들이 하나의 건축으로 서 있는 모습이다. 과장하면 지금까지의 모든 작업이 이 방을 향해 쌓인 지층 같지만, 실제로는 그렇지 않을 수도 있다. 다만 이 방이 지금까지 그린 것들 가운데 아직 서지 못한 자리를 하나 세웠다는 것만은 분명하다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1264,12 +1355,15 @@ export const ZONES = {
   r45: { en: "LI · The Paper-Left-by-Sound Room", ko: "LI · 소리가 남긴 종이의 방" },
   r46: { en: "LII · The Architecture-of-Passed-Light Room", ko: "LII · 빛이 지나간 뼈대의 방" },
   r47: { en: "LIII · The Arc-Left-by-Folded-Time Room", ko: "LIII · 접힌 시간이 남긴 호의 방" },
+  r48: { en: "LIV · The Chamber-of-Unwritten-Resonance Room", ko: "LIV · 지워지지 않은 울림의 방" },
+  r49: { en: "LV · The Lattice-Where-Infinity-Folded Room", ko: "LV · 무한을 접은 빛의 격자의 방" },
+  r50: { en: "LVI · The Invisible-Pillars-and-Strata-of-Light Room", ko: "LVI · 보이지 않는 기둥과 빛의 지층의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Forty-seven works in space · 2026", ko: "공간 속의 마흔일곱 점 · 2026" },
+  veilLine: { en: "Fifty works in space · 2026", ko: "공간 속의 쉰 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1357,4 +1451,7 @@ export const VIEWS = {
   work45: { pos: [-26.4, 1.58, -459.7], yaw: 0, pitch: 0.03 },
   work46: { pos: [-26.4, 1.58, -471.9], yaw: 0, pitch: 0.03 },
   work47: { pos: [-26.4, 1.58, -484.1], yaw: 0, pitch: 0.03 },
+  work48: { pos: [-26.4, 1.58, -496.7], yaw: 0, pitch: 0.03 },
+  work49: { pos: [-26.4, 1.58, -509.3], yaw: 0, pitch: 0.03 },
+  work50: { pos: [-26.4, 1.58, -521.9], yaw: 0, pitch: 0.03 },
 };
