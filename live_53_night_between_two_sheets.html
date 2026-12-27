@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>겹쳐진 종이 사이의 밤 — Night Between Two Sheets · CHI</title>
+<style>
+  :root {
+    --floor: #06070a;
+    --paper: #d8d3c6;
+    --dim: rgba(226, 220, 204, .60);
+    --accent: #d9b56b;
+    --gold: #c99a3e;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(96vw, calc(96vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(232, 226, 212, .78);
+    text-shadow: 0 0 8px rgba(6, 8, 12, .95), 0 0 16px rgba(6, 8, 12, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.4%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .08em; line-height: 1.6;
+    color: rgba(232, 226, 212, .74); text-align: center;
+    text-shadow: 0 0 7px rgba(6, 8, 12, .95), 0 0 14px rgba(6, 8, 12, .85);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.6%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .12em; color: rgba(232, 226, 212, .55);
+    text-shadow: 0 0 7px rgba(6, 8, 12, .9), 0 0 12px rgba(6, 8, 12, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 7.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 226, 212, .58);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(6, 8, 12, .9);
+  }
+  .tool:hover { color: rgba(248, 242, 228, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(214, 190, 130, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 196, 150, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #e8c27a; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201, 154, 62, .2);
+  }
+  /* ---- sheet gap ---- */
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.8%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(214, 190, 130, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(214, 198, 156, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214,198,156,.28) 0 1px, transparent 1px 8%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 44%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #e6c882;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(214, 170, 80, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(216, 200, 158, .60); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(216, 200, 158, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .02em; bottom: 14.4%; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 8.0%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Night Between Two Sheets: a thin sheet of hanji lies slightly out of register over a deep indigo sheet. Where the two overlap their laid lines beat into a slow moiré; along a fold a narrow slit of gold light opens and ink and moisture seep through at different speeds. Press the sheet to let ink and light bleed between the sheets; drag to slip the top sheet's angle and widen the gap; move the Sheet gap slider. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 53</div>
+    <div class="nm">겹쳐진 종이 사이의 밤 <span>· Night Between Two Sheets</span></div>
+  </div>
+  <div id="hint">화면을 누르면 먹과 빛이 번집니다 — 끌면 두 겹이 어긋납니다</div>
+  <div id="hint-en">press to let ink and light bleed between the sheets · drag to slip and part the two sheets</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New sheet</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Sheet gap — from the two sheets touching to drawn apart"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="42">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Sheet gap</div>
+    <div class="axis-ends" id="axis-val">breathing</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Night Between Two Sheets (겹쳐진 종이 사이의 밤), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A thin sheet of hanji lies, slightly out of register, over a deep indigo
+     sheet. Where the two overlap, the laid lines of the two moulds beat into
+     a slow moiré that bends and breathes. Along the front sheet's fold a
+     narrow slit opens; through the gap between the sheets ink and moisture
+     seep at different speeds — moisture runs ahead leaving tide lines, ink
+     follows more slowly with dark rims and feathery edges. Gold light and
+     leaf-flecks catch in the slit.
+
+     Press: ink and light bleed outward from the place between the sheets.
+     Drag: the front sheet slips in angle and offset, and its gap changes —
+     the moiré and the shadow of the sheet answer at once.
+     SHEET GAP slider: from the sheets touching to drawn apart.
+     SOUND (off by default): a low drone that answers the touch.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+
+  // ------------------------------------------------------------ sheet units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+
+  var CXF = 572, CYF = 812, ROTF0 = -3.2 * PI / 180, HWF = [512, 753];
+  var CXB = 620, CYB = 797, ROTB0 = 2.8 * PI / 180, HWB = [515, 757];
+
+  var PF = 3.60, PB = 3.80;                 // laid-line periods (units)
+  var CHAINF = 38.0 * PF, CHAINB = 34.0 * PB;
+
+  var F1P = [-27, 140], F1A = -29 * PI / 180;
+  var F1D = [Math.cos(F1A), Math.sin(F1A)], F1N = [-F1D[1], F1D[0]];
+  var F2P = [93, -347], F2A = 58 * PI / 180;
+  var F2D = [Math.cos(F2A), Math.sin(F2A)], F2N = [-F2D[1], F2D[0]];
+  var B1P = [80, -107], B1A = 31 * PI / 180;
+  var B2P = [-173, 160], B2A = -24 * PI / 180;
+
+  var SLIT0 = -393, SLIT1 = 453;            // the stretch of fold 1 where the gap opens
+
+  // seeping vents along the slit (dormant in the plate, breathing in the living canvas)
+  var VENTS = [
+    [-288, 86, 0.31], [-124, 164, 1.17], [59, 136, 2.42], [221, 92, 3.63],
+    [360, 57, 4.41], [-198, 37, 5.20], [144, 40, 0.92], [419, 29, 2.05]
+  ];
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function tri(x) { var f = x - Math.floor(x); return 1 - Math.abs(2 * f - 1); }
+
+  // value noise table (tileable 64 × 64)
+  var NZ = 64, nzTab = new Float32Array(NZ * NZ);
+  (function () { var r = mulberry32(5317); for (var i = 0; i < NZ * NZ; i++) nzTab[i] = r(); })();
+  function vn(x, y) {
+    var ix = Math.floor(x), iy = Math.floor(y);
+    var tx = x - ix, ty = y - iy;
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    var x0 = ((ix % NZ) + NZ) % NZ, x1 = (x0 + 1) % NZ;
+    var y0 = ((iy % NZ) + NZ) % NZ, y1 = (y0 + 1) % NZ;
+    var a = nzTab[y0 * NZ + x0], b = nzTab[y0 * NZ + x1];
+    var c = nzTab[y1 * NZ + x0], d = nzTab[y1 * NZ + x1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ state
+  var W = 0, H = 0, DPR = 1, resScale = 1.0, frameMs = 16.7;
+  var MIN_RES = 0.6;                       // adaptive resolution floor (× CSS px)
+  var k = 1, cw = 0, chh = 0;              // device px per unit
+
+  var GAP_DEFAULT = 0.42;
+  var gap = GAP_DEFAULT;                   // 0 = touching · 1 = drawn apart
+  var rotShift = 0;                        // drag-added rotation of the front sheet (rad)
+  var txF = 0, tyF = 0;                    // drag-added translation of the front sheet (units)
+
+  var simTime = 0, frameNo = 0;
+  var emaMs = 16.7, slowTime = 0, fastTime = 0, renderMs = 0;
+  var MOIRE_GAIN = 0.40;
+  var moireDirty = true, moireAge = 0;
+
+  // ------------------------------------------------------------ offscreen canvases (sprites)
+  var backSprite = document.createElement("canvas");
+  var frontSprite = document.createElement("canvas");
+  var shadowSprite = document.createElement("canvas");
+  var bloomLayer = document.createElement("canvas");      // settled blooms, front-local
+  var bgFloor = document.createElement("canvas");
+  var moireC = document.createElement("canvas");          // low-res moiré layer
+  var MGW = 150, MGH = 200;
+  moireC.width = MGW; moireC.height = MGH;
+  var mCtx = moireC.getContext("2d");
+  var moireImg = null;
+
+  var bCtx = backSprite.getContext("2d");
+  var fCtx = frontSprite.getContext("2d");
+  var sCtx = shadowSprite.getContext("2d");
+  var blCtx = bloomLayer.getContext("2d");
+  var bgCtx = bgFloor.getContext("2d");
+
+  // bloom lists (front-local unit coordinates)
+  var blooms = [];        // active, growing
+  var settled = [];       // baked into bloomLayer
+  var MAX_SETTLED = 42;
+
+  // ------------------------------------------------------------ colours (0..255 arrays)
+  var C_IND_D = [8, 11, 22], C_IND_M = [18, 27, 47], C_IND_HI = [33, 45, 74];
+  var C_HANJI = [214, 205, 183], C_HANJI_HI = [239, 231, 209], C_HANJI_AGE = [163, 149, 120];
+  var C_FIB_L = [248, 242, 227], C_FIB_D = [116, 103, 80];
+  var C_FIB_B = [92, 116, 156];
+
+  // ------------------------------------------------------------ sprite builders
+  function buildBack() {
+    var sw = Math.max(8, Math.round(2 * HWB[0] * k));
+    var sh = Math.max(8, Math.round(2 * HWB[1] * k));
+    backSprite.width = sw; backSprite.height = sh;
+    var im = bCtx.createImageData(sw, sh);
+    var d = im.data;
+    var c0 = Math.cos(ROTB0), s0 = Math.sin(ROTB0);
+
+    // glow centre of the indigo night expressed in back-local units
+    var dxg = 0.80 * UW - CXB, dyg = 0.11 * UH - CYB;
+    var gu = dxg * c0 + dyg * s0, gv = -dxg * s0 + dyg * c0;
+
+    var d1 = [Math.cos(B1A), Math.sin(B1A)], d2 = [Math.cos(B2A), Math.sin(B2A)];
+
+    for (var j = 0; j < sh; j++) {
+      var v = (j + 0.5) / k - HWB[1];
+      for (var i = 0; i < sw; i++) {
+        var u = (i + 0.5) / k - HWB[0];
+        var o = (j * sw + i) * 4;
+        var wob = (vn(u * 0.045 + 31, v * 0.045 + 7) * 2 - 1) * 4.2
+          + (vn(u * 0.14 + 5, v * 0.14 + 11) * 2 - 1) * 2.0
+          + 1.5 * Math.sin(v / 44 + 0.6) + 0.9 * Math.sin(u / 37 + 1.9);
+        var sd = Math.max(Math.abs(u) - HWB[0], Math.abs(v) - HWB[1]) + wob;
+        var a = ss(1.1, -1.1, sd);
+        if (a <= 0.004) { d[o + 3] = 0; continue; }
+
+        var cn = 0.6 * vn(u * 0.010 + 3, v * 0.010 + 9) + 0.4 * vn(u * 0.030 + 13, v * 0.030 + 2);
+        var cloud = ss(0.32, 0.68, cn);
+        var dgx = u - gu, dgy = v - gv;
+        var glow = Math.exp(-(dgx * dgx + dgy * dgy) / (700 * 700)) * (0.55 + 0.65 * cn);
+        if (glow > 1) glow = 1;
+        var deep = ss(0.15, 0.95, 0.55 * (0.5 - u / UW) + 0.45 * (0.5 + v / UH) + 0.35 * (cn - 0.5));
+
+        var r = C_IND_M[0] + (C_IND_HI[0] - C_IND_M[0]) * 0.55 * cloud;
+        var g = C_IND_M[1] + (C_IND_HI[1] - C_IND_M[1]) * 0.55 * cloud;
+        var b = C_IND_M[2] + (C_IND_HI[2] - C_IND_M[2]) * 0.55 * cloud;
+        // deep toward lower left
+        r += (C_IND_D[0] - r) * 0.52 * deep; g += (C_IND_D[1] - g) * 0.52 * deep; b += (C_IND_D[2] - b) * 0.52 * deep;
+        // glow toward upper right
+        r += (C_IND_HI[0] - r) * 0.55 * glow; g += (C_IND_HI[1] - g) * 0.55 * glow; b += (C_IND_HI[2] - b) * 0.55 * glow;
+        // dye pooling
+        var pool = 0.84 + 0.32 * (0.6 * vn(u * 0.0125 + 21, v * 0.0125 + 4) + 0.4 * vn(u * 0.035 + 8, v * 0.035 + 17));
+        r *= pool; g *= pool; b *= pool;
+
+        // laid lines & chain lines of the indigo mould
+        var wB = 15 * Math.sin(v / 96 + u / 150 + 0.4) + 9 * Math.sin(u / 63 + v / 118 + 1.3)
+          + 4 * Math.sin(v / 41 + u / 190);
+        var rib = Math.pow(0.5 + 0.5 * Math.cos(TAU * v / PB + wB), 4);
+        var chain = Math.exp(-Math.pow(tri(u / CHAINB + 0.31) / 0.030, 2));
+        var sheen = 0.30 + 0.70 * clamp(glow * 1.15 + 0.20 * cloud, 0, 1);
+        var lite = (0.15 * rib + 0.12 * chain) * sheen * 1.7;
+        r += (C_IND_HI[0] - r) * lite; g += (C_IND_HI[1] - g) * lite; b += (C_IND_HI[2] - b) * lite;
+
+        // two soft creases of the back sheet
+        var q1 = (u - B1P[0]) * (-d1[1]) + (v - B1P[1]) * d1[0];
+        q1 += (vn(u * 0.018 + 5, v * 0.018 + 19) - 0.5) * 26;
+        var f1 = 0.17 * (q1 / 9) * Math.exp(-(q1 / 9) * (q1 / 9)) + 0.10 * Math.exp(-(q1 / 1.5) * (q1 / 1.5));
+        var q2 = (u - B2P[0]) * (-d2[1]) + (v - B2P[1]) * d2[0];
+        q2 += (vn(u * 0.016 + 15, v * 0.016 + 29) - 0.5) * 26;
+        var f2 = 0.10 * (q2 / 13) * Math.exp(-(q2 / 13) * (q2 / 13)) + 0.05 * Math.exp(-(q2 / 2.4) * (q2 / 2.4));
+        var fs = (f1 + f2) * 0.8;
+        r += (C_IND_HI[0] - r) * Math.max(fs, 0) * 0.55 + r * Math.min(fs, 0) * 0.9;
+        g += (C_IND_HI[1] - g) * Math.max(fs, 0) * 0.55 + g * Math.min(fs, 0) * 0.9;
+        b += (C_IND_HI[2] - b) * Math.max(fs, 0) * 0.55 + b * Math.min(fs, 0) * 0.9;
+
+        // worn rim
+        var rim = Math.exp(-Math.pow(sd / 3.2, 2));
+        r += (C_IND_HI[0] - r) * 0.18 * rim; g += (C_IND_HI[1] - g) * 0.18 * rim; b += (C_IND_HI[2] - b) * 0.18 * rim;
+
+        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = Math.round(255 * a);
+      }
+    }
+    bCtx.putImageData(im, 0, 0);
+
+    // pale fibres of the indigo sheet
+    var rf = mulberry32(53171);
+    bCtx.save();
+    for (var n = 0; n < 420; n++) {
+      var u0 = (rf() * 2 - 1) * HWB[0], v0 = (rf() * 2 - 1) * HWB[1];
+      var ang = rf() * PI, ln = (0.02 + rf() * 0.11) * 2 * HWB[0];
+      var u1 = u0 + Math.cos(ang) * ln, v1 = v0 + Math.sin(ang) * ln;
+      var bend = (rf() * 2 - 1) * 0.16 * ln;
+      var mx = (u0 + u1) * 0.5 - Math.sin(ang) * bend, my = (v0 + v1) * 0.5 + Math.cos(ang) * bend;
+      bCtx.beginPath();
+      bCtx.moveTo((u0 + HWB[0]) * k, (v0 + HWB[1]) * k);
+      bCtx.quadraticCurveTo((mx + HWB[0]) * k, (my + HWB[1]) * k, (u1 + HWB[0]) * k, (v1 + HWB[1]) * k);
+      bCtx.lineWidth = (0.55 + rf() * 0.75) * k;
+      bCtx.strokeStyle = "rgba(98,122,164," + (0.05 + rf() * 0.13).toFixed(3) + ")";
+      bCtx.stroke();
+    }
+    bCtx.restore();
+  }
+
+  function buildFront() {
+    var sw = Math.max(8, Math.round(2 * HWF[0] * k));
+    var sh = Math.max(8, Math.round(2 * HWF[1] * k));
+    frontSprite.width = sw; frontSprite.height = sh;
+    var im = fCtx.createImageData(sw, sh);
+    var d = im.data;
+    var c0 = Math.cos(ROTF0), s0 = Math.sin(ROTF0);
+
+    for (var j = 0; j < sh; j++) {
+      var v = (j + 0.5) / k - HWF[1];
+      for (var i = 0; i < sw; i++) {
+        var u = (i + 0.5) / k - HWF[0];
+        var o = (j * sw + i) * 4;
+        var wob = (vn(u * 0.045 + 51, v * 0.045 + 27) * 2 - 1) * 4.0
+          + (vn(u * 0.14 + 25, v * 0.14 + 41) * 2 - 1) * 2.0
+          + 1.6 * Math.sin(v / 40 + 1.4) + 0.9 * Math.sin(u / 35 + 0.4);
+        var sd = Math.max(Math.abs(u) - HWF[0], Math.abs(v) - HWF[1]) + wob;
+        var mask = ss(1.1, -1.1, sd);
+        if (mask <= 0.004) { d[o + 3] = 0; continue; }
+
+        // plate coordinates for the warm lift
+        var px = CXF + u * c0 - v * s0, py = CYF + u * s0 + v * c0;
+        var gA = 0.55 * vn(px * 0.0075 + 11, py * 0.0075 + 3) + 0.45 * vn(px * 0.019 + 7, py * 0.019 + 13);
+        var warm = ss(0.20, 0.95, 0.56 * (1 - px / UW) + 0.44 * (1 - py / UH) + 0.42 * (gA - 0.5));
+
+        var r = C_HANJI[0] + (C_HANJI_HI[0] - C_HANJI[0]) * 0.60 * warm;
+        var g = C_HANJI[1] + (C_HANJI_HI[1] - C_HANJI[1]) * 0.60 * warm;
+        var b = C_HANJI[2] + (C_HANJI_HI[2] - C_HANJI[2]) * 0.60 * warm;
+        var lum = 0.885 + 0.215 * warm;
+        var gb = 0.93 + 0.13 * vn(px * 0.011 + 23, py * 0.011 + 5);
+        r *= lum * gb; g *= lum * gb; b *= lum * gb;
+
+        // aged toward the edges
+        var aged = ss(-64, 0, sd) * (0.55 + 0.45 * vn(px * 0.022 + 9, py * 0.022 + 31));
+        r += (C_HANJI_AGE[0] - r) * 0.22 * aged; g += (C_HANJI_AGE[1] - g) * 0.22 * aged; b += (C_HANJI_AGE[2] - b) * 0.22 * aged;
+
+        // laid lines & chain lines of the hanji
+        var wF = 13 * Math.sin(v / 82 + u / 120 + 0.7) + 8 * Math.sin(u / 54 + v / 102 + 2.1)
+          + 3.5 * Math.sin(v / 34 + u / 160 + 0.4);
+        var rib = Math.pow(0.5 + 0.5 * Math.cos(TAU * v / PF + wF), 3);
+        var chain = Math.exp(-Math.pow(tri(u / CHAINF + 0.12) / 0.028, 2));
+        var ribVis = 0.38 + 0.62 * ss(0.30, 0.68, vn(u * 0.013 + 17, v * 0.013 + 29));
+        var ribMod = 1 - 0.055 * rib * ribVis - 0.040 * chain;
+
+        // fold ridges: the main fold (which parts as the slit) and a softer second fold
+        var q1 = (u - F1P[0]) * F1N[0] + (v - F1P[1]) * F1N[1];
+        var t1 = (u - F1P[0]) * F1D[0] + (v - F1P[1]) * F1D[1];
+        q1 += 6.5 * Math.sin(t1 / 157 + 0.55) + 2.8 * Math.sin(t1 / 52 + 2.1)
+          + (vn(u * 0.02 + 41, v * 0.02 + 7) - 0.5) * 15;
+        var q2 = (u - F2P[0]) * F2N[0] + (v - F2P[1]) * F2N[1];
+        var t2 = (u - F2P[0]) * F2D[0] + (v - F2P[1]) * F2D[1];
+        q2 += (vn(u * 0.018 + 3, v * 0.018 + 21) - 0.5) * 15 + 2.5 * Math.sin(t2 / 120 + 1.7);
+
+        var sh1 = 0.20 * (q1 / 8.7) * Math.exp(-(q1 / 8.7) * (q1 / 8.7)) + 0.028 * Math.tanh(q1 / 5.2)
+          + 0.085 * Math.exp(-(q1 / 1.2) * (q1 / 1.2));
+        var sh2 = 0.42 * (0.20 * (q2 / 18.7) * Math.exp(-(q2 / 18.7) * (q2 / 18.7)) + 0.028 * Math.tanh(q2 / 11)
+          + 0.036 * Math.exp(-(q2 / 2.3) * (q2 / 2.3)));
+        var fsh = 1 + sh1 + sh2;
+
+        // the loose edge catches light
+        var lift = 0.16 * Math.exp(-Math.pow((sd + 6.0) / 6.0, 2)) + 0.10 * Math.exp(-Math.pow(sd / 1.2, 2));
+
+        r = r * ribMod * fsh + (C_HANJI_HI[0] - r) * lift;
+        g = g * ribMod * fsh + (C_HANJI_HI[1] - g) * lift;
+        b = b * ribMod * fsh + (C_HANJI_HI[2] - b) * lift;
+
+        // alpha: the sheet's translucency carries a breath of its laid lines
+        var thick = 0.86 + 0.26 * ss(0.30, 0.70, gA);
+        var al = mask * thick * (1 - 0.17 * rib * ribVis);
+
+        d[o] = clamp(r, 0, 255); d[o + 1] = clamp(g, 0, 255); d[o + 2] = clamp(b, 0, 255);
+        d[o + 3] = Math.round(255 * clamp(al, 0, 1));
+      }
+    }
+    fCtx.putImageData(im, 0, 0);
+
+    // fibres of the hanji — light threads and dark threads
+    var rf = mulberry32(53172);
+    fCtx.save();
+    for (var n = 0; n < 980; n++) {
+      var u0 = (rf() * 2 - 1) * HWF[0], v0 = (rf() * 2 - 1) * HWF[1];
+      var ang = rf() * PI, ln = (0.02 + rf() * 0.13) * 2 * HWF[0];
+      var u1 = u0 + Math.cos(ang) * ln, v1 = v0 + Math.sin(ang) * ln;
+      var bend = (rf() * 2 - 1) * 0.16 * ln;
+      var mx = (u0 + u1) * 0.5 - Math.sin(ang) * bend, my = (v0 + v1) * 0.5 + Math.cos(ang) * bend;
+      var light = rf() < 0.56;
+      fCtx.beginPath();
+      fCtx.moveTo((u0 + HWF[0]) * k, (v0 + HWF[1]) * k);
+      fCtx.quadraticCurveTo((mx + HWF[0]) * k, (my + HWF[1]) * k, (u1 + HWF[0]) * k, (v1 + HWF[1]) * k);
+      fCtx.lineWidth = (0.55 + rf() * 0.85) * k;
+      fCtx.strokeStyle = light
+        ? "rgba(250,246,232," + (0.05 + rf() * 0.16).toFixed(3) + ")"
+        : "rgba(112,98,74," + (0.05 + rf() * 0.13).toFixed(3) + ")";
+      fCtx.stroke();
+    }
+    fCtx.restore();
+  }
+
+  function buildShadow() {
+    // a small blurred silhouette of the front sheet (soft shadow cast onto the indigo sheet)
+    var sw = 120, sh = 176;
+    shadowSprite.width = sw; shadowSprite.height = sh;
+    var arr = new Float32Array(sw * sh);
+    for (var j = 0; j < sh; j++) {
+      var v = (j + 0.5) / sh * 2 * HWF[1] - HWF[1];
+      for (var i = 0; i < sw; i++) {
+        var u = (i + 0.5) / sw * 2 * HWF[0] - HWF[0];
+        var sd = Math.max(Math.abs(u) - HWF[0], Math.abs(v) - HWF[1]);
+        arr[j * sw + i] = ss(2, -2, sd);
+      }
+    }
+    // box blur (3 passes, r = 4)
+    var tmp = new Float32Array(sw * sh), r = 4;
+    for (var p = 0; p < 3; p++) {
+      for (var y = 0; y < sh; y++) {
+        for (var x = 0; x < sw; x++) {
+          var s = 0, c = 0;
+          for (var dx = -r; dx <= r; dx++) { var xx = x + dx; if (xx >= 0 && xx < sw) { s += arr[y * sw + xx]; c++; } }
+          tmp[y * sw + x] = s / c;
+        }
+      }
+      for (var y2 = 0; y2 < sh; y2++) {
+        for (var x2 = 0; x2 < sw; x2++) {
+          var s2 = 0, c2 = 0;
+          for (var dy = -r; dy <= r; dy++) { var yy = y2 + dy; if (yy >= 0 && yy < sh) { s2 += tmp[yy * sw + x2]; c2++; } }
+          arr[y2 * sw + x2] = s2 / c2;
+        }
+      }
+    }
+    var im = sCtx.createImageData(sw, sh);
+    for (var q = 0; q < sw * sh; q++) {
+      im.data[q * 4] = 3; im.data[q * 4 + 1] = 5; im.data[q * 4 + 2] = 10;
+      im.data[q * 4 + 3] = Math.round(255 * clamp(arr[q] * 1.15, 0, 1));
+    }
+    sCtx.putImageData(im, 0, 0);
+  }
+
+  function buildFloor() {
+    bgFloor.width = cw; bgFloor.height = chh;
+    var g = bgCtx.createRadialGradient(cw * 0.5, chh * 0.48, 0, cw * 0.5, chh * 0.48, Math.max(cw, chh) * 0.72);
+    g.addColorStop(0, "#0a0c12");
+    g.addColorStop(0.6, "#07080d");
+    g.addColorStop(1, "#040508");
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(0, 0, cw, chh);
+  }
+
+  function buildBloomLayer() {
+    var sw = Math.max(8, Math.round(2 * HWF[0] * k));
+    var sh = Math.max(8, Math.round(2 * HWF[1] * k));
+    bloomLayer.width = sw; bloomLayer.height = sh;
+  }
+
+  function bakeBlooms() {
+    blCtx.setTransform(1, 0, 0, 1, 0, 0);
+    blCtx.clearRect(0, 0, bloomLayer.width, bloomLayer.height);
+    blCtx.setTransform(k, 0, 0, k, HWF[0] * k, HWF[1] * k);
+    for (var i = 0; i < settled.length; i++) {
+      var b = settled[i];
+      drawBloomSprites(blCtx, b.u, b.v, b.R, 1, 1, 0, b.variant || 0);
+    }
+    blCtx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // the dormant seeps of the plate: baked along the seam so the sheet begins already touched by night
+  function seedAmbient() {
+    settled.length = 0;
+    for (var i = 0; i < VENTS.length; i++) {
+      var vv = VENTS[i], tv = vv[0], R = vv[1], ph = vv[2];
+      var p = slitPoint(tv);
+      var off = 3.5 * Math.sin(ph * 2.1 + 0.4);
+      var u = p[0] + off * F1N[0] + 4 * Math.cos(ph * 3.0) * F1D[0];
+      var v = p[1] + off * F1N[1] + 4 * Math.cos(ph * 3.0) * F1D[1];
+      settled.push({ u: u, v: v, R: R * (0.82 + 0.16 * Math.sin(ph * 1.3)), age: 99, ph: ph, variant: i % 3 });
+    }
+  }
+
+  function buildSprites() {
+    k = cw / UW;
+    buildFloor();
+    buildBack();
+    buildFront();
+    buildShadow();
+    buildBloomLayer();
+    bakeBlooms();
+  }
+
+  // ------------------------------------------------------------ bloom sprites (organic ink & moisture blots)
+  var inkSpr = [], moistSpr = [];
+  var BSPR = 128, BSPR_HALF = 64, BINK_R = 54;      // ink radius (rr = 1) sits at 54 px of the 64 px half
+
+  function buildBloomSprites() {
+    var rr = mulberry32(53777);
+    var phases = [0.6, 2.3, 4.4];
+    for (var v = 0; v < 3; v++) {
+      var ph = phases[v], sd = 13.1 + v * 37.7;
+
+      // ---- ink: dense body, broken rims, feathery capillary fringe
+      var ci = document.createElement("canvas"); ci.width = BSPR; ci.height = BSPR;
+      var gx = ci.getContext("2d"), imi = gx.createImageData(BSPR, BSPR), di = imi.data;
+      // ---- moisture: wet darkening + pale tide lines, slightly wider than the ink
+      var cm = document.createElement("canvas"); cm.width = BSPR; cm.height = BSPR;
+      var gm = cm.getContext("2d"), imm = gm.createImageData(BSPR, BSPR), dm = imm.data;
+      var MM = 64 / 1.62;                        // rr = 1 at 39.5 px; sprite spans rr up to 1.62
+
+      for (var j = 0; j < BSPR; j++) {
+        for (var i = 0; i < BSPR; i++) {
+          var o = (j * BSPR + i) * 4;
+          // ----- ink pixel
+          var x = (i + 0.5 - BSPR_HALF) / BINK_R, y = (j + 0.5 - BSPR_HALF) / BINK_R;
+          var r = Math.sqrt(x * x + y * y), th = Math.atan2(y, x);
+          var n1 = vn(x * 2.2 + sd, y * 2.2 + sd * 1.7);
+          var n2 = vn(x * 5.1 + sd * 3, y * 5.1 + sd);
+          var n3 = vn(x * 11.0 + sd, y * 11.0 + sd * 2.3);
+          var rag = 1 + 0.055 * Math.sin(3 * th + ph) + 0.045 * Math.sin(5 * th - ph * 2) + 0.03 * Math.sin(9 * th + ph * 3);
+          var d = r * rag + (n1 - 0.5) * 0.46 + (n2 - 0.5) * 0.24 + (n3 - 0.5) * 0.10;
+          var fill = ss(1.03, 0.16, d); fill = Math.pow(fill, 1.2) * (0.84 + 0.32 * n2);
+          var rim = 0, fr = [0.44, 0.72, 1.0], wk = [0.10, 0.24, 0.56], wd = [0.070, 0.115, 0.165];
+          for (var k = 0; k < 3; k++) {
+            var gate = 0.40 + 0.60 * clamp((Math.sin(th * (3 + k) + ph * (k + 1)) * 0.5 + 0.5) * 1.5, 0, 1);
+            var dd = (d - fr[k] * (1 + 0.05 * (n1 - 0.5))) / (wd[k] * (0.7 + 0.8 * n2));
+            rim = Math.max(rim, Math.exp(-dd * dd) * wk[k] * gate);
+          }
+          rim *= (0.68 + 0.32 * n2);
+          var fing = clamp((Math.sin(th * 41 + ph * 6) * 0.5 + 0.5) * 1.1 + (n3 - 0.42) * 1.7, 0, 1);
+          var fd = (d - 1.04) / (0.20 + 0.16 * (n1 - 0.4));
+          var feather = Math.exp(-fd * fd) * Math.pow(fing, 1.5);
+          var thin = ss(1.26, 0.70, d) * 0.30 * (0.6 + 0.4 * n2);
+          var body = clamp(fill * 0.88 + rim * 0.86, 0, 0.985);
+          // ink colour: dense soot-blue where thick, violet-blue at the thin edges
+          var fv = clamp(fill, 0, 1);
+          var ir = 6 + 7 * (1 - fv), ig = 8 + 4 * (1 - fv), ib = 17 + 16 * (1 - fv);
+          // layer: thin / feather (violet) under body (dark)
+          var aT = clamp(thin + feather * 0.55, 0, 1);
+          var aB = body;
+          var iA = aB + aT * (1 - aB);
+          if (iA > 0.004) {
+            var cr = (ir * aB + 20 * aT * (1 - aB)) / iA;
+            var cg = (ig * aB + 16 * aT * (1 - aB)) / iA;
+            var cb = (ib * aB + 42 * aT * (1 - aB)) / iA;
+            di[o] = cr; di[o + 1] = cg; di[o + 2] = cb; di[o + 3] = Math.round(255 * clamp(iA, 0, 1));
+          }
+
+          // ----- moisture pixel (same noise field, mapped to rr up to 1.62)
+          var xm = (i + 0.5 - BSPR_HALF) / MM, ym = (j + 0.5 - BSPR_HALF) / MM;
+          var r2 = Math.sqrt(xm * xm + ym * ym), th2 = Math.atan2(ym, xm);
+          var m1 = vn(xm * 1.7 + sd, ym * 1.7 + sd * 1.7);
+          var m2 = vn(xm * 4.2 + sd * 3, ym * 4.2 + sd);
+          var m3 = vn(xm * 9.0 + sd, ym * 9.0 + sd * 2.3);
+          var rag2 = 1 + 0.06 * Math.sin(3 * th2 + ph) + 0.05 * Math.sin(5 * th2 - ph * 2) + 0.03 * Math.sin(9 * th2 + ph * 3);
+          var dm2 = r2 * rag2 + (m1 - 0.5) * 0.20 + (m2 - 0.5) * 0.11;
+          var wet = ss(1.58, 0.40, dm2);
+          var t1 = Math.exp(-Math.pow((dm2 - 1.55) / 0.055, 2)) * (0.42 + 0.58 * Math.pow(Math.sin(th2 * 5 + ph), 2)) * (0.55 + 0.45 * m2);
+          var t2 = Math.exp(-Math.pow((dm2 - 0.86) / 0.06, 2)) * 0.45 * (0.4 + 0.6 * m2);
+          var aw = 0.14 * wet, at = clamp(t1 * 0.25 + t2 * 0.42, 0, 1);
+          var mw = 22, mg = 34, mb2 = 58, tr = 206, tg = 200, tb = 182;
+          var wA = 1 - (1 - aw) * (1 - at * 0);   // wet layer first, tide over it
+          var mA = at + aw * (1 - at);
+          if (mA > 0.004) {
+            var mr = (tr * at + mw * aw * (1 - at)) / mA;
+            var mgg = (tg * at + mg * aw * (1 - at)) / mA;
+            var mbb = (tb * at + mb2 * aw * (1 - at)) / mA;
+            dm[o] = mr; dm[o + 1] = mgg; dm[o + 2] = mbb; dm[o + 3] = Math.round(255 * clamp(mA, 0, 1));
+          }
+        }
+      }
+      gx.putImageData(imi, 0, 0); gm.putImageData(imm, 0, 0);
+      inkSpr.push(ci); moistSpr.push(cm);
+    }
+  }
+
+  // draw one bloom (moisture runs ahead faster, ink follows slower, a gold ring of light spreads ahead of both)
+  function drawBloomSprites(g, u, v, R, kInk, kMoist, kGold, variant) {
+    var vv = variant % 3;
+    if (kMoist > 0.02) {
+      var sm = R * (0.30 + 0.70 * kMoist);
+      g.globalAlpha = Math.min(1, 0.15 + kMoist) * 0.96;
+      g.drawImage(moistSpr[vv], u - 1.62 * sm, v - 1.62 * sm, 3.24 * sm, 3.24 * sm);
+    }
+    if (kInk > 0.02) {
+      var si = R * (0.22 + 0.78 * kInk);
+      g.globalAlpha = Math.min(1, 0.18 + kInk * 1.1);
+      g.drawImage(inkSpr[vv], u - 1.185 * si, v - 1.185 * si, 2.37 * si, 2.37 * si);
+    }
+    g.globalAlpha = 1;
+    if (kGold > 0.01) {
+      var Rg = R * 1.18;
+      var ga = Math.min(1, kGold);
+      var rg = Rg * (0.55 + 0.5 * ga);
+      g.strokeStyle = "rgba(238,190,102," + (0.16 * ga).toFixed(3) + ")";
+      g.lineWidth = 5.0;
+      g.beginPath(); g.arc(u, v, rg, 0, TAU); g.stroke();
+      g.strokeStyle = "rgba(255,222,142," + (0.62 * ga).toFixed(3) + ")";
+      g.lineWidth = 1.05;
+      g.beginPath(); g.arc(u, v, rg, 0, TAU); g.stroke();
+    }
+  }
+
+  // ------------------------------------------------------------ front-sheet transform helpers
+  function frontPose() {
+    // breathing drift when idle
+    var br = Math.sin(simTime * 0.21);
+    var br2 = Math.sin(simTime * 0.13 + 1.3);
+    return {
+      cx: CXF + txF + br2 * 2.2,
+      cy: CYF + tyF + br * 1.8,
+      rot: ROTF0 + rotShift + br * 0.0022,
+      gap: clamp(gap + br * 0.022, 0, 1)
+    };
+  }
+  function backPose() {
+    return { cx: CXB, cy: CYB, rot: ROTB0 + Math.sin(simTime * 0.17) * 0.0020 };
+  }
+  function canvasToUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return [(clientX - r.left) / r.width * UW, (clientY - r.top) / r.height * UH];
+  }
+
+  // ------------------------------------------------------------ moiré layer (low-res, dynamic)
+  function updateMoire() {
+    if (!moireImg) moireImg = mCtx.createImageData(MGW, MGH);
+    var d = moireImg.data;
+    var fp = frontPose(), bp = backPose();
+    var cF = Math.cos(fp.rot), sF = Math.sin(fp.rot);
+    var cB = Math.cos(bp.rot), sB = Math.sin(bp.rot);
+    var ph0 = 0.45 + simTime * 0.16;
+    var idx = 0;
+    for (var gy = 0; gy < MGH; gy++) {
+      var Y = (gy + 0.5) / MGH * UH;
+      for (var gx = 0; gx < MGW; gx++) {
+        var X = (gx + 0.5) / MGW * UW;
+        var dxF = X - fp.cx, dyF = Y - fp.cy;
+        var uF = dxF * cF + dyF * sF, vF = -dxF * sF + dyF * cF;
+        var dxB = X - bp.cx, dyB = Y - bp.cy;
+        var uB = dxB * cB + dyB * sB, vB = -dxB * sB + dyB * cB;
+        var eF = Math.min(HWF[0] - Math.abs(uF), HWF[1] - Math.abs(vF));
+        var eB = Math.min(HWB[0] - Math.abs(uB), HWB[1] - Math.abs(vB));
+        var inside = ss(0, 7, Math.min(eF, eB));
+        if (inside <= 0.004) { d[idx + 3] = 0; idx += 4; continue; }
+        var wFX = 8.5 * Math.sin(Y / 118 + 0.7) + 5.5 * Math.sin((X * 0.6 + Y * 0.3) / 92 + 2.1) + 3 * Math.sin(Y / 44 + X / 140 + 0.4);
+        var wBX = 7.5 * Math.sin(Y / 104 + 2.4) + 6 * Math.sin((X * 0.5 - Y * 0.4) / 86 + 0.2) + 2.8 * Math.sin(X / 47 + Y / 150 + 1.1);
+        var m = Math.cos(TAU * vF / PF - TAU * vB / PB + (wFX - wBX) + ph0);
+        var gv = 128 + 34 * m;
+        d[idx] = clamp(gv + 11 * m, 0, 255);
+        d[idx + 1] = clamp(gv + 3 * m, 0, 255);
+        d[idx + 2] = clamp(gv - 10 * m, 0, 255);
+        d[idx + 3] = Math.round(255 * inside);
+        idx += 4;
+      }
+    }
+    mCtx.putImageData(moireImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ slit light (front-local)
+  function slitPoint(t) {
+    var w = 1.2 * Math.sin(t / 20.7 + 0.3);
+    return [F1P[0] + t * F1D[0] + w * F1N[0], F1P[1] + t * F1D[1] + w * F1N[1]];
+  }
+  function slitPath(g, t0, t1, n) {
+    g.beginPath();
+    for (var i = 0; i <= n; i++) {
+      var t = t0 + (t1 - t0) * i / n;
+      var p = slitPoint(t);
+      if (i === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
+    }
+  }
+
+  // gold flecks that rest along the slit and on the fold crest (front-local, fixed)
+  var flecks = (function () {
+    var rf = mulberry32(53909), out = [];
+    for (var i = 0; i < 170; i++) {
+      var t = rf() * (SLIT1 - SLIT0 + 20) + SLIT0 - 10;
+      var g = (rf() + rf() + rf() - 1.5) * 8.5;
+      var sz = (0.7 + rf() * 1.9) * (0.55 + 0.55 * Math.exp(-Math.abs(g) / 9));
+      out.push({ t: t, q: g, sz: sz, ph: rf() * TAU, sp: 0.4 + rf() * 0.8, warm: rf() });
+    }
+    for (var j = 0; j < 24; j++) {
+      var t2 = (rf() * 2 - 1) * 660, q2 = (rf() * 2 - 1) * 2.2;
+      out.push({ t: t2, q: q2, sz: 0.45 + rf() * 0.9, ph: rf() * TAU, sp: 0.2 + rf() * 0.4, warm: rf() });
+    }
+    return out;
+  })();
+
+  // drifting motes of night moisture (front-local, looping)
+  var motes = (function () {
+    var rf = mulberry32(53219), out = [];
+    for (var i = 0; i < 64; i++) {
+      out.push({
+        t: SLIT0 + rf() * (SLIT1 - SLIT0 + 80) - 40,
+        side: rf() < 0.5 ? -1 : 1,
+        off: rf(),
+        sp: 0.016 + rf() * 0.028,
+        len: 14 + rf() * 30,
+        sz: 0.6 + rf() * 1.15,
+        ph: rf() * TAU
+      });
+    }
+    return out;
+  })();
+
+  function drawSlitAndMotes(g) {
+    var t = simTime;
+    var breath = 0.78 + 0.22 * Math.sin(t * 0.9);
+
+    // --- the slit: a hair-thin gold seam breathing in and out along the fold
+    g.save();
+    g.lineCap = "round"; g.lineJoin = "round";
+    // soft halo along the whole slit
+    slitPath(g, SLIT0, SLIT1, 56);
+    g.strokeStyle = "rgba(206,150,66," + (0.085 * breath).toFixed(3) + ")";
+    g.lineWidth = 8.0; g.stroke();
+    slitPath(g, SLIT0, SLIT1, 56);
+    g.strokeStyle = "rgba(214,160,74," + (0.17 * breath).toFixed(3) + ")";
+    g.lineWidth = 2.6; g.stroke();
+    // base seam, slowly running dash
+    slitPath(g, SLIT0, SLIT1, 56);
+    g.setLineDash([16, 7]);
+    g.lineDashOffset = -t * 5.0;
+    g.strokeStyle = "rgba(240,196,112," + (0.58 * breath).toFixed(3) + ")";
+    g.lineWidth = 0.95; g.stroke();
+    g.setLineDash([]);
+    // three travelling highlights — the light moves along the gap
+    for (var s = 0; s < 3; s++) {
+      var mid = (SLIT0 + SLIT1) * 0.5 + (SLIT1 - SLIT0) * 0.30 * Math.sin(t * (0.11 + 0.035 * s) + s * 2.1);
+      var L = 62 + 20 * Math.sin(t * 0.23 + s);
+      var a0 = Math.max(SLIT0, mid - L), a1 = Math.min(SLIT1, mid + L);
+      if (a1 - a0 < 12) continue;
+      var hm = 0.72 + 0.28 * Math.sin(t * 0.7 + s * 1.7);
+      slitPath(g, a0, a1, 18);
+      g.strokeStyle = "rgba(236,182,90," + (0.20 * hm).toFixed(3) + ")";
+      g.lineWidth = 5.0; g.stroke();
+      slitPath(g, a0, a1, 18);
+      g.strokeStyle = "rgba(255,232,176," + (0.95 * hm).toFixed(3) + ")";
+      g.lineWidth = 1.2; g.stroke();
+      slitPath(g, a0 + (a1 - a0) * 0.3, a1 - (a1 - a0) * 0.3, 10);
+      g.strokeStyle = "rgba(255,246,214," + (0.55 * hm).toFixed(3) + ")";
+      g.lineWidth = 0.55; g.stroke();
+    }
+    // flecks resting along the seam, twinkling very slightly
+    for (var i = 0; i < flecks.length; i++) {
+      var f = flecks[i];
+      var tw = 0.42 + 0.50 * (0.5 + 0.5 * Math.sin(t * f.sp + f.ph));
+      var p = slitPoint(f.t);
+      var x = p[0] + f.q * F1N[0], y = p[1] + f.q * F1N[1];
+      g.fillStyle = f.warm < 0.5
+        ? "rgba(248,214,138," + (tw * 0.80).toFixed(3) + ")"
+        : "rgba(206,156,74," + (tw * 0.72).toFixed(3) + ")";
+      g.beginPath(); g.arc(x, y, f.sz, 0, TAU); g.fill();
+    }
+    // motes of moisture drifting outward from the slit
+    for (var m = 0; m < motes.length; m++) {
+      var mo = motes[m];
+      var ph = ((t * mo.sp + mo.off) % 1 + 1) % 1;
+      var dist = 3 + ph * mo.len;
+      var q = 4 + dist;
+      var xm = F1P[0] + mo.t * F1D[0] + mo.side * q * F1N[0];
+      var ym = F1P[1] + mo.t * F1D[1] + mo.side * q * F1N[1];
+      var al = Math.sin(ph * PI) * 0.42;
+      g.fillStyle = "rgba(176,196,222," + al.toFixed(3) + ")";
+      g.beginPath(); g.arc(xm, ym, mo.sz * (1 - 0.3 * ph), 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  // dormant vents that breathe slowly along the seam even when untouched
+  function drawAmbient(g) {
+    var t = simTime;
+    for (var i = 0; i < VENTS.length; i++) {
+      var vv = VENTS[i], tv = vv[0], R = vv[1], ph = vv[2];
+      var p = slitPoint(tv);
+      var u = p[0] + 3 * F1N[0], v = p[1] + 3 * F1N[1];
+      var puls = 0.5 + 0.5 * Math.sin(t * 0.33 + ph * 1.9);
+      // only the moisture halo breathes: a slow tide widening and fading around each vent
+      var sm = R * (0.86 + 0.10 * puls) * 1.62;
+      g.globalAlpha = 0.10 + 0.20 * puls;
+      g.drawImage(moistSpr[i % 3], u - sm, v - sm, sm * 2, sm * 2);
+    }
+    g.globalAlpha = 1;
+  }
+
+  // ------------------------------------------------------------ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, filt = null, oscs = [], isOn = false;
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      filt = ac.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 420; filt.Q.value = 0.7;
+      filt.connect(master); master.connect(ac.destination);
+      var fr = [55.0, 82.4, 110.5, 164.8];
+      for (var i = 0; i < fr.length; i++) {
+        var o = ac.createOscillator();
+        o.type = (i % 2) ? "sine" : "triangle";
+        o.frequency.value = fr[i];
+        var g = ac.createGain(); g.gain.value = 0.20 / (i + 1);
+        o.connect(g); g.connect(filt); o.start();
+        oscs.push({ o: o, g: g, f: fr[i] });
+      }
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.17, ac.currentTime, 0.45); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.22);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    function strike(nx, ny, amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var f = 262 * Math.pow(2, (0.5 - ny) * 0.9 + (nx - 0.5) * 0.25);
+      var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(f, t0);
+      o.frequency.exponentialRampToValueAtTime(f * 0.82, t0 + 1.4);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.14 * (0.5 + amp), t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.7);
+      o.connect(g); g.connect(filt);
+      o.start(t0); o.stop(t0 + 1.9);
+    }
+    function tick(energy) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      filt.frequency.setTargetAtTime(360 + 780 * energy, t0, 0.35);
+      for (var i = 0; i < oscs.length; i++) {
+        var s = oscs[i];
+        s.o.frequency.setTargetAtTime(s.f * (1 + 0.004 * energy * Math.sin(t0 * 0.6 + i)), t0, 0.5);
+      }
+    }
+    return { setOn: setOn, strike: strike, tick: tick, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ pointer & bloom logic
+  var ptr = {
+    down: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0,
+    dragging: false, charge: 0, u: 0, v: 0, inside: false,
+    rot0: 0, gap0: 0, tx0: 0, ty0: 0
+  };
+  var energy = 0;
+
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+
+  function spawnBloom(u, v, charge01) {
+    var rf = Math.random;
+    var R = (70 + 54 * rf()) * (0.72 + 0.62 * charge01);
+    blooms.push({ u: u, v: v, R: R, age: 0, ph: rf() * TAU, variant: Math.floor(rf() * 3) });
+    if (blooms.length > 14) {
+      // push the oldest straight into the settled layer
+      settleOldest();
+    }
+  }
+  function settleOldest() {
+    if (!blooms.length) return;
+    var b = blooms.shift();
+    settled.push(b);
+    if (settled.length > MAX_SETTLED) settled.shift();
+    bakeBlooms();
+  }
+
+  function pointerDownAt(ux, uy) {
+    hideHint();
+    var fp = frontPose();
+    var dx = ux - fp.cx, dy = uy - fp.cy;
+    var c = Math.cos(fp.rot), s = Math.sin(fp.rot);
+    var lu = dx * c + dy * s, lv = -dx * s + dy * c;
+    ptr.down = true; ptr.dragging = false; ptr.charge = 0;
+    ptr.x0 = ux; ptr.y0 = uy; ptr.lx = ux; ptr.ly = uy;
+    ptr.u = lu; ptr.v = lv;
+    ptr.inside = Math.abs(lu) < HWF[0] - 6 && Math.abs(lv) < HWF[1] - 6;
+    ptr.rot0 = rotShift; ptr.gap0 = gap; ptr.tx0 = txF; ptr.ty0 = tyF;
+    Sound.strike(ux / UW, uy / UH, 0.25);
+  }
+  function pointerMoveAt(ux, uy) {
+    if (!ptr.down) return;
+    var dxU = ux - ptr.x0, dyU = uy - ptr.y0;
+    if (!ptr.dragging && (dxU * dxU + dyU * dyU) > 14 * 14) ptr.dragging = true;
+    if (ptr.dragging) {
+      // horizontal drag slips the front sheet's angle; vertical drag parts the sheets
+      rotShift = clamp(ptr.rot0 + dxU * 0.00046, -0.20, 0.20);
+      gap = clamp(ptr.gap0 + dyU * 0.0021, 0, 1);
+      txF = clamp(ptr.tx0 + dxU * 0.16, -34, 34);
+      tyF = clamp(ptr.ty0 + dyU * 0.16, -34, 34);
+      moireDirty = true;
+      syncAxis();
+    }
+    ptr.lx = ux; ptr.ly = uy;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    ptr.down = false;
+    if (!ptr.dragging) {
+      if (ptr.inside) {
+        spawnBloom(ptr.u, ptr.v, clamp(ptr.charge, 0, 1));
+        Sound.strike(ptr.u / UW * 0 + 0.5, 0.5 - ptr.v / UH, 0.25 + 0.5 * clamp(ptr.charge, 0, 1));
+      }
+    }
+    ptr.dragging = false;
+    ptr.charge = 0;
+  }
+
+  function toSheetXY(e) { return canvasToUnits(e.clientX, e.clientY); }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toSheetXY(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toSheetXY(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ the sheet-gap slider
+  var axisDrag = false;
+  function gapWord(v) { return v < 0.22 ? "touching" : (v < 0.72 ? "breathing" : "parted"); }
+  function syncAxis() {
+    axisKnob.style.left = (gap * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(gap * 100));
+    axisVal.textContent = gapWord(gap);
+  }
+  function setGap(v) { gap = clamp(v, 0, 1); moireDirty = true; syncAxis(); }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setGap((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    axisDrag = true; axisFromX(e.clientX); e.preventDefault();
+  }, { passive: false });
+  axis.addEventListener("pointermove", function (e) {
+    if (!axisDrag) return;
+    axisFromX(e.clientX); e.preventDefault();
+  }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setGap(gap - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setGap(gap + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setGap(0); e.preventDefault(); }
+    else if (e.key === "End") { setGap(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ render
+  function render() {
+    if (!cw || !chh) return;
+    var tR0 = (window.performance && performance.now) ? performance.now() : 0;
+    var fp = frontPose(), bp = backPose();
+    var g = ctx;
+
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "medium";
+    g.drawImage(bgFloor, 0, 0);
+
+    g.setTransform(k, 0, 0, k, 0, 0);
+
+    // --- back sheet (indigo night)
+    g.save();
+    g.translate(bp.cx, bp.cy); g.rotate(bp.rot);
+    g.drawImage(backSprite, -HWB[0], -HWB[1], HWB[0] * 2, HWB[1] * 2);
+    g.restore();
+
+    // --- shadow of the front sheet, cast further as the gap widens
+    var shx = 5 + 9 * fp.gap, shy = 8 + 15 * fp.gap;
+    g.save();
+    g.translate(fp.cx + shx, fp.cy + shy); g.rotate(fp.rot);
+    g.globalAlpha = clamp(0.26 + 0.36 * fp.gap, 0, 0.80);
+    var ss_ = 1 + 0.05 * fp.gap;
+    g.drawImage(shadowSprite, -HWF[0] * ss_, -HWF[1] * ss_, HWF[0] * 2 * ss_, HWF[1] * 2 * ss_);
+    g.restore();
+
+    // --- front sheet (thin hanji, translucent)
+    g.save();
+    g.translate(fp.cx, fp.cy); g.rotate(fp.rot);
+    g.globalAlpha = clamp(0.25 + 0.17 * fp.gap, 0, 0.62);
+    g.drawImage(frontSprite, -HWF[0], -HWF[1], HWF[0] * 2, HWF[1] * 2);
+    g.restore();
+
+    // --- moiré: the two moulds meeting through the translucent sheet
+    moireAge++;
+    if (moireDirty || moireAge >= 2) { updateMoire(); moireDirty = false; moireAge = 0; }
+    g.save();
+    g.globalCompositeOperation = "overlay";
+    g.globalAlpha = MOIRE_GAIN;
+    g.drawImage(moireC, 0, 0, UW, UH);
+    g.restore();
+
+    // --- front-local layers: seeps, blooms, slit light, motes
+    g.save();
+    g.translate(fp.cx, fp.cy); g.rotate(fp.rot);
+
+    drawAmbient(g);
+
+    // settled blooms baked in the sheet's own frame (breathing gently)
+    g.globalAlpha = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(simTime * 0.45));
+    g.drawImage(bloomLayer, -HWF[0], -HWF[1], HWF[0] * 2, HWF[1] * 2);
+    g.globalAlpha = 1;
+
+    // active blooms
+    for (var i = 0; i < blooms.length; i++) {
+      var b = blooms[i];
+      var kInk = 1 - Math.exp(-b.age * 0.52);
+      var kMoist = 1 - Math.exp(-b.age * 2.3);
+      var kGold = b.age < 0.12 ? b.age / 0.12 : Math.max(0, 1 - (b.age - 0.12) / 1.7);
+      drawBloomSprites(g, b.u, b.v, b.R, kInk, kMoist, kGold, b.variant || 0);
+    }
+
+    // a small golden ring gathering under a held finger
+    if (ptr.down && !ptr.dragging && ptr.inside) {
+      var rr = 4 + 12 * clamp(ptr.charge, 0, 1);
+      g.strokeStyle = "rgba(255,224,150," + (0.30 + 0.5 * clamp(ptr.charge, 0, 1)).toFixed(3) + ")";
+      g.lineWidth = 0.9;
+      g.beginPath(); g.arc(ptr.u, ptr.v, rr, 0, TAU); g.stroke();
+    }
+
+    drawSlitAndMotes(g);
+    g.restore();
+
+    // --- a slow light passing over the whole sheet
+    var sh = 0.5 + 0.5 * Math.sin(simTime * 0.16);
+    var lg = g.createLinearGradient(UW * (0.1 + 0.8 * sh) - 340, 0, UW * (0.1 + 0.8 * sh) + 340, UH);
+    lg.addColorStop(0, "rgba(255,246,220,0)");
+    lg.addColorStop(0.5, "rgba(255,246,220,0.028)");
+    lg.addColorStop(1, "rgba(255,246,220,0)");
+    g.globalCompositeOperation = "screen";
+    g.fillStyle = lg; g.fillRect(0, 0, UW, UH);
+    g.globalCompositeOperation = "source-over";
+
+    if (tR0) { var dtm = performance.now() - tR0; renderMs += (dtm - renderMs) * 0.1; }
+  }
+
+  // ------------------------------------------------------------ step & loop
+  var raf = 0, last = 0;
+
+  function step(dt) {
+    simTime += dt;
+    frameNo++;
+
+    if (ptr.down && !ptr.dragging) ptr.charge = clamp(ptr.charge + dt / 1.5, 0, 1);
+
+    // let active blooms grow; settle them once they have come to rest
+    for (var i = blooms.length - 1; i >= 0; i--) {
+      var b = blooms[i];
+      b.age += dt;
+      if (b.age > 9.5) { blooms.splice(i, 1); settled.push(b); bakeBlooms(); }
+    }
+    if (settled.length > MAX_SETTLED) { settled.splice(0, settled.length - MAX_SETTLED); bakeBlooms(); }
+
+    energy += (Math.min(1, ptr.charge * 0.7 + 0.15 * Math.min(1, blooms.length / 4)) - energy) * Math.min(1, dt * 3);
+    if (Sound.isOn() && frameNo % 4 === 0) Sound.tick(energy);
+  }
+
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 22.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 0.9 && resScale > MIN_RES + 0.001) {
+      resScale = Math.max(MIN_RES, resScale - 0.2); slowTime = 0; layout();
+    } else if (fastTime > 3.2 && resScale < 0.999) {
+      resScale = Math.min(1.0, resScale + 0.2); fastTime = 0; layout();
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.06, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    step(dt);
+    render();
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    handleAdaptive(rawDt);
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    buildSprites();
+    render();
+  }
+
+  function newSheet() {
+    blooms.length = 0;
+    settled.length = 0;
+    seedAmbient();
+    gap = GAP_DEFAULT;
+    rotShift = 0; txF = 0; tyF = 0;
+    ptr.down = false; ptr.dragging = false; ptr.charge = 0;
+    simTime = 0;
+    moireDirty = true;
+    syncAxis();
+    bakeBlooms();
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-night-between-two-sheets.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newSheet);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) layout();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  syncAxis();
+  buildBloomSprites();
+  seedAmbient();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simTime = 0;
+  start();
+
+  // for checks and stills
+  window.ChiSheets = {
+    state: function () {
+      return {
+        t: simTime, gap: gap, rotShift: rotShift, tx: txF, ty: tyF,
+        blooms: blooms.length, settled: settled.length,
+        resScale: resScale, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        frameMs: frameMs, renderMs: renderMs, raf: !!raf, sound: Sound.isOn()
+      };
+    },
+    reset: newSheet,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setGap: setGap,
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    bloomsList: function () {
+      return blooms.map(function (b) { return { u: +b.u.toFixed(1), v: +b.v.toFixed(1), R: +b.R.toFixed(1), age: +b.age.toFixed(2) }; });
+    }
+  };
+})();
+</script>
+</body>
+</html>

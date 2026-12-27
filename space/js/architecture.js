@@ -828,6 +828,276 @@ function coordsWallMaterial() {
   });
 }
 
+
+/* ---------------------------------------------------- room 53 wall painting */
+// The side walls of room LIX are painted in the shader itself: a thin sheet of hanji laid slightly out of
+// register (+3.2°) over a deep indigo sheet (−2.8°), so that where the two overlap their laid lines fall
+// out of step and beat into a moiré of slow waves — a pattern that exists only where both sheets are
+// present. Along a diagonal fold the papers part into a hair-thin slit where a fine gold-ochre light
+// catches, broken and resumed, with flakes of gold leaf and dust around it. From openings along the slit
+// the night's moisture seeps out first, wide and fast, leaving pale tide lines, and ink follows more
+// slowly, dense and dark, in blue-violet blooms with layered rims and feathered edges.
+
+function twoSheetsWallMaterial() {
+  // room 53 — night between two sheets: deep indigo under thin translucent hanji; gold in the slit.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float gs(float t, float s){ t = t / s; return exp(-t * t); }
+
+      // one seeping opening along the slit: moisture (wide, fast), ink (slow, dense) with rims and feather
+      void seep(float sw, float nw, float xc, float R, float ph, float drift, float fine, float fiber,
+                out float wet, out float tide, out float fill, out float rim, out float feather, out float thinS){
+        float s_ = sw - xc;
+        float n_ = nw - drift + 0.10 * sin(s_ / 0.85 + ph) + 0.05 * sin(s_ / 0.33 + ph * 1.9);
+        float ss_ = s_ / 1.58;
+        float d = sqrt(ss_ * ss_ + n_ * n_);
+        float ang = atan(n_, s_);
+        float rag = 1.0 + 0.060 * sin(3.0 * ang + ph * 2.0) + 0.048 * sin(5.0 * ang - ph)
+                  + 0.034 * sin(9.0 * ang + ph * 3.1) + 0.020 * sin(15.0 * ang + ph * 4.3);
+        d = d * rag + 0.10 * (fine - 0.5) + 0.06 * (fiber - 0.5);
+
+        // moisture: runs far ahead, faster
+        float Rm = R * (1.60 + 0.22 * sin(ph * 1.7));
+        wet = smoothstep(Rm * 1.05, Rm * 0.42, d);
+        float sn5 = sin(ang * 5.0 + ph);
+        float tl = gs(d - Rm * (1.0 + 0.07 * (fiber - 0.5)), 0.035 + 0.02 * fine) * (0.42 + 0.58 * sn5 * sn5) * (0.55 + 0.45 * fiber);
+        float tl2 = gs(d - Rm * 1.62, 0.040 + 0.02 * fine) * 0.26 * (0.4 + 0.6 * fiber);
+        tide = max(tl, tl2);
+
+        // ink: slower, denser, with several fronts and rims
+        fill = pow(smoothstep(R * 1.03, R * 0.16, d), 1.25) * (0.84 + 0.32 * fiber);
+        float g0 = 0.40 + 0.60 * clamp((sin(ang * 3.0 + ph) * 0.5 + 0.5) * 1.5, 0.0, 1.0);
+        float g1 = 0.40 + 0.60 * clamp((sin(ang * 4.0 + ph * 2.0) * 0.5 + 0.5) * 1.5, 0.0, 1.0);
+        float g2 = 0.40 + 0.60 * clamp((sin(ang * 5.0 + ph * 3.0) * 0.5 + 0.5) * 1.5, 0.0, 1.0);
+        rim = gs(d - R * 0.44, 0.026) * 0.10 * g0
+            + gs(d - R * 0.72, 0.038) * 0.24 * g1
+            + gs(d - R * 1.00, 0.060) * 0.56 * g2;
+        rim *= (0.68 + 0.32 * fiber);
+        // feathery capillary fringe breathing just past the front
+        float fingers = clamp((sin(ang * 41.0 + ph * 6.0) * 0.5 + 0.5) * 1.3 + (fine - 0.42) * 1.8, 0.0, 1.0);
+        feather = gs(d - R * 1.04, 0.10 + 0.08 * (fiber - 0.4)) * pow(fingers, 1.4) * 0.95;
+        // thin translucent stain spreading wider than the dense body
+        thinS = smoothstep(R * 1.26, R * 0.70, d) * 0.40 * (0.6 + 0.4 * fiber);
+      }
+
+      void main(){
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y;
+        float edge = min(min(vUv.x, 1.0 - vUv.x) * uW, min(vUv.y, 1.0 - vUv.y) * uH);
+
+        // ---- shared noise fields
+        float nA = vn(vec2(x * 0.42 + 1.3, y * 0.60 + 2.1));
+        float nB = vn(vec2(x * 1.15 + 4.2, y * 1.55 + 0.7));
+        float nC = vn(vec2(x * 3.4 + 9.1, y * 4.3 + 3.3));
+        float nD = vn(vec2(x * 11.0 + 2.7, y * 12.0 + 5.5));
+        float nE = vn(vec2(x * 1.7 + 21.0, y * 1.7 + 6.0));
+        float fib1 = vn(vec2(x * 0.75 + 5.0, y * 15.0));
+        float fib2 = vn(vec2(x * 16.0 + 2.0, y * 0.95 + 3.0));
+        float fib3 = vn(vec2(x * 7.0 + 1.7, y * 8.0 + 8.1));
+
+        // ---- sheet frames: the thin hanji (front) lies +3.2 deg, the deep indigo sheet (back) -2.8 deg
+        float cA = cos(0.056), sA = sin(0.056);
+        vec2 qA = vec2(cA * x + sA * y, -sA * x + cA * y);
+        float cB = cos(-0.049), sB = sin(-0.049);
+        vec2 qB = vec2(cB * x + sB * y, -sB * x + cB * y);
+
+        // ---- deckle edges (torn edges of both sheets)
+        float sdA = max(abs(qA.x) - 5.50, abs(qA.y) - 2.34);
+        float wobA = (nC - 0.5) * 0.15 + (nD - 0.5) * 0.05 + 0.040 * sin(y * 0.85 + 0.6) + 0.026 * sin(x * 1.15 + 1.9);
+        float dA = sdA + wobA;
+        float maskA = smoothstep(0.014, -0.014, dA);
+        float sdB = max(abs(qB.x) - 5.88, abs(qB.y) - 2.56);
+        float wobB = (nC * 0.7 + nB * 0.3 - 0.5) * 0.14 + (nD - 0.5) * 0.05 + 0.034 * sin(y * 0.75 + 2.2) + 0.022 * sin(x * 1.05 + 0.4);
+        float dB = sdB + wobB;
+        float maskB = smoothstep(0.014, -0.014, dB);
+
+        // ---- the floor of the night below both sheets
+        vec3 floorCol = vec3(0.016, 0.020, 0.030) * (0.8 + 0.5 * nA);
+
+        // ---- back sheet — the indigo night
+        float gx_ = (x - 3.5) / 3.0, gy_ = (y - 1.2) / 1.9;
+        float glow = exp(-(gx_ * gx_ + gy_ * gy_)) * (0.50 + 0.65 * nA);
+        glow = clamp(glow, 0.0, 1.0);
+        float deep = smoothstep(0.15, 0.95, 0.55 * (0.5 - x / 12.2) + 0.45 * (0.5 - y / 5.4) + 0.35 * (nA - 0.5));
+        vec3 indM = vec3(0.050, 0.082, 0.170);
+        vec3 indHi = vec3(0.105, 0.155, 0.275);
+        vec3 indD = vec3(0.020, 0.032, 0.080);
+        float cloud = smoothstep(0.32, 0.68, nA * 0.6 + nB * 0.4);
+        vec3 back = mix(indM, indHi, 0.55 * cloud);
+        back = mix(back, indD, 0.52 * deep);
+        back = mix(back, indHi, 0.55 * glow);
+        back *= 0.84 + 0.32 * nE;
+
+        // ribs and chain lines of the indigo mould, and its two soft creases
+        float warpB = (nE - 0.5) * 21.0 + ((nB + nD) * 0.5 - 0.5) * 11.0 + 0.7;
+        float phB = 6.2831853 * qB.y / 0.098 + warpB;
+        float ridgeB = pow(0.5 + 0.5 * cos(phB), 4.0);
+        float sheen = 0.30 + 0.70 * clamp(glow * 1.15 + 0.20 * cloud, 0.0, 1.0);
+        back += indHi * (0.20 * ridgeB * sheen);
+        float triB = abs(fract(qB.x / 2.85 + 0.81) - 0.5) * 2.0;
+        back += indHi * (0.14 * gs(triB, 0.030) * sheen);
+        float cr1 = qB.y - (0.62 * qB.x - 1.7) + (nC - 0.5) * 0.30;
+        back *= 1.0 + 0.17 * (cr1 / 0.15) * gs(cr1, 0.15);
+        back += indHi * (0.08 * gs(cr1, 0.025));
+        float cr2 = qB.y - (-0.45 * qB.x + 0.9) + (nC - 0.5) * 0.30;
+        back *= 1.0 + 0.17 * (cr2 / 0.15) * gs(cr2, 0.15);
+        back += indHi * (0.08 * gs(cr2, 0.025));
+        // pale fibres of the indigo sheet
+        back += vec3(0.16, 0.25, 0.42) * (0.34 * smoothstep(0.80, 0.98, fib3) * (0.45 + 0.55 * sheen));
+        back += indHi * (0.16 * gs(dB, 0.030));
+
+        // ---- front sheet — thin hanji
+        float warm = smoothstep(0.20, 0.95, 0.52 * (0.5 - x / 12.2) + 0.42 * (0.5 - y / 5.4) + 0.42 * (nA - 0.5));
+        vec3 hanji = vec3(0.640, 0.600, 0.515);
+        vec3 hanjiHi = vec3(0.840, 0.795, 0.685);
+        vec3 front = mix(hanji, hanjiHi, 0.60 * warm);
+        front *= 0.885 + 0.215 * warm;
+        front *= 0.93 + 0.13 * nB;
+        float aged = smoothstep(-0.55, 0.0, dA) * (0.55 + 0.45 * nC);
+        front = mix(front, vec3(0.585, 0.530, 0.415), 0.22 * aged);
+        front *= 0.90 + 0.16 * smoothstep(0.30, 0.95, fib1);
+        front *= 1.0 - 0.10 * smoothstep(0.55, 0.95, fib2);
+        front += vec3(0.90, 0.86, 0.76) * (0.09 * smoothstep(0.82, 0.99, fib3));
+
+        // ---- the main fold and the soft second fold (across the hanji)
+        float f1 = y - (0.165 * x + 0.235 * sin(x * 0.40 + 0.5) + 0.060 * sin(x * 1.30 + 1.9) + 0.10 * (nE - 0.5));
+        float f2 = y - (-0.125 * x + 0.32 + 0.12 * sin(x * 0.46 + 2.1) + 0.08 * (vn(vec2(x * 0.8 + 13.0, 7.0)) - 0.5));
+        float w1 = 0.17, w2 = 0.36;
+        float foldShade = 0.20 * (f1 / w1) * gs(f1, w1) + 0.42 * 0.20 * (f2 / w2) * gs(f2, w2)
+                        + 0.030 * clamp(f1 / 0.10, -1.0, 1.0) + 0.012 * clamp(f2 / 0.22, -1.0, 1.0);
+        float foldHi = 0.085 * gs(f1, 0.024) + 0.036 * gs(f2, 0.040);
+
+        // ---- laid lines of the hanji — they meet the indigo ribs as a moiré
+        float warpF = (nA - 0.5) * 23.0 + (nB - 0.5) * 12.0 + (nC - 0.5) * 2.6 + 1.6 * clamp(f1 / 0.11, -1.0, 1.0);
+        float phF = 6.2831853 * qA.y / 0.094 + warpF;
+        float ridgeF = pow(0.5 + 0.5 * cos(phF), 3.0);
+        float triF = abs(fract(qA.x / 3.10 + 0.62) - 0.5) * 2.0;
+        float chainF = gs(triF, 0.028);
+        float ribVis = 0.38 + 0.62 * smoothstep(0.30, 0.68, nB);
+        front *= 1.0 + foldShade;
+        front *= 1.0 - 0.075 * ridgeF * ribVis - 0.045 * chainF;
+        front += hanjiHi * (foldHi * (0.55 + 0.45 * warm));
+        // loose edge catches the light
+        front += hanjiHi * ((0.16 * gs(dA + 0.10, 0.10) + 0.10 * gs(dA, 0.020)) * maskA);
+
+        // ---- shadow of the front sheet on the night below
+        vec2 qAs = vec2(cA * (x + 0.10) + sA * (y - 0.12), -sA * (x + 0.10) + cA * (y - 0.12));
+        float sdAs = max(abs(qAs.x) - 5.50, abs(qAs.y) - 2.34) + wobA;
+        float shadowF = smoothstep(0.075, -0.075, sdAs) * (1.0 - maskA);
+        vec3 under = mix(floorCol, back, maskB);
+        under *= 1.0 - 0.52 * shadowF * (0.35 + 0.65 * maskB);
+        under *= 1.0 - 0.32 * exp(-max(dA, 0.0) / 0.06) * (1.0 - maskA);
+
+        // ---- the translucent hanji over the night
+        float thick = 0.5 + 0.5 * smoothstep(0.30, 0.70, nA);
+        float tF = 0.60 * (0.76 + 0.48 * thick) * maskB + 0.16 * (1.0 - maskB);
+        float tMod = 1.0 - 0.24 * ridgeF;
+        vec3 cool = vec3(1.0 - 0.150 * maskB, 1.0 - 0.105 * maskB, 1.0);
+        vec3 compOver = front * cool * (1.0 - tF) * (1.0 - 0.14 * maskB) + under * tF * tMod;
+        compOver = mix(compOver, under * 0.70 + front * 0.30, 0.07 * maskB);
+        compOver += indHi * (0.16 * glow * maskB);
+        vec3 col = mix(under, compOver, maskA);
+
+        // ---- moiré: where only the two sheets overlap, cos(phF - phB)
+        float moireAmp = 0.085 + 0.155 * smoothstep(0.25, 0.70, nB);
+        float moire = cos(phF - phB + 0.45) * maskA * maskB;
+        col *= 1.0 + moireAmp * (moire + 0.20 * cos(2.0 * (phF - phB) + 0.9) * maskA * maskB);
+        col += vec3(0.93, 0.725, 0.34) * (0.040 * pow(max(moire, 0.0), 2.0));
+        col *= 1.0 - 0.050 * max(-moire, 0.0) * maskB;
+
+        // ---- moisture and ink seeping out of the slit at different speeds
+        float wu = (vn(vec2(x * 1.35 + 11.0, y * 1.35 + 2.0)) - 0.5) * 0.9 + (nC - 0.5) * 0.14;
+        float wv = (vn(vec2(x * 1.35 + 5.0, y * 1.35 + 17.0)) - 0.5) * 0.9 + (nD - 0.5) * 0.10;
+        float xs = x + wu, ys = y + wv;
+        float fine = nC * 0.55 + nD * 0.45;
+        float fiber = nE;
+        float nW = ys - (0.165 * xs + 0.235 * sin(xs * 0.40 + 0.5) + 0.060 * sin(xs * 1.30 + 1.9));
+
+        float wetM = 0.0, tideM = 0.0, fillM = 0.0, rimM = 0.0, featherM = 0.0, thinM = 0.0;
+        float a1, a2, a3, a4, a5, a6;
+        seep(xs, nW, -3.50, 0.42, 0.31, -0.08, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, -2.20, 0.74, 1.17, 0.10, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, -0.85, 0.62, 2.42, -0.05, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, 0.45, 0.46, 3.63, 0.08, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, 1.70, 0.33, 4.41, -0.04, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, 2.70, 0.18, 5.20, 0.10, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, -1.45, 0.17, 0.92, -0.12, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+        seep(xs, nW, 3.15, 0.13, 2.05, 0.06, fine, fiber, a1, a2, a3, a4, a5, a6);
+        wetM = max(wetM, a1); tideM = max(tideM, a2); fillM = max(fillM, a3); rimM = max(rimM, a4); featherM = max(featherM, a5); thinM = max(thinM, a6);
+
+        // apply moisture: wet paper darkens slightly & cools; then the tide lines
+        col = mix(col, col * vec3(0.72, 0.78, 0.86), 0.22 * wetM * maskA);
+        col = mix(col, vec3(0.740, 0.710, 0.620), 0.30 * tideM * maskA * (0.55 + 0.45 * maskB));
+        // apply ink: thin violet stain first, then the body, then rims & feather
+        vec3 inkV = vec3(0.130, 0.115, 0.215);
+        vec3 inkD = vec3(0.020, 0.022, 0.036);
+        col = mix(col, inkV, 0.32 * thinM * maskA);
+        float seamB = gs(f1, 0.085 + 0.06 * fiber);
+        float body = clamp((fillM * 0.74 + rimM * 0.82 + 0.26 * fillM * seamB) * maskA, 0.0, 0.985);
+        vec3 inkCol = inkD * (0.50 + 0.50 * clamp(fillM, 0.0, 1.0)) + inkV * (0.26 * (1.0 - clamp(fillM, 0.0, 1.0)));
+        col = col * (1.0 - body) + inkCol * body;
+        col = mix(col, inkV, 0.40 * featherM * maskA);
+        col = mix(col, inkD, 0.30 * clamp(featherM * rimM * 2.0, 0.0, 1.0) * maskA);
+
+        // ---- the slit of gold light between the sheets
+        float openGate = smoothstep(-4.5, -3.3, x) * (1.0 - smoothstep(3.0, 4.3, x));
+        float seg = 0.62 + 0.38 * clamp(sin(x / 0.62 + 0.4) * 0.65 + 0.42 * sin(x / 0.27 + 1.7), -1.0, 1.0);
+        float gate = openGate * (0.42 + 0.58 * smoothstep(0.26, 0.70, seg)) * (0.80 + 0.20 * clamp(fiber * 1.6 - 0.25, 0.0, 1.0)) * maskA;
+        float qS = f1 - 0.012 * sin(x / 0.21 + 0.3);
+        // the lip of the lifted sheet throws a dark breath just beneath the light
+        col *= 1.0 - 0.42 * gs(qS + 0.040, 0.022) * gate;
+        float wS = 0.008 + 0.011 * clamp(0.5 + 0.5 * sin(x / 0.40 + 1.1), 0.0, 1.0);
+        float core = gs(qS, wS);
+        float halo1 = gs(qS, 0.075);
+        float halo2 = gs(qS, 0.28);
+        float bright = 0.70 + 0.30 * clamp(sin(x / 0.86 + 2.3) * 0.5 + 0.5, 0.0, 1.0);
+        col += vec3(0.93, 0.725, 0.34) * (0.98 * core * gate * bright);
+        col += vec3(0.99, 0.90, 0.63) * (0.75 * core * core * gate * bright);
+        col += vec3(0.70, 0.51, 0.225) * (0.30 * halo1 * gate * bright + 0.11 * halo2 * gate * (0.4 + 0.6 * bright));
+
+        // a second, fainter breath of light where the second fold crosses the gap
+        float gate2 = gs(x + 0.6, 0.55) * gs(f2, 0.022) * (0.35 + 0.65 * clamp(fiber * 1.8 - 0.3, 0.0, 1.0)) * maskA;
+        col += vec3(0.70, 0.51, 0.225) * (0.34 * gate2 + 0.16 * gs(x + 0.6, 0.70) * gs(f2, 0.09) * maskA);
+
+        // ---- gold-leaf flecks and gold dust scattered around the slit
+        vec2 gp = p / 0.21;
+        vec2 gc = floor(gp);
+        vec2 gf = fract(gp) - 0.5;
+        float gh = h21(gc + 3.3);
+        float band = gs(f1, 0.34) * openGate * maskA;
+        float clump = 0.16 + 0.84 * max(0.0, 0.55 * sin(x / 0.55 + 1.3) + 0.45 * sin(x / 0.20 + 0.4) + 0.22);
+        vec2 fpos = (gf - (vec2(h21(gc + 5.1), h21(gc + 7.7)) - 0.5) * 0.5) * 0.21;
+        float flake = smoothstep(0.011, 0.003, length(fpos * vec2(1.0, 1.30))) * step(0.74, gh) * band * min(clump, 1.0);
+        float dust = step(0.955, h21(gc + 31.0)) * smoothstep(0.05, 0.012, length(fpos)) * band * 0.8;
+        col += vec3(0.93, 0.725, 0.34) * (flake * 1.05) + vec3(0.78, 0.55, 0.22) * (dust * 0.55);
+
+        // ---- finish: the night thickens toward the corners; a hint of paper grain
+        float vx_ = x / (uW * 0.62), vy_ = y / (uH * 0.62);
+        float rv = sqrt(vx_ * vx_ + vy_ * vy_);
+        col *= 1.0 - 0.30 * smoothstep(0.72, 1.30, rv);
+        col *= 0.94 + 0.10 * smoothstep(0.0, 0.5, edge);
+        col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.014;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -1036,6 +1306,8 @@ export const NAV_CELLS = [
   { id: "r51", zone: "r51", rect: [-32.0, -20.8, -537.6, -525.4] },
   { id: "d_l5152", zone: "r52", rect: [-23.6, -22.0, -538.22, -537.22] },
   { id: "r52", zone: "r52", rect: [-32.0, -20.8, -550.2, -538.0] },
+  { id: "d_l5253", zone: "r53", rect: [-23.6, -22.0, -550.82, -549.82] },
+  { id: "r53", zone: "r53", rect: [-32.0, -20.8, -562.8, -550.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -1161,7 +1433,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -5572,7 +5844,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -537.61, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LVIII. ROOM 52 — THE COORDINATES-LEFT-BY-DARKNESS ROOM */
-  // North of the interference before touch, and the last room of the gallery: on one pale sheet of faded
+  // North of the interference before touch: on one pale sheet of faded
   // hanji two families of hairline coordinates bend around a golden crossing and crowd inward until the
   // paper between them disappears into one darkness. The floor is the same sheet, quietly alive; on either
   // side wall the coordinate net, the darkness and its dial, the small second darkness and the survey crosses.
@@ -5584,7 +5856,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H52, -550.6, -537.6, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H52, -550.6, -537.6, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H52, -550.6, -550.2, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -550.6, -550.2, H52, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 53
   // the room-52 side of the shared wall with room 51, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -538.02, -538.00, H52, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H52, H52 + 0.4, -550.6, -537.6, [], M.blackWall);   // ceiling
@@ -5625,6 +5897,58 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -543.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -543.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -550.21, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LIX. ROOM 53 — THE NIGHT-BETWEEN-TWO-SHEETS ROOM */
+  // North of coordinates left by darkness, and the last room of the gallery: a thin sheet of hanji lies
+  // slightly out of register over a deep indigo sheet, and where the two overlap their laid lines beat
+  // into a moiré that exists only between them. Along a fold the papers part into a hair-thin slit of
+  // gold light, and moisture and ink seep from it at different speeds. The floor is the same sheet,
+  // quietly alive; on either side wall the two sheets, the moiré, the fold and its gold slit, and the seeps.
+  const R53 = { x0: -32.0, x1: -20.8, z0: -562.8, z1: -550.2, cx: -26.4, cz: -556.5 };
+  const H53 = 5.4;
+
+  // threshold through the doorway from room 52's north wall
+  addFloor(-23.6, -22.0, -550.6, -550.2, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H53, -563.2, -550.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H53, -563.2, -550.2, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H53, -563.2, -562.8, M.blackWall);                // north — the plate wall (the last room)
+  // the room-53 side of the shared wall with room 52, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -550.62, -550.60, H53, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H53, H53 + 0.4, -563.2, -550.2, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 53
+  {
+    const geo = new THREE.PlaneGeometry(R53.x1 - R53.x0, R53.z1 - R53.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture53, toneMapped: false }));
+    m.position.set(R53.cx, 0.006, R53.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: night between two sheets
+  {
+    const wallMat = twoSheetsWallMaterial();
+    wallPanel(R53, H53, -1, wallMat);
+    wallPanel(R53, H53, 1, wallMat);
+  }
+
+  // the night's cool glow on the floor, the ink pooled along the fold, the gold slit and the tide of moisture
+  planeMesh(G.decal, 6.4, 2.6, glowRectMaterial(0x647aa8, 0.07, 0.5, 0.5, 2.0), { pos: [R53.cx, 0.02, R53.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 5.6, 1.25, glowRectMaterial(0x0d1322, 0.36, 0.5, 0.5, 1.3), { pos: [R53.cx - 0.46, 0.022, R53.cz + 1.22], rot: [-PI / 2, 0, 0.56], rawUv: true, order: 3 });
+  planeMesh(G.decal, 6.4, 0.36, glowRectMaterial(0x9fb2d0, 0.09, 0.5, 0.5, 1.6), { pos: [R53.cx - 0.46, 0.022, R53.cz + 1.22], rot: [-PI / 2, 0, 0.56], rawUv: true, order: 3 });
+  planeMesh(G.decal, 6.4, 0.045, glowRectMaterial(0xe0bd6a, 0.35, 0.5, 0.5, 1.4), { pos: [R53.cx - 0.46, 0.030, R53.cz + 1.22], rot: [-PI / 2, 0, 0.56], rawUv: true, order: 4 });
+
+  // light on work 53 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xdde6f4, 0.24, 1.8), { pos: [R53.cx, 2.0, -562.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 53
+  ao(-26.4, -550.63, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -556.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -556.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -562.81, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -5739,7 +6063,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -5792,6 +6116,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w50, { face: "+z", center: [-26.4, 1.62, -525.0], size: [1.8, 2.4], texture: loadTex("50") });
   addArtwork(w51, { face: "+z", center: [-26.4, 1.62, -537.6], size: [1.8, 2.4], texture: loadTex("51") });
   addArtwork(w52, { face: "+z", center: [-26.4, 1.62, -550.2], size: [1.8, 2.4], texture: loadTex("52") });
+  addArtwork(w53, { face: "+z", center: [-26.4, 1.62, -562.8], size: [1.8, 2.4], texture: loadTex("53") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -5852,6 +6177,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w50, "+z", [-28.9, 1.62, -524.988], 1.0, true);
   addMark(w51, "+z", [-28.9, 1.62, -537.588], 1.0, true);
   addMark(w52, "+z", [-28.9, 1.62, -550.188], 1.0, true);
+  addMark(w53, "+z", [-28.9, 1.62, -562.788], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -6538,6 +6864,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xeef0e6, 44, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -546.5);
     S.target.position.set(-26.4, 1.78, -550.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 53 — the night-between-two-sheets room; a cool blue-grey centre light, a deep indigo left light, a gold right light at the slit, one wash on the plate.
+  L = new THREE.PointLight(0xb9c6de, 3.0, 20, 2); L.position.set(-26.4, 2.4, -556.5); scene.add(L);
+  L = new THREE.PointLight(0x3f5a9e, 1.6, 10, 2); L.position.set(-31.3, 1.6, -556.5); scene.add(L);
+  L = new THREE.PointLight(0xd9a24e, 1.4, 10, 2); L.position.set(-21.5, 1.6, -556.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe6ecf8, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -559.1);
+    S.target.position.set(-26.4, 1.78, -562.8);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

@@ -1352,6 +1352,36 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "53",
+    slug: "work-53",
+    en: "Night Between Two Sheets",
+    ko: "겹쳐진 종이 사이의 밤",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_53.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Until now I have mostly worked on a single sheet. The place where light stacked into strata, the place where two waves interfered just before they touched, the place where coordinates closed inward until they became a darkness. All of those were pictures of what was laid on one sheet of paper. This time I divided the paper itself in two. Instead of a single flat surface, a thin sheet of hanji rests slightly out of register over a sheet of indigo. The picture is not drawn on top of them; it happens between them.",
+        "Where the two sheets overlap, their patterns fall out of step. Hanji has its own laid lines; the indigo sheet has its own; and when the two lie over each other a few degrees apart, the two families of fine ribs overlap and cancel, and something much larger appears: a moiré. A moiré belongs to neither sheet. It is what the two sheets make together, and it cannot be seen on either sheet alone. That interference pattern — rising only where the two sheets meet — reads like a landscape made by two layers looking at each other across the night.",
+        "And between the two sheets there is a gap. Not stuck together, not fully apart, but a very narrow space. Along the fold of the hanji the sheets lift away from each other a little, and out of that gap the night inside seeps. What comes first is moisture. Moisture runs fast and wide, darkening and cooling the paper a little, and leaves a faint tide line where it stops. Ink follows slowly. Ink spreads narrower than moisture but far denser, leaving a dark rim at each front it reaches. Both came from the same gap, yet they stop in different places because their speeds differ. Work no. 53 is a painting of the different times two speeds leave on the same sheet.",
+        "The gap is also where light gets through. In the thinnest place where the sheets part, a fine gold-ochre light catches, broken and resumed. The light is not the whole gap but only parts of it, opening for a moment at a time. Around where it has touched, flecks of gold leaf lie scattered, quietly marking where the gap opens and closes.",
+        "So the night in this painting is not a black ground. The night is the indigo sheet below, and it shows through the hanji above as a hazy blue-grey. The hanji does not cover the night. It only makes the night look a little different. A night passed through one more layer is softer and deeper.",
+      ],
+      ko: [
+        "지금까지 나는 주로 한 장의 종이 위에서 일했다. 빛이 지층으로 쌓인 자리, 두 진원의 파동이 닿기 직전에 서로 간섭하던 자리, 좌표선이 안쪽으로 조여들어 어둠이 된 자리. 모두 종이 한 장을 화면으로 삼고 그 위에 무엇이 놓였는지를 그린 그림들이었다. 이번에는 종이 자체를 둘로 나누어 보았다. 화면이 한 장으로 평평하게 주어지는 대신, 얇은 한지 한 장이 쪽빛 종이 한 장 위에 조금 어긋난 채 얹혀 있다. 그림은 그 위에 그려진 것이 아니라, 두 장 사이에서 일어난다.",
+        "두 장이 겹치는 자리에서는 결이 어긋난다. 한지는 한지대로 발이 있고, 쪽빛 종이는 쪽빛 종이대로 발이 있는데, 두 장이 몇 도쯤 어긋난 채 포개지면 두 벌의 가는 주름이 서로 겹치며 큰 물결이 생긴다. 이것이 무아레다. 무아레는 어느 한 장의 결도 아니다. 두 장이 동시에 만들어 내는 결이고, 그래서 어느 한 장만 보고서는 보이지 않는다. 두 장이 맞닿은 자리에서만 떠오르는 간섭의 무늬는, 밤을 사이에 두고 서로를 보고 있는 두 겹의 종이가 만들어 내는 하나의 풍경처럼 읽힌다.",
+        "그리고 두 장 사이에는 틈이 있다. 완전히 붙어 있지도, 완전히 떨어져 있지도 않은 아주 좁은 공간. 한지가 접힌 자리에서 종이 두 장이 살짝 벌어지고, 그 틈으로 안쪽의 밤이 스며 나온다. 먼저 오는 것은 습기다. 습기는 빠르게 넓게 번져 종이를 조금 어둡게 적시고, 번져 나간 끝에 옅은 물자국을 남긴다. 그 뒤를 먹물이 느리게 따라온다. 먹물은 습기보다 좁게, 그러나 훨씬 짙게 번지고, 번진 끝마다 어두운 테두리를 남긴다. 같은 틈에서 나왔는데도 둘의 속도가 달라 서로 다른 자리에 멈춘다. 제53번은 이 두 가지 빠르기가 같은 종이 위에 남기는 서로 다른 시간을 그린 그림이다.",
+        "틈은 또한 빛이 나오는 곳이다. 두 장이 벌어진 가장 가는 자리에 금박과 황토빛의 가는 빛이 끊겼다 이어지며 걸려 있다. 빛은 틈의 전부가 아니라 틈의 일부에서만, 잠깐씩 열려 있다. 빛이 닿은 둘레로는 금가루 같은 부스러기가 흩어져, 틈이 어디서 열리고 닫히는지를 조용히 가리킨다.",
+        "그래서 이 그림의 밤은 검은 바탕색이 아니다. 밤은 아래의 쪽빛 종이이고, 그 밤은 위의 한지를 통해 흐릿한 푸른 회색으로 비쳐 보인다. 한지는 밤을 가리지 않는다. 한지는 밤을 아주 조금 다르게 보이게 할 뿐이다. 한 겹을 더 지나온 밤은 더 부드럽고 더 깊다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1420,12 +1450,13 @@ export const ZONES = {
   r50: { en: "LVI · The Invisible-Pillars-and-Strata-of-Light Room", ko: "LVI · 보이지 않는 기둥과 빛의 지층의 방" },
   r51: { en: "LVII · The Interference-Before-Touch Room", ko: "LVII · 닿기 직전의 간섭의 방" },
   r52: { en: "LVIII · The Coordinates-Left-by-Darkness Room", ko: "LVIII · 어둠이 남긴 좌표의 방" },
+  r53: { en: "LIX · The Night-Between-Two-Sheets Room", ko: "LIX · 겹쳐진 종이 사이의 밤의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-two works in space · 2026", ko: "공간 속의 쉰두 점 · 2026" },
+  veilLine: { en: "Fifty-three works in space · 2026", ko: "공간 속의 쉰세 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1518,4 +1549,5 @@ export const VIEWS = {
   work50: { pos: [-26.4, 1.58, -521.9], yaw: 0, pitch: 0.03 },
   work51: { pos: [-26.4, 1.58, -534.5], yaw: 0, pitch: 0.03 },
   work52: { pos: [-26.4, 1.58, -547.1], yaw: 0, pitch: 0.03 },
+  work53: { pos: [-26.4, 1.58, -559.7], yaw: 0, pitch: 0.03 },
 };
