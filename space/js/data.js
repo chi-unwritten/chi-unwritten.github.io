@@ -1382,6 +1382,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "54",
+    slug: "work-54",
+    en: "The Depth Where Light Gathers",
+    ko: "빛이 모이는 깊이",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_54.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last three works painted the places light and darkness left on a single sheet: two waves interfering just before they touched, coordinates closing inward until they became a darkness, night seeping from between two overlapping sheets. This time I left paper behind. What sits in the frame is a slab of glass with thickness. Light no longer passes over a surface; it passes through a body.",
+        "With thickness came two changes at once. The first is light. A perfectly flat slab lets light through unchanged, but wherever its top surface bends even a little, light leans toward one side. The slow swell left from pouring gathers light broadly; the few lenses frozen into the glass — some convex, some concave — squeeze it into thin loops. What the gathered light draws on the table is a caustic. A caustic is not a pattern on the glass; it is the place where light has come to rest after passing through. So if you know how much the glass bends where, the web of light cannot help but follow.",
+        "The second is sight. What lies beneath a slab of glass does not look as it does without one. The brass inlay line that passes under the glass is shifted and bent; at the bevelled rim it is compressed more tightly and comes back out at another width. That single line is enough to show that what is under the glass and what is outside it sit at different depths. This painting lays the second sight — depth seen through the glass — over the same scene as the first.",
+        "So the dark ground of this painting is not black. The table is smoked, dark wood; only the upper left, where light enters, is a little warm. The slab lies on it and tints the table's grain to a deep blue-green. The bright places are the gathered web; the middle tones are the table seen through the glass; the darkest places are the table where no light has reached.",
+      ],
+      ko: [
+        "지난 세 점은 빛과 어둠이 한 장의 종이 위에 남긴 자리를 그렸다. 두 파동이 닿기 직전에 서로 간섭하던 자리, 좌표선이 안쪽으로 조여들어 어둠이 된 자리, 겹쳐진 두 장의 종이 사이에서 밤이 스며 나오던 자리. 이번에는 종이를 더는 쓰지 않았다. 화면에 놓인 것은 두께를 가진 유리 한 덩이다. 빛은 이제 종이 위를 지나가는 것이 아니라, 유리의 두께를 통과한다.",
+        "두께가 생기자 두 가지가 한꺼번에 달라졌다. 첫째는 빛이다. 평평한 유리는 빛을 그대로 통과시키지만, 윗면이 조금이라도 굽어 있으면 그 굽은 만큼 빛이 한쪽으로 쏠린다. 잔물결이 만든 완만한 기복은 빛을 넓게 모으고, 유리 속에 얼어붙은 몇 개의 렌즈 — 볼록한 곳과 오목한 곳 — 는 빛을 둥글게 조여 가느다란 줄로 모은다. 그렇게 모인 빛이 상 위에 그리는 무늬가 카우스틱이다. 카우스틱은 유리에 그려진 무늬가 아니다. 빛이 지나간 결과로 상 위에 맺힌 자리다. 그래서 유리의 어느 부분이 얼마나 굽었는지를 알면, 빛의 그물은 따라오지 않을 수 없다.",
+        "둘째는 시선이다. 두께를 가진 유리 아래의 것은 유리가 없는 것처럼 보이지 않는다. 유리 아래로 들어간 놋쇠 상감선은 밀리고 휘며, 유리 가장자리의 깎인 사면에서는 더 강하게 조여져 다른 폭으로 다시 나타난다. 상감선 하나만으로도 유리 아래와 밖의 것이 서로 다른 깊이에 있다는 것이 읽힌다. 이 그림은 그 두 번째 시선, 즉 '유리를 통과해 본 깊이'를 같은 장면 안에 겹쳐 놓은 그림이다.",
+        "그래서 이 그림의 어두운 바탕은 검정이 아니다. 상은 연기처럼 어두운 목재이고, 빛이 드는 왼쪽 위만 조금 따뜻하게 밝다. 유리 덩이는 그 위에 놓여 상의 결을 청록으로 물들여 비춘다. 그림의 밝은 곳은 빛이 모인 그물이고, 중간 밝기는 유리를 통과한 상이며, 가장 어두운 곳은 빛이 닿지 않은 상의 끝이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1451,12 +1479,13 @@ export const ZONES = {
   r51: { en: "LVII · The Interference-Before-Touch Room", ko: "LVII · 닿기 직전의 간섭의 방" },
   r52: { en: "LVIII · The Coordinates-Left-by-Darkness Room", ko: "LVIII · 어둠이 남긴 좌표의 방" },
   r53: { en: "LIX · The Night-Between-Two-Sheets Room", ko: "LIX · 겹쳐진 종이 사이의 밤의 방" },
+  r54: { en: "LX · The Depth-Where-Light-Gathers Room", ko: "LX · 빛이 모이는 깊이의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-three works in space · 2026", ko: "공간 속의 쉰세 점 · 2026" },
+  veilLine: { en: "Fifty-four works in space · 2026", ko: "공간 속의 쉰네 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1550,4 +1579,5 @@ export const VIEWS = {
   work51: { pos: [-26.4, 1.58, -534.5], yaw: 0, pitch: 0.03 },
   work52: { pos: [-26.4, 1.58, -547.1], yaw: 0, pitch: 0.03 },
   work53: { pos: [-26.4, 1.58, -559.7], yaw: 0, pitch: 0.03 },
+  work54: { pos: [-26.4, 1.58, -572.0], yaw: 0, pitch: 0.03 },
 };

@@ -624,6 +624,9 @@
           var aT = clamp(thin + feather * 0.55, 0, 1);
           var aB = body;
           var iA = aB + aT * (1 - aB);
+          // the 128 px sprite is square: fade the ink out by radius so no square edge can show
+          var edgeW = ss(1.178, 1.03, r);
+          iA *= edgeW;
           if (iA > 0.004) {
             var cr = (ir * aB + 20 * aT * (1 - aB)) / iA;
             var cg = (ig * aB + 16 * aT * (1 - aB)) / iA;
@@ -646,6 +649,9 @@
           var mw = 22, mg = 34, mb2 = 58, tr = 206, tg = 200, tb = 182;
           var wA = 1 - (1 - aw) * (1 - at * 0);   // wet layer first, tide over it
           var mA = at + aw * (1 - at);
+          // fade the moisture sprite out by radius before the square corner
+          var edgeM = ss(1.618, 1.48, r2);
+          mA *= edgeM;
           if (mA > 0.004) {
             var mr = (tr * at + mw * aw * (1 - at)) / mA;
             var mgg = (tg * at + mg * aw * (1 - at)) / mA;

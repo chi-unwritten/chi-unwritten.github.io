@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>빛이 모이는 깊이 — The Depth Where Light Gathers · CHI</title>
+<style>
+  :root {
+    --floor: #0c0a08;
+    --paper: #e6e2d2;
+    --dim: rgba(230, 224, 206, .60);
+    --accent: #cfe8b6;
+    --gold: #d9b56b;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(236, 232, 216, .80);
+    text-shadow: 0 0 8px rgba(6, 8, 6, .95), 0 0 16px rgba(6, 8, 6, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.6%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .08em; line-height: 1.6;
+    color: rgba(236, 232, 216, .76); text-align: center;
+    text-shadow: 0 0 7px rgba(6, 8, 6, .95), 0 0 14px rgba(6, 8, 6, .85);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.8%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .12em; color: rgba(236, 232, 216, .55);
+    text-shadow: 0 0 7px rgba(6, 8, 6, .9), 0 0 12px rgba(6, 8, 6, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 7.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 228, 212, .60);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(6, 8, 6, .9);
+  }
+  .tool:hover { color: rgba(248, 244, 228, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(207, 232, 182, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(196, 214, 168, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #e8c27a; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201, 154, 62, .2);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.8%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(207, 232, 182, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(214, 210, 176, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214, 210, 176, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 52%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #d9e8bd;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(190, 214, 150, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(212, 214, 174, .60); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(212, 214, 174, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #hint { font-size: 9.5px; letter-spacing: .02em; bottom: 14.6%; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 8.0%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Depth Where Light Gathers: a thick slab of glass lies on a dark table, a brass inlay line passing beneath it. Light from the upper left bends through the glass and gathers into a thin web of bright caustic lines; the table and the brass line are bent where seen through the slab. Air bubbles and a small fracture star are frozen in the glass. Press to crack the glass and send a pale ring across it; hold to grow the crack; drag to swing the light — its bearing and height — so the caustic web and the bent image shift with it; move the Thickness slider. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 54</div>
+    <div class="nm">빛이 모이는 깊이 <span>· The Depth Where Light Gathers</span></div>
+  </div>
+  <div id="hint">누르면 유리에 금이 가고 빛이 모입니다 — 끌면 빛의 방향이 바뀝니다</div>
+  <div id="hint-en">press to crack the glass and gather the light · drag to swing the light</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New glass</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Thickness — from a thin pane to a thick block"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="52">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Thickness</div>
+    <div class="axis-ends" id="axis-val">block</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Depth Where Light Gathers (빛이 모이는 깊이), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A thick slab of glass lies on a dark table; a brass inlay line passes
+     beneath it. Light from the upper left bends through the glass surface
+     — its long swells, its smooth lenses and its bevel — and lands on the
+     table as a caustic: the critical set of the landing map x = q + d(q),
+     where det J → 0, traced and drawn as fine gathered lines. The table
+     seen through the glass is bent by the same slopes, so the brass line
+     slips and bends where the glass thickens or tilts.
+
+     Press: a small fracture star opens and a pale ring runs across the
+     glass; hold to let the cracks grow. Drag: swing the light — sideways
+     its bearing, up and down its height — and the whole web answers.
+     THICKNESS: from a thin pane to a thick block. SOUND stays off.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+
+  // glass slab (units)
+  var GCX = 603.3, GCY = 823.3, GSC = 0.66667;
+  var GROT = -3.6 * PI / 180;
+  var GHW = 408.0, GHH = 548.0, GRAD = 11.0, GBEV = 20.0;
+  var A_BEV = 231.0;                                   // bevel deflection amplitude (units²)
+
+  // lenses frozen into the glass: [cx, cy, R, c]  (scaled from the plate)
+  var LENSES = [
+    [400.0, 481.3, 156.7, 2.65], [766.7, 578.7, 136.7, -2.50], [589.3, 797.3, 174.7, 2.55],
+    [861.3, 962.7, 128.0, -2.45], [372.0, 1044.0, 143.3, 2.75], [669.3, 1245.3, 141.3, 2.60],
+    [949.3, 786.7, 94.7, 2.50], [506.7, 669.3, 85.3, -2.60], [253.3, 789.3, 100.0, -2.50],
+    [460.0, 601.3, 50.7, 3.10], [654.7, 914.7, 45.3, -3.30], [825.3, 720.0, 53.3, 3.15],
+    [418.7, 886.7, 48.0, 3.20], [573.3, 1144.0, 46.7, -3.20]
+  ];
+
+  // the brass inlay line on the table (units)
+  var INL_PX = 600.0, INL_PY = 968.0, INL_A = -10.0 * PI / 180;
+  var IDX = Math.cos(INL_A), IDY = Math.sin(INL_A);
+  var INX = -IDY, INY = IDX;
+
+  // bubbles frozen in the glass: [x, y, r] in units (plate coords × 2/3)
+  var BUBBLES = [
+    [370.7, 1128.0, 22.0], [427.3, 1094.7, 10.0], [467.3, 1067.3, 6.0], [508.0, 1052.0, 4.0], [548.7, 1034.7, 8.3],
+    [705.3, 949.3, 16.7], [736.0, 929.3, 28.7], [768.0, 914.7, 11.3], [797.3, 900.7, 6.7], [824.7, 887.3, 4.7],
+    [668.0, 521.3, 10.0], [694.7, 506.7, 19.3], [724.0, 496.0, 7.3], [748.0, 485.3, 4.0],
+    [282.7, 656.0, 13.3], [313.3, 674.0, 5.7], [341.3, 688.0, 3.7],
+    [901.3, 1252.0, 14.0], [864.0, 1269.3, 6.0], [833.3, 1282.7, 3.3],
+    [494.7, 408.0, 4.7], [533.3, 377.3, 2.7], [460.0, 693.3, 4.0], [450.7, 865.3, 3.3], [868.0, 709.3, 5.7],
+    [928.0, 813.3, 4.0], [912.0, 992.0, 6.3], [630.7, 1253.3, 8.0], [589.3, 1288.0, 3.7],
+    [790.7, 728.0, 4.3], [426.7, 1253.3, 4.0], [353.3, 860.0, 6.7], [318.7, 986.7, 3.7],
+    [753.3, 604.0, 4.0], [642.7, 668.0, 3.3], [936.0, 1133.3, 4.7], [392.0, 506.7, 3.3]
+  ];
+
+  var GLASS_T = [0.665, 0.890, 0.830];          // transmission of the slab
+  var C_CAUSTIC = [1.0, 0.90, 0.62], C_CAUSTIC_HI = [1.0, 0.97, 0.80];
+  var C_HI = [235, 244, 208];                   // pale glass light (filaments inside)
+  var C_GOLD = [255, 226, 156];                 // gathered light on the bare table
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function tri(x) { var f = x - Math.floor(x); return 1 - Math.abs(2 * f - 1); }
+
+  // tileable value noise (64 × 64)
+  var NZ = 64, nzTab = new Float32Array(NZ * NZ);
+  (function () { var r = mulberry32(5417); for (var i = 0; i < NZ * NZ; i++) nzTab[i] = r(); })();
+  function vn(x, y) {
+    var ix = Math.floor(x), iy = Math.floor(y);
+    var tx = x - ix, ty = y - iy;
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    var x0 = ((ix % NZ) + NZ) % NZ, x1 = (x0 + 1) % NZ;
+    var y0 = ((iy % NZ) + NZ) % NZ, y1 = (y0 + 1) % NZ;
+    var a = nzTab[y0 * NZ + x0], b = nzTab[y0 * NZ + x1];
+    var c = nzTab[y1 * NZ + x0], d = nzTab[y1 * NZ + x1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ state
+  var W = 0, H = 0, DPR = 1, resScale = 1.0, frameMs = 16.7, renderMs = 0;
+  var MIN_RES = 0.6;
+  var k = 1, cw = 0, chh = 0;                       // device px per unit
+  var MW = 300, MH = 400;                            // mid-res field grid
+  var cwU = UW / MW, cwV = UH / MH;
+  var N = MW * MH;
+
+  var THICK_DEF = 0.52;
+  var thick = THICK_DEF;                             // 0 = thin pane · 1 = thick block
+  var azDrag = 51.5 * PI / 180;                      // user-set light bearing
+  var elDrag = 1.0;                                  // user-set light height
+  var driftW = 1.0;                                  // how much autonomous drift acts
+
+  var simTime = 0, frameNo = 0;
+  var emaMs = 16.7, slowTime = 0, fastTime = 0;
+
+  // ------------------------------------------------------------ offscreen canvases
+  var bgCanvas = document.createElement("canvas");        // full table (device px)
+  var bgCtx = bgCanvas.getContext("2d");
+  var ovCanvas = document.createElement("canvas");       // glass overlay (bubbles, rim, dust)
+  var ovCtx = ovCanvas.getContext("2d");
+  var midCanvas = document.createElement("canvas");      // mid-res composed view
+  midCanvas.width = MW; midCanvas.height = MH;
+  var midCtx = midCanvas.getContext("2d");
+  var midImg = midCtx.createImageData(MW, MH);
+
+  // ------------------------------------------------------------ mid-res static fields
+  var GX = new Float32Array(N), GY = new Float32Array(N);       // static deflection (units)
+  var maskM = new Float32Array(N);                               // inside glass 0..1
+  var bodyR = new Float32Array(N), bodyG = new Float32Array(N), bodyB = new Float32Array(N);
+  var modM = new Float32Array(N);                                // filament brightness variation
+  var depthM = new Float32Array(N);                              // depth: the glass deepens away from the light
+  var floorR = new Float32Array(N), floorG = new Float32Array(N), floorB = new Float32Array(N);
+  var dLx = new Float32Array(N), dLy = new Float32Array(N), dVx = new Float32Array(N), dVy = new Float32Array(N);
+  var det = new Float32Array(N);
+  var Cs = new Float32Array(N), Cs2 = new Float32Array(N);
+  var litR = new Float32Array(N), litG = new Float32Array(N), litB = new Float32Array(N);
+  var segBuf = new Float32Array(60000 * 4), segMod = new Float32Array(60000), segIn = new Uint8Array(60000);
+  var nSeg = 0;
+
+  function sdfBox(u, v, hw, hh, rad) {
+    var qx = Math.abs(u) - (hw - rad), qy = Math.abs(v) - (hh - rad);
+    var ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+    return Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - rad;
+  }
+  function sdfGlass(x, y) {
+    var dx = x - GCX, dy = y - GCY;
+    var c = Math.cos(GROT), s = Math.sin(GROT);
+    var u = dx * c + dy * s, v = -dx * s + dy * c;
+    var wob = 4.6 * Math.sin(y / 87.0 + 0.7) + 3.2 * Math.sin(x / 64.0 + 2.1) + 4.0 * Math.sin((x * 0.6 + y) / 51.0 + 1.3);
+    return sdfBox(u, v, GHW, GHH, GRAD) + wob;
+  }
+
+  // ------------------------------------------------------------ build the mid-res static fields
+  function buildMidFields() {
+    for (var j = 0; j < MH; j++) {
+      var y = (j + 0.5) * cwV;
+      for (var i = 0; i < MW; i++) {
+        var x = (i + 0.5) * cwU;
+        var idx = j * MW + i;
+        var sd = sdfGlass(x, y);
+        var e = -sd;
+        var ramp = ss(0, GBEV, e);
+        maskM[idx] = ss(1.1, -1.1, sd);
+        // bevel slope from a smooth sdf (finite differences)
+        var nx = 0, ny = 0;
+        if (e > -3 && e < GBEV + 6) {
+          var gx = (sdfSmooth(x + 1.5, y) - sdfSmooth(x - 1.5, y)) / 3.0;
+          var gy = (sdfSmooth(x, y + 1.5) - sdfSmooth(x, y - 1.5)) / 3.0;
+          var gl = Math.sqrt(gx * gx + gy * gy) + 1e-6;
+          nx = gx / gl; ny = gy / gl;
+        }
+        var dRamp = 6 * ramp * (1 - ramp) / GBEV;
+        var gx_ = A_BEV * dRamp * (-nx), gy_ = A_BEV * dRamp * (-ny);
+        // lenses
+        for (var q = 0; q < LENSES.length; q++) {
+          var L = LENSES[q];
+          var lx = x - L[0], ly = y - L[1];
+          var le = Math.exp(-(lx * lx + ly * ly) / (L[2] * L[2]));
+          gx_ -= L[3] * lx * le; gy_ -= L[3] * ly * le;
+        }
+        GX[idx] = gx_; GY[idx] = gy_;
+        // glass body scatter and tint
+        var nA = 0.55 * vn(x * 0.011 + 11, y * 0.011 + 3) + 0.45 * vn(x * 0.028 + 7, y * 0.028 + 13);
+        var nearEdge = Math.exp(-Math.max(e, 0) / 43.0);
+        var bl = 0.28 + 0.55 * nA + 0.70 * nearEdge * clamp((nx * 0.62 + ny * 0.78) + 0.4, 0, 1);
+        bodyR[idx] = 0.050 * 0.70 * bl; bodyG[idx] = 0.115 * 0.70 * bl; bodyB[idx] = 0.095 * 0.70 * bl;
+        // filament brightness variation along the line
+        modM[idx] = 0.52 + 0.60 * ss(0.22, 0.78, vn(x * 0.016 + 21, y * 0.016 + 9));
+        depthM[idx] = 1.06 - 0.26 * ss(0.15, 0.95, 0.52 * (x / UW) + 0.48 * (y / UH) + 0.30 * (nA - 0.5));
+      }
+    }
+  }
+  function sdfSmooth(x, y) {
+    var dx = x - GCX, dy = y - GCY;
+    var c = Math.cos(GROT), s = Math.sin(GROT);
+    var u = dx * c + dy * s, v = -dx * s + dy * c;
+    return sdfBox(u, v, GHW, GHH, GRAD);
+  }
+
+  // ------------------------------------------------------------ table sprite (full canvas)
+  function buildFloor() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    // base
+    var grd = g.createLinearGradient(0, 0, UW, UH);
+    grd.addColorStop(0, "#15120e");
+    grd.addColorStop(0.55, "#100e0b");
+    grd.addColorStop(1, "#0b0907");
+    g.fillStyle = grd; g.fillRect(0, 0, UW, UH);
+
+    // grain along the inlay direction
+    var r = mulberry32(5421);
+    g.save();
+    g.translate(INL_PX, INL_PY); g.rotate(INL_A);
+    for (var n = 0; n < 300; n++) {
+      var yy = (r() * 2 - 1) * 1050;
+      var x0 = -900, x1 = 900;
+      var amp = 1.5 + r() * 5, wl = 160 + r() * 340, ph = r() * TAU;
+      var al = r() < 0.55 ? (0.012 + r() * 0.022) : (0.022 + r() * 0.04);
+      g.strokeStyle = r() < 0.55 ? "rgba(150,104,62," + al.toFixed(3) + ")" : "rgba(216,164,104," + al.toFixed(3) + ")";
+      g.lineWidth = 0.35 + r() * 0.9;
+      g.beginPath();
+      for (var s = 0; s <= 24; s++) {
+        var xx = x0 + (x1 - x0) * s / 24;
+        var yv = yy + amp * Math.sin(xx / wl * 6.283 + ph) + 1.2 * Math.sin(xx / 47 + ph * 2.0);
+        if (s === 0) g.moveTo(xx, yv); else g.lineTo(xx, yv);
+      }
+      g.stroke();
+    }
+    // broad soft bands
+    for (var b = 0; b < 18; b++) {
+      var yb = (r() * 2 - 1) * 1000, hb = 8 + r() * 26;
+      var gb = g.createLinearGradient(0, yb - hb, 0, yb + hb);
+      var aw = 0.018 + r() * 0.024;
+      gb.addColorStop(0, "rgba(120,84,50,0)");
+      gb.addColorStop(0.5, "rgba(120,84,50," + aw.toFixed(3) + ")");
+      gb.addColorStop(1, "rgba(120,84,50,0)");
+      g.fillStyle = gb;
+      g.fillRect(-900, yb - hb, 1800, hb * 2);
+    }
+    g.restore();
+
+    // scratches
+    for (var s2 = 0; s2 < 150; s2++) {
+      var x0s = r() * UW, y0s = r() * UH;
+      var ang = INL_A + (r() - 0.5) * 1.4 + (r() < 0.25 ? (r() - 0.5) * 2.4 : 0);
+      var ln = 12 + r() * r() * 150;
+      g.strokeStyle = "rgba(214,176,124," + (0.02 + r() * 0.075).toFixed(3) + ")";
+      g.lineWidth = 0.4 + r() * 0.6;
+      g.beginPath(); g.moveTo(x0s, y0s); g.lineTo(x0s + Math.cos(ang) * ln, y0s + Math.sin(ang) * ln); g.stroke();
+    }
+
+    // ---- the brass inlay line
+    g.save();
+    g.translate(INL_PX, INL_PY); g.rotate(INL_A);
+    // groove shadow
+    var gg = g.createLinearGradient(0, -9, 0, 9);
+    gg.addColorStop(0, "rgba(0,0,0,0)"); gg.addColorStop(0.35, "rgba(0,0,0,.55)");
+    gg.addColorStop(0.65, "rgba(0,0,0,.55)"); gg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gg; g.fillRect(-760, -9, 1520, 18);
+    // brass strip
+    var bg2 = g.createLinearGradient(0, -4.4, 0, 4.4);
+    bg2.addColorStop(0, "rgba(250,214,140,.95)");
+    bg2.addColorStop(0.28, "rgba(216,164,74,.96)");
+    bg2.addColorStop(0.7, "rgba(150,106,44,.96)");
+    bg2.addColorStop(1, "rgba(84,56,22,.95)");
+    g.fillStyle = bg2; g.fillRect(-760, -3.5, 1520, 7.0);
+    // tarnish variation along the strip
+    for (var t2 = 0; t2 < 90; t2++) {
+      var tx0 = -760 + r() * 1520, tl = 10 + r() * 70;
+      g.fillStyle = r() < 0.5 ? "rgba(40,26,10," + (0.10 + r() * 0.22).toFixed(3) + ")" : "rgba(255,232,170," + (0.06 + r() * 0.16).toFixed(3) + ")";
+      g.fillRect(tx0, -3.5 + r() * 5, tl, 1.2 + r() * 2.2);
+    }
+    // hairline companion
+    g.fillStyle = "rgba(214,164,80,.85)"; g.fillRect(-760, 10.2, 1520, 1.15);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(-760, 4.6, 1520, 2.0);
+    // the small brass dot
+    var dotx = 402.0 * 0.6667, doty = -30.0 * 0.6667;
+    g.fillStyle = "rgba(0,0,0,.5)"; g.beginPath(); g.arc(dotx + 1, doty + 1.4, 7.2, 0, TAU); g.fill();
+    var dg = g.createRadialGradient(dotx - 2, doty - 2, 0.5, dotx, doty, 6.8);
+    dg.addColorStop(0, "rgba(255,236,180,.98)"); dg.addColorStop(0.5, "rgba(210,158,72,.96)"); dg.addColorStop(1, "rgba(96,64,26,.9)");
+    g.fillStyle = dg; g.beginPath(); g.arc(dotx, doty, 6.2, 0, TAU); g.fill();
+    g.restore();
+
+    // soft light pool from the upper left (screen)
+    g.save();
+    g.globalCompositeOperation = "screen";
+    var pg = g.createRadialGradient(UW * 0.30, UH * 0.26, 0, UW * 0.30, UH * 0.26, UW * 0.95);
+    pg.addColorStop(0, "rgba(104,84,56,.34)"); pg.addColorStop(0.45, "rgba(64,50,32,.14)"); pg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = pg; g.fillRect(0, 0, UW, UH);
+    g.restore();
+
+    // contact shadow around the slab
+    g.save();
+    g.filter = "blur(" + (14 * kk).toFixed(1) + "px)";
+    g.fillStyle = "rgba(0,0,0,.62)";
+    g.beginPath();
+    var pts = 72, rr0 = 16;
+    for (var i2 = 0; i2 < pts; i2++) {
+      var th = i2 / pts * TAU;
+      // rounded-rect-ish outline via superellipse
+      var co = Math.cos(th), si = Math.sin(th);
+      var px = GCX + 8 + Math.pow(Math.abs(co), 0.35) * Math.sign(co) * (GHW + 6);
+      var py = GCY + 12 + Math.pow(Math.abs(si), 0.35) * Math.sign(si) * (GHH + 6);
+      if (i2 === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath(); g.fill();
+    g.restore();
+
+    // vignette
+    g.save();
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.48, UW * 0.30, UW * 0.5, UH * 0.48, UW * 1.02);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.70)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+    g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+
+    // mid-res copy for the bent view
+    var tmp = document.createElement("canvas"); tmp.width = MW; tmp.height = MH;
+    var tg = tmp.getContext("2d");
+    tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
+    tg.drawImage(bgCanvas, 0, 0, MW, MH);
+    var md = tg.getImageData(0, 0, MW, MH).data;
+    for (var i3 = 0; i3 < N; i3++) {
+      floorR[i3] = md[i3 * 4] / 255; floorG[i3] = md[i3 * 4 + 1] / 255; floorB[i3] = md[i3 * 4 + 2] / 255;
+    }
+  }
+
+  // ------------------------------------------------------------ glass overlay sprite (device px)
+  function buildOverlay() {
+    ovCanvas.width = cw; ovCanvas.height = chh;
+    var g = ovCtx;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, UW, UH);
+    var r = mulberry32(5431);
+
+    // glass-local -> unit
+    function toXY(u, v) {
+      var c = Math.cos(GROT), s = Math.sin(GROT);
+      return [GCX + u * c - v * s, GCY + u * s + v * c];
+    }
+    function g2u(x, y) { return [(x - GCX), (y - GCY)]; }
+
+    var c0 = Math.cos(GROT), s0 = Math.sin(GROT);
+
+    // ---- striae (faint wind bands from uneven pouring)
+    g.lineCap = "round";
+    for (var st = 0; st < 26; st++) {
+      var v0 = -GHH + (st + 0.5 + (r() - 0.5) * 0.6) * (2 * GHH / 26);
+      g.strokeStyle = "rgba(214,238,214," + (0.020 + r() * 0.030).toFixed(3) + ")";
+      g.lineWidth = 1.1 + r() * 2.6;
+      g.beginPath();
+      for (var t = 0; t <= 36; t++) {
+        var uu = -GHW + 2 * GHW * t / 36;
+        var vv = v0 + 26 * Math.sin(uu / 165 + 0.6 + st * 0.37) + 9 * Math.sin(uu / 58 + 2.2 + st);
+        var p = toXY(uu, vv);
+        if (t === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
+      }
+      g.stroke();
+    }
+
+    // ---- bevel & rim: inner crease, rim glow (bright toward the far/lower-right edges)
+    function rimPath(inset) {
+      var c = Math.cos(GROT), s = Math.sin(GROT);
+      var hw = GHW - inset, hh = GHH - inset, rad = Math.max(2, GRAD - inset * 0.4);
+      g.beginPath();
+      var n = 26, i, th, co, si, px, py;
+      for (i = 0; i <= n; i++) { th = -PI / 2 + PI * i / n; px = hw - rad + rad * Math.cos(th); py = -hh + rad + rad * Math.sin(th); var q = toXY(px, py); if (i === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
+      for (i = 0; i <= n; i++) { th = PI * i / n; px = hw - rad + rad * Math.cos(th); py = hh - rad + rad * Math.sin(th); var q2 = toXY(px, py); g.lineTo(q2[0], q2[1]); }
+      for (i = 0; i <= n; i++) { th = PI / 2 + PI * i / n; px = -hw + rad + rad * Math.cos(th); py = hh - rad + rad * Math.sin(th); var q3 = toXY(px, py); g.lineTo(q3[0], q3[1]); }
+      for (i = 0; i <= n; i++) { th = PI + PI * i / n; px = -hw + rad + rad * Math.cos(th); py = -hh + rad + rad * Math.sin(th); var q4 = toXY(px, py); g.lineTo(q4[0], q4[1]); }
+      g.closePath();
+    }
+    // soft bevel band
+    rimPath(GBEV * 0.5); g.strokeStyle = "rgba(190,232,196,.065)"; g.lineWidth = GBEV * 0.9; g.stroke();
+    rimPath(GBEV); g.strokeStyle = "rgba(214,244,214,.30)"; g.lineWidth = 1.5; g.stroke();
+    rimPath(GBEV + 3.2); g.strokeStyle = "rgba(140,226,224,.16)"; g.lineWidth = 1.1; g.stroke();
+    rimPath(GBEV - 2.4); g.strokeStyle = "rgba(240,196,124,.13)"; g.lineWidth = 1.0; g.stroke();
+    rimPath(2.2); g.strokeStyle = "rgba(228,248,222,.66)"; g.lineWidth = 2.2; g.stroke();
+    rimPath(1.0); g.strokeStyle = "rgba(246,255,236,.34)"; g.lineWidth = 6.0; g.stroke();
+
+    // ---- surface scratches & dust
+    for (var i4 = 0; i4 < 130; i4++) {
+      var x0 = r() * UW, y0 = r() * UH;
+      var sdv = sdfGlass(x0, y0);
+      if (sdv > -4) continue;
+      var ang = r() * TAU, ln = 4 + r() * r() * 70;
+      g.strokeStyle = "rgba(226,242,222," + (0.03 + r() * 0.10).toFixed(3) + ")";
+      g.lineWidth = 0.4 + r() * 0.4;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(ang) * ln, y0 + Math.sin(ang) * ln); g.stroke();
+    }
+    for (var d = 0; d < 70; d++) {
+      var xd = r() * UW, yd = r() * UH;
+      if (sdfGlass(xd, yd) > -4) continue;
+      g.fillStyle = "rgba(240,250,232," + (0.10 + r() * 0.35).toFixed(3) + ")";
+      g.beginPath(); g.arc(xd, yd, 0.5 + r() * 0.8, 0, TAU); g.fill();
+    }
+
+    // ---- bubbles (air frozen in the glass)
+    var lx = -0.622, ly = -0.783;
+    for (var bi = 0; bi < BUBBLES.length; bi++) {
+      var bx = BUBBLES[bi][0], by = BUBBLES[bi][1], br = BUBBLES[bi][2];
+      var dxb = bx - GCX, dyb = by - GCY;
+      var bu = dxb * c0 + dyb * s0, bv = -dxb * s0 + dyb * c0;
+      if (Math.abs(bu) > GHW - 6 || Math.abs(bv) > GHH - 6) continue;
+      // dome
+      var dg2 = g.createRadialGradient(bx - lx * br * 0.2, by - ly * br * 0.2, br * 0.1, bx, by, br);
+      dg2.addColorStop(0, "rgba(214,240,216,.085)");
+      dg2.addColorStop(0.72, "rgba(180,220,200,.03)");
+      dg2.addColorStop(1, "rgba(40,90,74,.10)");
+      g.fillStyle = dg2; g.beginPath(); g.arc(bx, by, br, 0, TAU); g.fill();
+      // dark rim
+      g.strokeStyle = "rgba(4,18,16,.62)"; g.lineWidth = Math.max(1, br * 0.10); g.beginPath(); g.arc(bx, by, br * 0.95, 0, TAU); g.stroke();
+      // fresnel rim (far side)
+      var fa = Math.atan2(-ly, -lx);
+      g.strokeStyle = "rgba(232,246,220,.42)"; g.lineWidth = Math.max(0.7, br * 0.06);
+      g.beginPath(); g.arc(bx, by, br * 0.99, fa - 1.1, fa + 1.1); g.stroke();
+      // refracted crescent
+      g.strokeStyle = "rgba(240,252,228,.44)"; g.lineWidth = Math.max(0.8, br * 0.12);
+      g.beginPath(); g.arc(bx, by, br * 0.78, fa - 0.95, fa + 0.95); g.stroke();
+      // specular highlight
+      var hx = bx + lx * br * 0.40, hy = by + ly * br * 0.40;
+      var sg = g.createRadialGradient(hx, hy, 0, hx, hy, br * 0.24);
+      sg.addColorStop(0, "rgba(250,255,242,.96)"); sg.addColorStop(0.55, "rgba(238,250,230,.55)"); sg.addColorStop(1, "rgba(238,250,230,0)");
+      g.fillStyle = sg; g.beginPath(); g.arc(hx, hy, br * 0.24, 0, TAU); g.fill();
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // ------------------------------------------------------------ fractures
+  var impacts = [];
+  var MAX_IMPACTS = 12;
+
+  function makeImpact(u, v) {
+    var rf = Math.random;
+    var imp = { u: u, v: v, charge: 0, live: true, age: 0, lines: [], arcs: [] };
+    var nRad = 5 + Math.floor(rf() * 3);
+    for (var i = 0; i < nRad; i++) {
+      var a0 = rf() * TAU;
+      var len = (52 + rf() * 185) * (i < 3 ? 1.0 : 0.66);
+      imp.lines.push(genCrack(u + Math.cos(a0) * 2.5, v + Math.sin(a0) * 2.5, a0, len, 0.11, 22));
+    }
+    for (var b2 = 0; b2 < 3; b2++) {
+      var a1 = rf() * TAU, r0 = 14 + rf() * 46;
+      imp.lines.push(genCrack(u + Math.cos(a1) * r0, v + Math.sin(a1) * r0, a1 + (rf() - 0.5) * 1.2, 18 + rf() * 48, 0.17, 12));
+    }
+    // conchoidal arcs
+    var na = 2 + Math.floor(rf() * 2);
+    for (var q = 0; q < na; q++) {
+      var rad = 16 + q * 17 + rf() * 8;
+      var as = rf() * TAU, span = 1.2 + rf() * 1.3;
+      var pts = [];
+      var steps = 26;
+      for (var s = 0; s <= steps; s++) {
+        var th = as + span * s / steps;
+        var rr = rad * (1 + 0.05 * Math.sin(th * 5 + q) + 0.03 * (rf() - 0.5));
+        pts.push(u + Math.cos(th) * rr, v + Math.sin(th) * rr);
+      }
+      imp.arcs.push(pts);
+    }
+    impacts.push(imp);
+    if (impacts.length > MAX_IMPACTS) impacts.shift();
+    return imp;
+  }
+  function genCrack(x0, y0, ang, len, jitter, n) {
+    var pts = new Float32Array((n + 1) * 2);
+    var a = ang, x = x0, y = y0, seg = len / n;
+    pts[0] = x; pts[1] = y;
+    for (var i = 1; i <= n; i++) {
+      a += (Math.random() * 2 - 1) * jitter * 1.7;
+      x += Math.cos(a) * seg; y += Math.sin(a) * seg;
+      pts[i * 2] = x; pts[i * 2 + 1] = y;
+    }
+    return pts;
+  }
+
+  // ------------------------------------------------------------ impact rings
+  var rings = [];
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, filt = null, oscs = [], isOn = false, noiseBuf = null, sheenSrc = null, sheenGain = null;
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      filt = ac.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 2400; filt.Q.value = 0.6;
+      filt.connect(master); master.connect(ac.destination);
+      // the glass drone: low partials of a thick block, and a high beating shimmer
+      var fr = [98.0, 130.8, 196.0, 233.1];
+      for (var i = 0; i < fr.length; i++) {
+        var o = ac.createOscillator();
+        o.type = "sine"; o.frequency.value = fr[i];
+        var g = ac.createGain(); g.gain.value = 0.085 / (i + 1.2);
+        o.connect(g); g.connect(filt); o.start();
+        oscs.push({ o: o, g: g, f: fr[i], kind: "low" });
+      }
+      var hi = [1567.98, 1569.4];
+      for (var j = 0; j < hi.length; j++) {
+        var o2 = ac.createOscillator();
+        o2.type = "sine"; o2.frequency.value = hi[j];
+        var g2 = ac.createGain(); g2.gain.value = 0.010;
+        o2.connect(g2); g2.connect(filt); o2.start();
+        oscs.push({ o: o2, g: g2, f: hi[j], kind: "hi" });
+      }
+      // a breath of noise, used as a faint "sleeve on glass" when dragging the light
+      var nb = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      var src = ac.createBufferSource(); src.buffer = nb; src.loop = true;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 0.9;
+      sheenGain = ac.createGain(); sheenGain.gain.value = 0.0;
+      src.connect(bp); bp.connect(sheenGain); sheenGain.connect(master); src.start();
+      sheenSrc = { bp: bp };
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.13, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    function strike(nx, ny, amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var f0 = 392 * Math.pow(2, (0.5 - ny) * 1.15 + (nx - 0.5) * 0.18);
+      var ratios = [1, 2.756, 5.404, 8.933], gs = [0.20, 0.115, 0.07, 0.038], dec = [1.9, 1.25, 0.8, 0.5];
+      for (var i = 0; i < ratios.length; i++) {
+        var f = f0 * ratios[i] * (1 + (Math.random() - 0.5) * 0.01);
+        if (f > 9000) continue;
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(f, t0);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gs[i] * (0.55 + 0.6 * amp), t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec[i]);
+        o.connect(g); g.connect(filt);
+        o.start(t0); o.stop(t0 + dec[i] + 0.1);
+      }
+      // the small tick of glass
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var hpb = ac.createBiquadFilter(); hpb.type = "bandpass"; hpb.frequency.value = 3600; hpb.Q.value = 1.4;
+        var ng = ac.createGain();
+        ng.gain.setValueAtTime(0.09 * (0.5 + amp), t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+        ns.connect(hpb); hpb.connect(ng); ng.connect(filt);
+        ns.start(t0); ns.stop(t0 + 0.08);
+      }
+    }
+    function tick(energy, el, moving) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      filt.frequency.setTargetAtTime(1500 + 2400 * energy, t0, 0.4);
+      var det = 1 + 0.006 * (el - 1.0);
+      for (var i = 0; i < oscs.length; i++) {
+        var s = oscs[i];
+        if (s.kind === "low") s.o.frequency.setTargetAtTime(s.f * det * (1 + 0.0025 * energy * Math.sin(t0 * 0.5 + i)), t0, 0.6);
+      }
+      if (sheenGain) sheenGain.gain.setTargetAtTime(moving ? 0.05 : 0.0, t0, moving ? 0.08 : 0.4);
+      if (sheenSrc) sheenSrc.bp.frequency.setTargetAtTime(1800 + 1600 * energy, t0, 0.2);
+    }
+    return { setOn: setOn, strike: strike, tick: tick, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ pointer state
+  var ptr = {
+    down: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, drag: false, inside: false,
+    az0: 0, el0: 0, imp: null, charge: 0, moveSpeed: 0
+  };
+  var energy = 0;
+
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function toGlassLocal(x, y) {
+    var dx = x - GCX, dy = y - GCY;
+    var c = Math.cos(GROT), s = Math.sin(GROT);
+    return [dx * c + dy * s, -dx * s + dy * c];
+  }
+
+  function pointerDownAt(x, y) {
+    hideHint();
+    var gl = toGlassLocal(x, y);
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y;
+    ptr.az0 = azDrag; ptr.el0 = elDrag;
+    ptr.inside = Math.abs(gl[0]) < GHW - 5 && Math.abs(gl[1]) < GHH - 5;
+    ptr.charge = 0; ptr.moveSpeed = 0;
+    if (ptr.inside) {
+      ptr.imp = makeImpact(gl[0], gl[1]);
+      rings.push({ u: gl[0], v: gl[1], age: 0, life: 0.85 });
+      Sound.strike(x / UW, y / UH, 0.35);
+    } else {
+      ptr.imp = null;
+    }
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    if (!ptr.drag && (dx * dx + dy * dy) > 16 * 16) {
+      ptr.drag = true;
+      if (ptr.imp) {                     // a drag is about the light, not a crack
+        var ix = impacts.indexOf(ptr.imp);
+        if (ix >= 0) impacts.splice(ix, 1);
+        ptr.imp = null;
+        if (rings.length) rings.pop();
+      }
+    }
+    if (ptr.drag) {
+      azDrag = ptr.az0 + dx * 0.00115;
+      elDrag = clamp(ptr.el0 - dy * 0.0016, 0.35, 1.55);
+      driftW *= Math.max(0, 1 - 0.5 * 0.016);
+    }
+    ptr.moveSpeed = Math.min(1, Math.abs(x - ptr.lx) + Math.abs(y - ptr.ly));
+    ptr.lx = x; ptr.ly = y;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    ptr.down = false;
+    if (!ptr.drag) {
+      if (ptr.imp) { ptr.imp.live = false; ptr.imp.charge = ptr.charge; }
+    }
+    ptr.drag = false; ptr.imp = null; ptr.charge = 0;
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ thickness slider
+  var axisDrag = false;
+  function thickWord(v) { return v < 0.3 ? "pane" : (v < 0.72 ? "block" : "deep block"); }
+  function syncAxis() {
+    axisKnob.style.left = (thick * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(thick * 100));
+    axisVal.textContent = thickWord(thick);
+  }
+  function setThick(v) { thick = clamp(v, 0, 1); syncAxis(); fieldDirty = true; }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setThick((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) { axisDrag = true; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  axis.addEventListener("pointermove", function (e) { if (!axisDrag) return; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setThick(thick - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setThick(thick + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setThick(0); e.preventDefault(); }
+    else if (e.key === "End") { setThick(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ the mid-res field update
+  var fieldDirty = true, fieldAge = 0;
+  var lastAz = 0, lastEl = 0, lastS = 0, lastDW = 0;
+
+  function updateField() {
+    var t = simTime;
+    // autonomous drift takes over when the hand is away
+    var az = azDrag + driftW * (0.145 * Math.sin(t * 0.10) + 0.05 * Math.sin(t * 0.23 + 1.0));
+    var el = elDrag + driftW * (0.085 * Math.sin(t * 0.065 + 0.4));
+    var s = 0.30 + 1.30 * thick;
+    var D0 = 27.5 * el * s;
+    var cA = Math.cos(az), sA = Math.sin(az);
+    lastAz = az; lastEl = el; lastS = s; lastDW = driftW;
+
+    // --- deflection field with a slow traveling ripple (the glass breathes)
+    var ph1 = t * 0.33, ph2 = t * 0.21, dw = driftW;
+    var i, j, idx = 0;
+    for (j = 0; j < MH; j++) {
+      var y = (j + 0.5) * cwV;
+      var rw1 = Math.sin(y * 0.0068 + ph1), rw2 = Math.cos(y * 0.017 - ph2);
+      for (i = 0; i < MW; i++, idx++) {
+        var x = (i + 0.5) * cwU;
+        var gx = GX[idx] + dw * (1.15 * rw1 + 0.45 * rw2);
+        var gy = GY[idx] + dw * (1.15 * Math.cos(x * 0.0062 - ph1 * 0.8) + 0.45 * Math.sin(x * 0.019 + ph2));
+        var ddx = s * gx, ddy = s * gy;
+        dLx[idx] = ddx - D0 * cA;
+        dLy[idx] = ddy - D0 * sA;
+        dVx[idx] = 0.30 * ddx;
+        dVy[idx] = 0.30 * ddy;
+      }
+    }
+
+    // --- caustic gather factor: forward splat of every glass cell to q + d(q)
+    Cs.fill(0);
+    var ux = 1 / cwU, uy = 1 / cwV;
+    for (j = 1; j < MH - 1; j++) {
+      var row = j * MW;
+      for (i = 1; i < MW - 1; i++) {
+        idx = row + i;
+        if (maskM[idx] < 0.5) continue;
+        var fx = i + dLx[idx] * ux, fy = j + dLy[idx] * uy;
+        if (fx < 0 || fy < 0 || fx >= MW - 1 || fy >= MH - 1) continue;
+        var x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0;
+        var o = y0 * MW + x0;
+        Cs[o] += (1 - tx) * (1 - ty);
+        Cs[o + 1] += tx * (1 - ty);
+        Cs[o + MW] += (1 - tx) * ty;
+        Cs[o + MW + 1] += tx * ty;
+      }
+    }
+    // light box blur 3×3 (two passes)
+    for (var pass = 0; pass < 2; pass++) {
+      for (j = 0; j < MH; j++) {
+        var rw = j * MW;
+        for (i = 0; i < MW; i++) {
+          idx = rw + i;
+          var s_ = Cs[idx];
+          if (i > 0) s_ += Cs[idx - 1];
+          if (i < MW - 1) s_ += Cs[idx + 1];
+          Cs2[idx] = s_ / 3;
+        }
+      }
+      for (j = 0; j < MH; j++) {
+        var rw2 = j * MW;
+        for (i = 0; i < MW; i++) {
+          idx = rw2 + i;
+          var s2_ = Cs2[idx];
+          if (j > 0) s2_ += Cs2[idx - MW];
+          if (j < MH - 1) s2_ += Cs2[idx + MW];
+          Cs[idx] = s2_ / 3;
+        }
+      }
+    }
+
+    // --- caustic body (the gathered light that fills the fold zones) → add onto the floor
+    for (i = 0; i < N; i++) {
+      var C = Cs[i];
+      var cc = C / (1 + C / 18);
+      var fb = (cc - 4.4) / 8; if (fb < 0) fb = 0; else if (fb > 1) fb = 1;
+      fb = Math.pow(fb, 0.9);
+      var gl = 0.085 * Math.pow(Math.max(0, Math.min(5, cc - 1.8)), 1.2);
+      var add = 0.42 * fb + gl;
+      var addH = 0.30 * Math.pow(fb, 1.4);
+      // gather feedback near held presses / young rings
+      litR[i] = floorR[i] + C_CAUSTIC[0] * add * 0.62 + C_CAUSTIC_HI[0] * addH * 0.62;
+      litG[i] = floorG[i] + C_CAUSTIC[1] * add * 0.62 + C_CAUSTIC_HI[1] * addH * 0.62;
+      litB[i] = floorB[i] + C_CAUSTIC[2] * add * 0.62 + C_CAUSTIC_HI[2] * addH * 0.62;
+    }
+
+    // --- det J of the landing map (mid grid, units)
+    var iux = 1 / cwU, iuy = 1 / cwV;
+    for (j = 0; j < MH; j++) {
+      var jm = j > 0 ? j - 1 : 0, jp = j < MH - 1 ? j + 1 : MH - 1;
+      var dyi = (jp - jm) * cwV;
+      for (i = 0; i < MW; i++) {
+        idx = j * MW + i;
+        var im = i > 0 ? i - 1 : 0, ip = i < MW - 1 ? i + 1 : MW - 1;
+        var dxi = (ip - im) * cwU;
+        var a11 = 1 + (dLx[j * MW + ip] - dLx[j * MW + im]) / dxi;
+        var a21 = (dLy[j * MW + ip] - dLy[j * MW + im]) / dxi;
+        var a12 = (dLx[jp * MW + i] - dLx[jm * MW + i]) / dyi;
+        var a22 = 1 + (dLy[jp * MW + i] - dLy[jm * MW + i]) / dyi;
+        det[idx] = a11 * a22 - a12 * a21;
+      }
+    }
+
+    // --- compose the mid-res view: inside the glass the lit table is bent by dV; outside, the spill
+    var md = midImg.data;
+    for (j = 0; j < MH; j++) {
+      for (i = 0; i < MW; i++) {
+        idx = j * MW + i;
+        var o4 = idx * 4;
+        var m = maskM[idx];
+        if (m < 0.012) {
+          // outside the glass: only gathered light that spilled past the edge
+          var C2 = Cs[idx];
+          var fb2 = (C2 / (1 + C2 / 18) - 4.4) / 8; if (fb2 < 0) fb2 = 0; else if (fb2 > 1) fb2 = 1;
+          var aO = fb2 * 0.55;
+          if (aO > 0.004) {
+            md[o4] = 255; md[o4 + 1] = 226; md[o4 + 2] = 150; md[o4 + 3] = Math.min(255, aO * 255);
+          } else md[o4 + 3] = 0;
+          continue;
+        }
+        // bent sample of the lit table
+        var sx = i + dVx[idx] * ux, sy = j + dVy[idx] * uy;
+        if (sx < 0) sx = 0; else if (sx > MW - 1.001) sx = MW - 1.001;
+        if (sy < 0) sy = 0; else if (sy > MH - 1.001) sy = MH - 1.001;
+        var x0 = sx | 0, y0 = sy | 0, tx = sx - x0, ty = sy - y0;
+        var o00 = y0 * MW + x0, o10 = o00 + 1, o01 = o00 + MW, o11 = o01 + 1;
+        var w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+        var dpg = depthM[idx];
+        var r_ = ((litR[o00] * w00 + litR[o10] * w10 + litR[o01] * w01 + litR[o11] * w11) * GLASS_T[0]) * dpg + bodyR[idx];
+        var g_ = ((litG[o00] * w00 + litG[o10] * w10 + litG[o01] * w01 + litG[o11] * w11) * GLASS_T[1]) * dpg + bodyG[idx];
+        var b_ = ((litB[o00] * w00 + litB[o10] * w10 + litB[o01] * w01 + litB[o11] * w11) * GLASS_T[2]) * dpg + bodyB[idx];
+        md[o4] = r_ * 255; md[o4 + 1] = g_ * 255; md[o4 + 2] = b_ * 255; md[o4 + 3] = m * 255;
+      }
+    }
+    midCtx.putImageData(midImg, 0, 0);
+
+    // --- critical set: marching squares on det = 0, carried through the map to the table
+    nSeg = 0;
+    var MAXS = segMod.length;
+    for (j = 0; j < MH - 1; j++) {
+      var r0 = j * MW, r1 = r0 + MW;
+      for (i = 0; i < MW - 1; i++) {
+        if (maskM[r0 + i] < 0.5) continue;
+        var a = det[r0 + i], b = det[r0 + i + 1], c = det[r1 + i + 1], d = det[r1 + i];
+        var code = (a > 0 ? 1 : 0) | (b > 0 ? 2 : 0) | (c > 0 ? 4 : 0) | (d > 0 ? 8 : 0);
+        if (code === 0 || code === 15) continue;
+        // edge crossings (in mid-index coords)
+        var ex0, ey0, ex1, ey1;
+        var topx = i + a / (a - b), topy = j;
+        var rgtx = i + 1, rgty = j + b / (b - c);
+        var botx = i + d / (d - c), boty = j + 1;
+        var lftx = i, lfty = j + a / (a - d);
+        var pairs = MS_TABLE[code];
+        for (var pp = 0; pp < pairs.length; pp += 2) {
+          var e0 = pairs[pp], e1 = pairs[pp + 1];
+          var p0x, p0y, p1x, p1y;
+          if (e0 === 0) { p0x = topx; p0y = topy; } else if (e0 === 1) { p0x = rgtx; p0y = rgty; } else if (e0 === 2) { p0x = botx; p0y = boty; } else { p0x = lftx; p0y = lfty; }
+          if (e1 === 0) { p1x = topx; p1y = topy; } else if (e1 === 1) { p1x = rgtx; p1y = rgty; } else if (e1 === 2) { p1x = botx; p1y = boty; } else { p1x = lftx; p1y = lfty; }
+          if (nSeg >= MAXS) break;
+          // map both ends: q + d(q)  (bilinear d at q)
+          var q0 = p0y | 0, q1 = p0x | 0; var ftx = p0x - q1, fty = p0y - q0; var o0 = q0 * MW + q1;
+          var dl0x = dLx[o0] * (1 - ftx) * (1 - fty) + dLx[o0 + 1] * ftx * (1 - fty) + dLx[o0 + MW] * (1 - ftx) * fty + dLx[o0 + MW + 1] * ftx * fty;
+          var dl0y = dLy[o0] * (1 - ftx) * (1 - fty) + dLy[o0 + 1] * ftx * (1 - fty) + dLy[o0 + MW] * (1 - ftx) * fty + dLy[o0 + MW + 1] * ftx * fty;
+          var q0b = p1y | 0, q1b = p1x | 0; var ftx2 = p1x - q1b, fty2 = p1y - q0b; var o1 = q0b * MW + q1b;
+          var dl1x = dLx[o1] * (1 - ftx2) * (1 - fty2) + dLx[o1 + 1] * ftx2 * (1 - fty2) + dLx[o1 + MW] * (1 - ftx2) * fty2 + dLx[o1 + MW + 1] * ftx2 * fty2;
+          var dl1y = dLy[o1] * (1 - ftx2) * (1 - fty2) + dLy[o1 + 1] * ftx2 * (1 - fty2) + dLy[o1 + MW] * (1 - ftx2) * fty2 + dLy[o1 + MW + 1] * ftx2 * fty2;
+          var X0 = (p0x + 0.5) * cwU + dl0x, Y0 = (p0y + 0.5) * cwV + dl0y;
+          var X1 = (p1x + 0.5) * cwU + dl1x, Y1 = (p1y + 0.5) * cwV + dl1y;
+          var so = nSeg * 4;
+          segBuf[so] = X0; segBuf[so + 1] = Y0; segBuf[so + 2] = X1; segBuf[so + 3] = Y1;
+          segMod[nSeg] = modM[r0 + i];
+          // inside glass at destination?
+          var mi = Math.floor(X0 / cwU); var mj = Math.floor(Y0 / cwV);
+          segIn[nSeg] = (mi >= 0 && mj >= 0 && mi < MW && mj < MH) ? (maskM[mj * MW + mi] > 0.5 ? 1 : 0) : 0;
+          nSeg++;
+        }
+      }
+    }
+    midCtx.putImageData(midImg, 0, 0);
+  }
+
+  // marching squares edge pairs: edges 0=top 1=right 2=bottom 3=left
+  var MS_TABLE = [
+    [], [3, 0], [0, 1], [3, 1], [1, 2], [3, 0, 1, 2], [0, 2], [3, 2],
+    [2, 3], [0, 2], [0, 1, 2, 3], [1, 2], [1, 3], [0, 1], [0, 3], []
+  ];
+
+  // ------------------------------------------------------------ render
+  function render() {
+    if (!cw || !chh) return;
+    var tR0 = (window.performance && performance.now) ? performance.now() : 0;
+    var g = ctx;
+    var t = simTime;
+
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    g.imageSmoothingEnabled = true;
+    g.drawImage(bgCanvas, 0, 0);
+
+    // the composed mid-res view (bent table inside the glass + spill outside)
+    g.drawImage(midCanvas, 0, 0, cw, chh);
+
+    g.setTransform(k, 0, 0, k, 0, 0);
+
+    // ---- caustic filaments (critical set)
+    if (nSeg > 0) {
+      g.lineCap = "round"; g.globalCompositeOperation = "lighter";
+      for (var bucket = 0; bucket < 3; bucket++) {
+        var lo = bucket === 0 ? 0.5 : (bucket === 1 ? 0.78 : 1.0);
+        var hi = bucket === 0 ? 0.78 : (bucket === 1 ? 1.0 : 9);
+        var alphaIn = (0.34 + 0.42 * lo), alphaOut = (0.30 + 0.36 * lo);
+        // halo
+        g.beginPath();
+        for (var s = 0; s < nSeg; s++) {
+          var mv = segMod[s];
+          if (mv < lo || mv >= hi) continue;
+          var o = s * 4;
+          g.moveTo(segBuf[o], segBuf[o + 1]); g.lineTo(segBuf[o + 2], segBuf[o + 3]);
+        }
+        g.strokeStyle = "rgba(210,236,170,.085)"; g.lineWidth = 5.0; g.stroke();
+        // core — inside glass (pale absinthe) and outside (warm gold)
+        for (var pass = 0; pass < 2; pass++) {
+          g.beginPath();
+          for (var s2 = 0; s2 < nSeg; s2++) {
+            if (segIn[s2] !== pass) continue;
+            var mv2 = segMod[s2];
+            if (mv2 < lo || mv2 >= hi) continue;
+            var o2 = s2 * 4;
+            g.moveTo(segBuf[o2], segBuf[o2 + 1]); g.lineTo(segBuf[o2 + 2], segBuf[o2 + 3]);
+          }
+          g.strokeStyle = pass === 1
+            ? "rgba(236,246,206," + alphaIn.toFixed(3) + ")"
+            : "rgba(255,226,156," + alphaOut.toFixed(3) + ")";
+          g.lineWidth = 1.35; g.stroke();
+          g.strokeStyle = pass === 1 ? "rgba(252,255,236,.55)" : "rgba(255,244,208,.5)";
+          g.lineWidth = 0.55; g.stroke();
+        }
+      }
+      g.globalCompositeOperation = "source-over";
+    }
+
+    // ---- glass overlay (striae, rim, bubbles, scratches, dust)
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 0.94 + 0.06 * Math.sin(t * 0.5);
+    g.drawImage(ovCanvas, 0, 0);
+    g.globalAlpha = 1;
+    g.setTransform(k, 0, 0, k, 0, 0);
+
+    // ---- fractures
+    g.globalCompositeOperation = "lighter";
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (var ii = 0; ii < impacts.length; ii++) {
+      var imp = impacts[ii];
+      var frac = imp.live ? (0.22 + 0.78 * ptr.charge) : (0.3 + 0.7 * imp.charge);
+      var cA = Math.cos(GROT), sA = Math.sin(GROT);
+      // radial & branch cracks
+      for (var li = 0; li < imp.lines.length; li++) {
+        var pts = imp.lines[li];
+        var n = (pts.length / 2) - 1;
+        var kk2 = Math.max(2, Math.round(n * frac));
+        g.beginPath();
+        for (var pi = 0; pi <= kk2; pi++) {
+          var uu = pts[pi * 2], vv = pts[pi * 2 + 1];
+          var xx = GCX + uu * cA - vv * sA, yy = GCY + uu * sA + vv * cA;
+          if (pi === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+        }
+        g.strokeStyle = "rgba(238,248,230,.18)"; g.lineWidth = 5.2; g.stroke();
+        g.strokeStyle = "rgba(248,254,240,.96)"; g.lineWidth = li < 5 ? 1.85 : 1.05; g.stroke();
+      }
+      // conchoidal arcs
+      for (var ai = 0; ai < imp.arcs.length; ai++) {
+        var ap = imp.arcs[ai];
+        var na = ap.length / 2;
+        var ka = Math.max(3, Math.round(na * frac));
+        g.beginPath();
+        for (var q = 0; q < ka; q++) {
+          var ua = ap[q * 2], va = ap[q * 2 + 1];
+          var xa = GCX + ua * cA - va * sA, ya = GCY + ua * sA + va * cA;
+          if (q === 0) g.moveTo(xa, ya); else g.lineTo(xa, ya);
+        }
+        g.strokeStyle = "rgba(240,248,232,.82)"; g.lineWidth = 1.25; g.stroke();
+      }
+      // the crushed core
+      var cx0 = GCX + imp.u * cA - imp.v * sA, cy0 = GCY + imp.u * sA + imp.v * cA;
+      var cg = g.createRadialGradient(cx0, cy0, 0, cx0, cy0, 11);
+      cg.addColorStop(0, "rgba(252,255,244,.95)"); cg.addColorStop(0.4, "rgba(236,250,224,.32)"); cg.addColorStop(1, "rgba(236,250,224,0)");
+      g.fillStyle = cg; g.beginPath(); g.arc(cx0, cy0, 11, 0, TAU); g.fill();
+    }
+    // young rings
+    for (var ri2 = rings.length - 1; ri2 >= 0; ri2--) {
+      var rg = rings[ri2];
+      var tt = rg.age / rg.life;
+      if (tt >= 1) continue;
+      var rr = 4 + 82 * tt;
+      var cAr = Math.cos(GROT), sAr = Math.sin(GROT);
+      var cxr = GCX + rg.u * cAr - rg.v * sAr, cyr = GCY + rg.u * sAr + rg.v * cAr;
+      var al = Math.pow(1 - tt, 2);
+      g.strokeStyle = "rgba(226,246,196," + (0.55 * al).toFixed(3) + ")"; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(cxr, cyr, rr, 0, TAU); g.stroke();
+      g.strokeStyle = "rgba(250,255,232," + (0.85 * al).toFixed(3) + ")"; g.lineWidth = 0.8;
+      g.beginPath(); g.arc(cxr, cyr, rr * 0.86, 0, TAU); g.stroke();
+    }
+    g.globalCompositeOperation = "source-over";
+
+    // ---- a slow sheen passing over the top face of the glass
+    var sh = 0.5 + 0.5 * Math.sin(t * 0.14);
+    var lg = g.createLinearGradient(UW * (0.08 + 0.84 * sh) - 300, 0, UW * (0.08 + 0.84 * sh) + 300, UH);
+    lg.addColorStop(0, "rgba(250,255,232,0)");
+    lg.addColorStop(0.5, "rgba(250,255,232,.032)");
+    lg.addColorStop(1, "rgba(250,255,232,0)");
+    g.globalCompositeOperation = "screen";
+    g.fillStyle = lg;
+    // clip to the glass silhouette roughly with an ellipse-ish path
+    g.beginPath();
+    g.save(); g.translate(GCX, GCY); g.rotate(GROT);
+    g.rect(-GHW + 4, -GHH + 4, GHW * 2 - 8, GHH * 2 - 8);
+    g.restore();
+    g.fill();
+    g.globalCompositeOperation = "source-over";
+
+    if (tR0) { var dtm = performance.now() - tR0; renderMs += (dtm - renderMs) * 0.1; }
+  }
+
+  // ------------------------------------------------------------ step & loop
+  var raf = 0, last = 0;
+
+  function step(dt) {
+    simTime += dt;
+    frameNo++;
+    // hold → the fracture grows
+    if (ptr.down && !ptr.drag) {
+      ptr.charge = clamp(ptr.charge + dt / 1.25, 0, 1);
+      if (ptr.imp) ptr.imp.charge = ptr.charge;
+    }
+    // drift returns once the hand is away
+    if (!ptr.down) driftW += (1 - driftW) * Math.min(1, dt * 1.6);
+    else if (ptr.drag) driftW += (0 - driftW) * Math.min(1, dt * 6.0);
+    // rings age
+    for (var i = rings.length - 1; i >= 0; i--) {
+      rings[i].age += dt;
+      if (rings[i].age > rings[i].life) rings.splice(i, 1);
+    }
+    energy += ((ptr.down ? 0.55 + 0.4 * ptr.charge : 0.12) + (ptr.drag ? 0.35 : 0) - energy) * Math.min(1, dt * 3);
+    if (Sound.isOn() && frameNo % 4 === 0) Sound.tick(energy, lastEl, ptr.drag && ptr.moveSpeed > 0.5);
+    ptr.moveSpeed *= 0.85;
+  }
+
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 22.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 0.9 && resScale > MIN_RES + 0.001) {
+      resScale = Math.max(MIN_RES, resScale - 0.2); slowTime = 0; layout();
+    } else if (fastTime > 3.2 && resScale < 0.999) {
+      resScale = Math.min(1.0, resScale + 0.2); fastTime = 0; layout();
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.06, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    step(dt);
+    // the field updates every second frame (or at once when the slider moves)
+    fieldAge++;
+    if (fieldDirty || fieldAge >= 2) { updateField(); fieldAge = 0; fieldDirty = false; }
+    render();
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    handleAdaptive(rawDt);
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    buildMidFields();
+    buildFloor();
+    buildOverlay();
+    fieldDirty = true;
+    updateField();
+    render();
+  }
+
+  function newGlass() {
+    impacts.length = 0;
+    rings.length = 0;
+    thick = THICK_DEF;
+    azDrag = 51.5 * PI / 180; elDrag = 1.0;
+    ptr.down = false; ptr.drag = false; ptr.charge = 0; ptr.imp = null;
+    simTime = 0; driftW = 1.0;
+    syncAxis();
+    fieldDirty = true;
+    updateField();
+    render();
+  }
+
+  function saveImage() {
+    render();
+    var name = "chi-depth-where-light-gathers.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newGlass);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) layout();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simTime = 0;
+  start();
+
+  // for checks and stills
+  window.ChiGlass = {
+    state: function () {
+      return {
+        t: simTime, thick: thick, az: lastAz, el: lastEl, s: lastS, driftW: driftW,
+        impacts: impacts.length, rings: rings.length, segs: nSeg,
+        resScale: resScale, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        frameMs: frameMs, renderMs: renderMs, raf: !!raf, sound: Sound.isOn(),
+        ptrDown: ptr.down, dragging: ptr.drag, charge: ptr.charge
+      };
+    },
+    reset: newGlass,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setThickness: setThick,
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    impactsList: function () {
+      return impacts.map(function (im) {
+        var p = im.lines.length ? im.lines[0] : [0, 0];
+        return { u: +im.u.toFixed(1), v: +im.v.toFixed(1), charge: +im.charge.toFixed(2), live: im.live, nl: im.lines.length, na: im.arcs.length, p0: [+p[0].toFixed(1), +p[1].toFixed(1)], p1: [+p[2].toFixed(1), +p[3].toFixed(1)] };
+      });
+    }
+  };
+})();
+</script>
+</body>
+</html>

@@ -1098,6 +1098,207 @@ function twoSheetsWallMaterial() {
   });
 }
 
+
+/* ---------------------------------------------------- room 54 wall painting */
+// The side walls of room LX are painted in the shader itself: a dark smoked-wood table under a thick
+// slab of glass that lies slightly askew. Light enters from the upper left and bends through the glass's
+// slow swells, its frozen lenses and its bevelled edge; where the Jacobian of that map of light falls to
+// zero, the light gathers into a thin web of caustics — double rings around each lens, a bright ring along
+// the bevel crease, straight rays from the corners. A brass inlay line crosses the table and slips and
+// bends where it passes under the glass; the glass tints the wood deep blue-green, holds air bubbles and
+// a small fracture star with shell-like arcs, and catches a rim of total internal reflection.
+
+function glassDepthWallMaterial() {
+  // room 54 — the depth where light gathers: smoked wood, deep blue-green glass, pale gold caustic web.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float gs(float t, float s){ t = t / s; return exp(-t * t); }
+      float sdr(vec2 p, vec2 b, float r){ vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+
+      // one smooth lens frozen in the glass: height potential's gradient (g) and Hessian (h) in slab units
+      void lens(inout vec2 g, inout vec3 h, vec2 u, vec2 c, float lr, float lc){
+        vec2 d = u - c; float ir = 1.0 / (lr * lr); float ex = exp(-dot(d, d) * ir);
+        float kk = 2.0 * lc * ex * ir;
+        g += -kk * d;
+        h.x += kk * (2.0 * d.x * d.x * ir - 1.0);
+        h.y += kk * (2.0 * d.y * d.y * ir - 1.0);
+        h.z += kk * (2.0 * d.x * d.y * ir);
+      }
+
+      void main(){
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y;
+        float edge = min(min(vUv.x, 1.0 - vUv.x) * uW, min(vUv.y, 1.0 - vUv.y) * uH);
+
+        // ---- shared noise fields
+        float nB = vn(vec2(x * 0.95 + 4.2, y * 1.30 + 0.7));
+        float nC = vn(vec2(x * 3.1 + 9.1, y * 3.8 + 3.3));
+        float nD = vn(vec2(x * 9.0 + 2.7, y * 10.0 + 5.5));
+        float nF = vn(vec2(x * 0.55 + 33.0, y * 0.55 + 17.0));
+
+        // ---- the slab of glass: slightly askew, centered on the wall
+        vec2 sc = vec2(0.10, -0.05);
+        float sa = 0.055, cs = cos(sa), sn = sin(sa);
+        vec2 q = vec2(cs * (x - sc.x) + sn * (y - sc.y), -sn * (x - sc.x) + cs * (y - sc.y));
+        vec2 hsz = vec2(2.95, 2.36);
+        float sd = sdr(q, hsz, 0.16) + (nC - 0.5) * 0.035 + (nD - 0.5) * 0.012;
+        float mask = smoothstep(0.018, -0.018, sd);
+        float bevelT = smoothstep(-0.40, -0.01, sd);      // 0 deep inside · 1 at the bevel
+        vec2 u = q / hsz;
+
+        // ---- the frozen lenses: gradient and Hessian of the height potential
+        vec2 g = vec2(0.0); vec3 h = vec3(0.0);
+        lens(g, h, u, vec2(-0.498, 0.624), 0.384, 2.65);
+        lens(g, h, u, vec2(0.400, 0.446), 0.335, -2.50);
+        lens(g, h, u, vec2(-0.034, 0.047), 0.428, 2.55);
+        lens(g, h, u, vec2(0.632, -0.254), 0.314, -2.45);
+        lens(g, h, u, vec2(-0.567, -0.403), 0.351, 2.75);
+        lens(g, h, u, vec2(0.162, -0.770), 0.346, 2.60);
+        lens(g, h, u, vec2(0.848, 0.067), 0.232, 2.50);
+        lens(g, h, u, vec2(-0.237, 0.281), 0.209, -2.60);
+        lens(g, h, u, vec2(-0.858, 0.062), 0.245, -2.50);
+        lens(g, h, u, vec2(-0.351, 0.405), 0.124, 3.10);
+        lens(g, h, u, vec2(0.126, -0.167), 0.111, -3.30);
+        lens(g, h, u, vec2(0.544, 0.189), 0.131, 3.15);
+        lens(g, h, u, vec2(-0.453, -0.116), 0.118, 3.20);
+        lens(g, h, u, vec2(-0.074, -0.585), 0.114, -3.20);
+
+        float JG = 0.120;
+        float det = (1.0 + JG * h.x) * (1.0 + JG * h.y) - (JG * h.z) * (JG * h.z);
+        float hsc = 1.0 + JG * (abs(h.x) + abs(h.y) + 2.0 * abs(h.z));
+        float dn = det / (hsc * hsc);
+
+        // ---- the table seen through thick glass: its lines bent by the slope there, and pinched by the bevel
+        vec2 qr = q - (g * hsz) * 0.0125;
+        qr = qr * (1.0 - 0.085 * bevelT);
+        vec2 dq = qr - q;
+        vec2 tw = p + mask * vec2(cs * dq.x - sn * dq.y, sn * dq.x + cs * dq.y);
+
+        // ---- the smoked dark wood of the table (its grain runs with the brass inlay line)
+        vec2 wg = vec2(tw.x * 0.92 + tw.y * 0.14, tw.y - 0.15 * tw.x);
+        float w1 = vn(vec2(wg.x * 0.34 + 3.0, wg.y * 1.55 + 0.55 * sin(wg.x * 0.46 + 1.0)));
+        float w2 = vn(vec2(wg.x * 0.88 + 11.0, wg.y * 4.6 + 1.2 * sin(wg.x * 0.63 + 2.2) + 2.2 * w1));
+        float w3 = vn(vec2(wg.x * 2.5 + 5.0, wg.y * 13.0 + 3.0 * w1));
+        float grain = 0.50 * w1 + 0.34 * w2 + 0.16 * w3;
+        float streak = smoothstep(0.40, 0.78, grain);
+        float lit = clamp(0.52 - tw.x * 0.048 + tw.y * 0.052, 0.05, 1.0);
+        vec3 woodD = vec3(0.030, 0.025, 0.020);
+        vec3 woodM = vec3(0.105, 0.084, 0.062);
+        vec3 woodV = vec3(0.235, 0.168, 0.108);
+        vec3 table = mix(woodD, woodM, smoothstep(0.22, 0.72, w2));
+        table = mix(table, woodV, 0.62 * streak * lit);
+        table *= 0.66 + 0.62 * lit;
+        table = mix(table, vec3(0.050, 0.058, 0.066), 0.22 * smoothstep(0.55, 0.95, 0.5 - lit + 0.30 * (nF - 0.5)));
+
+        // ---- the brass inlay line on the table, straight outside the glass and slipping where it goes under
+        float bl = 0.150;
+        float by0 = -0.42;
+        float dl = (tw.y - (by0 + bl * tw.x)) * 0.9889;
+        float bp = 0.50 + 0.50 * clamp(vn(vec2(tw.x * 1.15 + 7.0, 0.5)) * 0.7 + vn(vec2(tw.x * 3.2 + 2.0, 1.5)) * 0.45, 0.0, 1.0);
+        float bcore = gs(dl, 0.020);
+        float bhi = gs(dl - 0.028, 0.0055);
+        float bthin = gs(dl + 0.072, 0.0045);
+        float bsh = gs(dl - 0.060, 0.034);
+        table *= 1.0 - 0.55 * bsh;
+        table += vec3(0.93, 0.72, 0.36) * (0.80 * bcore * bp) + vec3(1.0, 0.88, 0.60) * (0.50 * bhi * bp) + vec3(0.80, 0.62, 0.30) * (0.30 * bthin);
+        vec2 np = tw - vec2(1.35, by0 + bl * 1.35);
+        float nail = gs(length(np), 0.034);
+        table += vec3(0.93, 0.72, 0.36) * (0.85 * nail * bp) + vec3(1.0, 0.90, 0.62) * (0.45 * gs(length(np - vec2(-0.008, 0.010)), 0.012));
+
+        // ---- the soft shadow the slab throws on the table beyond its edge (light from the upper left)
+        float sdS = sdr(q - vec2(0.09, -0.13), hsz, 0.16);
+        float shadow = (1.0 - mask) * smoothstep(0.55, -0.04, sdS) * 0.55;
+        vec3 col = table * (1.0 - 0.62 * shadow);
+
+        // ---- seen through the glass: the table tinted deep blue-green, thicker at the bevel
+        vec3 gT = mix(vec3(0.78, 0.93, 0.87), vec3(0.50, 0.78, 0.72), clamp(0.32 + 0.68 * bevelT, 0.0, 1.0));
+        vec3 inside = table * gT;
+        inside += vec3(0.050, 0.115, 0.095) * (0.42 + 0.58 * lit) * (0.75 + 0.45 * w2);
+
+        // ---- the rim: total internal reflection, the inner crease of the bevel, spectral threads
+        float rimCore = gs(sd + 0.032, 0.014);
+        float rimHalo = gs(sd + 0.10, 0.13);
+        float bevFace = smoothstep(-0.075, -0.01, sd) * mask;
+        inside += vec3(0.78, 0.95, 0.86) * (0.62 * rimCore + 0.10 * rimHalo + 0.075 * bevFace * (0.4 + 0.6 * clamp(-q.x * 0.22 + 0.5, 0.0, 1.0)));
+        inside += vec3(0.52, 0.88, 0.93) * (0.11 * gs(sd + 0.195, 0.013));
+        inside += vec3(1.0, 0.69, 0.40) * (0.10 * gs(sd + 0.165, 0.011));
+
+        // ---- the web of light: the critical set of the map (Jacobian zero) across the slab
+        float gate = 1.0 - smoothstep(-0.30, -0.08, sd);
+        float core = gs(dn, 0.011);
+        float halo = gs(dn, 0.050);
+        float neg = smoothstep(0.02, -0.50, dn);
+        float bRing = gs(sd + 0.175, 0.020) + 0.45 * gs(sd + 0.42, 0.016);
+        inside += vec3(1.0, 0.88, 0.56) * (0.50 * core + 0.055 * halo + 0.022 * neg) * gate;
+        inside += vec3(1.0, 0.96, 0.78) * (0.34 * core * core) * gate;
+        inside += vec3(0.90, 0.97, 0.72) * (0.55 * bRing) * mask;
+        // corner rays: short diagonals leaving the inner corners of the bevel
+        vec2 aq = abs(q);
+        float dxi = aq.x - (hsz.x - 0.175), dyi = aq.y - (hsz.y - 0.175);
+        float ray = gs(dxi - dyi, 0.016) * smoothstep(-2.2, -0.05, dxi);
+        inside += vec3(1.0, 0.90, 0.60) * (0.42 * ray) * gate;
+
+        // ---- air bubbles frozen in the glass (sparse, each a small spherical mirror)
+        vec2 bg = q / 0.47;
+        vec2 bci = floor(bg);
+        vec2 bf = fract(bg) - 0.5;
+        float hb = h21(bci + 13.7);
+        float pres = step(0.855, hb);
+        vec2 bj = (vec2(h21(bci + 2.1), h21(bci + 7.7)) - 0.5) * 0.58;
+        float br = mix(0.026, 0.098, h21(bci + 5.3));
+        vec2 bq = (bf - bj) * 0.47;
+        float bd = length(bq);
+        float bring = gs(bd - br, 0.008 + br * 0.07) * pres;
+        float bhl = gs(length(bq - vec2(-0.42, 0.46) * br), br * 0.40) * pres;
+        float bcres = gs(bd - br * 0.84, br * 0.20) * smoothstep(0.10, 0.85, dot(bq / (bd + 0.0001), vec2(0.60, -0.62))) * pres;
+        inside *= 1.0 - 0.55 * bring * mask;
+        inside += vec3(0.92, 0.98, 0.90) * (0.85 * bhl) * mask + vec3(0.76, 0.93, 0.86) * (0.32 * bcres) * mask;
+
+        // ---- the fracture: a small impact, a star of cracks, shell-like arcs around it
+        vec2 fv = q - vec2(0.88, -1.20);
+        float fr = length(fv);
+        float fa = atan(fv.y, fv.x);
+        float seg = 6.2831853 / 9.0;
+        float i0 = floor((fa + 3.14159265 + 0.35) / seg);
+        float da = mod(fa + 3.14159265 + 0.35, seg) - seg * 0.5;
+        da += (vn(q * 3.4 + 7.1) - 0.5) * 0.20 * smoothstep(0.08, 0.5, fr);
+        float ln = fr * abs(sin(da));
+        float len = 0.45 + 0.75 * h21(vec2(i0, 3.1));
+        float rGate = step(0.04, fr) * step(fr, len);
+        float flick = 0.30 + 0.70 * clamp(sin(fa * 2.1 + 1.2) * 0.5 + 0.52, 0.0, 1.0);
+        float rays = gs(ln, 0.009) * rGate * flick;
+        float arcs = gs(fr - 0.36, 0.016) * smoothstep(0.15, 0.75, sin(fa * 3.0 + 0.6) * 0.5 + 0.5)
+                   + 0.85 * gs(fr - 0.58, 0.014) * smoothstep(0.20, 0.80, sin(fa * 4.0 + 2.0) * 0.5 + 0.5)
+                   + 0.70 * gs(fr - 0.82, 0.012) * smoothstep(0.30, 0.85, sin(fa * 5.0 + 4.0) * 0.5 + 0.5);
+        float fcore = gs(fr, 0.032);
+        inside += vec3(0.93, 0.975, 0.90) * ((0.80 * rays + 0.46 * arcs + 0.90 * fcore + 0.22 * gs(fr, 0.10)) * mask);
+        inside += vec3(1.0, 0.90, 0.70) * (0.14 * gs(fr, 0.17) * mask);
+
+        // ---- a very slow sheen crossing the top face
+        float sheen = gs(dot(q, vec2(0.72, 0.69)) + 0.55, 0.55);
+        inside += vec3(0.84, 0.96, 0.90) * (0.045 * sheen * mask);
+
+        // ---- finish: the table darkens toward the edges; a hint of grain
+        col = mix(col, inside, mask);
+        float vx_ = x / (uW * 0.60), vy_ = y / (uH * 0.60);
+        float rv = sqrt(vx_ * vx_ + vy_ * vy_);
+        col *= 1.0 - 0.42 * smoothstep(0.70, 1.32, rv);
+        col *= 0.92 + 0.12 * smoothstep(0.0, 0.5, edge);
+        col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -1308,6 +1509,8 @@ export const NAV_CELLS = [
   { id: "r52", zone: "r52", rect: [-32.0, -20.8, -550.2, -538.0] },
   { id: "d_l5253", zone: "r53", rect: [-23.6, -22.0, -550.82, -549.82] },
   { id: "r53", zone: "r53", rect: [-32.0, -20.8, -562.8, -550.6] },
+  { id: "d_l5354", zone: "r54", rect: [-23.6, -22.0, -563.42, -562.42] },
+  { id: "r54", zone: "r54", rect: [-32.0, -20.8, -575.4, -563.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -1433,7 +1636,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -5899,7 +6102,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -550.21, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LIX. ROOM 53 — THE NIGHT-BETWEEN-TWO-SHEETS ROOM */
-  // North of coordinates left by darkness, and the last room of the gallery: a thin sheet of hanji lies
+  // North of coordinates left by darkness: a thin sheet of hanji lies
   // slightly out of register over a deep indigo sheet, and where the two overlap their laid lines beat
   // into a moiré that exists only between them. Along a fold the papers part into a hair-thin slit of
   // gold light, and moisture and ink seep from it at different speeds. The floor is the same sheet,
@@ -5912,7 +6115,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H53, -563.2, -550.2, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H53, -563.2, -550.2, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H53, -563.2, -562.8, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -563.2, -562.8, H53, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 54
   // the room-53 side of the shared wall with room 52, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -550.62, -550.60, H53, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H53, H53 + 0.4, -563.2, -550.2, [], M.blackWall);   // ceiling
@@ -5949,6 +6152,64 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -556.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -556.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -562.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LX. ROOM 54 — THE DEPTH-WHERE-LIGHT-GATHERS ROOM */
+  // North of the night between two sheets, and the last room of the gallery: a thick slab of glass lies
+  // slightly askew on a dark smoked-wood table. Light from the upper left bends through its slow swells,
+  // its frozen lenses and its bevel, and where the Jacobian of that map of light falls to zero the light
+  // gathers on the table into a thin web of caustics. The floor is the same plate, quietly alive; on
+  // either side wall the glass, its web of light, the bent brass inlay line, the bubbles and the fracture.
+  const R54 = { x0: -32.0, x1: -20.8, z0: -575.4, z1: -562.8, cx: -26.4, cz: -569.1 };
+  const H54 = 5.4;
+
+  // threshold through the doorway from room 53's north wall
+  addFloor(-23.6, -22.0, -563.2, -562.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H54, -575.8, -562.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H54, -575.8, -562.8, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H54, -575.8, -575.4, M.blackWall);                // north — the plate wall (the last room)
+  // the room-54 side of the shared wall with room 53, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -563.22, -563.20, H54, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H54, H54 + 0.4, -575.8, -562.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 54
+  {
+    const geo = new THREE.PlaneGeometry(R54.x1 - R54.x0, R54.z1 - R54.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture54, toneMapped: false }));
+    m.position.set(R54.cx, 0.006, R54.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the depth where light gathers
+  {
+    const wallMat = glassDepthWallMaterial();
+    wallPanel(R54, H54, -1, wallMat);
+    wallPanel(R54, H54, 1, wallMat);
+  }
+
+  // the caustic web's pale glow on the floor, the lens rings, the fracture star, the brass inlay line
+  planeMesh(G.decal, 7.2, 3.4, glowRectMaterial(0xcfe6b0, 0.06, 0.5, 0.5, 2.0), { pos: [-26.8, 0.02, -568.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 1.7, 1.7, glowRectMaterial(0xcfe6b0, 0.06, 0.5, 0.5, 2.0), { pos: [-28.27, 0.022, -571.61], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.9, 1.9, glowRectMaterial(0xcfe6b0, 0.05, 0.5, 0.5, 2.0), { pos: [-24.84, 0.022, -570.84], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 2.3, 2.3, glowRectMaterial(0xcfe6b0, 0.06, 0.5, 0.5, 2.0), { pos: [-26.50, 0.022, -569.12], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.7, 1.7, glowRectMaterial(0xcfe6b0, 0.05, 0.5, 0.5, 2.0), { pos: [-23.96, 0.022, -567.82], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.9, 1.9, glowRectMaterial(0xcfe6b0, 0.05, 0.5, 0.5, 2.0), { pos: [-28.53, 0.022, -567.18], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.7, 1.7, glowRectMaterial(0xcfe6b0, 0.05, 0.5, 0.5, 2.0), { pos: [-25.75, 0.022, -565.59], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 12.6, 0.42, glowRectMaterial(0xe0bd6a, 0.05, 0.5, 0.5, 1.6), { pos: [-26.4, 0.023, -567.76], rot: [-PI / 2, 0, 0.140], rawUv: true, order: 3 });
+  planeMesh(G.decal, 12.6, 0.035, glowRectMaterial(0xe2bd6a, 0.26, 0.5, 0.5, 1.4), { pos: [-26.4, 0.028, -567.76], rot: [-PI / 2, 0, 0.140], rawUv: true, order: 4 });
+  planeMesh(G.decal, 1.0, 1.0, glowRectMaterial(0xdfeecd, 0.14, 0.5, 0.5, 1.8), { pos: [-25.11, 0.030, -566.57], rot: [-PI / 2, 0, 0], rawUv: true, order: 4 });
+
+  // light on work 54 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xdcecdc, 0.24, 1.8), { pos: [R54.cx, 2.0, -575.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 54
+  ao(-26.4, -563.23, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -569.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -569.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -575.41, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -6063,7 +6324,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -6117,6 +6378,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w51, { face: "+z", center: [-26.4, 1.62, -537.6], size: [1.8, 2.4], texture: loadTex("51") });
   addArtwork(w52, { face: "+z", center: [-26.4, 1.62, -550.2], size: [1.8, 2.4], texture: loadTex("52") });
   addArtwork(w53, { face: "+z", center: [-26.4, 1.62, -562.8], size: [1.8, 2.4], texture: loadTex("53") });
+  addArtwork(w54, { face: "+z", center: [-26.4, 1.62, -575.4], size: [1.8, 2.4], texture: loadTex("54") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -6178,6 +6440,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w51, "+z", [-28.9, 1.62, -537.588], 1.0, true);
   addMark(w52, "+z", [-28.9, 1.62, -550.188], 1.0, true);
   addMark(w53, "+z", [-28.9, 1.62, -562.788], 1.0, true);
+  addMark(w54, "+z", [-28.9, 1.62, -575.388], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -6875,6 +7138,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xe6ecf8, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -559.1);
     S.target.position.set(-26.4, 1.78, -562.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 54 — the depth-where-light-gathers room; a pale glass-white centre light, a blue-green glass left light, a brass right light, one wash on the plate.
+  L = new THREE.PointLight(0xd9e4cf, 3.0, 20, 2); L.position.set(-26.4, 2.4, -569.1); scene.add(L);
+  L = new THREE.PointLight(0x4f8a80, 1.6, 10, 2); L.position.set(-31.3, 1.6, -569.1); scene.add(L);
+  L = new THREE.PointLight(0xd9b25e, 1.4, 10, 2); L.position.set(-21.5, 1.6, -569.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe9f0e2, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -571.7);
+    S.target.position.set(-26.4, 1.78, -575.4);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */
