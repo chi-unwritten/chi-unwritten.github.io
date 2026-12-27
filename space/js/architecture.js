@@ -1495,6 +1495,240 @@ function chladniRidgeWallMaterial() {
   });
 }
 
+
+
+
+
+
+/* ---------------------------------------------------- room 56 wall painting */
+// The side walls of room LXII are painted in the shader itself: on a dark slate table a round glass dish
+// holds a pool of black ferrofluid. A hidden magnet pulls the mirror surface upward until it breaks into
+// a hexagonal lattice of black peaks — three critical waves meeting at 120° — each peak a black dome with
+// a white band of window caught on its shoulder and a tiny point of light at its summit. Every highlight
+// is a computed mirror reflection of the room (a tall mullioned window at the upper left, a pale sky
+// overhead, blue darkness elsewhere) tinted by Fresnel reflectance; the smooth mirror ring outside the
+// lattice catches a bright slant of the window and the dark arc of its mullion. On the table at the upper
+// right lie two overlapping silver disc magnets; at the lower left three spilled beads of fluid have set.
+
+function magneticPeaksWallMaterial() {
+  // room 56 — the peaks where pull rises: slate table, glass dish of ferrofluid, hexagonal peaks.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uW; uniform float uH; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+      float gs(float t, float s){ t = t / s; return exp(-t * t); }
+      vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+      // the room seen in the mirror: a tall mullioned window at the upper left, a pale sky overhead, blue darkness elsewhere
+      vec3 roomEnv(vec3 rd){
+        float rr = length(rd.xy);
+        float e = asin(clamp(rr, 0.0, 1.0));
+        float az = atan(rd.y, rd.x);
+        float A0 = 2.25;
+        float da = az - A0; da = mod(da + 3.14159265, 6.2831853) - 3.14159265;
+        float sky = 2.75 * exp(-e * e / 0.50) * (0.55 + 0.45 * cos(da));
+        vec3 c = vec3(0.012, 0.013, 0.017) * (0.35 + 0.90 * e);
+        c += vec3(0.93, 0.96, 1.0) * sky;
+        float wa = 1.0 - smoothstep(0.50, 0.60, abs(da));
+        float we = smoothstep(0.16, 0.26, e) * (1.0 - smoothstep(1.06, 1.18, e));
+        float mull = 1.0 - 0.88 * (gs(da + 0.25, 0.022) + gs(da, 0.022) + gs(da - 0.25, 0.022));
+        mull *= 1.0 - 0.80 * gs(e - 0.66, 0.030);
+        float prof = exp(-pow((e - 0.42) / 0.50, 2.0));
+        c += vec3(1.0, 0.968, 0.905) * (15.0 * prof * wa * we * mull);
+        return c;
+      }
+
+      // the fluid surface seen from above: slope (a, b) = (dh/dx, dh/dy) -> mirror reflection
+      vec3 fluidAt(vec2 slope){
+        vec3 n = normalize(vec3(-slope.x, -slope.y, 1.0));
+        vec3 rd = reflect(vec3(0.0, 0.0, -1.0), n);
+        float F = 0.045 + 0.955 * pow(1.0 - n.z, 5.0);
+        vec3 body = vec3(0.004, 0.005, 0.007);
+        return body + F * roomEnv(rd);
+      }
+
+      void main(){
+        float PI = 3.14159265;
+        vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+        float x = p.x, y = p.y;
+        float edge = min(min(vUv.x, 1.0 - vUv.x) * uW, min(vUv.y, 1.0 - vUv.y) * uH);
+
+        vec2 pc = vec2(0.0, 0.06);
+        float Rd = 2.40;
+        vec2 q = p - pc;
+        float r = length(q);
+        float ang = atan(q.y, q.x);
+
+        // ---- the table: old honed slate, cloudy veins, left-right honing streaks, mica specks, fine scratches
+        float v1 = fbm(vec2(x * 0.45 + 2.0, y * 1.05 + 5.0));
+        float v2 = fbm(vec2(x * 1.6 + 8.0, y * 3.4 + 1.0));
+        float cloud = fbm(vec2(x * 0.95 + 13.0, y * 1.8 + 7.0));
+        float stk = 0.62 * vn(vec2(x * 0.30, y * 19.0)) + 0.38 * vn(vec2(x * 0.85 + 3.0, y * 46.0 + 2.0));
+        vec3 bench = mix(vec3(0.020, 0.024, 0.032), vec3(0.080, 0.090, 0.108), clamp(0.42 * v1 + 0.34 * v2 + 0.34 * cloud, 0.0, 1.0));
+        bench *= 0.70 + 0.48 * stk;
+        // mica
+        vec2 mg = p * 10.0; vec2 mi = floor(mg), mf = fract(mg) - 0.5;
+        float mh = h21(mi + 4.7);
+        vec2 mj = (vec2(h21(mi + 1.9), h21(mi + 6.3)) - 0.5) * 0.85;
+        float mica = gs(length(mf - mj), 0.060) * step(0.86, mh);
+        bench += vec3(0.55, 0.62, 0.72) * (mica * (0.20 + 0.45 * h21(mi + 2.2)));
+        // scratches (two crossing families)
+        float sa1 = (-x * 0.42 + y * 0.91) * 1.7 + 0.10 * vn(p * 0.7 + 3.0);
+        float sl1 = floor(sa1), sf1 = abs(fract(sa1) - 0.5);
+        float lg1 = x * 0.91 + y * 0.42;
+        float seg1 = step(0.80, h21(vec2(sl1, 3.7))) * step(0.55, vn(vec2(lg1 * 1.2 + sl1 * 7.3, sl1 * 2.1)));
+        bench += vec3(0.42, 0.47, 0.52) * (gs(sf1, 0.006) * seg1 * 0.18);
+        float sa2 = (x * 0.72 + y * 0.69) * 1.3 + 0.10 * vn(p * 0.6 + 11.0);
+        float sl2 = floor(sa2), sf2 = abs(fract(sa2) - 0.5);
+        float lg2 = -x * 0.69 + y * 0.72;
+        float seg2 = step(0.86, h21(vec2(sl2, 9.1))) * step(0.60, vn(vec2(lg2 * 1.1 + sl2 * 5.7, sl2 * 3.3)));
+        bench += vec3(0.42, 0.47, 0.52) * (gs(sf2, 0.006) * seg2 * 0.14);
+        // light from the upper left; blue darkness at the lower right
+        float litB = clamp(0.50 - x * 0.080 + y * 0.095, 0.0, 1.0);
+        bench *= 0.40 + 1.08 * litB;
+        float pool = gs(length(p - vec2(-4.4, 1.9)), 2.7);
+        bench += vec3(0.080, 0.090, 0.108) * (0.55 * pool);
+        bench += vec3(0.010, 0.018, 0.034) * clamp(0.30 + x * 0.09 - y * 0.10, 0.0, 1.0);
+
+        // soft shadow of the dish to the lower right
+        float sdw = length(q - vec2(0.30, -0.34));
+        bench *= 1.0 - 0.46 * smoothstep(Rd + 0.52, Rd - 0.10, sdw);
+
+        vec3 col = bench;
+
+        // ---- the disc magnets on the table at the upper right (back disc first, then the front one)
+        float rmc = 0.140 * Rd;
+        for (int k = 0; k < 2; k++) {
+          vec2 mc = pc + (k == 0 ? vec2(0.863, 0.845) : vec2(0.840, 0.900)) * Rd;
+          vec2 d = p - mc;
+          float rdc = length(d);
+          // shadow cast to the lower right
+          float shd = smoothstep(rmc + 0.16, rmc - 0.06, length(d - vec2(0.10, -0.11)));
+          col *= 1.0 - 0.42 * shd;
+          float mm = smoothstep(rmc + 0.006, rmc - 0.006, rdc);
+          float lx = d.x / rmc, ly = d.y / rmc;
+          float mlit = clamp(0.58 - lx * 0.30 + ly * 0.36, 0.0, 1.0);
+          float rings = 0.5 + 0.5 * sin(rdc * 70.0 + 1.2 * vn(d * 3.0 + float(k) * 3.0));
+          float radial = 0.5 + 0.5 * cos(atan(d.y, d.x) * 36.0 + rdc * 22.0 + float(k) * 2.0);
+          float sheen = 0.5 + 0.5 * cos(atan(d.y, d.x) - 0.75 + float(k) * 0.4);
+          vec3 silver = mix(vec3(0.050, 0.055, 0.065), vec3(0.56, 0.59, 0.63), pow(mlit, 1.15));
+          silver *= 0.93 + 0.07 * rings;
+          silver *= 0.94 + 0.06 * radial;
+          silver += vec3(0.70, 0.73, 0.77) * (0.12 * sheen * sheen * mlit);
+          float cham = gs(rdc - (rmc - 0.020), 0.009);
+          silver += vec3(1.0, 0.99, 0.97) * (0.42 * cham * smoothstep(0.05, 0.60, clamp(0.50 - lx * 0.72 + ly * 0.72, 0.0, 1.0)));
+          silver *= 1.0 - 0.55 * gs(rdc - rmc, 0.011);
+          col = mix(col, silver, mm);
+        }
+
+        // ---- spilled beads of fluid at the lower left (and one drop far at the lower right)
+        for (int k = 0; k < 4; k++) {
+          vec2 bc; float rb;
+          if (k == 0) { bc = pc + vec2(-0.940, -0.980) * Rd; rb = 0.072 * Rd; }
+          else if (k == 1) { bc = pc + vec2(-0.990, -0.940) * Rd; rb = 0.026 * Rd; }
+          else if (k == 2) { bc = pc + vec2(-0.860, -1.040) * Rd; rb = 0.037 * Rd; }
+          else { bc = pc + vec2(0.990, -1.050) * Rd; rb = 0.017 * Rd; }
+          vec2 d = p - bc;
+          float dd = length(d);
+          float bsh = smoothstep(rb * 1.4 + 0.10, rb * 0.6, length(d - vec2(0.045, -0.05)));
+          col *= 1.0 - 0.40 * bsh;
+          float bm = smoothstep(rb + 0.004, rb - 0.004, dd);
+          if (bm > 0.001) {
+            float nz = sqrt(max(1.0 - (dd / rb) * (dd / rb), 0.0));
+            vec2 slope = -(d / rb) / max(nz, 0.06);
+            vec3 bcol = fluidAt(slope);
+            col = mix(col, bcol, bm);
+          }
+        }
+
+        // ---- the dish: glass rim
+        float Rg = Rd - 0.085;
+        float rimW = 0.5 + 0.5 * cos(ang - 2.25);
+        float glassM = smoothstep(Rd + 0.008, Rd - 0.008, r) * smoothstep(Rg - 0.030, Rg + 0.030, r);
+        vec3 glassC = vec3(0.018, 0.026, 0.032) + vec3(0.070, 0.090, 0.105) * (0.35 * rimW);
+        col = mix(col, glassC, glassM);
+        float line1 = gs(r - (Rd - 0.008), 0.011);
+        float line2 = gs(r - (Rd - 0.060), 0.009);
+        float groove = gs(r - (Rd - 0.034), 0.018);
+        col += vec3(0.80, 0.86, 0.82) * ((0.62 * line1 + 0.46 * line2) * (0.28 + 0.72 * rimW));
+        col *= 1.0 - 0.50 * groove * (0.35 + 0.65 * (1.0 - rimW));
+
+        // ---- the fluid surface inside the dish
+        float fm = smoothstep(Rg + 0.006, Rg - 0.010, r);
+        if (fm > 0.001) {
+          vec2 u = q / Rd;
+          float rn = r / Rd;
+          // three critical waves meeting at 120 degrees
+          float lam = 0.150;
+          float kc = 2.0 * PI / lam;
+          vec2 k1 = vec2(0.0, 1.0), k2 = vec2(0.8660254, -0.5), k3 = vec2(-0.8660254, -0.5);
+          vec2 uu = u + 0.020 * (vec2(vn(u * 2.6 + 3.0), vn(u * 2.6 + 7.0)) - 0.5);
+          float t1 = dot(k1, uu) * kc, t2 = dot(k2, uu) * kc, t3 = dot(k3, uu) * kc;
+          float s = (cos(t1) + cos(t2) + cos(t3)) / 3.0;
+          vec2 gradS = -(k1 * sin(t1) + k2 * sin(t2) + k3 * sin(t3)) * (kc / 3.0);
+
+          // envelope of the lattice inside the dish (irregular edge)
+          float edgeN = 0.055 * (fbm(u * 3.4 + 5.0) - 0.47);
+          float en = 1.0 - smoothstep(0.655, 0.745, rn + edgeN);
+
+          // dome with a small summit crater
+          float us = clamp((s - 0.10) / 0.90, 0.0, 1.0);
+          float dome = 1.0 - pow(1.0 - us, 1.8);
+          float ddome = (us < 0.999) ? 1.8 * pow(1.0 - us, 0.8) / 0.90 : 0.0;
+          float wc = 0.030;
+          float tc = (1.0 - s) / wc;
+          float cg = exp(-tc * tc);
+          float crater = 0.14 * cg;
+          float dcrater = 0.14 * (2.0 * tc * cg / wc);
+          float fS = dome - crater;
+          float dfS = ddome - dcrater;
+
+          float Hm = 0.075;
+          float hfall = 1.0 - 0.16 * smoothstep(0.05, 0.68, rn);
+          vec2 slopeLat = (Hm * hfall / Rd) * en * dfS * gradS;
+
+          // slow undulation of the open mirror ring, and the slight tilt of the dish
+          float wx = 0.026 * cos(u.x * 7.5 + 2.0 * vn(u * 1.6 + 1.0)) + 0.014 * sin(u.y * 6.0 + u.x * 4.0 + 2.5 * vn(u * 1.2 + 5.0));
+          float wy = 0.026 * cos(u.y * 8.5 + 2.0 * vn(u * 1.4 + 8.0)) + 0.014 * sin(u.x * 5.0 - u.y * 3.0 + 2.0 * vn(u * 1.1 + 2.0));
+          vec2 ud = u / max(rn, 0.001);
+          float slant = smoothstep(-0.35, 0.85, dot(ud, vec2(-0.72, 0.69)));
+          vec2 tilt = vec2(0.030, -0.022) + vec2(0.085, -0.080) * slant;
+          vec2 slope = tilt + vec2(wx, wy) + slopeLat;
+
+          // meniscus climbing the glass wall
+          float men = exp(-(Rg - r) / 0.040);
+          slope += (q / max(r, 0.001)) * (0.34 * men);
+
+          vec3 fcol = fluidAt(slope);
+          col = mix(col, fcol, fm);
+        }
+
+        // ---- the refracted thread of light just inside the lower-right glass
+        float thAng = ang + 0.95;
+        thAng = mod(thAng + PI, 2.0 * PI) - PI;
+        float thread = gs(r - (Rg - 0.030), 0.011) * smoothstep(0.42, 0.06, abs(thAng));
+        col += vec3(0.90, 0.94, 0.96) * (0.55 * thread * fm);
+
+        // ---- finish: tone, vignette, grain
+        col = pow(aces(col * 1.05), vec3(1.0 / 2.2));
+        float vx_ = x / (uW * 0.60), vy_ = y / (uH * 0.60);
+        float rv = sqrt(vx_ * vx_ + vy_ * vy_);
+        col *= 1.0 - 0.40 * smoothstep(0.70, 1.32, rv);
+        col *= 0.92 + 0.12 * smoothstep(0.0, 0.5, edge);
+        col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+        gl_FragColor = vec4(max(col, 0.0), 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -1709,6 +1943,8 @@ export const NAV_CELLS = [
   { id: "r54", zone: "r54", rect: [-32.0, -20.8, -575.4, -563.2] },
   { id: "d_l5455", zone: "r55", rect: [-23.6, -22.0, -576.02, -575.02] },
   { id: "r55", zone: "r55", rect: [-32.0, -20.8, -588.0, -575.8] },
+  { id: "d_l5556", zone: "r56", rect: [-23.6, -22.0, -588.62, -587.62] },
+  { id: "r56", zone: "r56", rect: [-32.0, -20.8, -600.6, -588.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -1834,7 +2070,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -6410,7 +6646,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -575.41, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXI. ROOM 55 — THE RIDGE-WHERE-SILENCE-SETTLES ROOM */
-  // North of the depth where light gathers, and the last room of the gallery: a square plate of
+  // North of the depth where light gathers: a square plate of
   // black-lacquered steel lies on a dark brushed-steel workbench, held at its centre by a brass collar
   // and singing at one note. Fine sand settles along the nodal lines of the plate's own (4,5) standing
   // wave into thin granular ridges. The floor is the same plate, quietly alive; on either side wall the
@@ -6423,7 +6659,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H55, -588.4, -575.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H55, -588.4, -575.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H55, -588.4, -588.0, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -588.4, -588.0, H55, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 56
   // the room-55 side of the shared wall with room 54, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -575.82, -575.80, H55, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H55, H55 + 0.4, -588.4, -575.4, [], M.blackWall);   // ceiling
@@ -6466,6 +6702,62 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -581.7, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -581.7, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -588.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXII. ROOM 56 — THE PEAKS-WHERE-PULL-RISES ROOM */
+  // North of the ridge where silence settles, and the last room of the gallery: on a dark slate table a
+  // round glass dish holds a pool of black ferrofluid, and a hidden magnet pulls the mirror surface up
+  // into a hexagonal lattice of black peaks. The floor is the same dish, quietly alive; on either side
+  // wall the table, the dish, the peaks with the window on their shoulders, the ring of smooth mirror,
+  // the two disc magnets and the spilled beads.
+  const R56 = { x0: -32.0, x1: -20.8, z0: -600.6, z1: -588.0, cx: -26.4, cz: -594.3 };
+  const H56 = 5.4;
+
+  // threshold through the doorway from room 55's north wall
+  addFloor(-23.6, -22.0, -588.4, -588.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H56, -601.0, -588.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H56, -601.0, -588.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H56, -601.0, -600.6, M.blackWall);                // north — the plate wall (the last room)
+  // the room-56 side of the shared wall with room 55, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -588.42, -588.40, H56, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H56, H56 + 0.4, -601.0, -588.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live field of work 56
+  {
+    const geo = new THREE.PlaneGeometry(R56.x1 - R56.x0, R56.z1 - R56.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture56, toneMapped: false }));
+    m.position.set(R56.cx, 0.006, R56.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the peaks where pull rises
+  {
+    const wallMat = magneticPeaksWallMaterial();
+    wallPanel(R56, H56, -1, wallMat);
+    wallPanel(R56, H56, 1, wallMat);
+  }
+
+  // the smooth mirror ring's pale glow on the floor, the window slant, the disc magnets, the spilled beads
+  planeMesh(G.decal, 4.9, 4.9, glowRectMaterial(0xc9d5e0, 0.07, 0.5, 0.5, 2.0), { pos: [R56.cx, 0.02, R56.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 0.60, glowRectMaterial(0xf2efe6, 0.13, 0.5, 0.5, 1.8), { pos: [R56.cx - 1.15, 0.021, R56.cz - 1.05], rot: [-PI / 2, 0, 0.62], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.42, 0.42, glowRectMaterial(0xd8e0ea, 0.16, 0.5, 0.5, 1.8), { pos: [R56.cx + 2.02, 0.022, R56.cz - 2.16], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.36, 0.36, glowRectMaterial(0xd8e0ea, 0.11, 0.5, 0.5, 1.8), { pos: [R56.cx + 2.07, 0.022, R56.cz - 2.03], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.50, 0.50, glowRectMaterial(0xaab8c8, 0.08, 0.5, 0.5, 1.8), { pos: [R56.cx - 2.26, 0.022, R56.cz + 2.35], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  // the light pool on the table at the upper left, and a cool blue shadow at the lower right
+  planeMesh(G.decal, 4.2, 3.4, glowRectMaterial(0x9aa8bc, 0.09, 0.5, 0.5, 1.6), { pos: [R56.cx - 2.6, 0.021, R56.cz - 2.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.6, 2.8, glowRectMaterial(0x2f4058, 0.10, 0.5, 0.5, 1.6), { pos: [R56.cx + 2.6, 0.021, R56.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 56 — one focused wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xe8eef6, 0.24, 1.8), { pos: [R56.cx, 2.0, -600.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 56
+  ao(-26.4, -588.43, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -594.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -594.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -601.01, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -6580,7 +6872,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -6636,6 +6928,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w53, { face: "+z", center: [-26.4, 1.62, -562.8], size: [1.8, 2.4], texture: loadTex("53") });
   addArtwork(w54, { face: "+z", center: [-26.4, 1.62, -575.4], size: [1.8, 2.4], texture: loadTex("54") });
   addArtwork(w55, { face: "+z", center: [-26.4, 1.62, -588.0], size: [1.8, 2.4], texture: loadTex("55") });
+  addArtwork(w56, { face: "+z", center: [-26.4, 1.62, -600.6], size: [1.8, 2.4], texture: loadTex("56") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -6699,6 +6992,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w53, "+z", [-28.9, 1.62, -562.788], 1.0, true);
   addMark(w54, "+z", [-28.9, 1.62, -575.388], 1.0, true);
   addMark(w55, "+z", [-28.9, 1.62, -587.988], 1.0, true);
+  addMark(w56, "+z", [-28.9, 1.62, -600.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -7418,6 +7712,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xf2ead6, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -584.3);
     S.target.position.set(-26.4, 1.78, -588.0);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 56 — the peaks-where-pull-rises room; a cool silver centre light, a blue-slate left light, a window-white right light, one wash on the plate.
+  L = new THREE.PointLight(0xdfe6ee, 3.0, 20, 2); L.position.set(-26.4, 2.4, -594.3); scene.add(L);
+  L = new THREE.PointLight(0x7387a0, 1.5, 10, 2); L.position.set(-31.3, 1.6, -594.3); scene.add(L);
+  L = new THREE.PointLight(0xf2ecda, 1.6, 10, 2); L.position.set(-21.5, 1.6, -594.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xe8eef6, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -596.9);
+    S.target.position.set(-26.4, 1.78, -600.6);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

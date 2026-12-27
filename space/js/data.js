@@ -1438,6 +1438,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "56",
+    slug: "work-56",
+    en: "The Peaks Where Pull Rises",
+    ko: "끌림이 세운 봉우리",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_56.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last four works painted the places light left as it passed through matter: coordinates closing inward until they became a darkness, night seeping from between two overlapping sheets, a thick slab of glass gathering light into a web on the table beneath, and sand sifted over a plate settling along the nodal lines where sound had stopped. This time the matter does not transmit light — it reflects it almost whole. Black ferrofluid is nearly a mirror; when that mirror bends itself, the reflected room bends and breaks along the bend. In this painting the bright places are therefore not where the liquid has received light but where the liquid is curved so as to return some light of the room.",
+        "The dish is glass. The fluid touches the inner wall and climbs it in a round meniscus, and within it lies a very even black lake. A magnet beneath the dish pulls that surface upward. Near the rim the pull is weak and the liquid stays a smooth mirror; in the broad round region where the pull passes a threshold, the surface breaks itself into a regular hexagonal lattice of peaks. This figure grows where surface tension, gravity and magnetism contend — the normal-field instability of a ferrofluid, in which a single critical wavelength grows fastest. There are some fifty peaks in the still plate. The central peaks are a little larger and shrink toward the edge; the last peaks yield their places to one another on a ring and slip away, and beyond them a ring of smooth mirror is left where nothing has happened. Instead of grains of sand flowing one by one into a ridge, here every height of the liquid surface is a solution of an equation.",
+        "The peaks are not bright solid but black liquid. The body of each peak is deep black and only the room's light lies thinly on top. The valleys between peaks are concave like the cut of a cone, so they catch the window in the peaks' stead, and each peak wears a bright shoulder band like a silver collar. At each summit a tiny round point of window glints, and the black dome falls into darkness beneath it. Across the open mirror the upper edge of the window lies across the surface as a long bright slant, and one mullion draws a dark arc over that brightness. The glass wall rises as a thin white line at the upper left and sinks as a dark groove at the lower right, where a single white thread of refracted light falls just inside it.",
+        "The table is an old honed slate. Tiny mica specks glint sparsely, cloudy veins lie left to right, and very fine scratches remain here and there. Light enters obliquely from the upper left and brightens the upper-left corner of the table broadly while the lower right stays a deep darkness with a blue cast. The dish throws its soft shadow to the lower right. Above and right of the dish two silver disc magnets lie a little out of register, one on the other — concentric lathe rings turn across the face of the upper disc, and only its lit upper-left chamfer flashes a white arc. At the lower left three spilled beads of fluid have set, each carrying a small white triangle of window.",
+      ],
+      ko: [
+        "지난 네 점은 빛이 물질을 지나며 남긴 자리를 그렸다. 좌표선이 안쪽으로 조여들어 어둠이 된 자리, 겹쳐진 두 장의 종이 사이에서 밤이 스며 나오던 자리, 두꺼운 유리 한 덩이를 통과한 빛이 상 위에 그물을 맺던 자리, 그리고 판 위에 뿌린 모래가 소리가 멎은 마디선을 따라 능선이 되던 자리. 이번에는 빛이 통과하는 물질이 아니라, 빛을 고스란히 되비추는 물질이다. 검은 자성 유체는 거의 거울이다. 그 거울이 스스로 굴곡을 만들면, 비친 방의 모습이 그 굴곡을 따라 휘고 부서진다. 그래서 이 그림에서 밝은 곳은 액체가 빛을 받은 곳이 아니라, 액체가 방의 어느 빛을 되비추도록 휘어진 곳이다.",
+        "접시는 유리이다. 유체는 접시의 안쪽 벽에 가 닿아 둥근 월계로 살짝 벽을 타오르고, 그 안쪽으로는 아주 고른 검은 호수면이 놓여 있다. 접시 아래 어딘가의 자석은 그 호수면을 위로 잡아당긴다. 끌림이 약한 가장자리에서는 액체가 고른 거울로 남아 있지만, 끌림이 임계값을 넘는 가운데 넓은 둥근 영역에서는 표면이 어느 순간 스스로를 부수어 정연한 봉우리의 육각 격자로 선다. 이 무늬는 액체의 표면장력과 중력과 자기가 서로 겨루다가 자란다 — 자성 유체의 정상장 불안정(normal-field instability)이라 불리는 현상으로, 임계 파장 하나만이 가장 세게 자란다. 정지 도판의 봉우리는 쉰몇 개다. 가운데의 봉우리는 조금 더 크고, 가장자리로 갈수록 작아지며, 마지막 봉우리들은 링 위에서 서로의 자리를 양보하며 스르르 사라지고, 그 바깥으로는 아무것도 일어나지 않은 고른 거울의 고리가 남는다. 모래알이 하나씩 흘러 능선을 세우는 대신, 이번에는 액체 표면의 높이 하나하나가 식의 해다.",
+        "봉우리는 반짝이는 고체가 아니라 검은 액체다. 봉우리의 본체는 깊은 검정이고, 그 위에 방의 빛만이 얇게 얹힌다. 봉우리와 봉우리 사이의 골짜기는 원뿔대처럼 오목하게 꺾여 있어 방의 창문을 대신 받아 내고, 그래서 봉우리마다 흰 띠의 어깨가 은으로 테를 두른 듯 밝다. 봉우리 꼭대기에는 아주 작은 둥근 점 하나가 창문을 반짝이며, 검은 돔은 그 점 아래에서 어둠으로 떨어진다. 거울면에는 왼쪽 위 창문의 윗자락이 길게 비껴 밝고, 창살 한 줄기가 그 밝음 위에 어두운 호로 드리워져 있다. 접시의 유리 벽은 왼쪽 위에서 흰 선으로 서고 오른쪽 아래에서 어두운 협곡처럼 가라앉으며, 그 어두운 쪽 안쪽에는 유리를 통과한 빛이 가느다란 흰 실로 떨어진다.",
+        "작업대는 오래 닦인 검은 돌(점판암)이다. 미세한 운모의 점이 드문드문 빛나고, 구름처럼 번진 결이 좌우로 누워 있으며, 아주 가는 긁힌 자리가 곳곳에 남아 있다. 빛은 왼쪽 위에서 비스듬히 들어와 작업대의 왼쪽 위 모서리를 넓게 밝히고, 오른쪽 아래는 푸른 기운이 도는 깊은 어둠으로 남는다. 접시는 작업대 위에 부드러운 그림자를 오른쪽 아래로 드리운다. 접시 오른쪽 위에는 은빛 원판 자석 두 개가 살짝 어긋나게 겹쳐 놓여 있다 — 위 원판의 안쪽 면에는 위쪽에서 갈린 동심의 가는 결이 돌고, 빛이 닿는 왼쪽 테두리만 흰 호로 번쩍인다. 왼쪽 아래 작업대에는 흘린 유체가 굳어 검은 물방울 세 개가 앉아 있고, 그 안에 창문의 작은 흰 세모가 비친다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1509,12 +1537,13 @@ export const ZONES = {
   r53: { en: "LIX · The Night-Between-Two-Sheets Room", ko: "LIX · 겹쳐진 종이 사이의 밤의 방" },
   r54: { en: "LX · The Depth-Where-Light-Gathers Room", ko: "LX · 빛이 모이는 깊이의 방" },
   r55: { en: "LXI · The Ridge-Where-Silence-Settles Room", ko: "LXI · 침묵이 가라앉는 능선의 방" },
+  r56: { en: "LXII · The Peaks-Where-Pull-Rises Room", ko: "LXII · 끌림이 세운 봉우리의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-five works in space · 2026", ko: "공간 속의 쉰다섯 점 · 2026" },
+  veilLine: { en: "Fifty-six works in space · 2026", ko: "공간 속의 쉰여섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1610,4 +1639,5 @@ export const VIEWS = {
   work53: { pos: [-26.4, 1.58, -559.7], yaw: 0, pitch: 0.03 },
   work54: { pos: [-26.4, 1.58, -572.0], yaw: 0, pitch: 0.03 },
   work55: { pos: [-26.4, 1.58, -584.6], yaw: 0, pitch: 0.03 },
+  work56: { pos: [-26.4, 1.58, -597.2], yaw: 0, pitch: 0.03 },
 };
