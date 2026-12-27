@@ -1410,6 +1410,34 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "55",
+    slug: "work-55",
+    en: "The Ridge Where Silence Settles",
+    ko: "침묵이 가라앉는 능선",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_55.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last four works painted the places light left as it passed through matter: two waves interfering just before they touched, coordinates closing inward until they became a darkness, night seeping from between two overlapping sheets, a thick slab of glass gathering light into a web on the table beneath. This time it is not light that left a mark on the plate but sound. Sound cannot be seen, so powder was sifted over the plate. Where sound has passed, the powder is thrown off; only where sound has never touched does it come quietly to rest. In this painting the bright places are therefore not where the plate is singing but where it is still.",
+        "The plate is held at its centre by a brass collar. When the collar shakes it, the plate answers in its own modes — standing waves of a square plate with free edges, ridges and troughs alternating across and down in different numbers. Each note it sings lays its still lines out differently: one large diamond with a four-leaved clover at its heart; the whole plate divided like a lattice; round rings nested around the centre. The still plate is one moment when the plate rested on the note called (4,5). Two sets of waves, four across and five down, cross to make one great diamond reaching to the edges of the frame, with nested rings inside it.",
+        "So the dark ground of this painting is not black. The plate is steel under many coats of black lacquer, faintly mottled, with the fine concentric marks of the lathe turning around its centre. Light enters obliquely from the upper left and warms the plate's upper-left corner while the lower right falls into a deep shadow with a blue cast. Two soft bands of the room's light lie across the lacquer as long diagonals, the second fading out below the first. The top and left rims catch a thin bright line; the bottom and right rims sink into the dark. Beneath the plate a slim dark lip of its thickness shows, and its shadow spreads softly over the bench to the lower right.",
+        "The bench is an old, dark steel plate. Long horizontal brushing lies very low in the light, and rare specks of rust sit in it. By the lower-left corner of the plate, sand that fell from the edge has trickled into a small heap with a thin dusting around it.",
+      ],
+      ko: [
+        "지난 네 점은 빛이 물질을 지나며 남긴 자리를 그렸다. 두 파동이 닿기 직전에 서로 간섭하던 자리, 좌표선이 안쪽으로 조여들어 어둠이 된 자리, 겹쳐진 두 장의 종이 사이에서 밤이 스며 나오던 자리, 두꺼운 유리 한 덩이를 통과한 빛이 상 위에 그물을 맺던 자리. 이번에는 빛이 아니라 소리가 판 위에 남긴 자리를 그렸다. 소리는 보이지 않는다. 그래서 판 위에 가루를 뿌렸다. 가루는 소리가 지나간 곳에서는 튕겨 나가고, 소리가 한 번도 닿지 않은 곳에만 가만히 내려앉는다. 그래서 이 그림에서 밝은 곳은 판이 울고 있는 곳이 아니라, 판이 조용한 곳이다.",
+        "판은 가운데의 놋쇠 고정쇠에 물려 있다. 고정쇠가 판을 흔들면 판은 네 변이 자유로운 정사각 판의 고유한 진동 — 서로 다른 수의 골과 마루가 가로와 세로로 번갈아 놓인 정상파 — 로 울린다. 어떤 음으로 울리느냐에 따라 조용한 선의 배치가 달라진다. 큰 마름모 하나에 네 잎 클로버가 놓이는 무늬, 판 전체가 격자처럼 나뉘는 무늬, 가운데를 에워싼 둥근 고리들이 겹겹이 놓이는 무늬. 정지 도판은 그중 (4,5)라 부르는 한 음에 판이 머문 어느 순간이다. 가로로 네 번, 세로로 다섯 번 진동하는 두 벌의 물결이 겹쳐, 화면 가장자리까지 뻗은 하나의 큰 마름모와 그 안의 겹겹의 고리를 만든다.",
+        "그래서 이 그림의 어두운 바탕은 검정이 아니다. 판은 여러 겹의 검은 옻을 올려 얼룩이 살짝 남은 강판이고, 가운데를 중심으로 선반에 갈린 동심의 가는 결이 돈다. 빛은 왼쪽 위에서 비스듬히 들어와 판의 왼쪽 위 모서리를 따뜻하게 밝히고, 오른쪽 아래는 푸른 기운이 도는 깊은 어둠으로 남는다. 옻 위로는 방 안의 빛이 비스듬한 띠로 길게 비끼고, 아래로 갈수록 옅어지는 두 번째 띠가 그 위에 겹친다. 판의 왼쪽 위와 왼쪽 모서리는 가는 빛을 받아 흰 선으로 서고, 아래와 오른쪽 모서리는 어둠 속에 가라앉는다. 판 아래로는 판 두께의 어두운 턱이 아주 얇게 드리워져 있고, 판의 그림자가 작업대 위 오른쪽 아래로 부드럽게 퍼진다.",
+        "작업대는 오래 닦인 어두운 강판이다. 가로로 길게 누인 헤어라인의 잔결이 아주 낮게 빛나고, 군데군데 아주 드물게 붉은 녹의 점이 앉아 있다. 판 아래 왼쪽 모서리 곁에는 가장자리에서 떨어진 모래가 가늘게 흘러내려 작은 무더기를 이루고, 그 둘레로 고운 가루가 옅게 흩어져 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1480,12 +1508,13 @@ export const ZONES = {
   r52: { en: "LVIII · The Coordinates-Left-by-Darkness Room", ko: "LVIII · 어둠이 남긴 좌표의 방" },
   r53: { en: "LIX · The Night-Between-Two-Sheets Room", ko: "LIX · 겹쳐진 종이 사이의 밤의 방" },
   r54: { en: "LX · The Depth-Where-Light-Gathers Room", ko: "LX · 빛이 모이는 깊이의 방" },
+  r55: { en: "LXI · The Ridge-Where-Silence-Settles Room", ko: "LXI · 침묵이 가라앉는 능선의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Fifty-four works in space · 2026", ko: "공간 속의 쉰네 점 · 2026" },
+  veilLine: { en: "Fifty-five works in space · 2026", ko: "공간 속의 쉰다섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1580,4 +1609,5 @@ export const VIEWS = {
   work52: { pos: [-26.4, 1.58, -547.1], yaw: 0, pitch: 0.03 },
   work53: { pos: [-26.4, 1.58, -559.7], yaw: 0, pitch: 0.03 },
   work54: { pos: [-26.4, 1.58, -572.0], yaw: 0, pitch: 0.03 },
+  work55: { pos: [-26.4, 1.58, -584.6], yaw: 0, pitch: 0.03 },
 };

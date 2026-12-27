@@ -343,6 +343,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://chi-unwritten.github.io/works/55.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://chi-unwritten.github.io/live_45_paper_left_by_sound.html</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
@@ -398,6 +404,12 @@
   </url>
   <url>
     <loc>https://chi-unwritten.github.io/live_54_depth_where_light_gathers.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://chi-unwritten.github.io/live_55_ridge_where_silence_settles.html</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

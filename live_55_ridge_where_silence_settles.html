@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>침묵이 가라앉는 능선 — The Ridge Where Silence Settles · CHI</title>
+<style>
+  :root {
+    --floor: #0a0b0d;
+    --paper: #e6e2d2;
+    --dim: rgba(230, 224, 206, .60);
+    --accent: #efe1c0;
+    --gold: #d9b56b;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .72), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(236, 232, 216, .80);
+    text-shadow: 0 0 8px rgba(6, 8, 6, .95), 0 0 16px rgba(6, 8, 6, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 12.8%;
+    transform: translateX(-50%);
+    font-size: 10.5px; letter-spacing: .06em; line-height: 1.6;
+    color: rgba(236, 232, 216, .76); text-align: center;
+    text-shadow: 0 0 7px rgba(6, 8, 6, .95), 0 0 14px rgba(6, 8, 6, .85);
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 11.0%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .10em; color: rgba(236, 232, 216, .55);
+    text-shadow: 0 0 7px rgba(6, 8, 6, .9), 0 0 12px rgba(6, 8, 6, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.8%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 228, 212, .60);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(6, 8, 6, .9);
+  }
+  .tool:hover { color: rgba(248, 244, 228, .96); }
+  .tool:focus-visible { outline: 1px solid rgba(239, 225, 192, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 196, 160, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #e8c27a; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201, 154, 62, .2);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.6%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(239, 225, 192, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(214, 206, 180, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(214, 206, 180, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #ecdfc0;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(214, 186, 130, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(214, 206, 178, .60); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(214, 206, 178, .46); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #title .nm { font-size: 10px; letter-spacing: .07em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; bottom: 12.0%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.6%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Ridge Where Silence Settles: a square black-lacquered steel plate lies on a dark workbench, held at its centre by a brass collar. Pale sand lies on the plate in curving ridges that follow the lines where the plate does not move — the nodal lines of a standing wave. Hold to bow the plate and the powder runs toward the still lines; drag sideways to sweep the pitch through the plate's resonances (its figure morphs), drag up and down for bow pressure; tap to drop a pinch of powder; move the Grain slider from coarse sand to fine dust. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 55</div>
+    <div class="nm">침묵이 가라앉는 능선 <span>· The Ridge Where Silence Settles</span></div>
+  </div>
+  <div id="hint">누르면 활이 닿아 판이 울고 가루가 흐릅니다 — 끌면 진동수가 바뀝니다 · 두드리면 한 줌이 떨어집니다</div>
+  <div id="hint-en">hold to bow the plate and let the powder run · drag to sweep the pitch · tap to drop a pinch</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New plate</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Grain — from coarse sand to fine dust"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Grain</div>
+    <div class="axis-ends" id="axis-val">sand</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Ridge Where Silence Settles (침묵이 가라앉는 능선), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A square plate of black-lacquered steel, held at its centre by a brass
+     collar, is driven at one frequency. Its standing wave is the eigenfunction
+       w(u,v) = cos(mπu)·cos(nπv) + cos(nπu)·cos(mπv)
+     of the freely-edged square. The plate's response to the drive frequency
+     f is a sum of modes, each with a Lorentzian amplitude around its own
+     resonance f_k = m² + n².
+
+     Pale sand lies on the plate as a cloud of grains. Every grain is pushed
+     down the gradient of w² — toward the nodal lines, where the plate does
+     not move — and kicked about in proportion to the local vibration, plus a
+     small floor of surface roughness. Where the grains stop is the ridge.
+
+     Hold: bowing raises the drive, the powder streams to the still lines.
+     Drag: sideways sweeps the drive frequency (the figure morphs through its
+     resonances), up and down sets the bow pressure. Tap: drop a pinch.
+     GRAIN: coarse sand to fine dust. SOUND stays off until asked for.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+
+  // the plate (units): a square, a little above centre like a plate lying on a bench
+  var PCX = 600.0, PCY = 782.0, HALF = 556.0;
+  var PX0 = PCX - HALF, PY0 = PCY - HALF, PSIDE = HALF * 2;
+  var BOSS_R = 36.0;                                   // brass collar radius
+  var BOX = 0.972;                                     // grains stay this far inside the plate edge
+  var BOSS_U = (BOSS_R + 2.5) / HALF;
+
+  // the modes of the freely driven square plate: w = cos(mπu)cos(nπv) + cos(nπu)cos(mπv)
+  // (m,n) sorted by their resonance f = m² + n² — plus-type modes only: the centre is an antinode
+  var MODES = [[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5],[1,6],[4,5],[1,7],[2,7],[3,7],[5,6],[4,7]];
+  var KM = MODES.length;
+  var FRQ = new Float32Array(KM);
+  for (var mi = 0; mi < KM; mi++) FRQ[mi] = MODES[mi][0] * MODES[mi][0] + MODES[mi][1] * MODES[mi][1];
+
+  var S_DEF = 8.0;                                     // default: the (4,5) mode, the still plate's note
+  var FINE_DEF = 0.5;
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ cosine / sine tables for cos(qπx), sin(qπx)
+  var LUTN = 2049, LUTI = 1024;                        // index = (x + 1) * 1024
+  var COS_T = [], SIN_T = [];
+  for (var q = 0; q <= 8; q++) {
+    var ct = new Float32Array(LUTN), st = new Float32Array(LUTN);
+    for (var li = 0; li < LUTN; li++) {
+      var xv = (li / LUTI) - 1.0;
+      ct[li] = Math.cos(q * PI * xv);
+      st[li] = Math.sin(q * PI * xv);
+    }
+    COS_T.push(ct); SIN_T.push(st);
+  }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ state
+  var W = 0, H = 0, DPR = 1, resScale = 1.0, frameMs = 16.7, renderMs = 0;
+  var MIN_RES = 0.6;
+  var k = 1, cw = 0, chh = 0;                           // device px per unit
+
+  // density buffer (powder) — fixed grid, drawn scaled onto the canvas
+  var DW = 480, DH = 640, NC = DW * DH;
+  var DSC = DW / UW;                                    // density cells per unit (0.40)
+  var D0 = 1.30;                                        // density for ~1/e coverage
+
+  // trail buffer
+  var TW = 192, TH = 256, NTR = TW * TH;
+  var TSC = TW / UW;
+
+  // air / haze buffer
+  var AW = 60, AH = 80, NAR = AW * AH;
+
+  // sweep / drive state
+  var sCur = S_DEF;                                     // continuous position along the mode sequence
+  var driftDir = 1, driftW = 1.0;
+  var bowBias = 0.60;                                   // bow pressure (vertical drag)
+  var drive = 0.60, charge = 0.0;
+  var fine = FINE_DEF;                                  // grain: 0 coarse → 1 fine
+  var simTime = 0, frameNo = 0;
+  var emaMs = 16.7, slowTime = 0, fastTime = 0;
+  var lvl = 0;                                          // adaptive detail level
+  var curF = 0, curHz = 0;
+  var simMs = 0, compMs = 0;
+
+  // ------------------------------------------------------------ active modes (from the drive frequency)
+  var actN = 0;
+  var actM = new Int32Array(8), actNN = new Int32Array(8);
+  var actA = new Float32Array(8), actMP = new Float32Array(8), actNP = new Float32Array(8);
+  var lastSForModes = -999;
+
+  function updateModes(force) {
+    if (!force && Math.abs(sCur - lastSForModes) < 0.0015) return;
+    lastSForModes = sCur;
+    var i0 = Math.floor(sCur); if (i0 < 0) i0 = 0; if (i0 > KM - 2) i0 = KM - 2;
+    var fr = sCur - i0;
+    var f = FRQ[i0] + fr * (FRQ[i0 + 1] - FRQ[i0]);
+    curF = f;
+    curHz = 55.0 * Math.pow(f, 0.82);
+    var mx = 0, av = [], n = 0;
+    for (var i = 0; i < KM; i++) {
+      var gam = Math.max(0.25, 0.011 * FRQ[i]);
+      var a = 1.0 / Math.sqrt(1.0 + Math.pow((f - FRQ[i]) / gam, 2));
+      av.push(a);
+      if (a > mx) mx = a;
+    }
+    var cnt = 0;
+    for (var j = 0; j < KM; j++) {
+      var aa = av[j] / mx;
+      if (aa < 0.065) continue;
+      if (cnt < 3) {
+        actM[cnt] = MODES[j][0]; actNN[cnt] = MODES[j][1];
+        actA[cnt] = 0.5 * aa;                          // 0.5 folds the normalisation of w
+        actMP[cnt] = MODES[j][0] * PI; actNP[cnt] = MODES[j][1] * PI;
+        cnt++;
+      }
+    }
+    actN = cnt;
+  }
+
+  // ------------------------------------------------------------ offscreen canvases
+  var bgCanvas = document.createElement("canvas");
+  var bgCtx = bgCanvas.getContext("2d");
+  var powCanvas = document.createElement("canvas");
+  powCanvas.width = DW; powCanvas.height = DH;
+  var powCtx = powCanvas.getContext("2d");
+  var powImg = powCtx.createImageData(DW, DH);
+  var bloomCanvas = document.createElement("canvas");
+  bloomCanvas.width = 120; bloomCanvas.height = 160;
+  var bloomCtx = bloomCanvas.getContext("2d");
+  var airCanvas = document.createElement("canvas");
+  airCanvas.width = AW; airCanvas.height = AH;
+  var airCtx = airCanvas.getContext("2d");
+  var airImg = airCtx.createImageData(AW, AH);
+  var trailCanvas = document.createElement("canvas");
+  trailCanvas.width = TW; trailCanvas.height = TH;
+  var trailCtx = trailCanvas.getContext("2d");
+  var trailImg = trailCtx.createImageData(TW, TH);
+
+  // ------------------------------------------------------------ static cell fields (density grid)
+  var litF = new Float32Array(NC);                      // lighting on the plate at each cell (0.90..1.14)
+  var texF = new Float32Array(NC);                      // granular texture 0.6..1.4
+  var Db = new Float32Array(NC), Db2 = new Float32Array(NC);
+  var Tr = new Float32Array(NTR);
+  var airA = new Float32Array(NAR);
+  var airN = new Float32Array(NAR);
+  (function () { var r = mulberry32(7703); for (var i = 0; i < NAR; i++) airN[i] = 0.55 + 0.90 * r(); })();
+
+  (function buildCellFields() {
+    var r = mulberry32(5517);
+    for (var y = 0; y < DH; y++) {
+      var py = (y + 0.5) / DSC;
+      for (var x = 0; x < DW; x++) {
+        var px = (x + 0.5) / DSC;
+        var i = y * DW + x;
+        var dg = ((px - PX0) * 0.60 + (py - PY0) * 0.80) / (PSIDE * 1.4);
+        var lt = clamp(1.0 - dg, 0, 1);
+        lt = 0.55 * lt + 0.45 * (lt * lt * (3 - 2 * lt));
+        litF[i] = 0.90 + 0.24 * lt;
+        // granular texture: mix of a 2×2 cell noise and a finer dither
+        var n1 = r(), n2 = r();
+        texF[i] = 0.82 + 0.26 * (0.55 * n1 + 0.45 * n2) + 0.08 * (r() < 0.05 ? 1 : 0);
+      }
+    }
+  })();
+
+  // ------------------------------------------------------------ grains
+  var N_MAIN = (window.innerWidth < 520) ? 19000 : 27000;
+  var N_PINCH = 2600;
+  var NTOT = N_MAIN + N_PINCH;
+  var GU = new Float32Array(NTOT), GV = new Float32Array(NTOT);
+  var GVX = new Float32Array(NTOT), GVY = new Float32Array(NTOT);
+  var GCLS = new Uint8Array(NTOT);                      // 0 fine · 1 mid · 2 coarse
+  var GACT = new Uint8Array(NTOT);                      // 1 = on the plate · 0 = parked (pinch pool)
+  var pinchHead = 0, droppedTotal = 0;
+
+  // per class: drift gain K, agitation σ_a, floor σ_f, coasting τ (s), colour weight, density weight
+  var CLS_K = [0.70, 1.05, 1.45];
+  var CLS_SA = [0.088, 0.048, 0.024];
+  var CLS_SF = [0.220, 0.125, 0.075];
+  var CLS_TAU = [0.075, 0.080, 0.085];
+  var CLS_DW = [0.62, 1.0, 1.30];
+
+  function seedGrains(seed) {
+    var r = mulberry32(seed);
+    for (var i = 0; i < N_MAIN; i++) {
+      GU[i] = (r() * 2 - 1) * BOX;
+      GV[i] = (r() * 2 - 1) * BOX;
+      GVX[i] = 0; GVY[i] = 0;
+      var q = r();
+      GCLS[i] = q < 0.46 ? 0 : (q < 0.86 ? 1 : 2);
+      GACT[i] = 1;
+    }
+    for (var j = N_MAIN; j < NTOT; j++) { GACT[j] = 0; GU[j] = 0; GV[j] = 0; GVX[j] = 0; GVY[j] = 0; GCLS[j] = 0; }
+    pinchHead = 0; droppedTotal = 0;
+  }
+
+  // ------------------------------------------------------------ the grain simulation
+  function gauss() {
+    // Irwin–Hall (sum of four uniforms): cheap, bounded, normal enough
+    return (Math.random() + Math.random() + Math.random() + Math.random() - 2.0) * 1.7320508;
+  }
+
+  // alpha look-up: 1 − exp(−x) for x = d / D0, clamped at 6
+  var ALPHA_LUT = new Float32Array(1025);
+  for (var ai_ = 0; ai_ <= 1024; ai_++) ALPHA_LUT[ai_] = 1.0 - Math.exp(-(ai_ / 1024.0) * 6.0);
+  var ALPHA_K = 1024.0 / (6.0 * D0);
+
+  function simulateGrains(dt) {
+    var kmul = (0.45 + 0.70 * drive) * (0.72 + 0.56 * fine);
+    var smul = (0.70 + 0.22 * drive) * (0.62 + 0.86 * fine);
+    var sq = Math.sqrt(dt);
+    var damp0 = Math.exp(-dt / CLS_TAU[0]), damp1 = Math.exp(-dt / CLS_TAU[1]), damp2 = Math.exp(-dt / CLS_TAU[2]);
+    var nA = actN;
+    var m0 = actM[0], n0 = actNN[0], a0 = actA[0], mp0 = actMP[0], np0 = actNP[0];
+    var m1 = actM[1], n1 = actNN[1], a1 = actA[1], mp1 = actMP[1], np1 = actNP[1];
+    var has1 = nA > 1, has2 = nA > 2;
+    var m2 = actM[2], n2 = actNN[2], a2 = actA[2], mp2 = actMP[2], np2 = actNP[2];
+
+    var BOXlo = -BOX, BOXhi = BOX;
+    for (var i = 0; i < NTOT; i++) {
+      if (!GACT[i]) continue;
+      var u = GU[i], v = GV[i];
+      var iu = ((u + 1.0) * LUTI) | 0, iv = ((v + 1.0) * LUTI) | 0;
+      if (iu < 0) iu = 0; else if (iu > LUTN - 1) iu = LUTN - 1;
+      if (iv < 0) iv = 0; else if (iv > LUTN - 1) iv = LUTN - 1;
+      // --- mode 0
+      var cmu = COS_T[m0][iu], cnu = COS_T[n0][iu], smu = SIN_T[m0][iu], snu = SIN_T[n0][iu];
+      var cmv = COS_T[m0][iv], cnv = COS_T[n0][iv], smv = SIN_T[m0][iv], snv = SIN_T[n0][iv];
+      var w = a0 * (cmu * cnv + cnu * cmv);
+      var wu = a0 * (-mp0 * smu * cnv - np0 * snu * cmv);
+      var wv = a0 * (-np0 * cmu * snv - mp0 * cnu * smv);
+      if (has1) {
+        cmu = COS_T[m1][iu]; cnu = COS_T[n1][iu]; smu = SIN_T[m1][iu]; snu = SIN_T[n1][iu];
+        cmv = COS_T[m1][iv]; cnv = COS_T[n1][iv]; smv = SIN_T[m1][iv]; snv = SIN_T[n1][iv];
+        w += a1 * (cmu * cnv + cnu * cmv);
+        wu += a1 * (-mp1 * smu * cnv - np1 * snu * cmv);
+        wv += a1 * (-np1 * cmu * snv - mp1 * cnu * smv);
+      }
+      if (has2) {
+        cmu = COS_T[m2][iu]; cnu = COS_T[n2][iu]; smu = SIN_T[m2][iu]; snu = SIN_T[n2][iu];
+        cmv = COS_T[m2][iv]; cnv = COS_T[n2][iv]; smv = SIN_T[m2][iv]; snv = SIN_T[n2][iv];
+        w += a2 * (cmu * cnv + cnu * cmv);
+        wu += a2 * (-mp2 * smu * cnv - np2 * snu * cmv);
+        wv += a2 * (-np2 * cmu * snv - mp2 * cnu * smv);
+      }
+      var aw = w < 0 ? -w : w;
+      var ci = GCLS[i];
+      var K = CLS_K[ci] * kmul, sA = CLS_SA[ci] * smul, sF = CLS_SF[ci] * smul;
+      var damp = ci === 0 ? damp0 : (ci === 1 ? damp1 : damp2);
+      var kick = (sA * aw + sF) * sq;
+      var vx = GVX[i] * damp - (K * w * wu) * dt + kick * gauss();
+      var vy = GVY[i] * damp - (K * w * wv) * dt + kick * gauss();
+      u += vx * dt; v += vy * dt;
+      // reflect at the plate edge (softly)
+      if (u < BOXlo) { u = 2 * BOXlo - u; vx *= -0.4; } else if (u > BOXhi) { u = 2 * BOXhi - u; vx *= -0.4; }
+      if (v < BOXlo) { v = 2 * BOXlo - v; vy *= -0.4; } else if (v > BOXhi) { v = 2 * BOXhi - v; vy *= -0.4; }
+      // the brass collar: grains slide off it
+      var rr2 = u * u + v * v;
+      if (rr2 < BOSS_U * BOSS_U) {
+        var rr = Math.sqrt(rr2) + 1e-6, kk2 = BOSS_U / rr;
+        u *= kk2; v *= kk2;
+      }
+      GU[i] = u; GV[i] = v; GVX[i] = vx; GVY[i] = vy;
+    }
+  }
+
+  // ------------------------------------------------------------ splat, blur, compose
+  function splatDensity() {
+    Db.fill(0);
+    var trActive = false;
+    for (var i = 0; i < NTOT; i++) {
+      if (!GACT[i]) continue;
+      var u = GU[i], v = GV[i];
+      var fx = (u * HALF + PCX) * DSC - 0.5;
+      var fy = (v * HALF + PCY) * DSC - 0.5;
+      var x0 = Math.floor(fx), y0 = Math.floor(fy);
+      if (x0 < 0 || y0 < 0 || x0 >= DW - 1 || y0 >= DH - 1) continue;
+      var tx = fx - x0, ty = fy - y0;
+      var o = y0 * DW + x0;
+      var wgt = CLS_DW[GCLS[i]];
+      var w00 = wgt * (1 - tx) * (1 - ty), w10 = wgt * tx * (1 - ty), w01 = wgt * (1 - tx) * ty, w11 = wgt * tx * ty;
+      Db[o] += w00; Db[o + 1] += w10; Db[o + DW] += w01; Db[o + DW + 1] += w11;
+      // trail deposit from fast grains
+      var sp2 = GVX[i] * GVX[i] + GVY[i] * GVY[i];
+      if (sp2 > 0.012) {
+        var txp = (u * HALF + PCX) * TSC, typ = (v * HALF + PCY) * TSC;
+        var txi = txp | 0, tyi = typ | 0;
+        if (txi >= 0 && tyi >= 0 && txi < TW && tyi < TH) {
+          Tr[tyi * TW + txi] += 0.05 * Math.min(2.0, sp2 * 12.0);
+          trActive = true;
+        }
+      }
+    }
+    // separable 1-2-1 blur (spreads each grain over ~3 cells)
+    var x, y, i0, i1;
+    for (y = 0; y < DH; y++) {
+      var row = y * DW;
+      Db2[row] = Db[row]; Db2[row + DW - 1] = Db[row + DW - 1];
+      for (x = 1; x < DW - 1; x++) {
+        i0 = row + x;
+        Db2[i0] = 0.18 * Db[i0 - 1] + 0.64 * Db[i0] + 0.18 * Db[i0 + 1];
+      }
+    }
+    for (y = 0; y < DH; y++) {
+      var row2 = y * DW;
+      if (y === 0) { for (x = 0; x < DW; x++) Db[row2 + x] = Db2[row2 + x]; }
+      else if (y === DH - 1) { for (x = 0; x < DW; x++) Db[row2 + x] = Db2[row2 + x]; }
+      else {
+        for (x = 0; x < DW; x++) {
+          i1 = row2 + x;
+          Db[i1] = 0.18 * Db2[i1 - DW] + 0.64 * Db2[i1] + 0.18 * Db2[i1 + DW];
+        }
+      }
+    }
+  }
+
+  function composeTrail() {
+    var d = trailImg.data;
+    var decay = 0.90;
+    for (var i = 0, o = 0; i < NTR; i++, o += 4) {
+      var t = Tr[i];
+      Tr[i] = t * decay;
+      if (t < 0.012) { d[o + 3] = 0; continue; }
+      var al = t * 6.0; if (al > 0.38) al = 0.38;
+      d[o] = 255; d[o + 1] = 226; d[o + 2] = 168; d[o + 3] = (al * 255) | 0;
+    }
+    trailCtx.putImageData(trailImg, 0, 0);
+  }
+
+  function composeAir() {
+    // |w|² on a very coarse grid → the haze of dust lifted where the plate vibrates hardest
+    var d = airImg.data;
+    var m0 = actM[0], n0 = actNN[0], a0 = actA[0];
+    var has1 = actN > 1, m1 = actM[1], n1 = actNN[1], a1 = actA[1];
+    var has2 = actN > 2, m2 = actM[2], n2 = actNN[2], a2 = actA[2];
+    var gain = 0.55 + 0.35 * drive;
+    for (var y = 0; y < AH; y++) {
+      var v = ((y + 0.5) / AH * UH - PCY) / HALF;
+      for (var x = 0; x < AW; x++) {
+        var u = ((x + 0.5) / AW * UW - PCX) / HALF;
+        var i = y * AW + x, o = i * 4;
+        var px = (x + 0.5) / AW * UW, py = (y + 0.5) / AH * UH;
+        var inP = (px > PX0 + 6 && px < PX0 + PSIDE - 6 && py > PY0 + 6 && py < PY0 + PSIDE - 6);
+        var rbx = px - PCX, rby = py - PCY;
+        if (!inP || rbx * rbx + rby * rby < (BOSS_R + 4) * (BOSS_R + 4)) { d[o + 3] = 0; continue; }
+        var w = 0;
+        if (Math.abs(u) < 1 && Math.abs(v) < 1) {
+          var iu = ((u + 1) * LUTI) | 0, iv = ((v + 1) * LUTI) | 0;
+          if (iu < 0) iu = 0; if (iu > LUTN - 1) iu = LUTN - 1;
+          if (iv < 0) iv = 0; if (iv > LUTN - 1) iv = LUTN - 1;
+          w = a0 * (COS_T[m0][iu] * COS_T[n0][iv] + COS_T[n0][iu] * COS_T[m0][iv]);
+          if (has1) w += a1 * (COS_T[m1][iu] * COS_T[n1][iv] + COS_T[n1][iu] * COS_T[m1][iv]);
+          if (has2) w += a2 * (COS_T[m2][iu] * COS_T[n2][iv] + COS_T[n2][iu] * COS_T[m2][iv]);
+        }
+        var aa = w * w * airN[i];
+        var al = 0.055 * gain * aa;
+        if (al > 0.18) al = 0.18;
+        d[o] = 236; d[o + 1] = 218; d[o + 2] = 178; d[o + 3] = (al * 255) | 0;
+      }
+    }
+    airCtx.putImageData(airImg, 0, 0);
+  }
+
+  function composePowder() {
+    var p8 = powImg.data;
+    // colour of the sand depends on grain fineness (coarse warm ochre → fine pale dust)
+    var sc0 = lerp(0.930, 0.875, fine), sc1 = lerp(0.820, 0.855, fine), sc2 = lerp(0.625, 0.790, fine);
+    var tx = texF, lf = litF, alut = ALPHA_LUT, ak = ALPHA_K;
+    for (var y = 0; y < DH; y++) {
+      var row = y * DW;
+      var rowO = row * 4;
+      var up = row - DW, dn = row + DW;
+      for (var x = 0; x < DW; x++) {
+        var i = row + x, o = rowO + x * 4;
+        var d = Db[i];
+        if (d < 0.004) { p8[o + 3] = 0; continue; }
+        var g = tx[i];
+        var ki = (d * g * ak + 0.5) | 0; if (ki > 1024) ki = 1024;
+        var al = alut[ki];
+        // relief: light from the upper left grazing the ridges
+        var xm = x > 0 ? i - 1 : i, xp = x < DW - 1 ? i + 1 : i;
+        var ym = y > 0 ? up + x : i, yp = y < DH - 1 ? dn + x : i;
+        var gx = Db[xm] - Db[xp], gy = Db[ym] - Db[yp];
+        var rel = (gx * 0.60 + gy * 0.78) * 0.55;
+        rel = rel > 1.2 ? 1.2 : (rel < -1.2 ? -1.2 : rel);
+        var th = rel; // fast tanh
+        var e2 = th * th;
+        th = th * (27 + e2) / (27 + 9 * e2);
+        var ltf = lf[i];
+        var shade = (1.0 + 0.45 * th) * ltf;
+        var hi = th > 0 ? 0.36 * th * Math.sqrt(th) * ltf : 0;
+        var r_ = sc0 * shade + hi, g_ = sc1 * shade + 0.97 * hi, b_ = sc2 * shade + 0.90 * hi;
+        p8[o] = r_ > 1 ? 255 : (r_ * 255) | 0;
+        p8[o + 1] = g_ > 1 ? 255 : (g_ * 255) | 0;
+        p8[o + 2] = b_ > 1 ? 255 : (b_ * 255) | 0;
+        p8[o + 3] = (al * 255) | 0;
+      }
+    }
+    powCtx.putImageData(powImg, 0, 0);
+    // bloom: a tiny blurred copy of the powder layer
+    bloomCtx.clearRect(0, 0, 120, 160);
+    bloomCtx.imageSmoothingEnabled = true; bloomCtx.imageSmoothingQuality = "high";
+    bloomCtx.drawImage(powCanvas, 0, 0, 120, 160);
+  }
+
+  // ------------------------------------------------------------ the static plate / bench painting
+  var NOISE_TILE = (function () {
+    var nt = document.createElement("canvas"); nt.width = 128; nt.height = 128;
+    var ntc = nt.getContext("2d");
+    var nid = ntc.createImageData(128, 128);
+    var rn = mulberry32(5589);
+    for (var i = 0; i < 128 * 128; i++) {
+      var g = 128 + (rn() * 2 - 1) * 52;
+      nid.data[i * 4] = g; nid.data[i * 4 + 1] = g; nid.data[i * 4 + 2] = g; nid.data[i * 4 + 3] = 255;
+    }
+    ntc.putImageData(nid, 0, 0);
+    return nt;
+  })();
+
+  function buildBg() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+
+    // ---- the bench (dark steel)
+    var grd = g.createLinearGradient(0, 0, UW * 0.9, UH);
+    grd.addColorStop(0, "#191a1d"); grd.addColorStop(0.45, "#111214"); grd.addColorStop(1, "#090a0c");
+    g.fillStyle = grd; g.fillRect(0, 0, UW, UH);
+    var r = mulberry32(5531);
+    // brushed streaks running left → right
+    for (var i = 0; i < 240; i++) {
+      var yy = r() * UH, x0 = r() * UW * 0.5 - 100, ln = 300 + r() * 900;
+      g.strokeStyle = "rgba(186,192,204," + (0.008 + r() * 0.024).toFixed(3) + ")";
+      g.lineWidth = 0.4 + r() * 1.1;
+      g.beginPath();
+      g.moveTo(x0, yy);
+      g.lineTo(x0 + ln, yy + (r() - 0.5) * 3.0);
+      g.stroke();
+    }
+    // rust freckles (very quiet)
+    for (var rf = 0; rf < 26; rf++) {
+      var fx = r() * UW, fy = r() * UH, fr = 14 + r() * 46;
+      var rg = g.createRadialGradient(fx, fy, 0, fx, fy, fr);
+      rg.addColorStop(0, "rgba(84,56,36," + (0.08 + r() * 0.12).toFixed(3) + ")");
+      rg.addColorStop(1, "rgba(84,56,36,0)");
+      g.fillStyle = rg; g.fillRect(fx - fr, fy - fr, fr * 2, fr * 2);
+    }
+    // scratches
+    for (var s2 = 0; s2 < 130; s2++) {
+      var x0s = r() * UW, y0s = r() * UH;
+      var ang = (r() - 0.5) * 0.7 + (r() < 0.25 ? (r() - 0.5) * 2.2 : 0);
+      var ln2 = 20 + r() * r() * 240;
+      g.strokeStyle = "rgba(196,200,210," + (0.015 + r() * 0.05).toFixed(3) + ")";
+      g.lineWidth = 0.4 + r() * 0.6;
+      g.beginPath(); g.moveTo(x0s, y0s); g.lineTo(x0s + Math.cos(ang) * ln2, y0s + Math.sin(ang) * ln2); g.stroke();
+    }
+    // the light pool from the upper left
+    g.save();
+    g.globalCompositeOperation = "screen";
+    var pg = g.createRadialGradient(UW * 0.10, UH * 0.06, 0, UW * 0.10, UH * 0.06, UW * 1.05);
+    pg.addColorStop(0, "rgba(78,74,64,.34)"); pg.addColorStop(0.5, "rgba(46,44,38,.14)"); pg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = pg; g.fillRect(0, 0, UW, UH);
+    g.restore();
+
+    // ---- the plate's cast shadow
+    g.save();
+    g.filter = "blur(" + (15 * kk).toFixed(1) + "px)";
+    g.fillStyle = "rgba(0,0,0,.72)";
+    g.fillRect(PX0 + 12, PY0 + 16, PSIDE, PSIDE);
+    g.restore();
+    g.save();
+    g.filter = "blur(" + (5 * kk).toFixed(1) + "px)";
+    g.fillStyle = "rgba(0,0,0,.55)";
+    g.fillRect(PX0 + 2, PY0 + 3, PSIDE, PSIDE);
+    g.restore();
+
+    // ---- the plate body
+    g.save();
+    g.beginPath();
+    var crn = 3.0;
+    g.moveTo(PX0 + crn, PY0);
+    g.lineTo(PX0 + PSIDE - crn, PY0); g.quadraticCurveTo(PX0 + PSIDE, PY0, PX0 + PSIDE, PY0 + crn);
+    g.lineTo(PX0 + PSIDE, PY0 + PSIDE - crn); g.quadraticCurveTo(PX0 + PSIDE, PY0 + PSIDE, PX0 + PSIDE - crn, PY0 + PSIDE);
+    g.lineTo(PX0 + crn, PY0 + PSIDE); g.quadraticCurveTo(PX0, PY0 + PSIDE, PX0, PY0 + PSIDE - crn);
+    g.lineTo(PX0, PY0 + crn); g.quadraticCurveTo(PX0, PY0, PX0 + crn, PY0);
+    g.closePath();
+    g.clip();
+
+    // lacquer base: warm where the light falls, deep blue-black in the shadow corner
+    var pg2 = g.createLinearGradient(PX0, PY0, PX1(), PY1());
+    pg2.addColorStop(0, "#2c261e");
+    pg2.addColorStop(0.22, "#1a1714");
+    pg2.addColorStop(0.5, "#0d0c0c");
+    pg2.addColorStop(0.82, "#08090c");
+    pg2.addColorStop(1, "#06080c");
+    g.fillStyle = pg2; g.fillRect(PX0, PY0, PSIDE, PSIDE);
+    // warm glow spilling in from the upper-left corner
+    var cg = g.createRadialGradient(PX0, PY0, 0, PX0, PY0, 540);
+    cg.addColorStop(0, "rgba(96,78,50,.36)"); cg.addColorStop(0.45, "rgba(62,50,32,.13)"); cg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = cg; g.fillRect(PX0, PY0, PSIDE, PSIDE);
+
+    // reflections of the room's lights, falling across the lacquer along a diagonal
+    var nx = 0.60, ny = 0.80;
+    var gx0 = PCX + (-1.45) * nx * HALF, gy0 = PCY + (-1.45) * ny * HALF;
+    var gx1 = PCX + (1.45) * nx * HALF, gy1 = PCY + (1.45) * ny * HALF;
+    var sg = g.createLinearGradient(gx0, gy0, gx1, gy1);
+    function stp(t, a) { sg.addColorStop(clamp((t + 1.45) / 2.9, 0, 1), "rgba(214,200,172," + a + ")"); }
+    stp(-1.45, 0); stp(-0.90, 0); stp(-0.80, 0.050); stp(-0.55, 0.075); stp(-0.30, 0.085);
+    stp(-0.10, 0.070); stp(0.02, 0.030); stp(0.14, 0);
+    stp(0.30, 0); stp(0.66, 0); stp(0.78, 0.040); stp(0.90, 0); stp(1.45, 0);
+    g.save(); g.globalCompositeOperation = "screen"; g.fillStyle = sg; g.fillRect(PX0, PY0, PSIDE, PSIDE);
+    g.restore();
+    // the two narrow strips inside the window band
+    function strip(t, wdt, a) {
+      var px = PCX + t * nx * HALF, py = PCY + t * ny * HALF;
+      var ex = -ny, ey = nx;                      // along the band
+      var L = 900;
+      g.save();
+      g.globalCompositeOperation = "screen";
+      var lg = g.createLinearGradient(px - nx * wdt * HALF, py - ny * wdt * HALF, px + nx * wdt * HALF, py + ny * wdt * HALF);
+      lg.addColorStop(0, "rgba(222,208,180,0)"); lg.addColorStop(0.5, "rgba(222,208,180," + a + ")"); lg.addColorStop(1, "rgba(222,208,180,0)");
+      g.strokeStyle = lg; g.lineWidth = 2 * wdt * HALF;
+      g.beginPath(); g.moveTo(px - ex * L, py - ey * L); g.lineTo(px + ex * L, py + ey * L); g.stroke();
+      g.restore();
+    }
+    strip(-0.36, 0.075, 0.075);
+    strip(-0.62, 0.038, 0.040);
+
+    // fine grain of the lacquer (tiled static noise, overlay)
+    g.save();
+    g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.085;
+    for (var ty = 0; ty < 9; ty++) for (var txx = 0; txx < 9; txx++) {
+      g.drawImage(NOISE_TILE, PX0 + txx * 128, PY0 + ty * 128, 128.5, 128.5);
+    }
+    g.restore();
+
+    // concentric turning marks around the driven centre
+    g.save();
+    for (var rr = BOSS_R + 4; rr < 830; rr += 2.9) {
+      var aa = 0.020 + 0.026 * Math.max(0, Math.sin(rr * 1.37)) ;
+      g.strokeStyle = "rgba(226,214,192," + aa.toFixed(3) + ")";
+      g.lineWidth = 0.9;
+      g.beginPath(); g.arc(PCX, PCY, rr, 0, TAU); g.stroke();
+    }
+    g.restore();
+
+    // smudges (handled patches, slightly glossier)
+    var smudges = [[880, 1120, 125, 72, 0.5, 0.040], [840, 1040, 80, 52, 0.2, 0.030], [253, 1167, 100, 60, -0.4, 0.026]];
+    for (var sm = 0; sm < smudges.length; sm++) {
+      var S0 = smudges[sm];
+      g.save(); g.translate(S0[0], S0[1]); g.rotate(S0[4]); g.scale(1, S0[3] / S0[2]);
+      var sgr = g.createRadialGradient(0, 0, 0, 0, 0, S0[2]);
+      sgr.addColorStop(0, "rgba(212,200,176," + S0[5] + ")"); sgr.addColorStop(1, "rgba(212,200,176,0)");
+      g.fillStyle = sgr; g.beginPath(); g.arc(0, 0, S0[2], 0, TAU); g.fill();
+      g.restore();
+    }
+
+    // scratches & cloth arcs on the lacquer
+    for (var sc = 0; sc < 150; sc++) {
+      var sx = PX0 + 4 + r() * (PSIDE - 8), sy = PY0 + 4 + r() * (PSIDE - 8);
+      var sa = r() * TAU, sl = 10 + r() * r() * 190;
+      g.strokeStyle = "rgba(226,214,190," + (0.03 + r() * 0.07).toFixed(3) + ")";
+      g.lineWidth = 0.4 + r() * 0.45;
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(sa) * sl, sy + Math.sin(sa) * sl); g.stroke();
+    }
+
+    // the bow's mark: rosin dust along the left rim where the bow was drawn
+    g.save();
+    g.strokeStyle = "rgba(226,216,194,.075)"; g.lineWidth = 15;
+    g.beginPath(); g.arc(PCX + 27, PCY, 458, -0.10, 0.86); g.stroke();
+    g.strokeStyle = "rgba(236,228,208,.12)"; g.lineWidth = 3.5;
+    g.beginPath(); g.arc(PCX + 27, PCY, 458, -0.06, 0.82); g.stroke();
+    g.restore();
+
+    // rim: lit chamfer on top & left, dark on bottom & right
+    g.save();
+    g.lineWidth = 1.5; g.strokeStyle = "rgba(240,230,210,.88)";
+    g.beginPath(); g.moveTo(PX0 + crn, PY0 + 0.9); g.lineTo(PX0 + PSIDE - crn, PY0 + 0.9); g.stroke();
+    g.beginPath(); g.moveTo(PX0 + 0.9, PY0 + crn); g.lineTo(PX0 + 0.9, PY0 + PSIDE - crn); g.stroke();
+    g.strokeStyle = "rgba(240,230,210,.28)"; g.lineWidth = 1.0;
+    g.beginPath(); g.moveTo(PX0 + 8.5, PY0 + 9); g.lineTo(PX0 + PSIDE - 9, PY0 + 9); g.stroke();
+    g.beginPath(); g.moveTo(PX0 + 9, PY0 + 8.5); g.lineTo(PX0 + 9, PY0 + PSIDE - 9); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(PX0 + crn, PY0 + PSIDE - 1.2); g.lineTo(PX0 + PSIDE - crn, PY0 + PSIDE - 1.2); g.stroke();
+    g.beginPath(); g.moveTo(PX0 + PSIDE - 1.2, PY0 + crn); g.lineTo(PX0 + PSIDE - 1.2, PY0 + PSIDE - crn); g.stroke();
+    g.restore();
+    g.restore(); // end plate clip
+
+    // the plate has thickness: a slim dark lip under the bottom edge
+    g.fillStyle = "rgba(0,0,0,.66)"; g.fillRect(PX0, PY0 + PSIDE, PSIDE, 8.5);
+    var lipg = g.createLinearGradient(PX0, 0, PX0 + 520, 0);
+    lipg.addColorStop(0, "rgba(206,196,178,.22)"); lipg.addColorStop(1, "rgba(206,196,178,0)");
+    g.fillStyle = lipg; g.fillRect(PX0, PY0 + PSIDE + 1, 520, 1.4);
+
+    // ---- the brass collar at the driven centre
+    drawCollar(g);
+    // ---- vignette
+    g.save();
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.48, UW * 0.32, UW * 0.5, UH * 0.48, UW * 1.04);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.62)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+    g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function PX1() { return PX0 + PSIDE; }
+  function PY1() { return PY0 + PSIDE; }
+
+  function drawCollar(g) {
+    var cx = PCX, cy = PCY, R = BOSS_R;
+    // shadow of the collar thrown to the lower right
+    g.save();
+    g.filter = "blur(" + (7 * k).toFixed(1) + "px)";
+    g.fillStyle = "rgba(0,0,0,.62)";
+    g.beginPath(); g.arc(cx + 5, cy + 6.5, R * 0.98, 0, TAU); g.fill();
+    g.restore();
+
+    // flange: bright brass rim
+    var fg = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    fg.addColorStop(0, "#f6e2a8"); fg.addColorStop(0.28, "#c69a4c"); fg.addColorStop(0.62, "#8e6628"); fg.addColorStop(1, "#3c2a12");
+    g.fillStyle = fg; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
+    // rim edge highlight (upper-left arc) and shadow line (lower-right arc)
+    g.lineWidth = 1.5; g.strokeStyle = "rgba(255,238,190,.85)";
+    g.beginPath(); g.arc(cx, cy, R - 1.0, Math.PI * 0.62, Math.PI * 1.22); g.stroke();
+    g.strokeStyle = "rgba(20,12,4,.8)";
+    g.beginPath(); g.arc(cx, cy, R - 1.0, Math.PI * -0.32, Math.PI * 0.30); g.stroke();
+    // turning rings on the flange
+    for (var rr = R - 6.5; rr < R - 0.5; rr += 1.1) {
+      g.strokeStyle = "rgba(255,236,180," + (0.04 + 0.05 * Math.sin(rr * 2.3)).toFixed(3) + ")";
+      g.lineWidth = 0.5; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
+    }
+    // the dished well (in shadow)
+    var wg = g.createRadialGradient(cx - 2, cy - 2.5, 1, cx, cy, R * 0.80);
+    wg.addColorStop(0, "#5e4318"); wg.addColorStop(0.6, "#33240d"); wg.addColorStop(1, "#191106");
+    g.fillStyle = wg; g.beginPath(); g.arc(cx, cy, R * 0.80, 0, TAU); g.fill();
+    g.lineWidth = 1.1; g.strokeStyle = "rgba(250,228,170,.42)";
+    g.beginPath(); g.arc(cx, cy, R * 0.80 - 0.6, Math.PI * 0.6, Math.PI * 1.25); g.stroke();
+
+    // hex nut (across flats 2 × 16.3) — six facets lit by their angle to the upper-left light
+    var HF = 16.3, HC = HF / 0.8660254;
+    var lth = Math.atan2(-0.78, -0.62);
+    for (var f = 0; f < 6; f++) {
+      var a0 = (f * PI / 3) - PI / 6, a1 = a0 + PI / 3;
+      var mid = (a0 + a1) / 2;
+      var fl_ = Math.cos(mid - lth);
+      var b = 0.42 + 0.42 * fl_;
+      var r1 = Math.round(lerp(70, 246, b)), g1 = Math.round(lerp(50, 214, b)), b1 = Math.round(lerp(18, 140, b));
+      g.fillStyle = "rgb(" + r1 + "," + g1 + "," + b1 + ")";
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a0) * HC, cy + Math.sin(a0) * HC);
+      g.lineTo(cx + Math.cos(a1) * HC, cy + Math.sin(a1) * HC);
+      g.lineTo(cx + Math.cos(a1) * HC * 0.42, cy + Math.sin(a1) * HC * 0.42);
+      g.lineTo(cx + Math.cos(a0) * HC * 0.42, cy + Math.sin(a0) * HC * 0.42);
+      g.closePath(); g.fill();
+    }
+    // nut top face
+    var tg = g.createLinearGradient(cx - HF, cy - HF, cx + HF, cy + HF);
+    tg.addColorStop(0, "#a67f3c"); tg.addColorStop(0.5, "#7c5b26"); tg.addColorStop(1, "#4a3414");
+    g.fillStyle = tg; g.beginPath();
+    for (var hh = 0; hh < 6; hh++) {
+      var an = (hh * PI / 3);
+      var hx = cx + Math.cos(an) * HC * 0.84, hy = cy + Math.sin(an) * HC * 0.84;
+      if (hh === 0) g.moveTo(hx, hy); else g.lineTo(hx, hy);
+    }
+    g.closePath(); g.fill();
+    g.lineWidth = 1.0; g.strokeStyle = "rgba(255,236,182,.55)"; g.stroke();
+
+    // the steel stud through the nut
+    var sg = g.createLinearGradient(cx - 7, cy - 7, cx + 7, cy + 7);
+    sg.addColorStop(0, "#d9dde2"); sg.addColorStop(0.45, "#7d848c"); sg.addColorStop(1, "#23272d");
+    g.fillStyle = sg; g.beginPath(); g.arc(cx, cy, 7.2, 0, TAU); g.fill();
+    g.fillStyle = "rgba(255,255,255,.85)";
+    g.beginPath(); g.arc(cx - 2.2, cy - 2.6, 1.7, 0, TAU); g.fill();
+    g.fillStyle = "#0a0b0c"; g.beginPath(); g.arc(cx, cy, 2.2, 0, TAU); g.fill();
+  }
+
+  // ------------------------------------------------------------ tap rings
+  var rings = [];
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, filt = null, isOn = false;
+    var osc = [], gains = [];
+    var noiseBuf = null, hissGain = null, hissFilt = null;
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      filt = ac.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 5200; filt.Q.value = 0.4;
+      filt.connect(master); master.connect(ac.destination);
+      // the singing plate: the driven fundamental and three inharmonic partials of a metal plate
+      var ratios = [1.0, 2.0, 2.756, 5.404];
+      var gg = [0.20, 0.035, 0.05, 0.014];
+      for (var i = 0; i < ratios.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = 440;
+        var g = ac.createGain(); g.gain.value = gg[i];
+        o.connect(g); g.connect(filt); o.start();
+        osc.push(o); gains.push(g);
+      }
+      // the hiss of sand running on the plate
+      var nb = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.6), ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      var src = ac.createBufferSource(); src.buffer = nb; src.loop = true;
+      hissFilt = ac.createBiquadFilter(); hissFilt.type = "bandpass"; hissFilt.frequency.value = 2400; hissFilt.Q.value = 0.8;
+      hissGain = ac.createGain(); hissGain.gain.value = 0.0;
+      src.connect(hissFilt); hissFilt.connect(hissGain); hissGain.connect(master); src.start();
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.16, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    var ratios = [1.0, 2.0, 2.756, 5.404];
+    function tick(hz, drv, agi) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var det = Math.sin(t0 * 1.7) * 0.0015 + Math.sin(t0 * 0.37) * 0.002;
+      for (var i = 0; i < osc.length; i++) {
+        var fr = hz * ratios[i] * (1 + det * (i + 1));
+        if (fr > 9000) fr = 9000;
+        osc[i].frequency.setTargetAtTime(fr, t0, 0.06);
+      }
+      var sg = 0.03 + 0.085 * agi + 0.03 * drv;
+      hissGain.gain.setTargetAtTime(sg, t0, 0.12);
+      hissFilt.frequency.setTargetAtTime(1900 + 1100 * agi + 700 * drv, t0, 0.15);
+    }
+    function strike(amp, drv) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var f0 = curHz * (1 + (Math.random() - 0.5) * 0.004);
+      var rs = [1, 2.0, 2.756, 5.404, 8.933], gs = [0.17, 0.05, 0.085, 0.04, 0.018], dec = [1.7, 1.1, 1.2, 0.7, 0.4];
+      for (var i = 0; i < rs.length; i++) {
+        var f = f0 * rs[i];
+        if (f > 9000) continue;
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(f, t0);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gs[i] * (0.6 + 0.5 * amp), t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec[i]);
+        o.connect(g); g.connect(filt);
+        o.start(t0); o.stop(t0 + dec[i] + 0.1);
+      }
+      if (noiseBuf) {
+        var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+        var hpb = ac.createBiquadFilter(); hpb.type = "bandpass"; hpb.frequency.value = 3200; hpb.Q.value = 1.1;
+        var ng = ac.createGain();
+        ng.gain.setValueAtTime(0.06 * (0.5 + amp), t0);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+        ns.connect(hpb); hpb.connect(ng); ng.connect(filt);
+        ns.start(t0); ns.stop(t0 + 0.12);
+      }
+    }
+    return { setOn: setOn, tick: tick, strike: strike, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ pointer state
+  var ptr = {
+    down: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, drag: false, inside: false,
+    s0: 0, b0: 0, t0: 0, moved: 0
+  };
+  var energy = 0;
+
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function toPlate(x, y) { return [(x - PCX) / HALF, (y - PCY) / HALF]; }
+
+  function dropPinch(x, y) {
+    var u = (x - PCX) / HALF, v = (y - PCY) / HALF;
+    if (Math.abs(u) > BOX || Math.abs(v) > BOX) return false;
+    if (u * u + v * v < BOSS_U * BOSS_U) return false;
+    var n = 150, r = mulberry32((simTime * 1000 + 7) | 0);
+    for (var i = 0; i < n; i++) {
+      var idx = N_MAIN + ((pinchHead + i) % N_PINCH);
+      var ang = r() * TAU, rad = Math.sqrt(-2 * Math.log(r() + 1e-9)) * 0.014;
+      var uu = u + Math.cos(ang) * rad, vv = v + Math.sin(ang) * rad;
+      if (Math.abs(uu) > BOX) uu = clamp(uu, -BOX, BOX);
+      if (Math.abs(vv) > BOX) vv = clamp(vv, -BOX, BOX);
+      GU[idx] = uu; GV[idx] = vv; GVX[idx] = 0; GVY[idx] = 0;
+      GCLS[idx] = r() < 0.55 ? 0 : (r() < 0.9 ? 1 : 2);
+      GACT[idx] = 1;
+    }
+    pinchHead = (pinchHead + n) % N_PINCH;
+    droppedTotal += n;
+    rings.push({ x: x, y: y, age: 0, life: 0.75 });
+    Sound.strike(0.55, drive);
+    return true;
+  }
+
+  function pointerDownAt(x, y) {
+    hideHint();
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y;
+    ptr.s0 = sCur; ptr.b0 = bowBias; ptr.t0 = simTime; ptr.moved = 0;
+    ptr.inside = (x > PX0 + 4 && x < PX0 + PSIDE - 4 && y > PY0 + 4 && y < PY0 + PSIDE - 4);
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    var d2 = dx * dx + dy * dy;
+    ptr.moved = Math.max(ptr.moved, Math.sqrt(d2));
+    if (!ptr.drag && d2 > 14 * 14) {
+      ptr.drag = true;
+    }
+    if (ptr.drag) {
+      sCur = clamp(ptr.s0 + dx * 0.0135, 0, KM - 1);
+      bowBias = clamp(ptr.b0 - dy * 0.0021, 0.35, 1.30);
+    }
+    ptr.lx = x; ptr.ly = y;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    ptr.down = false;
+    if (!ptr.drag) {
+      var held = simTime - ptr.t0;
+      if (held < 0.28 && ptr.moved < 12) {
+        dropPinch(ptr.x0, ptr.y0);
+      }
+    }
+    ptr.drag = false;
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ grain slider
+  var axisDrag = false;
+  function grainWord(v) { return v < 0.34 ? "coarse sand" : (v < 0.68 ? "sand" : "fine dust"); }
+  function syncAxis() {
+    axisKnob.style.left = (fine * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(fine * 100));
+    axisVal.textContent = grainWord(fine);
+  }
+  function setFine(v) { fine = clamp(v, 0, 1); syncAxis(); }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setFine((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) { axisDrag = true; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  axis.addEventListener("pointermove", function (e) { if (!axisDrag) return; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setFine(fine - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setFine(fine + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setFine(0); e.preventDefault(); }
+    else if (e.key === "End") { setFine(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ render
+  function render() {
+    if (!cw || !chh) return;
+    var tR0 = (window.performance && performance.now) ? performance.now() : 0;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    g.imageSmoothingEnabled = true;
+    g.drawImage(bgCanvas, 0, 0);
+
+    // the powder layer (density map, upscaled with smoothing)
+    g.globalAlpha = 1;
+    g.drawImage(powCanvas, 0, 0, cw, chh);
+    // its soft glow
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = 0.24;
+    g.drawImage(bloomCanvas, 0, 0, cw, chh);
+    // the drifting haze of lifted dust
+    g.globalAlpha = 0.60;
+    g.drawImage(airCanvas, 0, 0, cw, chh);
+    // the trails of grains in transit
+    g.globalAlpha = 0.70;
+    g.drawImage(trailCanvas, 0, 0, cw, chh);
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+
+    // tap rings
+    if (rings.length) {
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.globalCompositeOperation = "lighter";
+      for (var ri = rings.length - 1; ri >= 0; ri--) {
+        var rg = rings[ri];
+        var tt = rg.age / rg.life;
+        if (tt >= 1) continue;
+        var rr = 4 + 70 * tt;
+        var al = Math.pow(1 - tt, 2);
+        g.strokeStyle = "rgba(232,224,190," + (0.42 * al).toFixed(3) + ")"; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(rg.x, rg.y, rr, 0, TAU); g.stroke();
+        g.strokeStyle = "rgba(250,246,224," + (0.6 * al).toFixed(3) + ")"; g.lineWidth = 0.7;
+        g.beginPath(); g.arc(rg.x, rg.y, rr * 0.84, 0, TAU); g.stroke();
+      }
+      g.globalCompositeOperation = "source-over";
+      g.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    if (tR0) { var dtm = performance.now() - tR0; renderMs += (dtm - renderMs) * 0.1; }
+  }
+
+  // ------------------------------------------------------------ step & loop
+  var raf = 0, last = 0;
+  var composeEvery = 2;
+
+  function step(dt) {
+    simTime += dt;
+    frameNo++;
+    // hold → the bow leans in
+    if (ptr.down && !ptr.drag) charge = clamp(charge + dt / 1.15, 0, 1);
+    else charge += (0 - charge) * Math.min(1, dt * 4.5);
+    var driveT = bowBias + 0.10 * Math.sin(simTime * 0.21) * (1.0 - charge) + charge * 1.35;
+    drive += (driveT - drive) * Math.min(1, dt * 5.0);
+    // drift returns once the hand is away
+    if (!ptr.down) driftW += (1 - driftW) * Math.min(1, dt * 0.9);
+    else driftW += (0 - driftW) * Math.min(1, dt * (ptr.drag ? 7.0 : 4.0));
+    // the drive frequency wanders slowly through the plate's resonances when left alone:
+    // it lingers near a resonance (the figure settles), then turns and glides to the next
+    if (driftW > 0.002) {
+      var fr_ = Math.abs(sCur - Math.round(sCur));   // 0 at a resonance · 0.5 midway
+      var fac = 0.10 + 0.90 * ss(0.02, 0.30, fr_);
+      var rate = 0.085 * fac * driftDir * driftW;
+      sCur += rate * dt;
+      if (sCur >= KM - 1) { sCur = KM - 1; driftDir = -1; }
+      if (sCur <= 0) { sCur = 0; driftDir = 1; }
+    }
+    updateModes(false);
+    // graze
+    var _tp = (window.performance && performance.now) ? performance.now() : 0;
+    if (levelSkip === 0) simulateGrains(dt);
+    else { skipAcc += dt; if (skipAcc >= dt * levelSkip) { simulateGrains(skipAcc); skipAcc = 0; } }
+    if (_tp) simMs += (performance.now() - _tp - simMs) * 0.08;
+    // rings age
+    for (var i = rings.length - 1; i >= 0; i--) {
+      rings[i].age += dt;
+      if (rings[i].age > rings[i].life) rings.splice(i, 1);
+    }
+    var agi = clamp((drive - 0.5) * 0.6 + (ptr.drag ? 0.35 : 0), 0, 1);
+    energy += (agi - energy) * Math.min(1, dt * 3);
+    if (Sound.isOn() && frameNo % 3 === 0) Sound.tick(curHz, drive, energy);
+  }
+  var levelSkip = 0, skipAcc = 0;
+
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl === 0) { lvl = 1; composeEvery = 3; }
+      else if (lvl === 1) { lvl = 2; levelSkip = 2; }
+      else if (lvl === 2 && resScale > MIN_RES + 0.001) { resScale = Math.max(MIN_RES, resScale - 0.2); layout(); }
+    } else if (fastTime > 4.0) {
+      fastTime = 0;
+      if (lvl === 2) { lvl = 1; levelSkip = 0; }
+      else if (lvl === 1) { lvl = 0; composeEvery = 2; }
+      else if (resScale < 0.999) { resScale = Math.min(1.0, resScale + 0.2); layout(); }
+    }
+  }
+
+  var compAge = 0;
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    step(dt);
+    compAge++;
+    if (compAge >= composeEvery || compAge === 1) {
+      var _tc = (window.performance && performance.now) ? performance.now() : 0;
+      splatDensity();
+      composePowder();
+      composeAir();
+      composeTrail();
+      if (_tc) compMs += (performance.now() - _tc - compMs) * 0.08;
+      compAge = 0;
+    }
+    render();
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    handleAdaptive(rawDt);
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    buildBg();
+    render();
+  }
+
+  function warmStart(steps) {
+    // let the powder settle a little before the first frame (so the plate wakes already dressed)
+    updateModes(true);
+    drive = bowBias; driftW = 0;
+    for (var i = 0; i < steps; i++) simulateGrains(1 / 60);
+    driftW = 1;
+    splatDensity(); composePowder(); composeAir(); composeTrail();
+  }
+
+  function newPlate() {
+    sCur = S_DEF; driftDir = 1;
+    bowBias = 0.60; charge = 0; drive = 0.60;
+    fine = FINE_DEF;
+    rings.length = 0;
+    ptr.down = false; ptr.drag = false;
+    Tr.fill(0);
+    simTime = 0; driftW = 1;
+    seedGrains(552601);
+    syncAxis();
+    warmStart(70);
+    updateModes(true);
+    render();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-ridge-where-silence-settles.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPlate);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  seedGrains(552601);
+  layout();
+  warmStart(70);
+  updateModes(true);
+  simTime = 0;
+  start();
+
+  // for checks and stills
+  window.ChiPlate = {
+    state: function () {
+      var nAct = 0;
+      for (var i = 0; i < NTOT; i++) if (GACT[i]) nAct++;
+      return {
+        t: simTime, s: sCur, f: curF, hz: curHz, modes: actN, drive: drive, charge: charge,
+        driftW: driftW, dir: driftDir, fine: fine, grains: nAct, dropped: droppedTotal,
+        DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, renderMs: renderMs, simMs: simMs, compMs: compMs, raf: !!raf, sound: Sound.isOn(),
+        ptrDown: ptr.down, dragging: ptr.drag, lvl: lvl
+      };
+    },
+    reset: newPlate,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setGrain: setFine,
+    setS: function (s) { sCur = clamp(s, 0, KM - 1); updateModes(true); },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    pin: function (x, y) { return dropPinch(x, y); }
+  };
+})();
+</script>
+</body>
+</html>
