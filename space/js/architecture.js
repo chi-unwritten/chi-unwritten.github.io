@@ -8354,7 +8354,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   planeMesh(G.decal, 3.6, 2.8, glowRectMaterial(0x1c1a18, 0.10, 0.5, 0.5, 1.6), { pos: [R60.cx + 2.6, 0.021, R60.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
 
   // light on work 60 — one focused warm-white wash from above the plate
-  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfdf6e8, 0.24, 1.8), { pos: [R60.cx, 2.0, -651.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfdf6e8, 0.24, 1.8), { pos: [R60.cx, 2.0, -650.985], rot: [0, 0, 0], rawUv: true, order: 3 });
 
   // AO room 60
   ao(-26.4, -638.43, 0, -1, 10.4, 0.72, 0.45);
@@ -8535,7 +8535,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w57, { face: "+z", center: [-26.4, 1.62, -613.2], size: [1.8, 2.4], texture: loadTex("57") });
   addArtwork(w58, { face: "+z", center: [-26.4, 1.62, -625.8], size: [1.8, 2.4], texture: loadTex("58") });
   addArtwork(w59, { face: "+z", center: [-26.4, 1.62, -638.4], size: [1.8, 2.4], texture: loadTex("59") });
-  addArtwork(w60, { face: "+z", center: [-26.4, 1.62, -651.4], size: [1.8, 2.4], texture: loadTex("60") });
+  addArtwork(w60, { face: "+z", center: [-26.4, 1.62, -651.0], size: [1.8, 2.4], texture: loadTex("60") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -8603,7 +8603,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w57, "+z", [-28.9, 1.62, -613.188], 1.0, true);
   addMark(w58, "+z", [-28.9, 1.62, -625.788], 1.0, true);
   addMark(w59, "+z", [-28.9, 1.62, -638.388], 1.0, true);
-  addMark(w60, "+z", [-28.9, 1.62, -651.388], 1.0, true);
+  addMark(w60, "+z", [-28.9, 1.62, -650.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
