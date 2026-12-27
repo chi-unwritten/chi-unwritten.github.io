@@ -723,9 +723,9 @@ export const NAV_CELLS = [
   { id: "d_l4748", zone: "r48", rect: [-23.6, -22.0, -487.82, -486.82] },
   { id: "r48", zone: "r48", rect: [-32.0, -20.8, -499.8, -487.6] },
   { id: "d_l4849", zone: "r49", rect: [-23.6, -22.0, -500.42, -499.42] },
-  { id: "r49", zone: "r49", rect: [-32.0, -20.8, -512.4, -499.8] },
+  { id: "r49", zone: "r49", rect: [-32.0, -20.8, -512.4, -500.2] },
   { id: "d_l4950", zone: "r50", rect: [-23.6, -22.0, -513.02, -512.02] },
-  { id: "r50", zone: "r50", rect: [-32.0, -20.8, -525.0, -512.4] },
+  { id: "r50", zone: "r50", rect: [-32.0, -20.8, -525.0, -512.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
