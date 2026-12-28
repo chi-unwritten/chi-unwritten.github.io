@@ -1686,6 +1686,40 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "63",
+    slug: "work-63",
+    en: "The Skin on a Cooling Copper Pot",
+    ko: "식어 가는 구리 냄비의 껍질",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_63.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last works followed different places where matter handles light: frost branching on a cold pane (59), salt water drying into white hoops on a matte black plate (60), iron changing by itself on a rain-wet cast-iron sill (61), an unseen flame whose plume wrote soot on a plaster ceiling (62). This time the eye is held inside the pot, on the surface of the liquid. Broth that was clear while hot makes a thin skin as it cools, and while the skin stays attached to the wall it slowly shrinks into wrinkles. The light comes down obliquely from the upper left; the liquid is very dark beneath, and on top of it the thin film returns the light by interference.",
+        "The picture is one round plate seen from above. The pot sits at (900, 1200) of an 1800 × 2400 canvas, its outer edge at a radius of 852 px, leaving only 48 px to either side. It is laid out in three rings.",
+        "Top face of the copper rim (R 712–852, 140 px wide) — a thick rolled rim. It rises to 22.5 px at the inner shoulder (t 0–0.15), dishes gently down (17.2 px at t 0.52), swells again into the rolled lip (37 px at t 0.85, the highest point), then falls to −38 px at the outer corner and disappears into the dark. The face carries hammer marks (noise at 190 · 56 · 34 px, ±4.75 · ±4.5 · 3.4 px, with a creased ridge of 3.4 px and ±1.3 px grain), planishing rings (6.8 px pitch, ±0.24 px), seventy small dings from long use (radius 5–15 px, 1.5–4.5 px deep), four handle rivets set left and right (R 775 px, ±0.115 rad from each side, heads 24 px across and 17 px high), three maker's punches low on the rim face (R 800 px, 1.325 · 1.345 · 1.36 rad), and twenty-four long scratches (25–190 px). The colour shifts between polished red copper and dark oxide; the lip crest, inner shoulder edge, hammered plateaus and scratches show bright metal, and freckles of green verdigris bloom in the dished recess and around the rivets and punches.",
+        "Inner wall band (R 628–712, 84 px wide) — the wall dropping from the shoulder of the rim to the liquid surface, seen obliquely from above. Concentric lathe lines run around it (5.4 px pitch), the lamp from the upper left lights the lower-right side, and toward the bottom it darkens into patina where the warm light of the liquid and its skin reflects back up onto the copper, while a wet meniscus line marks the very edge of the liquid.",
+        "Liquid and skin (R ≤ 628) — the round surface inside the pot. Its edge wobbles slightly against the hand-beaten wall (±(2.2 · 1.4 · 0.9) px), and a thin skin has set across it.",
+        "The table around it. In the 48–350 px around the pot lies a dark walnut board (planks 330 px high), a little brighter toward the light at the upper left. The pot's shadow slips down-right by (+54, +66) px and blurs away, and a warm orange ring of bounced copper light (78 px falloff) wraps the table around the rim.",
+        "The light over the pot. The room's light is not a point but one warm lamp high at the upper left — direction (−0.50, −0.60, 0.60), colour (1.00, 0.86, 0.68). Copper returns it dully where oxidised and sharply where polished (three gloss lobes, exponents 110 · 22 · 6). The skin returns it as a wet reflection stretched over the surface — an ellipse 330 × 150 px centred at (−190, −225) px from the pot's centre (strength 0.050) inside a wider 540 × 270 px one (0.024).",
+      ],
+      ko: [
+        "지난 몇 점은 물질이 빛을 다루는 서로 다른 자리를 이어 그렸다. 검은 창틀의 유리판에 서리가 수지상 가지를 뻗던 자리(59번), 무광 흑유 접시 위의 소금물이 마르며 흰 고리를 쌓던 자리(60번), 비 그친 뒤의 주철 창대에 철이 스스로 변하는 자리(61번), 보이지 않는 불빛의 대류가 회반죽 천장에 그을음을 남긴 자리(62번). 이번에는 시선을 냄비 안쪽, 액체의 표면에 고정했다. 뜨거울 때는 투명하던 액체가 식으면서 표면에 얇은 껍질을 만들고, 그 껍질이 냄비 벽에 붙어 있는 동안 스스로 조금씩 오그라들며 주름을 짓는 자리다. 빛은 왼쪽 위에서 비스듬히 내려오고, 액체는 아래에서 아주 어둡게, 껍질은 그 위에서 얇은 막의 간섭으로 빛을 되비친다.",
+        "화면은 위에서 내려다본 한 장의 둥근 도판이다. 냄비는 화면 가운데 (900, 1200)에 놓이고, 바깥 테두리 반지름 852px로 좌우 가장자리까지 48px만을 남긴다. 냄비는 세 겹의 띠로 나뉜다.",
+        "구리 테두리의 윗면 (R 712–852, 폭 140px) — 두께를 살려 굴린 테두리. 안쪽 어깨(t 0–0.15)에서 22.5px 높이로 솟았다가 접시처럼 완만히 내려앉고(t 0.52에서 17.2px), 바깥쪽으로 다시 부풀어 오른 굴린 입술(t 0.85에서 37px)이 가장 높은 뒤 바깥 모서리에서 −38px까지 떨어져 화면 밖 어둠 속으로 사라진다. 표면에는 손망치 자국(190 · 56 · 34px 잡음, 깊이 ±4.75px · ±4.5px · 3.4px의 접힌 능선 · ±1.3px), 손으로 밀어 낸 동심원의 마무리 선(주기 6.8px, ±0.24px), 오랜 사용으로 찍인 작은 흠집 일흔 개(반지름 5–15px, 깊이 1.5–4.5px), 손닿는 왼쪽·오른쪽에 좌우 대칭으로 박힌 귀때기 리벳 네 개(R 775px · 양옆에서 ±0.115라디안 · 머리 반지름 24px · 높이 17px), 아래쪽 테두리면에 찍힌 세 개의 작가 표장(R 800px · 1.325 · 1.345 · 1.36라디안), 긴 흠집 스물네 가닥(25–190px)이 새겨져 있다. 색은 닦여 나간 붉은 적동과 검붉은 녹청이 번갈아 앉고, 굴린 입술마루와 안쪽 어깨 모서리, 망치로 두드려 솟은 면과 흠집마다 금속이 밝게 드러나며, 접시처럼 꺼진 자리와 리벳·표장 둘레에는 청록빛의 녹(verdigris)이 점점이 피었다.",
+        "안쪽 벽 띠 (R 628–712, 폭 84px) — 테두리 어깨에서 액체 표면까지 떨어지는 벽. 위에서 내려다본 시선에 비스듬히 보이는 띠로, 물레에 밀려난 동심원의 선(주기 5.4px)이 돌고, 왼쪽 위에서 오는 빛이 아래쪽 오른편 벽을 밝게 비춘다. 벽 밑으로 갈수록 짙은 녹청과 그을음으로 어두워지고, 액체 표면이 벽에 닿는 맨 아래(폭 약 0.13)에는 액체와 껍질의 따뜻한 빛이 벽 위로 되비쳐 노랗게 번지며, 물기 있는 메니스커스 선이 액체의 가장자리를 한 줄로 밝힌다.",
+        "액체와 껍질 (R ≤ 628) — 냄비 안의 둥근 액체 표면. 가장자리는 손으로 두드려 만든 벽을 따라 ±(2.2 · 1.4 · 0.9px)만큼 조금 흔들리며, 그 안 가득 얇은 껍질이 앉아 있다.",
+        "판 위의 나무 테이블. 냄비 주위 48–350px의 여백에는 어두운 호두나무 판자(판자 높이 330px)가 가로로 놓여 있고, 왼쪽 위의 빛이 닿는 쪽이 조금 밝다. 냄비의 그림자가 오른쪽 아래로 (+54, +66)px 밀려나 부드럽게 번지고, 구리 테두리에서 되비친 따뜻한 주황빛의 둘레(번짐 78px)가 테이블 위를 한 바퀴 감싼다.",
+        "냄비 위의 빛. 방의 빛은 한 점이 아니라 왼쪽 위 높은 곳의 따뜻한 등불 하나다 — 방향 (−0.50, −0.60, 0.60), 빛깔 (1.00, 0.86, 0.68). 구리는 그 빛을 받아 윗면에서는 산화한 부분이 흐릿하게, 닦인 부분이 날카롭게 번쩍이고(광택 지수 110 · 22 · 6의 세 겹), 껍질은 액체 위의 물기로 그 빛을 길쭉하게 되비친다 — 껍질 위 왼쪽 위(-190, -225)px를 중심으로 가로 330px · 세로 150px의 타원(세기 0.050)과 그보다 넓은 540 × 270px의 옅은 타원(0.024)이 놓인다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1764,12 +1798,13 @@ export const ZONES = {
   r60: { en: "LXVI · The White-Rings-Left-by-Drying Room", ko: "LXVI · 마르며 쌓인 흰 자리의 방" },
   r61: { en: "LXVII · The Rust-Along-the-Rain-Touched-Sill Room", ko: "LXVII · 비가 스친 창틀의 녹의 방" },
   r62: { en: "LXVIII · The Soot-Along-the-Plaster-Ceiling Room", ko: "LXVIII · 연기가 남긴 천장의 방" },
+  r63: { en: "LXIX · The Skin-on-a-Cooling-Copper-Pot Room", ko: "LXIX · 식어 가는 구리 냄비의 껍질의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-two works in space · 2026", ko: "공간 속의 예순두 점 · 2026" },
+  veilLine: { en: "Sixty-three works in space · 2026", ko: "공간 속의 예순세 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1872,4 +1907,5 @@ export const VIEWS = {
   work60: { pos: [-26.4, 1.58, -648.0], yaw: 0, pitch: 0.03 },
   work61: { pos: [-26.4, 1.58, -660.6], yaw: 0, pitch: 0.03 },
   work62: { pos: [-26.4, 1.58, -673.2], yaw: 0, pitch: 0.03 },
+  work63: { pos: [-26.4, 1.58, -685.8], yaw: 0, pitch: 0.03 },
 };

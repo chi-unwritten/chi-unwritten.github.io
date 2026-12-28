@@ -4161,6 +4161,465 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 63 wall painting */
+// The side walls of room LXIX are painted in the shader itself: an old, thick red-copper pot seen from straight above
+// on a dark walnut table. The rolled, hammered rim carries hammer marks, planishing rings, seventy dings, twenty-four
+// long scratches, four handle rivets, three maker's punches and freckles of green verdigris; inside the shoulder edge
+// of the rim a band of lathed inner wall drops — its lower right lit by the lamp, darkening into patina, the warm
+// light of the liquid bouncing back up onto the copper and a wet meniscus line at the very edge — to the round
+// surface of dark amber broth. On it a thin translucent skin has set: radial shrink wrinkles reach in from the copper
+// wall (262 grooves and a finer 476-groove set), four broken bands of concentric ripples lie further in, a 46 px and
+// 19 px crinkle network shimmers across the interior, seventeen blisters wear rings of interference colour, and three
+// thick cracks with branches and thirty hairlines part the skin onto the deep amber liquid. Thin-film interference
+// shifts the skin through silver, straw gold, amber, copper red, violet, deep blue, teal and green as it thins or
+// doubles. A wooden spoon swept a lane of pleats from the upper left to the lower right, and a fingertip drew an arc
+// of fine folds at the lower right.
+
+function copperPotWallMaterial() {
+  // room 63 — the skin on a cooling copper pot: rim, inner wall, liquid and its skin, thin-film interference, cracks, spoon & finger marks.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm3(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float th1(float x){ float e = exp(2.0 * clamp(x, -6.0, 6.0)); return (e - 1.0) / (e + 1.0); }
+
+const float PI = 3.14159265;
+const float PXS = 346.4;     // artwork pixels per world unit (pot outer radius 852 px = 2.46 units)
+const float RO = 852.0;      // outer radius of the copper rim, px
+const float RRIM = 712.0;    // inner edge of the rim (top of the inner wall band)
+const float RLIQ = 628.0;    // the liquid surface and its skin
+
+// ---------------------------------------------------------------- the 13-stop cyclic palette of thin-film interference
+// black -> silver grey -> pale straw gold -> amber gold -> copper red -> magenta violet -> deep blue -> teal ->
+// green -> yellow-green -> warm yellow -> orange -> copper red again
+vec3 fpal(float c){
+  c = mod(c, 13.0);
+  int i = int(floor(c));
+  float f = fract(c);
+  vec3 a = vec3(0.030, 0.030, 0.036), b = vec3(0.62, 0.64, 0.66);
+  if (i == 1) { a = vec3(0.62, 0.64, 0.66); b = vec3(0.88, 0.81, 0.55); }
+  else if (i == 2) { a = vec3(0.88, 0.81, 0.55); b = vec3(0.93, 0.66, 0.20); }
+  else if (i == 3) { a = vec3(0.93, 0.66, 0.20); b = vec3(0.80, 0.29, 0.15); }
+  else if (i == 4) { a = vec3(0.80, 0.29, 0.15); b = vec3(0.66, 0.24, 0.60); }
+  else if (i == 5) { a = vec3(0.66, 0.24, 0.60); b = vec3(0.12, 0.22, 0.60); }
+  else if (i == 6) { a = vec3(0.12, 0.22, 0.60); b = vec3(0.10, 0.55, 0.58); }
+  else if (i == 7) { a = vec3(0.10, 0.55, 0.58); b = vec3(0.28, 0.62, 0.30); }
+  else if (i == 8) { a = vec3(0.28, 0.62, 0.30); b = vec3(0.72, 0.82, 0.38); }
+  else if (i == 9) { a = vec3(0.72, 0.82, 0.38); b = vec3(0.95, 0.80, 0.34); }
+  else if (i == 10) { a = vec3(0.95, 0.80, 0.34); b = vec3(0.92, 0.53, 0.18); }
+  else if (i == 11) { a = vec3(0.92, 0.53, 0.18); b = vec3(0.80, 0.29, 0.15); }
+  return mix(a, b, f);
+}
+
+// ---------------------------------------------------------------- distance helpers (all in artwork px)
+vec3 lineD(vec2 q, vec2 p0, vec2 dir, float len, float w1, float w2, float ph){
+  vec2 d = normalize(dir); vec2 n = vec2(-d.y, d.x);
+  vec2 r = q - p0;
+  float t = dot(r, d);
+  float w = w1 * sin(t * 0.019 + ph) + w2 * sin(t * 0.047 + ph * 1.7);
+  float s = dot(r, n) - w;
+  float tt = clamp(t, 0.0, len);
+  float dist = abs(s);
+  if (t < 0.0 || t > len) dist = length(r - d * tt);
+  return vec3(dist, clamp(t / len, 0.0, 1.0), s);
+}
+
+vec2 spBez(float t){
+  vec2 p0 = vec2(-340.0, 478.0), p1 = vec2(-150.0, 310.0), p2 = vec2(40.0, 30.0), p3 = vec2(228.0, -162.0);
+  float u = 1.0 - t;
+  return u * u * u * p0 + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * p3;
+}
+vec2 fgBez(float t){
+  vec2 p0 = vec2(228.0, -270.0), p1 = vec2(440.0, -150.0), p2 = vec2(422.0, 52.0);
+  float u = 1.0 - t;
+  return u * u * p0 + 2.0 * u * t * p1 + t * t * p2;
+}
+vec3 curveD(vec2 q, float which){
+  float bd = 1e3, bt = 0.0, bs = 0.0;
+  for (int i = 0; i < 7; i++) {
+    float t0 = float(i) / 7.0, t1 = float(i + 1) / 7.0;
+    vec2 qa = which < 0.5 ? spBez(t0) : fgBez(t0);
+    vec2 qb = which < 0.5 ? spBez(t1) : fgBez(t1);
+    vec2 pa = q - qa, ba = qb - qa;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+    vec2 dd = pa - ba * h;
+    float dl = length(dd);
+    if (dl < bd) { bd = dl; bt = mix(t0, t1, h); vec2 tg = normalize(ba); bs = dot(dd, vec2(-tg.y, tg.x)); }
+  }
+  return vec3(bd, bt, bs);
+}
+
+// ---------------------------------------------------------------- the wrinkle height field W (px)
+float rippleBand(vec2 q, float rho, float th, float c, float w, float pitch, float h, float ph){
+  float band = gs(rho - c, w);
+  if (band < 0.02) return 0.0;
+  float ang = 0.50 + 0.50 * sin(2.0 * th + ph) * sin(5.0 * th + ph * 2.3) * sin(17.0 * th + ph * 0.7);
+  float cut = ss(0.20, 0.62, ang) * (0.55 + 0.45 * vn(q * 0.0143 + ph));
+  return h * band * cut * sin(6.2832 * (rho - c) / pitch);
+}
+
+float wrinkleW(vec2 q, float det){
+  float r = length(q);
+  float rho = r / RLIQ;
+  float th = atan(q.y, q.x);
+  float W = 0.0;
+
+  // 1 — radial shrink wrinkles reaching in from the copper wall (262 grooves and a finer 476-groove pinching set)
+  float slow = 1.6 * sin(2.0 * th + 0.5) + 1.1 * sin(5.0 * th + 1.3) + 0.8 * sin(11.0 * th + 2.1) + 0.5 * sin(17.0 * th + 0.2);
+  float g1 = 262.0 * th - 20.0 * log(max(rho, 0.05) + 0.08) + slow;
+  float p150 = 0.55 + 0.45 * sin(rho * 17.0 + 3.0 * sin(2.0 * th + 0.9));
+  float a1 = 2.25 * ss(0.735, 0.80, rho) * ss(0.985, 0.955, rho) * (0.55 + 0.45 * p150);
+  a1 *= 0.66 + 0.34 * cos(3.0 * th + 0.7);
+  W += a1 * sin(g1);
+  float g2 = 476.0 * th - 30.0 * log(max(rho, 0.05) + 0.06) + 0.7 * slow;
+  float a2 = 0.90 * ss(0.845, 0.885, rho) * ss(0.985, 0.968, rho);
+  W += a2 * sin(g2);
+
+  // 2 — concentric shrink ripples: four broken bands of arcs
+  W += rippleBand(q, rho, th, 0.876, 0.030, 0.0076, 1.25, 0.4);
+  W += rippleBand(q, rho, th, 0.760, 0.036, 0.0086, 1.45, 1.9);
+  W += rippleBand(q, rho, th, 0.610, 0.042, 0.0094, 1.20, 3.1);
+  W += rippleBand(q, rho, th, 0.470, 0.036, 0.0086, 0.80, 4.7);
+
+  // 3 — the inner crinkle network (46 px and 19 px ridges, appearing and vanishing with a 230 px pattern)
+  float inner = ss(0.90, 0.72, rho);
+  if (inner > 0.02) {
+    float net = ss(0.28, 0.72, vn(q / 230.0 + 3.0));
+    float rid1 = 1.0 - abs(2.0 * vn(q / 46.0 + 1.0) - 1.0);
+    float rid2 = 1.0 - abs(2.0 * vn(q / 19.0 + 5.0) - 1.0);
+    W += inner * net * (1.75 * (rid1 - 0.5) * 2.0 + 0.75 * (rid2 - 0.5) * 2.0);
+  }
+
+  // 4 — seventeen blisters under the skin
+  if (rho < 0.92 && det > 0.5) {
+    for (int i = 0; i < 17; i++) {
+      float fi = float(i) + 0.5;
+      vec2 c = (vec2(h21(vec2(fi, 1.7)), h21(vec2(fi, 5.3))) - 0.5) * 1000.0;
+      float cr = length(c);
+      if (cr > 520.0) c *= 520.0 / cr;
+      float br = mix(15.0, 44.0, h21(vec2(fi, 9.1)));
+      float bh = mix(1.6, 4.6, h21(vec2(fi, 12.7)));
+      float d = length(q - c) / br;
+      if (d < 1.3) {
+        float dome = ss(1.0, 0.0, d); dome *= dome;
+        W += bh * dome;
+        W -= 0.16 * bh * gs(d - 0.88, 0.10);
+      }
+    }
+  }
+
+  // 5 — where the wooden spoon swept: pleats every 19 px, a scraped lane, a pushed pile, a taut trough ahead
+  vec3 sp = curveD(q, 0.0);
+  float spT = sp.y, spD = sp.x;
+  if (spD < 90.0) {
+    float hwB = mix(44.0, 28.0, spT) * (0.85 + 0.30 * vn(q * 0.030 + 1.0));
+    float band = ss(hwB, hwB * 0.75, spD);
+    float hwL = mix(2.0, 7.5, spT);
+    float lane = ss(hwL + 1.2, hwL - 0.8, spD);
+    float hwS = sp.z / max(hwB, 1.0);
+    float skew = sp.z * 1.25 / 19.0;
+    float pl = sin(6.2832 * ((spT * 878.0 + skew * 19.0) / 19.0) + 1.6 * vn(q * 0.024 + 4.0));
+    W += 2.5 * band * (1.0 - lane) * pl * (0.75 + 0.25 * vn(q * 0.024 + 8.0));
+    W += 2.9 * gs(spD - (hwL + 2.0), 2.6) * ss(0.02, 0.10, spT + 0.03);      // rolled lips along the lane
+  }
+  // the spoon's stopped end: a pushed pile (26 px, 9.5 px) and a taut trough 62 px ahead
+  {
+    vec2 e = spBez(1.0); vec2 d2 = normalize(spBez(1.0) - spBez(0.94));
+    float pe = length(q - e);
+    W += 9.5 * exp(-pow(pe / 26.0, 2.0) * 1.6);
+    W -= 2.2 * gs(length(q - (e + d2 * 62.0)), 16.0);
+  }
+
+  // 6 — the arc a fingertip drew: fine folds every 10.5 px, a thin lane, a small pile at its end
+  vec3 fg = curveD(q, 1.0);
+  if (fg.x < 60.0) {
+    float hwB = mix(30.0, 42.0, fg.y);
+    float band = ss(hwB, hwB * 0.72, fg.x);
+    float hwL = mix(1.6, 3.8, fg.y);
+    float lane = ss(hwL + 0.9, hwL - 0.6, fg.x) * 0.72;
+    float pl = sin(6.2832 * ((fg.y * 385.0 + fg.z * 1.25) / 10.5) + 1.3 * vn(q * 0.03 + 2.0));
+    W += 3.3 * band * (1.0 - lane) * pl;
+    W += 2.2 * gs(fg.x - (hwL + 1.5), 2.0);
+  }
+  {
+    vec2 e = fgBez(1.0);
+    W += 6.5 * exp(-pow(length(q - e) / 20.0, 2.0) * 1.6);
+  }
+  return W;
+}
+
+// ---------------------------------------------------------------- the cracks (distance in px, 0 on the line)
+float crackDist(vec2 q){
+  float d = 1e3;
+  // A — from the upper-right wall (-56 deg) 470 px inward; branches 150 px (50%) and 105 px (76%)
+  vec2 a0 = vec2(cos(-0.977), sin(-0.977)) * 628.0, a1 = -normalize(a0);
+  vec3 r = lineD(q, a0, a1, 470.0, 10.0, 4.0, 0.3);
+  float dd = r.x - mix(5.4, 0.9, r.y);
+  d = min(d, dd);
+  vec2 am1 = a0 + a1 * 470.0 * 0.50;
+  r = lineD(q, am1, normalize(vec2(0.82, 0.57)), 150.0, 5.0, 2.0, 1.1);
+  d = min(d, r.x - mix(2.6, 0.55, r.y));
+  vec2 am2 = a0 + a1 * 470.0 * 0.76;
+  r = lineD(q, am2, normalize(vec2(0.28, 0.96)), 105.0, 3.0, 1.5, 2.3);
+  d = min(d, r.x - mix(1.8, 0.45, r.y));
+  // B — from the lower-left wall (156 deg) 540 px inward; branches 180 px (44%) and 115 px (80%)
+  vec2 b0 = vec2(cos(2.723), sin(2.723)) * 628.0, b1 = -normalize(b0);
+  r = lineD(q, b0, b1, 540.0, 11.0, 4.5, 1.7);
+  d = min(d, r.x - mix(5.0, 0.85, r.y));
+  vec2 bm1 = b0 + b1 * 540.0 * 0.44;
+  r = lineD(q, bm1, normalize(vec2(0.40, 0.92)), 180.0, 6.0, 2.2, 0.6);
+  d = min(d, r.x - mix(2.7, 0.55, r.y));
+  vec2 bm2 = b0 + b1 * 540.0 * 0.80;
+  r = lineD(q, bm2, normalize(vec2(-0.66, 0.75)), 115.0, 3.0, 1.5, 2.9);
+  d = min(d, r.x - mix(1.7, 0.45, r.y));
+  // C — free of the wall, from (-254, 72) cutting 355 px across; branch 120 px (55%)
+  vec2 c0 = vec2(-254.0, 72.0), c1 = normalize(vec2(0.76, -0.65));
+  r = lineD(q, c0, c1, 355.0, 6.5, 2.5, 4.1);
+  d = min(d, r.x - mix(2.9, 0.6, r.y));
+  vec2 cm1 = c0 + c1 * 355.0 * 0.55;
+  r = lineD(q, cm1, normalize(vec2(0.20, 0.98)), 120.0, 4.0, 1.5, 3.3);
+  d = min(d, r.x - mix(1.5, 0.4, r.y));
+  // thirty hairlines (55-215 px long, half-width 0.55-1.15 px) on a 6 x 6 grid of cells, biased outward
+  vec2 cell = floor(q / 210.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 ci = cell + vec2(float(i), float(j));
+      float hh = h21(ci + 3.3);
+      if (hh > 0.80) continue;
+      vec2 ctr = (ci + vec2(h21(ci + 1.1), h21(ci + 7.7))) * 210.0;
+      if (length(ctr) > 600.0) continue;
+      vec2 outw = normalize(ctr + vec2(0.001));
+      float ang = atan(outw.y, outw.x) + (h21(ci + 4.4) - 0.5) * 1.6;
+      vec2 dir = vec2(cos(ang), sin(ang));
+      float len = mix(55.0, 215.0, h21(ci + 5.5));
+      vec3 rr = lineD(q, ctr - dir * len * 0.5, dir, len, 3.0, 1.2, h21(ci + 6.6) * 6.0);
+      d = min(d, rr.x - mix(1.15, 0.55, h21(ci + 8.8)));
+    }
+  }
+  return d;
+}
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  vec2 q = p * PXS;                       // artwork px relative to the pot centre
+  float r = length(q);
+  float rho = r / RLIQ;
+  float th = atan(q.y, q.x);
+
+  vec3 col = vec3(0.0);
+
+  // ================================================================ the dark walnut table around the pot
+  float plankH = 330.0;
+  float py = q.y / plankH;
+  float pid = floor(py);
+  float pf = fract(py);
+  float ph1 = h21(vec2(pid, 3.1));
+  float grain = vn(vec2(q.x / 520.0 + ph1 * 9.0, q.y / 9.0 + ph1 * 3.0)) * 0.6
+              + vn(vec2(q.x / 150.0 + ph1 * 4.0, q.y / 3.0 + ph1)) * 0.4;
+  vec3 table = mix(vec3(0.070, 0.036, 0.018), vec3(0.270, 0.150, 0.072), grain * 0.85 + 0.10 * ph1);
+  table *= 0.82 + 0.20 * vn(q / 280.0 + 2.0);
+  float tlit = clamp(0.5 + (-q.x * 0.55 + q.y * 0.60) / 1600.0, 0.0, 1.0);
+  table *= 0.58 + 0.72 * tlit;
+  table *= 1.0 - 0.14 * gs(pf - 0.5, 0.03);                        // the seam between planks
+  // the pot's soft shadow slipped down-right, and the warm orange bounce of copper around the rim
+  float shd = ss(RO + 150.0, RO - 60.0, length(q - vec2(54.0, -66.0)));
+  table *= 1.0 - 0.62 * shd;
+  table += vec3(0.95, 0.50, 0.15) * 0.36 * gs(r - (RO + 44.0), 46.0);
+  table += vec3(1.0, 0.62, 0.26) * 0.16 * gs(r - (RO + 6.0), 12.0);
+
+  if (r > RRIM) {
+    // ============================================================== THE COPPER RIM (R 712-852)
+    float t = clamp((r - RRIM) / (RO - RRIM), 0.0, 1.0);
+    // rolled profile: inner shoulder 22.5 -> dished 17.2 -> rolled lip 37 -> falls to the dark at -38
+    float hp = mix(22.5, 17.2, ss(0.10, 0.52, t));
+    hp = mix(hp, 37.0, ss(0.52, 0.85, t));
+    hp = mix(hp, -38.0, ss(0.86, 1.0, t));
+    float hp2 = mix(22.5, 17.2, ss(0.10, 0.52, t + 0.02));
+    hp2 = mix(hp2, 37.0, ss(0.52, 0.85, t + 0.02));
+    hp2 = mix(hp2, -38.0, ss(0.86, 1.0, t + 0.02));
+    float profSlope = (hp2 - hp) / (0.02 * (RO - RRIM));            // radial slope
+    // hammer marks: 190 · 56 · 34 px (creased ridge) and fine grain, planishing rings at 6.8 px
+    float hm = 4.75 * (vn(q / 190.0 + 1.0) - 0.5) * 2.0 + 4.5 * (vn(q / 56.0 + 3.0) - 0.5) * 2.0
+             + 3.4 * (1.0 - abs(2.0 * vn(q / 34.0 + 5.0) - 1.0) - 0.5) * 2.0 + 1.3 * (vn(q / 9.0 + 7.0) - 0.5) * 2.0
+             + 0.24 * sin(r * 6.2832 / 6.8);
+    float hm2 = 4.75 * (vn((q + vec2(2.0, 0.0)) / 190.0 + 1.0) - 0.5) * 2.0 + 4.5 * (vn((q + vec2(2.0, 0.0)) / 56.0 + 3.0) - 0.5) * 2.0
+              + 3.4 * (1.0 - abs(2.0 * vn((q + vec2(2.0, 0.0)) / 34.0 + 5.0) - 1.0) - 0.5) * 2.0 + 1.3 * (vn((q + vec2(2.0, 0.0)) / 9.0 + 7.0) - 0.5) * 2.0;
+    float hm3 = 4.75 * (vn((q + vec2(0.0, 2.0)) / 190.0 + 1.0) - 0.5) * 2.0 + 4.5 * (vn((q + vec2(0.0, 2.0)) / 56.0 + 3.0) - 0.5) * 2.0
+              + 3.4 * (1.0 - abs(2.0 * vn((q + vec2(0.0, 2.0)) / 34.0 + 5.0) - 1.0) - 0.5) * 2.0 + 1.3 * (vn((q + vec2(0.0, 2.0)) / 9.0 + 7.0) - 0.5) * 2.0;
+    vec2 slopeH = vec2(hm2 - hm, hm3 - hm) / 2.0;
+    vec2 rad = q / max(r, 1.0);
+    vec2 nh = -rad * profSlope * 1.0 - slopeH * 0.30;
+    vec3 n = normalize(vec3(nh, 1.0));
+    vec3 L = normalize(vec3(-0.50, 0.60, 0.60));
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float diff = clamp(dot(n, L), 0.0, 1.0);
+    float spec = 0.55 * pow(max(dot(n, H), 0.0), 110.0) + 0.30 * pow(max(dot(n, H), 0.0), 22.0) + 0.12 * pow(max(dot(n, H), 0.0), 6.0);
+    // polished red copper and dark oxide alternate; the crest of the rolled lip and the inner shoulder edge catch the metal light
+    float tone = 0.45 + 0.55 * h21(vec2(floor(th * 3.0), 7.0));
+    float ox = ss(0.40, 0.72, fbm3(q / 95.0 + 4.0) + 0.25 * (0.5 - t));
+    vec3 cop = mix(vec3(0.86, 0.36, 0.085), vec3(0.22, 0.065, 0.016), ox * 0.88);
+    cop *= 0.50 + 0.82 * diff;
+    cop += vec3(1.0, 0.68, 0.24) * 0.46 * gs(t - 0.85, 0.045) * (0.45 + 0.55 * diff * 2.0);
+    cop += vec3(1.0, 0.74, 0.34) * 0.28 * gs(t - 0.13, 0.035) * diff * 1.7;
+    cop += vec3(1.0, 0.74, 0.38) * spec * 0.80;
+    cop += vec3(0.9, 0.45, 0.16) * 0.16 * (1.0 - t) * gs(r - RRIM, 14.0);     // warm bounce from the liquid
+    // verdigris blooms in the dished recess and around the rivets and punches
+    float vgN = fbm3(q / 130.0 + 9.0) + 0.18 * fbm3(q / 30.0 + 2.0);
+    float vg = ss(0.54, 0.73, vgN) * (0.30 + 0.70 * gs(t - 0.46, 0.30));
+    // four handle rivets: R 775, +-0.115 rad from each side; head radius 24, height 17
+    for (int i = 0; i < 4; i++) {
+      float an = (i < 2) ? (float(i) * 0.0 + 0.115 * (i == 0 ? -1.0 : 1.0)) : (PI + 0.115 * (i == 2 ? -1.0 : 1.0));
+      vec2 rc = vec2(cos(an), sin(an)) * 775.0;
+      float dr = length(q - rc);
+      vg += 0.85 * ss(70.0, 26.0, dr);
+      float dome = ss(24.0, 0.0, dr);
+      float rl = clamp(dot(normalize(vec3(q - rc - vec2(6.0, 6.0), 26.0)), L), 0.0, 1.0);
+      vec3 rcol = mix(vec3(0.42, 0.13, 0.045), vec3(1.0, 0.62, 0.28), ss(24.0, 4.0, dr) * rl);
+      rcol *= 0.45 + 0.75 * ss(30.0, 16.0, dr) + 0.3 * dome;
+      cop = mix(cop, rcol, ss(25.0, 21.0, dr));
+      cop *= 1.0 - 0.45 * gs(dr - 26.0, 5.0);
+    }
+    // three maker's punches low on the rim (R 800, 1.325 · 1.345 · 1.36 rad) — small dark stamps
+    for (int i = 0; i < 3; i++) {
+      float an = -1.325 - 0.018 * float(i);
+      vec2 pc = vec2(cos(an), sin(an)) * 800.0;
+      float dp = length((q - pc) * vec2(1.0, 0.52));
+      cop = mix(cop, vec3(0.15, 0.05, 0.02), 0.8 * ss(13.0, 6.0, dp) * (0.6 + 0.4 * sin(dp * 1.4)));
+      vg += 0.4 * ss(22.0, 12.0, dp);
+    }
+    // long scratches (24): thin bright streaks wandering over the rim
+    float sc = ss(0.88, 0.985, vn(vec2(th * 55.0 + 2.0, r * 0.020 + 4.0))) * ss(0.55, 0.9, vn(q / 140.0 + 11.0));
+    cop += vec3(1.0, 0.78, 0.45) * 0.30 * sc;
+    vec3 vgc = mix(vec3(0.10, 0.30, 0.26), vec3(0.42, 0.70, 0.60), 0.5 + 0.5 * vn(q / 14.0 + 6.0));
+    cop = mix(cop, vgc * (0.55 + 0.65 * diff), clamp(vg, 0.0, 0.9) * 0.80);
+    // the outer edge falls away into the dark of the table
+    cop *= ss(1.0, 0.94, t) * 0.90 + 0.10;
+    col = mix(cop, table, ss(RRIM + 0.5, RRIM - 0.5, r));
+  } else if (r > RLIQ) {
+    // ============================================================== THE INNER WALL BAND (R 628-712)
+    float t = clamp((r - RLIQ) / (RRIM - RLIQ), 0.0, 1.0);
+    float lathe = sin(r * 6.2832 / 5.4) * (0.5 + 0.5 * vn(vec2(th * 40.0, r * 0.05)));
+    float lampT = max(0.0, cos(th + 0.875));
+    float lit = 0.26 + 0.74 * pow(lampT, 1.4);
+    vec3 wall = mix(vec3(0.30, 0.105, 0.030), vec3(0.80, 0.33, 0.085), lit);
+    wall *= 0.72 + 0.34 * (0.5 + 0.5 * lathe);
+    // darker into the deep patina and soot at the bottom of the wall
+    wall = mix(wall, vec3(0.045, 0.068, 0.056), ss(0.42, 0.03, t) * 0.70);
+    // the warm light of the liquid and its skin reflected back up onto the copper, just above the surface
+    wall += vec3(0.92, 0.46, 0.13) * 0.46 * gs(t - 0.045, 0.085);
+    // wet meniscus line at the very edge of the liquid
+    wall += vec3(1.0, 0.80, 0.46) * 0.50 * gs(t, 0.018);
+    // the shoulder edge at the top meets the rim's shadow
+    wall *= 0.55 + 0.55 * ss(1.0, 0.55, t);
+    col = wall;
+  } else {
+    // ============================================================== THE LIQUID AND ITS SKIN (R <= 628)
+    float W = wrinkleW(q, 1.0);
+    float Wx = wrinkleW(q + vec2(2.2, 0.0), 0.0);
+    float Wy = wrinkleW(q + vec2(0.0, 2.2), 0.0);
+    vec2 grad = vec2(Wx - W, Wy - W) / 2.2 * 1.18;
+    vec3 n = normalize(vec3(-grad, 1.0));
+    vec3 L = normalize(vec3(-0.50, 0.60, 0.60));
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float diff = clamp(dot(n, L), 0.0, 1.0);
+    float spec = 0.42 * pow(max(dot(n, H), 0.0), 92.0) + 0.08 * pow(max(dot(n, H), 0.0), 20.0);
+    float shade = 1.0 + 0.20 * ss(0.4, 3.2, W) - 0.36 * ss(0.4, 2.6, -W);
+
+    // the thickness field and the interference
+    float tb = 0.345 + 0.34 * (0.62 * vn(q / 330.0 + 2.0) + 0.38 * vn(q / 95.0 + 7.0) - 0.5)
+             + 0.06 * clamp((-q.x - q.y) / 880.0, -1.0, 1.0);
+    float stress = 0.78 * th1(W / 3.4) + 0.22 * th1(-W / 1.8);
+    float T = max(tb + 0.44 * stress, 0.01);
+    float cycle = 8.4 * T + 0.30;
+    vec3 film = fpal(cycle);
+    float mixv = mix(0.07, 0.38, ss(0.08, 0.50, T));
+    vec3 skinCol = mix(film, vec3(0.455, 0.290, 0.120), mixv);
+    float trans = exp(-2.9 * T);
+
+    // the deep amber liquid beneath
+    float warm = gs(length((q - vec2(70.0, -30.0)) * vec2(1.0, 1.05)), 420.0);
+    float n58 = vn(q / 58.0 + 3.0), n18 = vn(q / 18.0 + 1.0);
+    float sed = vn(q / 34.0 + 5.0);
+    float micro = vn(q / 7.5 + 9.0);
+    float gf = 0.72 + 0.42 * vn(vec2((q.x * 0.64 - q.y * 0.77) / 170.0, (q.x * 0.77 + q.y * 0.64) / 30.0) + 2.0);
+    vec3 liq = mix(vec3(0.020, 0.0056, 0.0014), vec3(0.125, 0.034, 0.007), clamp(0.25 + 0.62 * n58 + 0.22 * warm, 0.0, 1.0));
+    liq = mix(liq, vec3(0.560, 0.195, 0.036), clamp(0.16 + 0.34 * warm + 0.22 * n58 * gf, 0.0, 0.80));
+    liq *= 0.86 + 0.26 * sed;
+    liq *= gf;
+    liq *= 0.92 + 0.12 * micro + 0.04 * n18;
+    float glint = ss(0.80, 0.93, micro) * (0.40 + 0.60 * n18);
+    liq += vec3(0.900, 0.470, 0.120) * 0.40 * glint;
+
+    // what is open: cracks, the spoon lane, the fingertip lane, pinholes, delamination arcs at the wall
+    float cd = crackDist(q);
+    float crack = ss(1.2, -0.4, cd);
+    float lip = gs(cd - 3.0, 2.4) * (1.0 - crack);
+    vec3 sp = curveD(q, 0.0);
+    float spLane = ss(mix(2.0, 7.5, sp.y) + 1.2, mix(2.0, 7.5, sp.y) - 0.8, sp.x) * ss(0.0, 0.05, sp.y);
+    vec3 fg = curveD(q, 1.0);
+    float fgLane = ss(mix(1.6, 3.8, fg.y) + 0.9, mix(1.6, 3.8, fg.y) - 0.6, fg.x) * 0.72;
+    float pin = 0.0;
+    for (int i = 0; i < 9; i++) {
+      float fi = float(i) + 2.5;
+      vec2 c = (vec2(h21(vec2(fi, 21.7)), h21(vec2(fi, 25.3))) - 0.5) * 900.0;
+      float cr = length(c); if (cr > 480.0) c *= 480.0 / cr;
+      pin = max(pin, ss(mix(6.5, 2.5, h21(vec2(fi, 29.1))), 0.0, length(q - c)));
+    }
+    float delam = ss(0.052, 0.030, abs(rho - 0.955)) * ss(0.48, 0.74, vn(vec2(th * 3.2, 1.0) + 4.0)) * ss(0.30, 0.85, sin(th * 17.0 + 2.6));
+    float open = clamp(max(max(crack, spLane), max(max(fgLane, pin), delam * 0.85)), 0.0, 1.0);
+
+    // exposed liquid is brighter and warmer, with golden glints sliding over it
+    float openLit = 1.20 + 0.55 * open * (0.75 + 0.5 * warm);
+    vec3 liqOpen = liq * openLit + vec3(0.90, 0.50, 0.14) * 0.10 * open * glint;
+    liqOpen = mix(liqOpen, liqOpen * vec3(1.08, 0.96, 0.82), open * 0.5);
+
+    // the skin: a waxy, translucent film lit by the upper-left lamp
+    vec3 under = liq * (0.35 + 0.65 * trans);
+    vec3 skin = skinCol * (0.36 + 0.64 * diff) * shade + spec * vec3(1.0, 0.90, 0.72);
+    skin += under * 0.32;
+    float opac = clamp(0.24 + 0.84 * (1.0 - trans), 0.0, 0.94) * (1.0 - open);
+    col = mix(liqOpen, skin, opac);
+    // the lifted lip of the skin along every crack, and the sheen along the rolled edges
+    col += vec3(1.0, 0.86, 0.60) * 0.34 * lip;
+    col += vec3(0.95, 0.70, 0.40) * 0.20 * (gs(sp.x - (mix(2.0, 7.5, sp.y) + 2.0), 2.2) + gs(fg.x - (mix(1.6, 3.8, fg.y) + 1.5), 1.8)) * (1.0 - open * 0.4);
+
+    // the wet reflection of the lamp across the skin: a long pale ellipse at the upper left
+    vec2 rq = q - vec2(-190.0, 225.0);
+    float re1 = gs(length(rq * vec2(1.0 / 330.0, 1.0 / 150.0)), 1.0);
+    float re2 = gs(length(rq * vec2(1.0 / 540.0, 1.0 / 270.0)), 1.0);
+    col += vec3(1.0, 0.88, 0.66) * (0.050 * re1 + 0.024 * re2) * (0.6 + 0.4 * (1.0 - open));
+
+    // the edge shadow where the skin clings to the wall — the wobble of a hand-beaten wall edge
+    float wob = 2.2 * sin(th * 3.0 + 0.4) + 1.4 * sin(th * 7.0 + 1.9) + 0.9 * sin(th * 13.0 + 0.7);
+    float edge = ss(RLIQ - 2.0, RLIQ - 12.0, r + wob);
+    col *= 0.86 + 0.16 * edge;
+    col *= 1.0 - 0.28 * gs(r - (RLIQ - 1.0), 5.0);
+    // darken a little near the outer rim of the liquid to seat it into the wall
+    col *= 1.0 - 0.22 * ss(0.90, 1.0, rho);
+
+  }
+
+  // ================================================================ finish
+  float vg = smoothstep(0.0, 0.55, min(min(vUv.x, 1.0 - vUv.x) * 3.2, min(vUv.y, 1.0 - vUv.y) * 1.6));
+  col *= 0.84 + 0.18 * vg;
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -4389,6 +4848,8 @@ export const NAV_CELLS = [
   { id: "r61", zone: "r61", rect: [-32.0, -20.8, -663.6, -651.4] },
   { id: "d_l6162", zone: "r62", rect: [-23.6, -22.0, -664.22, -662.82] },
   { id: "r62", zone: "r62", rect: [-32.0, -20.8, -676.2, -664.0] },
+  { id: "d_l6263", zone: "r63", rect: [-23.6, -22.0, -676.82, -675.42] },
+  { id: "r63", zone: "r63", rect: [-32.0, -20.8, -688.8, -676.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -4514,7 +4975,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -9490,7 +9951,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -663.61, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXVIII. ROOM 62 — THE SOOT-ALONG-THE-PLASTER-CEILING ROOM */
-  // North of the rust along the rain-touched sill, and the last room of the gallery: an old white plaster ceiling
+  // North of the rust along the rain-touched sill: an old white plaster ceiling
   // seen from below. In the middle a plaster ceiling rose of twenty-four petals sits round a dark hook hole; from an
   // unseen candle beneath, a warm convective plume has struck the ceiling and left a velvet black cloud of carbon
   // soot round the rose — a black core, fingers of convection reaching out into brown tar and a thin amber film.
@@ -9506,7 +9967,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H62, -676.6, -663.6, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H62, -676.6, -663.6, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H62, -676.6, -676.2, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -676.6, -676.2, H62, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 63
   // the room-62 side of the shared wall with room 61, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -663.62, -663.60, H62, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H62, H62 + 0.4, -676.6, -663.6, [], M.blackWall);   // ceiling
@@ -9548,6 +10009,66 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -669.9, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -669.9, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -676.21, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXIX. ROOM 63 — THE SKIN-ON-A-COOLING-COPPER-POT ROOM */
+  // North of the soot along the plaster ceiling, and the last room of the gallery: an old, thick red-copper pot seen
+  // from straight above on a dark walnut table. Its rolled, hammered rim carries four rivets, three maker's punches,
+  // long scratches and freckles of green verdigris; inside the shoulder edge a band of lathed inner wall drops to a
+  // round surface of dark amber broth cooling under a thin translucent skin. Radial shrink wrinkles reach in from the
+  // copper wall, concentric ripples lie in broken arcs, thin-film interference shifts the skin through silver, straw
+  // gold, amber, copper red, violet, deep blue, teal and green, seventeen blisters wear rings of interference colour,
+  // three thick cracks with branches and thirty hairlines part the skin onto the deep liquid, a wooden spoon swept a
+  // lane of pleats from the upper left to the lower right, and a fingertip drew an arc of fine folds at the lower
+  // right. The floor is the same pot surface, quietly alive.
+  const R63 = { x0: -32.0, x1: -20.8, z0: -688.8, z1: -676.2, cx: -26.4, cz: -682.5 };
+  const H63 = 5.4;
+
+  // threshold through the doorway from room 62's north wall
+  addFloor(-23.6, -22.0, -676.2, -675.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H63, -689.2, -676.2, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H63, -689.2, -676.2, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H63, -689.2, -688.8, M.blackWall);                // north — the plate wall (the last room)
+  // the room-63 side of the shared wall with room 62, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -676.22, -676.20, H63, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H63, H63 + 0.4, -689.2, -676.2, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 63
+  {
+    const geo = new THREE.PlaneGeometry(R63.x1 - R63.x0, R63.z1 - R63.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture63, toneMapped: false }));
+    m.position.set(R63.cx, 0.006, R63.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the skin on a cooling copper pot
+  {
+    const wallMat = copperPotWallMaterial();
+    wallPanel(R63, H63, -1, wallMat);
+    wallPanel(R63, H63, 1, wallMat);
+  }
+
+  // the amber light on the floor: dark amber broth, the copper glow, the lamp's long wet reflection, the soft shadow
+  planeMesh(G.decal, 5.0, 5.0, glowRectMaterial(0xffd9a0, 0.05, 0.5, 0.5, 2.0), { pos: [R63.cx, 0.02, R63.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.2, 1.0, glowRectMaterial(0xd8811e, 0.09, 0.5, 0.5, 1.8), { pos: [R63.cx - 1.15, 0.021, R63.cz - 1.05], rot: [-PI / 2, 0, 0.55], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.2, 0.50, glowRectMaterial(0xffe2b0, 0.08, 0.5, 0.5, 1.8), { pos: [R63.cx - 0.6, 0.022, R63.cz - 0.55], rot: [-PI / 2, 0, 0.4], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.6, 0.5, glowRectMaterial(0xd25e1a, 0.08, 0.5, 0.5, 1.8), { pos: [R63.cx + 1.55, 0.022, R63.cz + 1.45], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.9, 0.9, glowRectMaterial(0x7ad6c0, 0.06, 0.5, 0.5, 1.8), { pos: [R63.cx - 1.9, 0.022, R63.cz + 0.9], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  // the light pool of the lamp at the upper left, and the soft shadow at the lower right
+  planeMesh(G.decal, 4.0, 3.2, glowRectMaterial(0xffe8c8, 0.07, 0.5, 0.5, 1.6), { pos: [R63.cx - 2.6, 0.021, R63.cz - 2.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.4, 2.6, glowRectMaterial(0x140c06, 0.10, 0.5, 0.5, 1.6), { pos: [R63.cx + 2.5, 0.021, R63.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 63 — one focused warm wash from above the pot plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff0d8, 0.24, 1.8), { pos: [R63.cx, 2.0, -688.785], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 63
+  ao(-26.4, -676.23, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -682.5, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -682.5, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -688.81, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -9662,7 +10183,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -9725,6 +10246,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w60, { face: "+z", center: [-26.4, 1.62, -651.0], size: [1.8, 2.4], texture: loadTex("60") });
   addArtwork(w61, { face: "+z", center: [-26.4, 1.62, -663.6], size: [1.8, 2.4], texture: loadTex("61") });
   addArtwork(w62, { face: "+z", center: [-26.4, 1.62, -676.2], size: [1.8, 2.4], texture: loadTex("62") });
+  addArtwork(w63, { face: "+z", center: [-26.4, 1.62, -688.8], size: [1.8, 2.4], texture: loadTex("63") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -9795,6 +10317,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w60, "+z", [-28.9, 1.62, -650.988], 1.0, true);
   addMark(w61, "+z", [-28.9, 1.62, -663.588], 1.0, true);
   addMark(w62, "+z", [-28.9, 1.62, -676.188], 1.0, true);
+  addMark(w63, "+z", [-28.9, 1.62, -688.788], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -10591,6 +11114,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xfdf4e2, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -672.5);
     S.target.position.set(-26.4, 1.78, -676.2);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 63 — the skin-on-a-cooling-copper-pot room; a warm lamp centre light, a copper-red left light, an amber right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe2b0, 3.0, 20, 2); L.position.set(-26.4, 2.4, -682.5); scene.add(L);
+  L = new THREE.PointLight(0xc9803e, 1.5, 10, 2); L.position.set(-31.3, 1.6, -682.5); scene.add(L);
+  L = new THREE.PointLight(0xffd49a, 1.5, 10, 2); L.position.set(-21.5, 1.6, -682.5); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff0d8, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -685.1);
+    S.target.position.set(-26.4, 1.78, -688.8);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */
