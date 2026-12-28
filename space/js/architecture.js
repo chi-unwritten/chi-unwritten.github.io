@@ -3097,6 +3097,577 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 61 wall painting */
+// The side walls of room LXVII are painted in the shader itself: a dark cast-iron window sill seen from above after
+// rain, laid out in five bands — wet glass with beads of rain, the cast-iron frame rail with two copper rivets, the
+// sill plate with a shallow groove cut lengthwise, the rolled front lip and face, and two courses of stone wall. Four
+// pools of dark rain water still stand in the groove; where the water drew back, dissolved iron settled as yellow-
+// ochre goethite on the thin rim, red hematite in the thicker body and a dark bluish magnetite core in the deepest
+// centres — ring after ring. Twenty-seven thin rust-water trickles ran from the seam down to the groove, three
+// copper screws wear halos of blue-green verdigris, four old pool scars and dried raindrop rims mark the open iron,
+// and seventeen streaks of rust water ran down the stone wall below.
+
+function rustSillWallMaterial() {
+  // room 61 — rust along the rain-touched sill: cast-iron sill, shallow groove, three-oxide rings, verdigris, run-off.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+
+// the bands of the sill, in wall units (y up, x right; wall 12.2 x 5.4)
+const float Y_RAIL_T = 2.36;   // top of the frame rail / bottom of the wet glass
+const float Y_RAIL_B = 1.98;   // bottom of the frame rail / seam above the sill plate
+const float Y_LIP_T = -0.97;   // top of the rolled front lip
+const float Y_WALL = -1.35;    // bottom of the lip face / top of the stone wall
+const float GHW = 0.40;        // groove half-width
+
+float grooveC(float x){ return 0.04 + 0.060 * sin(0.50 * x + 0.5) + 0.030 * sin(1.27 * x + 2.0); }
+
+// a coffee ring: sharp exponential cut outside the contact line, Gaussian tail inside
+float ringP(float rn, float k, float wOut, float wIn){
+  float d = rn - k;
+  return d > 0.0 ? exp(-d / wOut) : exp(-(d / wIn) * (d / wIn));
+}
+
+// one thin rust-water trickle running down the sill from the seam to the groove
+float strand(float x, float y, float x0, float w, float ytop, float yend, float seed){
+  float t = (ytop - y) / (ytop - yend);
+  if (t < -0.04 || t > 1.04) return 0.0;
+  float tt = clamp(t, 0.0, 1.0);
+  float cx = x0 + 0.048 * sin(tt * 5.5 + seed * 7.0) + 0.020 * sin(tt * 13.0 + seed * 3.0);
+  float ww = w * (0.78 + 0.60 * tt);
+  float d = abs(x - cx);
+  float core = exp(-(d / ww) * (d / ww));
+  float rim = exp(-pow((d - ww * 1.02) / (ww * 0.42), 2.0));
+  float along = 0.86 + 0.20 * sin(tt * 19.0 + seed * 5.0) + 0.26 * (vn(vec2(seed * 5.0, tt * 8.0)) - 0.5);
+  float grain = 0.70 + 0.62 * vn(vec2(x * 24.0, y * 5.0 + seed * 2.0));
+  float body = (core * 0.80 + rim * 0.38) * along * grain;
+  float fade = ss(ytop + 0.02, ytop - 0.05, y) * ss(yend - 0.06, yend + 0.10, y);
+  float cxe = x0 + 0.048 * sin(5.5 + seed * 7.0) + 0.020 * sin(13.0 + seed * 3.0);
+  float drop = gs(x - cxe, w * 1.5) * gs(y - (yend - 0.035), w * 1.15);
+  return body * fade * 0.86 + drop * 0.90;
+}
+
+// one copper screw with its halo of blue-green verdigris; returns rgb and coverage
+vec4 screwCoat(vec2 p, vec2 c, float R, float rot, float seed){
+  vec2 d = p - c;
+  float rr = length(d) / R;
+  if (rr > 3.0) return vec4(0.0);
+  float a = atan(d.y, d.x);
+  // the verdigris crust spreads in uneven lobes to about twice the head radius
+  float lobe = 1.0 + 0.13 * sin(3.0 * a + 0.6 + seed) + 0.085 * sin(5.0 * a - 0.4 + seed * 2.0) + 0.05 * sin(8.0 * a + 1.7);
+  float e = (rr + 0.12 * (vn(p * 34.0 + seed * 3.1) - 0.5)) / (2.05 * lobe);
+  float crn = vn(p * vec2(70.0, 110.0) + seed);
+  float crn2 = vn(p * vec2(26.0, 40.0) + seed * 1.7);
+  float crust = ss(1.02, 0.80, e) * (0.66 + 0.34 * exp(-e * 1.5));
+  // crystal shell texture
+  crust *= 0.62 + 0.52 * crn * (0.6 + 0.7 * crn2);
+  // green run below the screw
+  float runM = gs(d.x / (0.64 * R), 1.0) * ss(-0.80 * R, -1.30 * R, d.y) * ss(-5.2 * R, -3.2 * R, d.y);
+  runM *= 0.45 + 0.55 * vn(vec2(d.x * 40.0 / R, d.y * 9.0 / R + seed));
+  float cov = clamp(crust + runM * 0.60, 0.0, 1.0);
+  vec3 deep = vec3(0.075, 0.270, 0.230);
+  vec3 brt = vec3(0.190, 0.520, 0.430);
+  vec3 dust = vec3(0.460, 0.720, 0.620);
+  vec3 vc = mix(deep, brt, clamp(0.15 + 0.95 * crn * crn2, 0.0, 1.0));
+  // the window catches the upper-left of the crust
+  float hl = clamp(0.5 + 0.5 * dot(normalize(d + vec2(1e-4)), vec2(-0.70, 0.70)), 0.0, 1.0);
+  vc = mix(vc, dust, clamp((crn - 0.52) * 1.8, 0.0, 1.0) * (0.35 + 0.65 * hl) * 0.80);
+  vc *= 0.50 + 0.66 * hl;
+  if (rr < 1.62) {
+    // the dome head: half sphere with a single slot
+    float cs = cos(rot), sn = sin(rot);
+    vec2 h = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / R;
+    float rh = length(h);
+    if (rh < 1.0) {
+      float nz = sqrt(max(1.0 - rh * rh, 0.0));
+      vec3 n = vec3(h.x, h.y, nz);
+      vec3 L = normalize(vec3(-0.50, 0.60, 0.62));
+      float dif = max(dot(n, L), 0.0);
+      vec3 cop = vec3(0.530, 0.250, 0.112) * (0.30 + 0.95 * dif);
+      cop = mix(cop, vec3(0.180, 0.075, 0.042), 0.30 * vn(h * 5.0 + seed));
+      // the slot: a bar across the head
+      float slot = ss(0.150, 0.085, abs(h.y)) * ss(0.50, 0.42, abs(h.x));
+      cop = mix(cop, vec3(0.035, 0.028, 0.024), slot * 0.92);
+      // green settles in the slot and round the lower rim
+      cop = mix(cop, vec3(0.10, 0.25, 0.20), slot * 0.35 * (0.4 + 0.6 * vn(h * 20.0)));
+      cop = mix(cop, vec3(0.10, 0.27, 0.22), ss(0.72, 0.98, rh) * ss(0.2, -0.6, h.y) * 0.65);
+      // window specular on the left shoulder
+      float spec = pow(max(dot(n, normalize(vec3(-0.42, 0.52, 0.74))), 0.0), 26.0);
+      cop += vec3(1.0, 0.80, 0.62) * (0.85 * spec);
+      float aa = ss(1.02, 0.94, rh);
+      vc = mix(vc, cop, aa);
+      cov = max(cov, aa);
+    }
+  }
+  return vec4(vc, cov);
+}
+
+// distance (in pool-normalized units) outside the nearest standing pool
+float wetHalo(vec2 p){
+  float h = 10.0;
+  { vec2 q = vec2((p.x + 3.22) / 2.10, (p.y - 0.03) / 0.350); h = min(h, length(q) - 0.80); }
+  { vec2 q = vec2((p.x - 3.06) / 1.90, (p.y - 0.03) / 0.350); h = min(h, length(q) - 0.79); }
+  { vec2 q = vec2((p.x + 0.28) / 0.70, (p.y - 0.04) / 0.300); h = min(h, length(q) - 0.66); }
+  { vec2 q = vec2((p.x - 5.46) / 0.42, (p.y - 0.03) / 0.200); h = min(h, length(q) - 0.68); }
+  return h;
+}
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+  float yc = grooveC(x);
+  float dv = (y - yc) / GHW;                       // 0 at groove centre, |dv| = 1 at the rims
+  float inG = ss(1.005, 0.985, abs(dv));
+
+  float nFine = vn(p * 120.0);
+  float nMed = vn(vec2(x * 12.0, y * 19.0));
+
+  // ====================================================================== cast-iron sill (base)
+  vec3 iron = vec3(0.112, 0.122, 0.150);
+  iron *= 0.70 + 0.62 * fbm(vec2(x * 0.8 + 3.0, y * 1.5 + 1.0));
+  iron *= 0.82 + 0.36 * nMed;
+  iron *= 0.84 + 0.32 * nFine;
+  // small casting pits
+  vec2 pg = p * 42.0; vec2 pi_ = floor(pg); vec2 pl = fract(pg) - 0.5;
+  float pr = h21(pi_ + 9.0);
+  iron *= 1.0 - 0.42 * step(0.93, pr) * ss(0.38, 0.10, abs(pl.x) + abs(pl.y) * 0.6);
+  // the window stands above at the upper left: the plate falls off to the lower right
+  float litS = clamp(0.62 - x * 0.030 + y * 0.060, 0.28, 1.0);
+  iron *= 0.52 + 0.78 * litS;
+  // the groove: its floor darkens, its upper wall falls into shade
+  float gDepth = pow(max(1.0 - dv * dv, 0.0), 1.35);
+  iron *= 1.0 - inG * (0.16 + 0.24 * gDepth * smoothstep(-0.55, 0.75, dv));
+  // the lower inner wall catches a little window light
+  iron += vec3(0.045, 0.050, 0.060) * (inG * ss(-0.72, -0.98, dv));
+  // a thin shadow just outside the top rim
+  iron *= 1.0 - 0.22 * (ss(1.10, 1.0, dv) * ss(0.99, 1.0, dv));
+
+  // ====================================================================== rust: a potential of overlapping events
+  float P = 0.0;
+
+  // a) the two rims of the groove (outside strong, inside a little weaker), broken by noise and a slow gate
+  float dvn = dv + 0.030 * (vn(vec2(x * 7.0, y * 11.0)) - 0.5);
+  float nRim = 0.58 + 0.70 * fbm(vec2(x * 2.4, (dv > 0.0 ? 0.0 : 5.0) + 2.0));
+  float rOut = ss(1.0, 1.004, abs(dvn)) * exp(-(abs(dvn) - 1.0) / 0.050);
+  float rIn  = ss(1.0, 0.996, abs(dvn)) * exp(-(1.0 - abs(dvn)) / 0.042);
+  P += (rOut * 1.00 + rIn * 0.80) * nRim;
+  // the outer shoulder of each rim swells in clotted plaques
+  P += 0.30 * ss(1.05, 1.02, abs(dvn)) * ss(0.95, 1.01, abs(dvn)) * (0.4 + 0.9 * vn(vec2(x * 9.0, dv > 0.0 ? 1.0 : 3.0)));
+
+  // b) thin ferric film on the groove floor
+  P += 0.14 * inG * (0.50 + 0.75 * vn(vec2(x * 5.0, y * 9.0))) * (0.35 + 0.65 * gDepth);
+
+  // c) the seam band along the foot of the frame rail
+  float seamY = 1.955 + 0.025 * (vn(vec2(x * 4.0, 1.0)) - 0.5);
+  P += 0.62 * gs(y - seamY, 0.050) * (0.62 + 0.58 * vn(vec2(x * 5.5, 3.0)));
+
+  // d) soft washes behind the three main leaks
+  P += 0.26 * gs(x + 2.55, 0.50) * gs(y - 1.15, 0.80);
+  P += 0.26 * gs(x - 0.74, 0.46) * gs(y - 1.20, 0.78);
+  P += 0.26 * gs(x - 3.68, 0.46) * gs(y - 1.15, 0.80);
+
+  P += 0.10 * vn(vec2(x * 2.1 + 3.0, y * 3.3 + 1.0));     // faint ferric bloom over the whole plate
+
+  // e) the trickles from the seam down to the groove (three main leaks and the smaller runs)
+  P += 0.92 * strand(x, y, -2.62, 0.068, 1.95, 0.47, 1.3);
+  P += 0.78 * strand(x, y, -2.42, 0.048, 1.95, 0.32, 2.7);
+  P += 0.70 * strand(x, y, -2.84, 0.040, 1.95, 0.56, 4.1);
+  P += 0.60 * strand(x, y, -2.30, 0.030, 1.95, 0.66, 5.6);
+  P += 0.88 * strand(x, y, 0.72, 0.060, 1.95, 0.52, 6.2);
+  P += 0.72 * strand(x, y, 0.90, 0.042, 1.95, 0.40, 7.9);
+  P += 0.66 * strand(x, y, 0.54, 0.036, 1.95, 0.70, 9.4);
+  P += 0.90 * strand(x, y, 3.62, 0.066, 1.95, 0.48, 3.5);
+  P += 0.76 * strand(x, y, 3.86, 0.048, 1.95, 0.36, 8.3);
+  P += 0.70 * strand(x, y, 3.42, 0.036, 1.95, 0.58, 2.1);
+  P += 0.58 * strand(x, y, 4.04, 0.028, 1.95, 0.72, 4.8);
+  P += 0.56 * strand(x, y, -5.02, 0.030, 1.95, 0.90, 5.1);
+  P += 0.52 * strand(x, y, -4.16, 0.028, 1.95, 1.00, 6.7);
+  P += 0.58 * strand(x, y, -1.50, 0.030, 1.95, 0.78, 7.2);
+  P += 0.60 * strand(x, y, -0.58, 0.032, 1.95, 0.86, 8.6);
+  P += 0.56 * strand(x, y, 1.72, 0.030, 1.95, 0.92, 9.8);
+  P += 0.54 * strand(x, y, 2.34, 0.028, 1.95, 0.88, 1.9);
+  P += 0.52 * strand(x, y, 4.92, 0.030, 1.95, 0.94, 3.1);
+  P += 0.50 * strand(x, y, 5.42, 0.026, 1.95, 1.02, 4.4);
+  P += 0.48 * strand(x, y, -0.05, 0.024, 1.95, 1.10, 5.9);
+  P += 0.46 * strand(x, y, 1.15, 0.022, 1.95, 1.16, 7.4);
+  P += 0.46 * strand(x, y, -3.55, 0.024, 1.95, 1.08, 8.1);
+
+  // f) the pools in the groove — rings where the water drew back, and the dark water that still stands
+  vec3 wcol = vec3(0.0); float wmask = 0.0;
+
+  // left big pool — rings 1.000 · 0.958 · 0.930 · 0.888 · 0.856 · 0.828, water at 0.800
+  {
+    vec2 q = vec2((x + 3.22) / 2.10, (y - 0.03) / 0.350);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.022 * sin(3.0 * a + 1.0) + 0.014 * sin(5.0 * a + 2.2));
+    float am = clamp(0.62 + 0.34 * sin(2.0 * a + 0.6) + 0.22 * sin(4.0 * a + 1.7), 0.12, 1.35);
+    float isl = 0.55 + 0.70 * ss(0.25, 0.75, vn(vec2(a * 1.6 + 1.0, 2.0)));
+    P += 1.00 * am * isl * ringP(rw, 1.000, 0.012, 0.060);
+    P += 0.42 * am * ringP(rw, 0.958, 0.012, 0.042);
+    P += 0.52 * am * ringP(rw, 0.930, 0.012, 0.038);
+    P += 0.46 * am * ringP(rw, 0.888, 0.012, 0.034);
+    P += 0.40 * am * ringP(rw, 0.856, 0.012, 0.030);
+    P += 0.50 * am * ringP(rw, 0.828, 0.012, 0.028);
+    P += 0.30 * ss(0.90, 0.99, rw) * ss(1.0, 0.985, rw) * (0.3 + 0.9 * vn(q * 30.0));
+    float wt = ss(0.803, 0.793, rw);
+    if (wt > 0.001) {
+      vec3 wc = vec3(0.046, 0.055, 0.068);
+      float refl = gs(q.y - 0.50, 0.17) * ss(0.86, 0.30, abs(q.x));
+      wc += vec3(0.22, 0.25, 0.30) * (0.70 * refl);
+      wc += vec3(0.34, 0.37, 0.42) * (0.34 * exp(-pow((rw - 0.800) / 0.010, 2.0)));
+      wc *= 0.80 + 0.34 * gs(q.x, 1.0);
+      wcol = mix(wcol, wc, wt); wmask = max(wmask, wt);
+    }
+  }
+  // right big pool — rings 1.000 · 0.950 · 0.912 · 0.870, water at 0.790
+  {
+    vec2 q = vec2((x - 3.06) / 1.90, (y - 0.03) / 0.350);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 - 0.020 * sin(3.0 * a + 0.4) + 0.013 * sin(5.0 * a + 1.0));
+    float am = clamp(0.62 + 0.32 * sin(2.0 * a + 2.0) + 0.20 * sin(4.0 * a + 0.3), 0.12, 1.35);
+    float isl = 0.55 + 0.70 * ss(0.25, 0.75, vn(vec2(a * 1.6 + 6.0, 4.0)));
+    P += 1.00 * am * isl * ringP(rw, 1.000, 0.012, 0.055);
+    P += 0.42 * am * ringP(rw, 0.950, 0.012, 0.040);
+    P += 0.52 * am * ringP(rw, 0.912, 0.012, 0.036);
+    P += 0.46 * am * ringP(rw, 0.870, 0.012, 0.030);
+    P += 0.30 * ss(0.88, 0.98, rw) * ss(1.0, 0.985, rw) * (0.3 + 0.9 * vn(q * 30.0));
+    float wt = ss(0.793, 0.783, rw);
+    if (wt > 0.001) {
+      vec3 wc = vec3(0.046, 0.055, 0.068);
+      float refl = gs(q.y - 0.50, 0.17) * ss(0.86, 0.30, abs(q.x));
+      wc += vec3(0.22, 0.25, 0.30) * (0.70 * refl);
+      wc += vec3(0.34, 0.37, 0.42) * (0.34 * exp(-pow((rw - 0.790) / 0.010, 2.0)));
+      wc *= 0.80 + 0.34 * gs(q.x, 1.0);
+      wcol = mix(wcol, wc, wt); wmask = max(wmask, wt);
+    }
+  }
+  // small middle pool — rings 1.000 · 0.820, water at 0.660
+  {
+    vec2 q = vec2((x + 0.28) / 0.70, (y - 0.04) / 0.300);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.030 * sin(3.0 * a + 2.0));
+    float am = clamp(0.80 + 0.25 * sin(2.0 * a + 1.0), 0.3, 1.2);
+    P += 0.86 * am * ringP(rw, 1.000, 0.014, 0.050);
+    P += 0.46 * am * ringP(rw, 0.820, 0.014, 0.030);
+    float wt = ss(0.664, 0.654, rw);
+    if (wt > 0.001) {
+      vec3 wc = vec3(0.046, 0.055, 0.068);
+      wc += vec3(0.21, 0.24, 0.29) * (0.62 * gs(q.y - 0.42, 0.24) * ss(0.85, 0.3, abs(q.x)));
+      wc += vec3(0.32, 0.35, 0.40) * (0.30 * exp(-pow((rw - 0.660) / 0.014, 2.0)));
+      wcol = mix(wcol, wc, wt); wmask = max(wmask, wt);
+    }
+  }
+  // small right pool — rings 1.000 · 0.860, water at 0.680
+  {
+    vec2 q = vec2((x - 5.46) / 0.42, (y - 0.03) / 0.200);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.030 * sin(3.0 * a + 0.3));
+    P += 0.80 * ringP(rw, 1.000, 0.014, 0.050);
+    P += 0.42 * ringP(rw, 0.860, 0.014, 0.030);
+    float wt = ss(0.684, 0.674, rw);
+    if (wt > 0.001) {
+      vec3 wc = vec3(0.046, 0.055, 0.068);
+      wc += vec3(0.20, 0.23, 0.28) * (0.58 * gs(q.y - 0.42, 0.25) * ss(0.85, 0.3, abs(q.x)));
+      wc += vec3(0.30, 0.33, 0.38) * (0.28 * exp(-pow((rw - 0.680) / 0.016, 2.0)));
+      wcol = mix(wcol, wc, wt); wmask = max(wmask, wt);
+    }
+  }
+  // two dried places in the groove: a small spot right of centre, a large one at the left edge
+  {
+    vec2 q = vec2((x - 0.70) / 0.34, (y - 0.03) / 0.210);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.05 * sin(3.0 * a + 1.0));
+    P += 0.64 * ringP(rw, 1.000, 0.030, 0.070);
+    P += 0.46 * ringP(rw, 0.760, 0.030, 0.060);
+    P += 0.42 * ringP(rw, 0.520, 0.030, 0.060);
+    P += 0.38 * ringP(rw, 0.280, 0.030, 0.060);
+    P += 0.22 * ss(0.98, 0.20, rw) * (0.5 + 0.8 * vn(q * 14.0));
+  }
+  {
+    vec2 q = vec2((x + 5.45) / 0.78, (y - 0.03) / 0.310);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.05 * sin(3.0 * a + 2.5));
+    P += 0.62 * ringP(rw, 1.000, 0.030, 0.070);
+    P += 0.44 * ringP(rw, 0.900, 0.030, 0.060);
+    P += 0.40 * ringP(rw, 0.700, 0.030, 0.060);
+    P += 0.36 * ringP(rw, 0.480, 0.030, 0.060);
+    P += 0.22 * ss(0.98, 0.15, rw) * (0.5 + 0.8 * vn(q * 14.0));
+  }
+
+  // g) four old pool scars on the open sill — five rings, a mottled interior and a pale wash
+  {
+    vec2 q = vec2((x + 4.07) / 0.62, (y - 1.26) / 0.230);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.13 * sin(2.0 * a + 0.7) + 0.09 * sin(3.0 * a + 2.1) + 0.06 * sin(5.0 * a + 0.3));
+    float am = clamp(0.70 + 0.32 * sin(2.0 * a + 1.1) + 0.20 * sin(4.0 * a + 0.4), 0.2, 1.3);
+    if (rw < 1.45) {
+      float sc = 0.56 * am * ringP(rw, 1.000, 0.05, 0.10) + 0.26 * am * ringP(rw, 0.860, 0.05, 0.07)
+               + 0.26 * am * ringP(rw, 0.720, 0.05, 0.07) + 0.24 * am * ringP(rw, 0.580, 0.05, 0.07)
+               + 0.22 * am * ringP(rw, 0.440, 0.05, 0.07);
+      float inside = ss(1.02, 0.90, rw) * (0.92 + 0.24 * vn(vec2(x * 8.0, y * 8.0)));
+      P += sc * 0.85 + 0.42 * inside * (0.50 + 0.85 * fbm(vec2(x * 3.5 + 1.0, y * 7.0 + 2.0)));
+      P += 0.18 * ss(1.22, 1.00, rw) * ss(0.98, 1.04, rw);
+    }
+  }
+  {
+    vec2 q = vec2((x - 0.35) / 0.50, (y - 1.50) / 0.215);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.12 * sin(2.0 * a + 2.2) + 0.08 * sin(3.0 * a + 0.4) + 0.05 * sin(5.0 * a + 1.2));
+    float am = clamp(0.70 + 0.30 * sin(2.0 * a + 0.2) + 0.20 * sin(4.0 * a + 2.0), 0.2, 1.3);
+    if (rw < 1.45) {
+      float sc = 0.52 * am * ringP(rw, 1.000, 0.05, 0.10) + 0.24 * am * ringP(rw, 0.850, 0.05, 0.07)
+               + 0.24 * am * ringP(rw, 0.700, 0.05, 0.07) + 0.22 * am * ringP(rw, 0.550, 0.05, 0.07)
+               + 0.20 * am * ringP(rw, 0.400, 0.05, 0.07);
+      float inside = ss(1.02, 0.90, rw) * (0.92 + 0.24 * vn(vec2(x * 8.0 + 5.0, y * 8.0)));
+      P += sc * 0.85 + 0.40 * inside * (0.50 + 0.85 * fbm(vec2(x * 3.5 + 8.0, y * 7.0 + 4.0)));
+      P += 0.18 * ss(1.22, 1.00, rw) * ss(0.98, 1.04, rw);
+    }
+  }
+  {
+    vec2 q = vec2((x + 3.86) / 0.56, (y + 0.66) / 0.225);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.13 * sin(2.0 * a + 1.5) + 0.08 * sin(3.0 * a + 2.8) + 0.05 * sin(5.0 * a + 0.1));
+    float am = clamp(0.70 + 0.32 * sin(2.0 * a + 2.6) + 0.20 * sin(4.0 * a + 1.1), 0.2, 1.3);
+    if (rw < 1.45) {
+      float sc = 0.54 * am * ringP(rw, 1.000, 0.05, 0.10) + 0.25 * am * ringP(rw, 0.860, 0.05, 0.07)
+               + 0.25 * am * ringP(rw, 0.720, 0.05, 0.07) + 0.22 * am * ringP(rw, 0.580, 0.05, 0.07)
+               + 0.20 * am * ringP(rw, 0.440, 0.05, 0.07);
+      float inside = ss(1.02, 0.90, rw) * (0.92 + 0.24 * vn(vec2(x * 8.0 + 9.0, y * 8.0 + 3.0)));
+      P += sc * 0.85 + 0.42 * inside * (0.50 + 0.85 * fbm(vec2(x * 3.5 + 3.0, y * 7.0 + 9.0)));
+      P += 0.18 * ss(1.22, 1.00, rw) * ss(0.98, 1.04, rw);
+    }
+  }
+  {
+    vec2 q = vec2((x - 1.55) / 0.42, (y + 0.70) / 0.190);
+    float rn = length(q); float a = atan(q.y, q.x);
+    float rw = rn * (1.0 + 0.13 * sin(2.0 * a + 0.3) + 0.08 * sin(3.0 * a + 1.6) + 0.05 * sin(5.0 * a + 2.4));
+    float am = clamp(0.70 + 0.30 * sin(2.0 * a + 0.9) + 0.20 * sin(4.0 * a + 2.7), 0.2, 1.3);
+    if (rw < 1.45) {
+      float sc = 0.50 * am * ringP(rw, 1.000, 0.05, 0.10) + 0.24 * am * ringP(rw, 0.850, 0.05, 0.07)
+               + 0.24 * am * ringP(rw, 0.700, 0.05, 0.07) + 0.22 * am * ringP(rw, 0.550, 0.05, 0.07)
+               + 0.20 * am * ringP(rw, 0.400, 0.05, 0.07);
+      float inside = ss(1.02, 0.90, rw) * (0.92 + 0.24 * vn(vec2(x * 8.0 + 2.0, y * 8.0 + 7.0)));
+      P += sc * 0.85 + 0.38 * inside * (0.50 + 0.85 * fbm(vec2(x * 3.5 + 6.0, y * 7.0 + 1.0)));
+      P += 0.18 * ss(1.22, 1.00, rw) * ss(0.98, 1.04, rw);
+    }
+  }
+
+  // h) thirty-five dried raindrop rims scattered over the open iron
+  for (int i = 0; i < 28; i++) {
+    float fi = float(i);
+    vec2 c = vec2(mix(-5.9, 5.9, h21(vec2(fi, 3.1))), mix(-0.84, 1.84, h21(vec2(fi, 9.7))));
+    float rad = mix(0.045, 0.170, h21(vec2(fi, 5.3)));
+    vec2 d = vec2((x - c.x) / rad, (y - c.y) / (rad * 0.72));
+    float rr = length(d);
+    if (rr < 1.65) {
+      float k1 = h21(vec2(fi, 7.7));
+      float s = 0.62 + 0.42 * k1;
+      float m = ringP(rr, 1.0, 0.10, 0.32);
+      if (k1 > 0.50) m += 0.58 * ringP(rr, 0.60, 0.10, 0.30);
+      if (k1 > 0.80) m += 0.38 * ringP(rr, 0.32, 0.12, 0.30);
+      P += m * s * 0.85;
+    }
+  }
+
+  // i) the rust ring round each copper screw
+  P += 0.55 * exp(-pow((length(p - vec2(-3.29, 0.90)) - 0.40) / 0.075, 2.0));
+  P += 0.55 * exp(-pow((length(p - vec2(2.30, 0.71)) - 0.37) / 0.075, 2.0));
+  P += 0.50 * exp(-pow((length(p - vec2(3.81, -0.60)) - 0.34) / 0.070, 2.0));
+
+  // ====================================================================== oxides: goethite · hematite · magnetite
+  float Pn = P * (0.84 + 0.32 * vn(vec2(x * 2.3 + 1.0, y * 6.5 + 2.0)));
+  float goe = ss(0.21, 0.33, Pn) * (1.0 - 0.90 * ss(0.35, 0.52, Pn));
+  float hem = ss(0.31, 0.52, Pn) * (1.0 - 0.82 * ss(0.72, 0.92, Pn));
+  float mag = ss(0.78, 1.04, Pn);
+  float h1 = vn(vec2(x * 1.5 + 4.0, y * 3.1 + 1.0));
+  float h2 = vn(vec2(x * 2.6 + 9.0, y * 4.4 + 6.0));
+  float mott = 0.55 + 0.78 * fbm(vec2(x * 0.9 + 2.0, y * 4.7 + 3.0));
+  float grain = 0.72 + 0.56 * nFine;
+  vec3 goeC = mix(vec3(0.325, 0.140, 0.028), vec3(0.52, 0.27, 0.06), h1);
+  vec3 hemC = mix(vec3(0.165, 0.040, 0.017), vec3(0.46, 0.120, 0.030), h2);
+  vec3 magC = mix(vec3(0.024, 0.025, 0.032), vec3(0.070, 0.070, 0.082), h1);
+  float covS = goe + hem + mag;
+  vec3 rustC = (goeC * goe + hemC * hem + magC * mag) / max(covS, 1e-3);
+  rustC *= mott * grain;
+  float rustA = clamp(covS * 1.22, 0.0, 1.0);
+
+  vec3 col = iron;
+  // a dark brown ferric stain bleeds into the iron wherever the potential is small
+  col = mix(col, vec3(0.120, 0.060, 0.032) * (0.80 + 0.45 * grain), clamp(Pn * 0.45, 0.0, 0.62));
+  col = mix(col, rustC, rustA);
+  // wet-iron dark halo around the standing water
+  float wh = wetHalo(p);
+  col *= 1.0 - 0.24 * (ss(0.20, 0.0, wh) * ss(-0.03, 0.02, wh));
+
+  // water over the rust
+  col = mix(col, wcol, wmask);
+
+  // beads of rain not yet dry on the open sill — twelve small domes holding a point of window light
+  for (int i = 0; i < 12; i++) {
+    float fi = float(i);
+    vec2 c = vec2(mix(-5.7, 5.7, h21(vec2(fi, 13.1))), mix(-0.80, 1.80, h21(vec2(fi, 19.7))));
+    float rad = mix(0.018, 0.044, h21(vec2(fi, 15.3)));
+    vec2 d = (p - c) / rad;
+    float rr = length(d);
+    if (rr < 1.25) {
+      float shadow = ss(1.35, 0.85, length(vec2(d.x - 0.35, d.y + 0.45)));
+      col *= 1.0 - 0.45 * shadow;
+      float aa = ss(1.0, 0.82, rr);
+      vec3 bc = vec3(0.090, 0.100, 0.120) + vec3(0.30, 0.33, 0.38) * (0.9 * gs(length(d - vec2(-0.30, 0.30)), 0.35));
+      col = mix(col, bc, aa * 0.92);
+    }
+  }
+
+  // copper screws and their verdigris
+  vec4 s1 = screwCoat(p, vec2(-3.29, 0.90), 0.200, 0.55, 1.7);
+  col = mix(col, s1.rgb, s1.a);
+  vec4 s2 = screwCoat(p, vec2(2.30, 0.71), 0.185, -0.40, 4.2);
+  col = mix(col, s2.rgb, s2.a);
+  vec4 s3 = screwCoat(p, vec2(3.81, -0.60), 0.170, 0.25, 7.9);
+  col = mix(col, s3.rgb, s3.a);
+
+  // ====================================================================== front lip and face
+  {
+    vec3 lip = vec3(0.095, 0.102, 0.124);
+    lip *= 0.78 + 0.44 * fbm(vec2(x * 0.9 + 7.0, y * 2.2 + 3.0));
+    lip *= 0.85 + 0.30 * nFine;
+    // the rounded roll catches the window near its shoulder
+    lip *= 0.72 + 0.66 * gs(y + 1.005, 0.055);
+    // the vertical face below falls into shadow under the lip
+    lip *= 0.48 + 0.52 * ss(-1.22, -1.10, y);
+    // a few rust-water smudges spill over the face
+    float sm = ss(-1.16, -1.33, y) * (0.35 + 0.50 * vn(vec2(x * 3.1 + 2.0, 4.0)));
+    lip = mix(lip, vec3(0.26, 0.13, 0.05) * (0.7 + 0.4 * grain), sm * 0.45);
+    float m = ss(Y_WALL - 0.004, Y_WALL + 0.004, y) * ss(Y_LIP_T + 0.004, Y_LIP_T - 0.004, y);
+    col = mix(col, lip, m);
+  }
+
+  // ====================================================================== frame rail above the sill
+  {
+    vec3 rail = vec3(0.108, 0.118, 0.144);
+    rail *= 0.80 + 0.40 * fbm(vec2(x * 0.8 + 11.0, y * 3.0 + 2.0));
+    rail *= 0.82 + 0.36 * vn(vec2(x * 10.0, y * 26.0));
+    rail *= 0.86 + 0.28 * nFine;
+    rail *= 0.58 + 0.72 * ss(2.22, 2.35, y);                       // the upper chamfer takes the light
+    rail += vec3(0.065, 0.070, 0.085) * (0.75 * exp(-pow((y - 2.205) / 0.032, 2.0)));   // rounded bead
+    rail *= 0.38 + 0.62 * ss(1.99, 2.11, y);                       // the lower chamfer sinks into shade
+    // rust bleeding up the seam
+    rail = mix(rail, vec3(0.30, 0.12, 0.04), 0.55 * gs(y - 2.00, 0.030) * (0.5 + 0.7 * vn(vec2(x * 4.0, 5.0))));
+    // two copper rivets with their little rings of verdigris
+    vec2 rv = vec2(-3.82, 2.17); vec2 rv2 = vec2(4.05, 2.17);
+    float r1 = length(p - rv), r2 = length(p - rv2);
+    float ring1 = ss(0.115, 0.080, r1) * 0.90;
+    float ring2 = ss(0.115, 0.080, r2) * 0.90;
+    vec3 vg = vec3(0.10, 0.36, 0.30) * (0.7 + 0.6 * nFine);
+    rail = mix(rail, vg, max(ring1, ring2));
+    float d1 = ss(0.070, 0.055, r1), d2 = ss(0.070, 0.055, r2);
+    vec3 cop = vec3(0.42, 0.22, 0.10) * (0.55 + 0.7 * gs(p.y - 2.17 + 0.02, 0.05));
+    rail = mix(rail, cop, max(d1, d2));
+    float m = ss(Y_RAIL_B - 0.004, Y_RAIL_B + 0.004, y) * ss(Y_RAIL_T + 0.004, Y_RAIL_T - 0.004, y);
+    col = mix(col, rail, m);
+  }
+
+  // ====================================================================== wet glass above the rail
+  {
+    vec3 gl = vec3(0.075, 0.090, 0.115);
+    // the pale overcast sky reflected at the upper left
+    gl += vec3(0.13, 0.15, 0.19) * (gs(x + 3.4, 2.6) * gs(y - 2.56, 0.09));
+    // water that ran down the pane in fine vertical curtains
+    gl *= 0.72 + 0.55 * vn(vec2(x * 3.2, y * 1.2));
+    gl *= 0.86 + 0.28 * vn(vec2(x * 26.0, 1.0));
+    // beads of rain held on the glass
+    for (int i = 0; i < 26; i++) {
+      float fi = float(i);
+      vec2 c = vec2(mix(-5.95, 5.95, h21(vec2(fi, 23.1))), mix(2.39, 2.67, h21(vec2(fi, 29.7))));
+      float rad = mix(0.020, 0.058, h21(vec2(fi, 25.3)));
+      vec2 d = (p - c) / rad;
+      float rr = length(d);
+      if (rr < 1.15) {
+        float aa = ss(1.0, 0.80, rr);
+        vec3 bc = vec3(0.070, 0.085, 0.110) + vec3(0.42, 0.46, 0.52) * (gs(length(d - vec2(-0.32, 0.30)), 0.36) * 0.95);
+        bc += vec3(0.30, 0.33, 0.38) * (0.55 * exp(-pow((rr - 0.86) / 0.16, 2.0)));
+        gl = mix(gl, bc, aa * 0.92);
+      }
+    }
+    float m = ss(Y_RAIL_T - 0.004, Y_RAIL_T + 0.004, y);
+    col = mix(col, gl, m);
+  }
+
+  // ====================================================================== the stone wall below
+  {
+    vec3 st = vec3(0.122, 0.128, 0.148);
+    float course = y > -2.03 ? 0.0 : 1.0;
+    float jx = 0.0;
+    if (course < 0.5) { jx = x < -1.95 ? 0.0 : (x < 2.68 ? 1.0 : 2.0); }
+    else { jx = x < -3.86 ? 0.0 : (x < 0.54 ? 1.0 : (x < 5.01 ? 2.0 : 3.0)); }
+    st *= 0.62 + 0.74 * h21(vec2(jx, course + 3.0));
+    st *= 0.78 + 0.40 * fbm(vec2(x * 1.7 + 5.0, y * 2.6 + 1.0));
+    st *= 0.86 + 0.28 * nFine;
+    // joints
+    float hj = exp(-pow((y + 2.03) / 0.013, 2.0));
+    float vjU = max(exp(-pow((x + 1.95) / 0.012, 2.0)), exp(-pow((x - 2.68) / 0.012, 2.0)));
+    float vjL = max(max(exp(-pow((x + 3.86) / 0.012, 2.0)), exp(-pow((x - 0.54) / 0.012, 2.0))), exp(-pow((x - 5.01) / 0.012, 2.0)));
+    float vj = mix(vjL, vjU, course < 0.5 ? 1.0 : 0.0);
+    st *= 1.0 - 0.55 * hj - 0.50 * vj;
+    // a lit lower lip to each joint
+    st += vec3(0.045, 0.048, 0.056) * (exp(-pow((y + 2.015) / 0.009, 2.0)) * 0.60);
+    // the sill casts its shadow on the top of the wall
+    st *= 0.54 + 0.46 * ss(-1.68, -1.40, y);
+
+    // seventeen rust-water streaks that overflowed the front lip and ran down the wall
+    float runP = 0.0;
+    for (int i = 0; i < 17; i++) {
+      float fi = float(i);
+      float cx = mix(-5.85, 5.85, (fi + 0.5 + 0.55 * (h21(vec2(fi, 4.4)) - 0.5)) / 17.0);
+      float w = mix(0.022, 0.105, h21(vec2(fi, 2.2)));
+      float len = mix(0.50, 1.30, h21(vec2(fi, 8.8)));
+      float t = (-1.35 - y) / len;
+      if (t > -0.02 && t < 1.02) {
+        float tt = clamp(t, 0.0, 1.0);
+        float me = cx + 0.030 * sin(tt * 5.0 + fi * 1.7) * tt + 0.014 * sin(tt * 13.0 + fi * 2.6) * tt;
+        float ww = w * (0.50 + 0.62 * pow(tt + 0.02, 0.55)) * (0.82 + 0.30 * sin(tt * 7.0 + fi));
+        float d = abs(x - me);
+        float body = exp(-(d / ww) * (d / ww));
+        float rim = exp(-pow((d - ww * 0.92) / (ww * 0.34), 2.0));
+        float streak = 0.48 + 0.62 * vn(vec2(me * 34.0 + fi, y * 2.6));
+        float cut = 0.62 + 0.58 * vn(vec2(me * 7.0, y * 11.0 + fi));
+        float fade = 0.28 + 0.72 * ss(1.0, 0.25, tt);
+        float m = (body * 0.70 + rim * 0.58) * streak * cut * fade * (0.60 + 0.55 * h21(vec2(fi, 1.1)));
+        runP += m;
+      }
+      float cyE = -1.35 - len - 0.03;
+      runP += 0.90 * gs(x - cx, w * 0.75) * gs(y - cyE, w * 0.55) * (0.6 + 0.5 * h21(vec2(fi, 3.3)));
+    }
+    runP *= 0.80 + 0.40 * nFine;
+    vec3 runC = mix(vec3(0.250, 0.092, 0.036), vec3(0.34, 0.175, 0.054), 0.35 + 0.5 * fbm(vec2(x * 3.0, y * 5.0)));
+    runC *= 0.75 + 0.55 * vn(vec2(x * 5.0 + 2.0, y * 3.0));
+    st = mix(st, runC, clamp(runP * 1.35, 0.0, 0.88));
+
+    float m = ss(Y_WALL + 0.004, Y_WALL - 0.004, y);
+    col = mix(col, st, m);
+  }
+
+  // ====================================================================== finish
+  col *= 0.84 + 0.26 * smoothstep(0.0, 0.55, min(min(vUv.x, 1.0 - vUv.x) * 1.7, min(vUv.y, 1.0 - vUv.y) * 1.7));
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -3321,6 +3892,8 @@ export const NAV_CELLS = [
   { id: "r59", zone: "r59", rect: [-32.0, -20.8, -638.0, -625.8] },
   { id: "d_l5960", zone: "r60", rect: [-23.6, -22.0, -639.02, -637.62] },
   { id: "r60", zone: "r60", rect: [-32.0, -20.8, -651.0, -638.4] },
+  { id: "d_l6061", zone: "r61", rect: [-23.6, -22.0, -651.62, -650.22] },
+  { id: "r61", zone: "r61", rect: [-32.0, -20.8, -663.6, -651.0] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -3446,7 +4019,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -8304,7 +8877,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -638.81, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXVI. ROOM 60 — THE WHITE-RINGS-LEFT-BY-DRYING ROOM */
-  // North of the glass where frost remembers, and the last room of the gallery: a matte black-glazed stoneware
+  // North of the glass where frost remembers: a matte black-glazed stoneware
   // plate on a black basalt millstone cut with eleven curved wings of furrows, on a charred table under one low
   // winter window from the upper left. A shallow film of salt water inside the plate dried from its edge and left
   // white rings of cubic hopper crystals — the coffee-ring effect, ring after ring as the edge stuck and slipped
@@ -8320,7 +8893,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H60, -651.4, -638.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H60, -651.4, -638.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H60, -651.4, -651.0, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -651.4, -651.0, H60, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 61
   // the room-60 side of the shared wall with room 59, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -638.42, -638.40, H60, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H60, H60 + 0.4, -651.4, -638.4, [], M.blackWall);   // ceiling
@@ -8361,6 +8934,65 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -644.7, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -644.7, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -651.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXVII. ROOM 61 — THE RUST-ALONG-THE-RAIN-TOUCHED-SILL ROOM */
+  // North of the white rings left by drying, and the last room of the gallery: a dark cast-iron window sill seen from
+  // above after rain. Wet glass still holds beads of rain above the frame rail; the sill plate is cut lengthwise by a
+  // shallow groove in which four pools of dark water stand, and where the water drew back iron settled ring after
+  // ring — ochre goethite on the thin rim, red hematite in the thicker body, a dark bluish magnetite core in the
+  // deepest centres. Three copper screws wear halos of blue-green verdigris, twenty-seven thin rust-water trickles
+  // ran from the seam down to the groove, four old pool scars and dried raindrop rims scatter the plate, and beyond
+  // the front lip seventeen streaks of rust water ran down the stone wall below. The floor is the same sill, alive.
+  const R61 = { x0: -32.0, x1: -20.8, z0: -663.6, z1: -651.0, cx: -26.4, cz: -657.3 };
+  const H61 = 5.4;
+
+  // threshold through the doorway from room 60's north wall
+  addFloor(-23.6, -22.0, -651.0, -650.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H61, -664.0, -651.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H61, -664.0, -651.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H61, -664.0, -663.6, M.blackWall);                // north — the plate wall (the last room)
+  // the room-61 side of the shared wall with room 60, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -651.02, -651.00, H61, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H61, H61 + 0.4, -664.0, -651.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live sill of work 61
+  {
+    const geo = new THREE.PlaneGeometry(R61.x1 - R61.x0, R61.z1 - R61.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture61, toneMapped: false }));
+    m.position.set(R61.cx, 0.006, R61.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: rust along the rain-touched sill
+  {
+    const wallMat = rustSillWallMaterial();
+    wallPanel(R61, H61, -1, wallMat);
+    wallPanel(R61, H61, 1, wallMat);
+  }
+
+  // the pale daylight after rain on the floor: the sill's cool grey, the rust's warm ochre, the verdigris teal
+  planeMesh(G.decal, 5.0, 5.0, glowRectMaterial(0xdfe6f2, 0.05, 0.5, 0.5, 2.0), { pos: [R61.cx, 0.02, R61.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.0, 0.66, glowRectMaterial(0xd9e2ee, 0.10, 0.5, 0.5, 1.8), { pos: [R61.cx - 1.35, 0.021, R61.cz - 1.15], rot: [-PI / 2, 0, 0.52], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.42, 0.42, glowRectMaterial(0x3f9f8a, 0.10, 0.5, 0.5, 1.8), { pos: [R61.cx + 0.55, 0.022, R61.cz - 1.70], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.36, 0.36, glowRectMaterial(0x3f9f8a, 0.09, 0.5, 0.5, 1.8), { pos: [R61.cx - 0.95, 0.022, R61.cz + 1.05], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.92, 0.52, glowRectMaterial(0x9a5a2c, 0.09, 0.5, 0.5, 1.8), { pos: [R61.cx + 1.25, 0.022, R61.cz + 1.65], rot: [-PI / 2, 0, 0.24], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.6, 0.42, glowRectMaterial(0xb0602a, 0.08, 0.5, 0.5, 1.8), { pos: [R61.cx - 0.2, 0.022, R61.cz + 0.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  // the light pool of the window at the upper left, and the soft shadow at the lower right
+  planeMesh(G.decal, 4.0, 3.2, glowRectMaterial(0xd8dde6, 0.07, 0.5, 0.5, 1.6), { pos: [R61.cx - 2.7, 0.021, R61.cz - 2.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.4, 2.6, glowRectMaterial(0x14161a, 0.10, 0.5, 0.5, 1.6), { pos: [R61.cx + 2.6, 0.021, R61.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 61 — one focused cool-white wash from above the sill
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xf2f4f8, 0.24, 1.8), { pos: [R61.cx, 2.0, -663.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 61
+  ao(-26.4, -651.03, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -657.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -657.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -663.61, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -8475,7 +9107,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -8536,6 +9168,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w58, { face: "+z", center: [-26.4, 1.62, -625.8], size: [1.8, 2.4], texture: loadTex("58") });
   addArtwork(w59, { face: "+z", center: [-26.4, 1.62, -638.4], size: [1.8, 2.4], texture: loadTex("59") });
   addArtwork(w60, { face: "+z", center: [-26.4, 1.62, -651.0], size: [1.8, 2.4], texture: loadTex("60") });
+  addArtwork(w61, { face: "+z", center: [-26.4, 1.62, -663.6], size: [1.8, 2.4], texture: loadTex("61") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -8604,6 +9237,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w58, "+z", [-28.9, 1.62, -625.788], 1.0, true);
   addMark(w59, "+z", [-28.9, 1.62, -638.388], 1.0, true);
   addMark(w60, "+z", [-28.9, 1.62, -650.988], 1.0, true);
+  addMark(w61, "+z", [-28.9, 1.62, -663.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -9378,6 +10012,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xfdf6e8, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -647.3);
     S.target.position.set(-26.4, 1.78, -651.4);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 61 — the rust-along-the-rain-touched-sill room; a cool daylight centre light, a blue-grey left light, a warm rust-ochre right light, one wash on the sill.
+  L = new THREE.PointLight(0xe8edf6, 3.0, 20, 2); L.position.set(-26.4, 2.4, -657.3); scene.add(L);
+  L = new THREE.PointLight(0xa9b4c4, 1.5, 10, 2); L.position.set(-31.3, 1.6, -657.3); scene.add(L);
+  L = new THREE.PointLight(0xc9a98a, 1.5, 10, 2); L.position.set(-21.5, 1.6, -657.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xf2f4f8, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -659.9);
+    S.target.position.set(-26.4, 1.78, -663.6);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

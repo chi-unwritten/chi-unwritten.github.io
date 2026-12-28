@@ -71,6 +71,7 @@ const ROOMS = {
   r58: { f: 47, g: 0.0043 },
   r59: { f: 49, g: 0.0045 },
   r60: { f: 45, g: 0.0042 },
+  r61: { f: 46, g: 0.0040 },
 };
 
 export class Ambience {

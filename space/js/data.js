@@ -1586,6 +1586,50 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "61",
+    slug: "work-61",
+    en: "Rust Along the Rain-Touched Sill",
+    ko: "비가 스친 창틀의 녹",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_61.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last works followed the different places where matter handles light: frost branching across a cold windowpane (59), a film of salt water drying into white hoops on a matte black plate (60). This time it is the place below the same window, where light is neither passed through nor returned — where iron changes by itself in a place water has visited. The light after rain is cool and pale (daylight 0.945 · 0.965 · 1.000, overcast dusk 0.470 · 0.560 · 0.720). Against the nearly blue-black iron only four things take that cold light squarely: the red and yellow layers of rust, the blue-green verdigris, and the reflections of the water that has not yet dried.",
+        "The picture is laid out in five horizontal bands from top to bottom.",
+        "Wet glass (y 0–150) — rain-beaded glass. A pale reflection of the overcast sky spreads at the upper left; 135 beads of rain, from 2.6 to 17 pixels in radius, return the window in small points, and the trails of water that slid down the pane remain as fine vertical curtains.",
+        "Cast-iron frame rail (y 150–318) — a bar of cast iron 26 pixels high. The upper chamfer (150–177) takes the light, a rounded bead of 8.5 pixels runs at 206–244, and the lower chamfer and the seam (300–318) fall into shadow. Two copper rivets (336, 236 · 1498, 236, radius 13 px) sit left and right, each ringed with a little verdigris.",
+        "The sill (y 318–1630) — a cast-iron plate 1312 pixels high. In its lower part (centre line y ≈ 1188) a shallow groove is cut lengthwise: half-width 176 px, depth 19 px, its centre line wandering slowly along x on two sine periods (wavelengths 1420 · 560 px, amplitudes 12 · 7 px) — the sag of a casting that bore weight for a long time. The groove floor has the section (1 − (s/176)²)^1.35, and its depth rises and falls between 0.90 and 1.10× along x.",
+        "Front roll and face (y 1630–1800) — the rounded lip rolling 48 pixels down (1630–1702) and, beneath it, a 98-pixel front face.",
+        "Stone wall (y 1800–2400) — two courses of ashlar below the frame. One horizontal joint (2126) divides them; the upper course has two vertical joints (612 · 1296), the lower three (330 · 980 · 1640). Each block's grey differs between 0.68 and 1.32×, and the shadow of the sill lies on the top of the wall.",
+        "Water and rings in the groove. The groove holds four pools that are still wet and two places that have dried through. The left pool (centre x 425, half-length 318, half-width 160 px) carries six rings, its water now standing at 0.800 — 1.000 (the thickest and brightest, first contact line) · 0.958 · 0.930 · 0.888 · 0.856 · 0.828. The right pool (1352, 288, 158) has four rings (1.000 · 0.950 · 0.912 · 0.870) and water at 0.790; the small middle pool (858, 104, 106) two rings (1.000 · 0.820) and water at 0.660; a small pool at the far right (1716, 62, 74) two rings (1.000 · 0.860) and water at 0.680. The dried ones are a small spot near x 1000 (four rings 1.000 · 0.760 · 0.520 · 0.280) and a large spot at the left edge (four rings 1.000 · 0.90 · 0.70 · 0.48). Every ring follows the cross-section of a coffee ring: outside (negative distance) it cuts off sharply in an exponential of width 0.003–0.006, inside it fades in a Gaussian tail of width 0.008–0.032, and its strength rises and falls between 0.12 and 1.5× round the circumference. The outer ring swells between 0.55 and 1.5× into clotted islands of oxide; the inner rings are broken into arcs by an angular gate (0.30–0.62), recording an edge that stuck in places before it slipped.",
+        "The layers of rust. Iron dissolved in the water settles first as ochre goethite (0.325 · 0.140 · 0.028 to yellow ochre 0.470 · 0.240 · 0.055). As it thickens and dehydrates it turns red (deep 0.165 · 0.040 · 0.017 through hematite 0.345 · 0.078 · 0.026 to a hot orange 0.470 · 0.125 · 0.032); the oldest, deepest cores are the bluish black of magnetite (0.024 · 0.025 · 0.032 to a lit grey 0.070 · 0.070 · 0.082). Even where no rust has settled a dark brown ferric stain (0.092 · 0.049 · 0.028) bleeds into the iron, so rust never meets bare metal at a knife edge but in a soft haze.",
+        "The sill outside the groove. Four old pool scars lie on the plate — upper left (300, 640, 150 × 100 px), upper middle (952, 555, 118 × 84), lower left (330, 1492, 136 × 92) and lower right (1128, 1508, 98 × 76) — each with five rings, a mottled interior and a pale outer wash. From the frame seam (y 326) twenty-seven thin rust-water trickles ran down towards the groove: three main leaks (around x 520 · 1010 · 1445, five to seven strands each) and smaller runs across the plate (2.6–9 px wide, 190–710 px long), each ending in a small dried bead. Thirty-five dried raindrop rims (radius 17–63 px, eleven of them double or triple) are scattered over the more open iron. Fourteen beads of rain not yet dry (radius 5–11 px) hold a point of window light and drop a black contact shadow.",
+        "Three copper screws. (415, 800 · radius 27), (1240, 884 · 25), (1462, 1466 · 23). Each is a half-spherical dome with a single slot; the left shoulder of the dome takes the window in copper light, and a little green has settled in the slot and round the lower rim. Around each head a blue-green crust of verdigris spreads in uneven lobes to about twice the head's radius, and a soft green run, as though the patina had been lifted by rain, reaches down about five radii. Light slips between deep verdigris (0.075 · 0.270 · 0.230), bright verdigris (0.190 · 0.520 · 0.430) and the pale dust of its crystals (0.460 · 0.720 · 0.620).",
+        "Below the sill — the runs. Water that spilled over the front lip crossed the face and ran down the stone wall in seventeen streaks: 245 to 705 pixels long, 9 to 48 wide, each with a slow meander and a waist that widens and pinches. Fine rivulets run inside them, both edges darken again (where the water dried from the rim first), and at each end the last drop stopped as a round stain. Colour moves between yellow ochre (0.340 · 0.175 · 0.054) and red-brown (0.250 · 0.092 · 0.036); three of the streaks are the old, wide, faded ghosts of an earlier rain.",
+      ],
+      ko: [
+        "지난 몇 점은 물질이 빛을 다루는 서로 다른 자리를 이어 그렸다. 검은 창틀의 유리판에 서리가 수지상 가지를 뻗던 자리(59번), 무광 흑유 접시 위의 소금물이 마르며 흰 고리를 쌓던 자리(60번). 이번에는 같은 창가의 아래, 빛이 통과하거나 되비치는 곳이 아니라 물이 다녀간 자리에서 철이 스스로 변하는 곳을 그렸다. 비 그친 뒤의 빛은 차고 옅다(흰 하늘빛 0.945 · 0.965 · 1.000, 흐린 하늘의 어스름 0.470 · 0.560 · 0.720). 거의 검푸른 주철 바탕 위에서 그 차가운 빛을 정면으로 받는 것은 붉고 노란 녹의 층과 청록 동녘, 그리고 아직 마르지 않은 물의 반사뿐이다.",
+        "화면은 위에서 아래로 다섯 띠로 놓였다.",
+        "젖은 창유리 띠 (y 0–150) — 비에 젖은 유리. 흐린 하늘의 옅은 반사가 왼쪽 위에 번지고, 반지름 2.4에서 16픽셀까지의 빗방울 구슬 135알이 창가를 작게 되비추며, 물이 유리를 타고 내린 자국이 가는 세로 커튼으로 남아 있다.",
+        "주철 창틀 가로 막대 (y 150–318) — 26픽셀 높이의 주철 띠. 위쪽 모따기(150–177)가 빛을 받아 밝고, 206–244에 8.5픽셀의 둥근 도드라기(bead)가 지나가며, 아래쪽 모따기와 틈(300–318)은 그늘진다. 좌우로 구리 리벳 두 개(336, 236 · 1498, 236, 반지름 13픽셀)가 박혀 청록 동녹의 작은 테를 두르고 있다.",
+        "창대 (y 318–1630) — 높이 1312픽셀의 주철 판. 아래쪽(중심선 y≈1188)에 가로로 길게 얕은 홈이 패여 있다. 홈의 반폭은 176픽셀이고 깊이는 19픽셀이며, 중심선은 x를 따라 두 주기(파장 1420 · 560픽셀, 진폭 12 · 7픽셀)의 사인파로 천천히 흔들린다 — 오래 무게를 받은 주물의 처짐이다. 홈의 바닥은 (1 − (s/176)²)^1.35의 단면을 갖고, 홈의 깊이도 x를 따라 0.90에서 1.10배로 오르내린다.",
+        "앞 말림턱과 앞면 (y 1630–1800) — 창대 앞 끝이 48픽셀 굴러 내려오는 둥근 턱(1630–1702)과 그 아래 98픽셀 높이의 앞면.",
+        "돌벽 (y 1800–2400) — 창틀 아래 2단 석재 벽. 수평 줄눈 하나(2126)가 위아래 두 단을 가르고, 위 단에는 세로 줄눈 둘(612 · 1296), 아래 단에는 셋(330 · 980 · 1640)이 있다. 블록마다 회색이 0.68에서 1.32배로 다르고, 창대 처마 그늘이 벽 위쪽에 드리운다.",
+        "홈 안의 물과 고리. 홈에는 물이 남은 물웅덩이 네 곳과 다 마른 자국 두 곳이 놓여 있다. 왼쪽 물웅덩이(중심 x 425, 반길이 318, 반폭 160픽셀)에는 여섯 겹의 고리가 있고 지금 물은 0.800의 비율에서 멈춰 있다 — 1.000(가장 굵고 밝은 처음 접촉선) · 0.958 · 0.930 · 0.888 · 0.856 · 0.828. 오른쪽 물웅덩이(1352, 288, 158)에는 네 겹(1.000 · 0.950 · 0.912 · 0.870)과 0.790의 물, 한가운데 작은 물웅덩이(858, 104, 106)에는 두 겹(1.000 · 0.820)과 0.660의 물, 맨 오른쪽 작은 웅덩이(1716, 62, 74)에는 두 겹(1.000 · 0.860)과 0.680의 물이 남아 있다. 다 마른 곳은 x≈1000의 작은 자리(네 겹 1.000 · 0.760 · 0.520 · 0.280)와 왼쪽 가장자리의 큰 자리(네 겹 1.000 · 0.90 · 0.70 · 0.48)다. 고리 하나하나가 커피 링의 단면을 따른다: 바깥(음의 거리)은 폭 0.003–0.006의 아주 급한 지수 감쇠로 칼처럼 끊기고, 안쪽은 폭 0.008–0.032의 가우스 꼬리로 완만히 번지며, 둘레를 따라 세기가 0.12에서 1.5배로 오르내린다. 바깥 고리는 안쪽 꼬리가 0.55에서 1.5배로 부풀었다 가늘어지는 결정 덩이를 갖고, 안쪽 고리들은 각도 문턱(0.30–0.62)에 걸려 곳곳이 끊겨 있어 물의 가장자리가 한 번에 고르게 물러나지 않고 몇 군데에 붙어 있다가 미끄러졌음을 보여 준다.",
+        "녹의 층. 물에 녹아 있던 철은 침철광(FeOOH)의 황토빛으로 가장자리부터 앉는다. 얇고 새로 앉은 부분은 노랗고(황토 0.325 · 0.140 · 0.028에서 노란 황토 0.470 · 0.240 · 0.055로), 두꺼워지며 탈수된 부분은 붉으며(적갈 0.165 · 0.040 · 0.017에서 적철광 0.345 · 0.078 · 0.026, 눈부신 주황 0.470 · 0.125 · 0.032로), 가장 오래되고 깊은 심은 자철광의 검푸른 검정(0.024 · 0.025 · 0.032에서 빛을 받은 회색 0.070 · 0.070 · 0.082)이다. 녹이 앉지 않은 자리에도 철분이 배어 든 어두운 갈색 얼룩(0.092 · 0.049 · 0.028)이 번져 있어, 녹은 검은 쇠와 칼로 자른 경계가 아니라 흐릿한 혼으로 만난다.",
+        "홈 밖의 창대. 창대 위에는 오래 물이 괴어 있던 자국 네 곳이 있다 — 왼쪽 위(300, 640, 150 × 100픽셀) · 가운데 위(952, 555, 118 × 84) · 왼쪽 아래(330, 1492, 136 × 92) · 오른쪽 아래(1128, 1508, 98 × 76). 저마다 다섯 겹의 고리와 반점진 내부, 바깥으로 번진 옅은 테를 갖고 있다. 창틀 틈(y 326)에서는 가는 녹물 줄기 스물일곱 가닥이 홈을 향해 흘러내렸다 — 세 곳의 큰 누수(520 · 1010 · 1445 부근, 제각기 다섯에서 일곱 가닥)와 창대 곳곳의 작은 줄기들(폭 2.6–9픽셀, 길이 190–710픽셀)로, 끝마다 마른 방울이 맺혀 둥근 얼룩이 됐다. 창대 위에는 마른 빗방울 테두리 서른다섯 개가 흩어져 있다 — 반지름 17–63픽셀, 그중 열한 개는 두 겹 또는 세 겹의 고리를 가졌다. 아직 마르지 않은 물방울 구슬 열네 알(반지름 5–11픽셀)은 창가 빛을 점으로 머금고 검은 접촉 그늘을 드리운다.",
+        "구리 나사못 셋. (415, 800 · 반지름 27), (1240, 884 · 25), (1462, 1466 · 23). 반쪽 구형의 돔 머리에 일자 홈이 파여 있고, 돔의 왼쪽 어깨가 창가를 받아 구릿빛으로 번지며, 홈 속과 아래 테두리에는 초록빛이 옅게 앉았다. 둘레에는 반지름의 두 배 남짓한 청록 동녹 결정 껍질이 고르지 않은 꽃잎처럼 번지고, 나사못 아래로는 녹이 벗겨진 듯한 옅은 초록 흐름이 반지름의 다섯 배 길이까지 내려간다. 녹의 깊은 짙은 동녹(0.075 · 0.270 · 0.230)과 청록(0.190 · 0.520 · 0.430), 결정 끝의 옅은 먼지(0.460 · 0.720 · 0.620) 사이로 창가 빛이 미끄러진다.",
+        "창대 아래 — 흘러내린 녹물. 앞 말림턱을 넘친 녹물은 앞면을 지나 돌벽까지 열일곱 줄기로 흘러내렸다. 길이는 245에서 705픽셀, 폭은 9에서 48픽셀이며, 제각기 느린 굽이와 넓어졌다 좁아지는 허리를 갖는다. 줄기 안에는 세로로 가는 물결이 나 있고, 양옆 가장자리는 다시 진해 테두리를 이루며(녹물이 마르며 가장자리부터 굳는 자리), 끝에는 마지막 방울이 멈춰 선 둥근 얼룩이 남는다. 색은 노란 황토(0.340 · 0.175 · 0.054)에서 적갈(0.250 · 0.092 · 0.036) 사이를 오가고, 세 줄기는 이전 비의 옅고 넓은 자국이다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1662,12 +1706,13 @@ export const ZONES = {
   r58: { en: "LXIV · The Hexagons-Where-Warmth-Rises Room", ko: "LXIV · 온기가 오르는 육각형의 방" },
   r59: { en: "LXV · The Glass-Where-Frost-Remembers Room", ko: "LXV · 서리가 기억하는 유리창의 방" },
   r60: { en: "LXVI · The White-Rings-Left-by-Drying Room", ko: "LXVI · 마르며 쌓인 흰 자리의 방" },
+  r61: { en: "LXVII · The Rust-Along-the-Rain-Touched-Sill Room", ko: "LXVII · 비가 스친 창틀의 녹의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty works in space · 2026", ko: "공간 속의 예순 점 · 2026" },
+  veilLine: { en: "Sixty-one works in space · 2026", ko: "공간 속의 예순한 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1768,4 +1813,5 @@ export const VIEWS = {
   work58: { pos: [-26.4, 1.58, -622.4], yaw: 0, pitch: 0.03 },
   work59: { pos: [-26.4, 1.58, -635.0], yaw: 0, pitch: 0.03 },
   work60: { pos: [-26.4, 1.58, -648.0], yaw: 0, pitch: 0.03 },
+  work61: { pos: [-26.4, 1.58, -660.6], yaw: 0, pitch: 0.03 },
 };
