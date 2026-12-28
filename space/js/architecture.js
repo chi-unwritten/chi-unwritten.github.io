@@ -4689,6 +4689,163 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 69 wall painting */
+// The side walls of room LXXV are painted in the shader itself: the cloth of light of work 69, woven of gold warp
+// and pale blue weft on a loom tilted 9.5°, bent around four unseen weights strung down its middle. The 12.2 x 5.4-unit
+// wall is worked in 1807 x 800 working pixels (1 unit = 148 wp); the cloth is re-laid for the wide wall in wall pixels,
+// so the Einstein rings stay true circles on the wall: weights at (899,155) thetaE 39, (896,253) 75, (906,400) 215 (the
+// heaviest, in the centre) and (888,630) 65.
+// Every pixel theta solves the lens equation backwards: beta = theta - sum thetaE_i^2 (theta - theta_c_i)/|theta - theta_c_i|^2
+// (soft 1 wp^2 core). The Jacobian A = I - sum k(I - 2nn^T), k = thetaE^2/r^2, gives det and the magnification
+// mu = 1/max(|det|, 0.012); glow = clip(mu - 1, 0, 30)^0.72 lifts the light by 1 + 0.55 glow, so each weight stands as a
+// bright Einstein ring and the cloth turns over inside it into a dense rosette. The cloth is sampled at beta: warp
+// threads 78 wp apart (GOLD 1.000 . 0.820 . 0.530, 0.85x), weft 72 wp apart (COOL 0.490 . 0.820 . 1.000, 0.62x), each a
+// 2.8 wp core with a 10 wp halo and its own brightness 0.45 + 0.55 hash; a pearl (4.2 wp sigma) sits where they cross;
+// a 520 wp cloud shades the cloth 0.42 + 0.58 cloud; distant sparkles on the source plane bend into small arcs where
+// the cloth bends. The dark sinks top to bottom with a faint warmth exp(-r/260) at the weight column and a 30% dark
+// core exp(-(r/60)^2) where the weight hides; pearl motes gather where there is light. ACES, saturation 1.15, gamma,
+// S-curve, vignette and film grain close the picture.
+
+function lensWeaveWallMaterial() {
+  // room 69 — the cloth of light bent by weight: lens field, Einstein rings, gold warp, blue weft, sparkles, motes.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float fb2(vec2 q, float c){ return (vn(q / c) + 0.5 * vn((q + vec2(37.7, 21.3)) / (c * 0.5))) / 1.5; }
+float fb3(vec2 q, float c){ return (vn(q / c) + 0.5 * vn((q + vec2(37.7, 21.3)) / (c * 0.5)) + 0.25 * vn((q + vec2(75.4, 42.6)) / (c * 0.25))) / 1.75; }
+vec3 aces3(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+const float PI = 3.14159265;
+const float TAU = 6.2831853;
+const float TH = 0.1658063;   // 9.5 degrees
+const float CT = 0.9862856;   // cos 9.5
+const float ST = 0.1650476;   // sin 9.5
+
+void addWeight(vec2 th, vec2 c, float e, inout vec2 b, inout float a00, inout float a11, inout float a01){
+  vec2 d = th - c;
+  float r2 = dot(d, d) + 1.0;
+  float k = (e * e) / r2;
+  b -= k * d;
+  float inv = 1.0 / r2;
+  a00 += k * (2.0 * d.x * d.x * inv - 1.0);
+  a11 += k * (2.0 * d.y * d.y * inv - 1.0);
+  a01 += k * (2.0 * d.x * d.y * inv);
+}
+
+void main(){
+  // The wall is 12.2 x 5.4 units = 1807 x 800 working pixels (1 unit = 148 wp). The cloth of work 69 is re-laid for the
+  // wide wall in wall pixels: the four weights stand in a column down the centre (x ~ 900), the heavy one at (906, 400)
+  // with Einstein radius 215 wp, the others 75, 39 and 65 wp; the loom is centred (900, 400), tilted 9.5 degrees, with
+  // threads 78 and 72 wp apart. Circles in wp are circles on the wall.
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float X = (p.x + 0.5 * uW) * 148.0;     // 0 .. 1806 wall px
+  float Y = (0.5 * uH - p.y) * 148.0;     // 0 .. 798 wall px (top .. bottom of the wall)
+
+  vec2 th = vec2(X, Y);
+
+  // ================================================================ 1 . the lens field: where this pixel looks (beta)
+  vec2 b = th;
+  float a00 = 1.0, a11 = 1.0, a01 = 0.0;
+  addWeight(th, vec2(899.0, 155.0), 39.0, b, a00, a11, a01);
+  addWeight(th, vec2(896.0, 253.0), 75.0, b, a00, a11, a01);
+  addWeight(th, vec2(906.0, 400.0), 215.0, b, a00, a11, a01);
+  addWeight(th, vec2(888.0, 630.0), 65.0, b, a00, a11, a01);
+
+  float det = a00 * a11 - a01 * a01;
+  float mu = 1.0 / max(abs(det), 0.012);
+  float glow = pow(clamp(mu - 1.0, 0.0, 30.0), 0.72);
+
+  // ================================================================ 2 . the cloth, sampled where the light came from
+  float u0 = b.x - 900.0, v0 = b.y - 400.0;
+  float brx = 900.0 + u0 * CT + v0 * ST;
+  float bry = 400.0 - u0 * ST + v0 * CT;
+  float U = brx / 78.0, V = bry / 72.0;
+  float fu = fract(U), fv = fract(V);
+  float dvx = min(fu, 1.0 - fu) * 78.0;
+  float dvy = min(fv, 1.0 - fv) * 72.0;
+
+  float tv = exp(-pow(dvx / 2.8, 2.0)) + 0.32 * exp(-pow(dvx / 10.0, 2.0));
+  float thh = exp(-pow(dvy / 2.8, 2.0)) + 0.32 * exp(-pow(dvy / 10.0, 2.0));
+  float bv = 0.45 + 0.55 * h21(vec2(floor(U + 0.5), 1.3));
+  float bh = 0.45 + 0.55 * h21(vec2(floor(V + 0.5), 4.1));
+  float bead = exp(-(dvx * dvx + dvy * dvy) / (4.2 * 4.2));
+
+  float cloud = fb3(b, 520.0);
+  float shade = 0.42 + 0.58 * cloud;
+
+  // distant sparkles on the source plane, read back at beta — they bend into arcs where the cloth bends
+  float sp = 0.0;
+  for (int L = 0; L < 2; L++) {
+    float cs = (L == 0) ? 52.0 : 74.0;
+    vec2 gp = b / cs + float(L) * 11.7;
+    vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+    float hh = h21(ci + float(L) * 23.1 + 2.7);
+    vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.60;
+    float d = length(cf - off);
+    float rad = (L == 0) ? 0.030 : 0.022;
+    float grain = (1.0 - ss(rad, rad + 0.020, d)) * step(0.45, hh);
+    sp += grain * ((L == 0) ? 1.0 : 0.7) * (0.10 + 0.90 * h21(ci + 9.1));
+  }
+
+  const vec3 GOLD = vec3(1.000, 0.820, 0.530);
+  const vec3 COOL = vec3(0.490, 0.820, 1.000);
+  const vec3 PEARL = vec3(1.000, 0.960, 0.900);
+
+  vec3 src = (GOLD * (tv * bv) * 0.85 + COOL * (thh * bh) * 0.62 + PEARL * (bead * 1.10)) * shade;
+  src += PEARL * (sp * 0.85);
+  vec3 img = src * (1.0 + 0.55 * glow);
+
+  // ================================================================ 3 . darkness, warmth, the dark inside the weight
+  float gb = ss(0.0, 1.0, Y / 800.0);
+  vec3 bg = mix(vec3(0.0040, 0.0060, 0.0160), vec3(0.0010, 0.0014, 0.0042), gb);
+  float rr = length(th - vec2(900.0, 400.0));
+  bg += vec3(0.040, 0.030, 0.018) * exp(-rr / 260.0);
+  float core = 1.0 - 0.30 * exp(-pow(rr / 60.0, 2.0));
+  img = img * core + bg;
+
+  // ================================================================ 4 . motes of pearl, gathered where there is light
+  {
+    float litm = dot(img, vec3(0.30, 0.59, 0.11));
+    float s2 = 0.0;
+    for (int L = 0; L < 2; L++) {
+      float cs = (L == 0) ? 40.0 : 58.0;
+      vec2 gp = th / cs + float(L) * 17.3;
+      vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+      float hh = h21(ci + float(L) * 17.3 + 4.2);
+      vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.62;
+      float d = length(cf - off);
+      float rad = (L == 0) ? (0.034 + 0.022 * h21(ci + 1.3)) : (0.024 + 0.016 * h21(ci + 5.9));
+      float grain = (1.0 - ss(rad, rad + 0.02, d)) * step((L == 0) ? 0.58 : 0.72, hh);
+      s2 += grain * ((L == 0) ? 1.0 : 0.6) * (0.45 + 0.55 * h21(ci + 9.1));
+    }
+    img += PEARL * (s2 * clamp(litm * 2.6, 0.0, 1.0) * 0.42);
+  }
+
+  // ================================================================ 5 . finish: ACES, saturation, gamma, S-curve, vignette, grain
+  img = aces3(img * 1.06);
+  float lum = dot(img, vec3(0.30, 0.59, 0.11));
+  img = max(lum + (img - lum) * 1.15, 0.0);
+  img = pow(clamp(img, 0.0, 1.0), vec3(1.0 / 2.2));
+  img = img * img * (3.0 - 2.0 * img) * 0.46 + img * 0.54;
+  float rv = sqrt(pow((X - 900.0) / (1800.0 * 0.72), 2.0) + pow((Y - 400.0) / (800.0 * 0.72), 2.0));
+  img *= 1.0 - 0.50 * ss(0.50, 1.30, rv);
+  img += (h21(floor(gl_FragCoord.xy * 0.7)) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(img, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 68 wall painting */
 // The side walls of room LXXIV are painted in the shader itself: two tall panes of glass standing face to face
 // against the deep blue-black dark, meeting along one bright pearl seam. The 12.2 x 5.4-unit wall is worked in
@@ -6364,6 +6521,8 @@ export const NAV_CELLS = [
   { id: "r67", zone: "r67", rect: [-32.0, -20.8, -739.2, -727.0] },
   { id: "d_l6768", zone: "r68", rect: [-23.6, -22.0, -739.82, -738.42] },
   { id: "r68", zone: "r68", rect: [-32.0, -20.8, -751.8, -739.6] },
+  { id: "d_l6869", zone: "r69", rect: [-23.6, -22.0, -752.42, -751.02] },
+  { id: "r69", zone: "r69", rect: [-32.0, -20.8, -764.4, -752.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -6489,7 +6648,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -11908,7 +12067,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -739.21, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXXIV. ROOM 68 — THE RESONANCE-BETWEEN-TWO-PANES ROOM */
-  // North of the unfolded pleats of light, and the last room of the gallery: two tall panes of glass stand face to
+  // North of the unfolded pleats of light: two tall panes of glass stand face to
   // face in the deep blue-black dark and meet along one bright pearl seam — the thin air layer caught between them
   // thickens outward and light interferes in fringes of pearl, pale teal (left) and rose-amber (right), rings of a
   // standing resonance bow across the glass every 236 px, the seam is mirrored four times inside each pane, a slanted
@@ -11922,7 +12081,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H68, -752.2, -739.2, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H68, -752.2, -739.2, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H68, -752.2, -751.8, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -752.2, -751.8, H68, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 69
   // the room-68 side of the shared wall with room 67, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -739.62, -739.60, H68, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H68, H68 + 0.4, -752.2, -739.2, [], M.blackWall);   // ceiling
@@ -11986,6 +12145,85 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -745.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -745.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -751.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXXV. ROOM 69 — THE CLOTH-OF-LIGHT-BENT-BY-WEIGHT ROOM */
+  // North of the resonance between two panes, and the first room of the eighth series: a cloth of light woven of
+  // gold warp and pale blue weft on a loom tilted 9.5°, around four unseen weights strung down its middle — the
+  // heaviest in the centre — bending the light into bright Einstein rings, the cloth turned over into a dense
+  // rosette inside each ring, the threads bowing toward the weights in long arcs and distant sparkles bent into
+  // small arcs. The floor is the same cloth, quietly alive.
+  const R69 = { x0: -32.0, x1: -20.8, z0: -764.4, z1: -751.8, cx: -26.4, cz: -758.1 };
+  const H69 = 5.4;
+
+  // threshold through the doorway from room 68's north wall
+  addFloor(-23.6, -22.0, -752.2, -751.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H69, -764.8, -751.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H69, -764.8, -751.8, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H69, -764.8, -764.4, M.blackWall);                // north — the plate wall (the last room)
+  // the room-69 side of the shared wall with room 68, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -752.22, -752.20, H69, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H69, H69 + 0.4, -764.8, -751.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 69
+  {
+    const geo = new THREE.PlaneGeometry(R69.x1 - R69.x0, R69.z1 - R69.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture69, toneMapped: false }));
+    m.position.set(R69.cx, 0.006, R69.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the cloth of light bent by weight — lens equation, Einstein rings, gold warp, blue weft, sparkles
+  {
+    const wallMat = lensWeaveWallMaterial();
+    wallPanel(R69, H69, -1, wallMat);
+    wallPanel(R69, H69, 1, wallMat);
+  }
+
+  // the gold and blue light on the floor: a soft gold wash across the room and a blue-violet corner away from it
+  planeMesh(G.decal, 5.6, 5.6, glowRectMaterial(0xe8c988, 0.05, 0.5, 0.5, 2.0), { pos: [R69.cx, 0.02, R69.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.4, 3.4, glowRectMaterial(0x0c1440, 0.10, 0.5, 0.5, 1.8), { pos: [R69.cx - 2.8, 0.021, R69.cz + 3.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint pool of pearl where the heaviest ring's light rests on the floor
+  planeMesh(G.decal, 2.4, 1.4, glowSpotMaterial(0xfff0d4, 0.09, 1.6), { pos: [R69.cx, 0.023, R69.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // pearl motes drifting slowly in the light of the cloth
+  const dust69 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 6969;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R69.x0 + 0.5 + rnd() * (R69.x1 - R69.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R69.z0 + 0.6 + rnd() * (R69.z1 - R69.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xfff0d8, size: 0.032, map: tex.glow, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 69 — one focused warm pearl wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff4e2, 0.20, 1.8), { pos: [R69.cx, 2.0, -764.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 69
+  ao(-26.4, -752.23, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -758.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -758.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -764.41, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -12100,7 +12338,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -12169,6 +12407,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w66, { face: "+z", center: [-26.4, 1.62, -726.6], size: [1.8, 2.4], texture: loadTex("66") });
   addArtwork(w67, { face: "+z", center: [-26.4, 1.62, -739.2], size: [1.8, 2.4], texture: loadTex("67") });
   addArtwork(w68, { face: "+z", center: [-26.4, 1.62, -751.8], size: [1.8, 2.4], texture: loadTex("68") });
+  addArtwork(w69, { face: "+z", center: [-26.4, 1.62, -764.4], size: [1.8, 2.4], texture: loadTex("69") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -12245,6 +12484,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w66, "+z", [-28.9, 1.62, -726.588], 1.0, true);
   addMark(w67, "+z", [-28.9, 1.62, -739.188], 1.0, true);
   addMark(w68, "+z", [-28.9, 1.62, -751.788], 1.0, true);
+  addMark(w69, "+z", [-28.9, 1.62, -764.388], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -13106,6 +13346,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -751.8);
     scene.add(S); scene.add(S.target);
   }
+  // room 69 — the cloth-of-light-bent-by-weight room; a warm pearl centre light, a pale gold left light, a deep blue right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe9cc, 2.8, 20, 2); L.position.set(-26.4, 2.4, -758.1); scene.add(L);
+  L = new THREE.PointLight(0xffd58a, 1.3, 10, 2); L.position.set(-31.3, 1.6, -758.1); scene.add(L);
+  L = new THREE.PointLight(0x5f9ad8, 1.5, 10, 2); L.position.set(-21.5, 1.6, -758.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -760.9);
+    S.target.position.set(-26.4, 1.78, -764.4);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -13378,6 +13628,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a68[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
       }
       dust68.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // pearl motes drifting slowly in the light of room 69
+    {
+      const a69 = dust69.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a69.length; i += 3) {
+        const bx = dust69.base[i], by = dust69.base[i + 1], bz = dust69.base[i + 2];
+        a69[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.16;
+        a69[i + 1] = by + Math.sin(time * 0.08 + bx * 1.9) * 0.20;
+        a69[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
+      }
+      dust69.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);

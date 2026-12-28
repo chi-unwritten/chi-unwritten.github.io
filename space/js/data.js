@@ -1966,6 +1966,44 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "69",
+    slug: "work-69",
+    en: "The Cloth of Light Bent by Weight",
+    ko: "무게가 굽힌 빛의 천",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_69.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Where work 68, Resonance Between Two Panes, drew light interfering in the gap between two faces, work 69 carries that abstract thread onward and turns the eye toward the weight hidden beneath the cloth. It is neither pigment nor glass: it is a single sheet of light-threads bending under an unseen weight. The deep abstraction Ji-hwan loves meets the optics built up through the series (interference, phase, critical curves, magnification) laid into one lens equation and modelled as pure abstract form.",
+        "The picture is 1800 × 2400 px upright.",
+        "Four unseen weights — four point masses sit down the central vertical line: Einstein radius θE = 78 px at (898, 470), 150 px at (892, 760), 430 px (the heaviest) at (906, 1210), and 130 px at (886, 1760). Each is offset from the centre line by about 1.5 px so the column sways a little. The weight is drawn nowhere; it shows only in the bent cloth.",
+        "The lens equation — for every pixel θ = (X, Y) the source position β is solved backwards as β = θ − Σ θE_i²·(θ − θc_i)/|θ − θc_i|² (with a soft 1 px² core in the denominator). The cloth is sampled at β, so pixels near a weight look at distant parts of the cloth drawn in toward it. Inside the Einstein radius θ pixels see the turned-over cloth; outside, the upright cloth.",
+        "Critical curves and magnification — the lens map's Jacobian is A = I − Σ k(I − 2nnᵀ) with k = θE²/r², and the reciprocal of its determinant is the magnification μ. μ = 1/max(|det|, 0.012) climbs to 83× on the critical curve (the Einstein radius); it is capped at 30× and turned into glow = clip(μ − 1, 0, 30)^0.72 (max 11.6), lifting the light by 1 + 0.55·glow. So each weight stands as a bright ring at its Einstein radius, and the bent threads brighten as they near the weight.",
+        "The loom — the loom is centred at (900, 1200) and tilted 9.5°. Vertical threads (warp) are gold (GOLD 1.000 · 0.820 · 0.530) at 78 px spacing, horizontal threads (weft) pale blue (COOL 0.490 · 0.820 · 1.000) at 72 px. A thread's section is a core 2.3 px wide and a faint 8.5 px halo (0.32 of the core); every thread has its own brightness (0.45 + 0.55·hash; warp laid at 0.85×, weft at 0.62× so the gold is a little heavier). Where two threads cross, a pearl of 3.4 px sigma sits (PEARL 1.000 · 0.960 · 0.900, 1.10×). A 520 px cloud of light falls unevenly on the cloth (0.42 + 0.58·cloud), bright here and dim there.",
+        "Distant sparkles — 2,100 sparkles are scattered over a 3000 × 3800 px area of the source plane (from (−600, −700)) and read back by bilinear sampling at β. Points of 1.1–2.8 px and brightness 0.10–1.00 (pearl, 0.85×) stretch into short arcs where the cloth bends, and into long pulled arcs near the critical curves.",
+        "Darkness and warmth — the dark outside the cloth sinks from 0.0040 · 0.0060 · 0.0160 above to 0.0010 · 0.0014 · 0.0042 below. At the middle of the weight column (900, 1150) a very faint warmth spreads (0.040 · 0.030 · 0.018, exp(−r/520)), and within 120 px of that point the field is darkened by 0.30, hinting at the \"inside\" of the unseen weight.",
+        "Drifting motes — 2,094 tiny pearl specks chosen from 5,200 candidates weighted by the brightness beneath them (86% pinpoints of sigma 0.55–1.45 px, 11.5% soft cones of 1.5–3 px, 2.5% large cones of 3.2–7.2 px) float in front of the cloth.",
+      ],
+      ko: [
+        "68번 「두 유리판 사이의 공명」이 두 면 사이의 틈에서 빛이 간섭하는 결을 그렸다면, 제69번은 그 추상의 결을 이어받아 시선을 천 아래 숨은 무게로 옮긴다. 물감도 아니고 유리도 아니라, 빛의 실로 짜인 한 폭의 천이 보이지 않는 무게 아래에서 휘어지는 자리다. 지환님이 좋아하시는 깊이 있는 추상과 이 연작에서 다져 온 빛의 언어(간섭, 위상, 임계곡선, 증폭)를, 일반상대성이론의 렌즈 방정식 하나에 얹어 순수 추상의 조형으로 빚었다.",
+        "화면은 1800 × 2400px 세로다.",
+        "보이지 않는 무게 넷 — 화면 한가운데의 세로줄을 따라 점질량 네 개가 놓인다: (898, 470)의 아인슈타인 반지름 θE = 78px, (892, 760)의 150px, (906, 1210)의 430px(가장 무거운 하나), (886, 1760)의 130px. 각각 1.5px가량씩 가운데 선에서 비껴 있어 기둥이 아주 조금 흔들린다. 무게 자체는 어디에도 그려지지 않는다. 오직 휘어진 천으로만 보인다.",
+        "렌즈 방정식 — 모든 픽셀 θ = (X, Y)에 대해 빛이 출발한 곳 β를 β = θ − Σ θE_i²·(θ − θc_i)/|θ − θc_i|²로 거꾸로 푼다(분모에는 1px²의 부드러운 핵을 더한다). β에서 천을 샘플링하므로, 무게 근처의 픽셀은 무게 쪽으로 말려 들어간 천의 먼 곳을 바라본다. 아인슈타인 반지름 θE 안쪽의 픽셀은 천의 뒤집힌 상을, 바깥은 곧은 상을 본다.",
+        "임계곡선과 증폭 — 렌즈 사상의 야코비 행렬은 A = I − Σ k(I − 2nnᵀ), k = θE²/r²이고, 그 행렬식의 역수가 배율 μ다. μ = 1/max(|det|, 0.012)은 |det| → 0인 임계곡선(아인슈타인 반지름)에서 83배까지 치솟고, 30배에서 잘라 glow = clip(μ − 1, 0, 30)^0.72(최대 11.6)로 만든 뒤 빛을 1 + 0.55·glow배로 올린다. 그래서 무게마다 아인슈타인 반지름에 밝은 고리가 서고, 그 고리 바깥의 굽은 실들도 무게에 가까울수록 밝아진다.",
+        "천의 베틀 — 베틀의 중심은 (900, 1200)이고 9.5° 기울어 있다. 세로 실(날실)은 78px 간격의 금빛(GOLD 1.000 · 0.820 · 0.530)이고, 가로 실(씨실)은 72px 간격의 쪽빛(COOL 0.490 · 0.820 · 1.000)이다. 실 하나의 단면은 폭 2.3px의 핵과 8.5px의 옅은 번짐(핵의 0.32배)으로 이뤄지고, 실마다 저마다의 밝기를 가진다(0.45 + 0.55·hash, 날실은 0.85배, 씨실은 0.62배로 놓여 금빛이 조금 더 무겁다). 실이 서로를 가로지르는 자리에는 폭 3.4px의 진주빛 알(PEARL 1.000 · 0.960 · 0.900, 1.10배)이 맺힌다. 천 위에는 520px 크기의 구름 같은 빛이 고르지 않게 떨어져(0.42 + 0.58·cloud) 어느 자리는 밝고 어느 자리는 어둡다.",
+        "먼 별가루 — 출발면(β 평면)의 3000 × 3800px 영역(좌상단 (−600, −700))에 별가루 2,100개를 뿌려 두고, β에서 이중선형 보간으로 불러온다. 크기 1.1~2.8px, 밝기 0.10~1.00의 작은 점들(진주빛, 0.85배)이 굽은 자리에서는 짧은 호로 늘어나고, 임계곡선 근처에서 길게 잡아당겨진다.",
+        "어둠과 온기 — 천 바깥의 어둠은 위 0.0040 · 0.0060 · 0.0160에서 아래 0.0010 · 0.0014 · 0.0042로 가라앉는다. 무게 기둥의 한가운데 (900, 1150)에서는 아주 옅은 온기(0.040 · 0.030 · 0.018, exp(−r/520))가 번지고, 같은 자리 반지름 120px 안은 0.30만큼 어두워져 보이지 않는 무게의 \"속\"을 짐작하게 한다.",
+        "떠도는 미립자 — 화면 전체에 5,200개의 후보를 뿌려 그 자리의 밝기로 가중해 고른 2,094개의 아주 작은 진주빛 티끌(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.2~7.2px의 큰 고깔)이 천 앞에 떠 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -2050,12 +2088,13 @@ export const ZONES = {
   r66: { en: "LXXII · The Rotation-Beneath-Still-Water Room", ko: "LXXII · 고요한 수면 아래의 회전의 방" },
   r67: { en: "LXXIII · The Unfolded-Pleats-of-Light Room", ko: "LXXIII · 접히지 않는 빛의 주름의 방" },
   r68: { en: "LXXIV · The Resonance-Between-Two-Panes Room", ko: "LXXIV · 두 유리판 사이의 공명의 방" },
+  r69: { en: "LXXV · The Cloth-of-Light-Bent-by-Weight Room", ko: "LXXV · 무게가 굽힌 빛의 천의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-eight works in space · 2026", ko: "공간 속의 예순여덟 점 · 2026" },
+  veilLine: { en: "Sixty-nine works in space · 2026", ko: "공간 속의 예순아홉 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2164,4 +2203,5 @@ export const VIEWS = {
   work66: { pos: [-26.4, 1.58, -723.6], yaw: 0, pitch: 0.03 },
   work67: { pos: [-26.4, 1.58, -736.2], yaw: 0, pitch: 0.03 },
   work68: { pos: [-26.4, 1.58, -748.8], yaw: 0, pitch: 0.03 },
+  work69: { pos: [-26.4, 1.58, -761.4], yaw: 0, pitch: 0.03 },
 };
