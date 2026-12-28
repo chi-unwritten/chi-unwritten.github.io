@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>곡률이 돌려놓은 빛의 띠 — The Bands of Light Turned by Curvature · CHI</title>
+<style>
+  :root {
+    --deep: #04040c;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #e8c9a0;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 3, 12, .74) 0%, rgba(4, 3, 12, .46) 7%, rgba(4, 3, 12, .12) 17%,
+      rgba(4, 3, 12, 0) 24%, rgba(4, 3, 12, 0) 79%,
+      rgba(4, 3, 12, .42) 91%, rgba(4, 3, 12, .70) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 3, 12, .95), 0 0 16px rgba(4, 3, 12, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 3, 12, .95), 0 0 14px rgba(4, 3, 12, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 13.6%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 3, 12, .9), 0 0 12px rgba(4, 3, 12, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 3, 12, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(232, 201, 160, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(232, 201, 160, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(232, 201, 160, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Bands of Light Turned by Curvature: on a sphere of constant positive curvature, two families of light bands follow its geodesics, the great circles. Gold meridians converge at the upper and lower poles; pale blue geodesics meet at poles near the right and left edges, and the blue band is turned at every point by half the solid angle enclosed between the gold pole and that point — a geometric phase. Hold or drag on the bands to raise a new pole under your fingertip, so the light bends toward your hand; tap to send a wave of light across the sphere, to meet again at a point on the far side. The Holonomy slider turns the blue family from aligned to a full turn. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 70</div>
+    <div class="nm">곡률이 돌려놓은 빛의 띠 <span>· The Bands of Light Turned by Curvature</span></div>
+  </div>
+  <div id="hint">빛의 띠를 누르거나 끌어 보세요 — 손끝에 새 극이 솟아 띠가 손끝을 향해 휘어요 · 가볍게 두드리면 빛의 물결이 떠나 구의 반대편 한 점에서 다시 모입니다</div>
+  <div id="hint-en">hold or drag on the bands — a new pole rises under your fingertip and the light bends toward it · tap to send a wave of light across the sphere, to meet again at a point on the far side</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New light</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Holonomy — from aligned to a full turn"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Holonomy</div>
+    <div class="axis-ends" id="axis-val">half-turn</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Bands of Light Turned by Curvature (곡률이 돌려놓은 빛의 띠), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A sphere of radius R = 1000 px — constant positive curvature K = 1/R² —
+     read through a stereographic chart. Its geodesics are great circles: two
+     pencils of them, gold (84 meridians through the poles at (768, 259) and
+     (1046, 2242)) and pale blue (56 geodesics through poles at (1734, 863)
+     and (−130, 1616), the latter off the left edge). Every pixel looks up its
+     sphere point p and the azimuth φ around each axis: a band is a meridian
+     φ = const, and its distance on the sphere is R·sinψ·Δφ. Light gathers at
+     the poles (1/sinψ) where the parallel bundle refocuses. The blue band is
+     turned at every point by holonomy·π(1 − cosψ_A) — the geometric phase of
+     the cap enclosed between the gold pole and that point (Gauss–Bonnet).
+
+     Hold / drag: a new pole rises under your fingertip — a small fan of pearl
+     geodesics unfolds around the hand and the light bends toward it.
+     Tap: a wavefront of light leaves the tapped point; on the far side, half a
+     circumference πR away, it closes back into a point at the antipode.
+     HOLONOMY: turns the blue family from aligned (0) to a full turn (360°).
+     Sound stays off until you turn it on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor;
+  var atan2 = Math.atan2;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4) & still-plate px space
+  var UW = 1200, UH = 1600;            // logical units of the screen
+  var SW = 1800, SH = 2400;            // the still plate's coordinate space (px) — ×1.5 of units
+  var PS = 1.5;                        // units → px
+
+  // ------------------------------------------------------------ the curved world
+  var CX = 900.0, CY = 1200.0;         // centre of the chart (px)
+  var R = 1000.0;                      // radius of the sphere in plate px → curvature K = 1/R²
+  var NA = 84, NB = 56;                // gold meridians · blue geodesics
+  var PA = [767.8, 259.3];             // chart poles (px) of the two axes
+  var PB = [1734.4, 862.7];
+  var AMPA = 0.80, AMPB = 0.62;
+  var K_A = NA / TAU, K_B = NB / TAU;  // cycles per radian of azimuth
+  var DA_SC = R * TAU / NA;            // px per cycle of azimuth at sinψ = 1 (gold)
+  var DB_SC = R * TAU / NB;            // (blue)
+
+  // ------------------------------------------------------------ palette (linear)
+  var GOLD = [1.000, 0.820, 0.530];
+  var COOL = [0.490, 0.820, 1.000];
+  var PEARL = [1.000, 0.960, 0.900];
+  var BG_TOP = [0.0040, 0.0060, 0.0160], BG_BOT = [0.0010, 0.0014, 0.0042];
+
+  // ------------------------------------------------------------ the living motions
+  var WA = 0.0080;                     // the gold family drifts around its axis (rad/s)
+  var WB = -0.0065;                    // the blue family drifts the other way
+  var HOLO_BREATH = 0.012;             // the geometric phase breathes ±
+  var SPIN_HAND = 0.055;               // the new pole's fan turns slowly (rad/s)
+
+  // the fingertip's new pole
+  var NH = 16;                         // pearl geodesics in the new fan
+  var AMPH = 0.66, HAND_WIN = 470.0;   // px window of the fan (313 units)
+  var K_H = NH / TAU, DH_SC = R * TAU / NH;
+
+  // the wavefront of a tap
+  var T_RING = 3.4;                    // seconds to cross half the sphere (πR)
+  var RING_V = PI * R / T_RING;        // px per second along the sphere
+  var RING_W = 4.6;                    // sigma of the ring (px on the sphere)
+  var RING_AMP = 2.6;
+
+  // ------------------------------------------------------------ small helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+  function h1(n, a) { var v = sin(n * 127.1 + a * 311.7) * 43758.5453; return v - floor(v); }
+  function aces(x) { return Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))); }
+
+  // chart pole (px) → unit axis on the sphere
+  function axisFromChart(px, py) {
+    var ax = (px - CX) / R, ay = (py - CY) / R, t2 = ax * ax + ay * ay, inv = 1 / (1 + t2);
+    return [2 * ax * inv, 2 * ay * inv, (1 - t2) * inv];
+  }
+  // orthonormal pair perpendicular to a: e1 horizontal in the chart, e2 = a × e1
+  function axisBasis(a) {
+    var x1 = -a[1], y1 = a[0], z1 = 0.0;
+    var n1 = sqrt(x1 * x1 + y1 * y1);
+    if (n1 < 1e-7) { x1 = 1; y1 = 0; z1 = 0; n1 = 1; }
+    x1 /= n1; y1 /= n1; z1 /= n1;
+    return [x1, y1, z1, a[1] * z1 - a[2] * y1, a[2] * x1 - a[0] * z1, a[0] * y1 - a[1] * x1];
+  }
+
+  // ============================================================ look-up tables
+  // thread profile: core 2.2 px + halo 8.0 px (0.30), sampled every 0.25 px out to 48 px
+  var TL_N = 192, TL = new Float32Array(TL_N + 1);
+  for (var i1 = 0; i1 <= TL_N; i1++) {
+    var dth = i1 / 4.0;
+    TL[i1] = exp(-(dth / 2.2) * (dth / 2.2)) + 0.30 * exp(-(dth / 8.0) * (dth / 8.0));
+  }
+  // the fingertip's fan: a narrower pearl thread — core 2.0 px + halo 6.5 px (0.28)
+  var TLH = new Float32Array(TL_N + 1);
+  for (i1 = 0; i1 <= TL_N; i1++) {
+    var dth2 = i1 / 4.0;
+    TLH[i1] = exp(-(dth2 / 2.0) * (dth2 / 2.0)) + 0.28 * exp(-(dth2 / 6.5) * (dth2 / 6.5));
+  }
+  // pearl where two bands cross: exp(−(d/3.4)²) for d = 0..20 px every 0.25 px
+  var BL_N = 80, BL = new Float32Array(BL_N + 1);
+  for (i1 = 0; i1 <= BL_N; i1++) BL[i1] = exp(-(i1 / 4.0 / 3.4) * (i1 / 4.0 / 3.4));
+  // ring profile exp(−x²), x = 0..3.2 every 0.025
+  var RL_N = 128, RL = new Float32Array(RL_N + 1);
+  for (i1 = 0; i1 <= RL_N; i1++) RL[i1] = exp(-(i1 / 40.0) * (i1 / 40.0));
+  // light gathering toward a pole: glow(sinψ) = clip(1/(sinψ+0.05) − 0.9, 0, 12)^0.75
+  var GLAW = new Float32Array(256);
+  for (i1 = 0; i1 < 256; i1++) {
+    var s0 = i1 / 255.0;
+    GLAW[i1] = Math.pow(clamp(1.0 / (s0 + 0.05) - 0.9, 0, 12), 0.75);
+  }
+  // every band has its own brightness — the same hash as the still plate
+  var BA = new Float32Array(NA), BB = new Float32Array(NB), BH = new Float32Array(NH);
+  for (i1 = 0; i1 < NA; i1++) BA[i1] = 0.30 + 0.70 * Math.pow(h1(i1, 1.3 + PA[0] * 0.013), 1.35);
+  for (i1 = 0; i1 < NB; i1++) BB[i1] = 0.30 + 0.70 * Math.pow(h1(i1, 4.1 + PB[0] * 0.013), 1.35);
+  for (i1 = 0; i1 < NH; i1++) BH[i1] = 0.42 + 0.58 * h1(i1, 7.7 + 0.013 * 0.0);
+  // tone map: linear v → aces(v·1.06) → gamma 1/2.2 → gentle S-curve (0.46 · 0.54)
+  var TONE_N = 2048, TONE_MAXV = 3.0, TONE_G = TONE_N / TONE_MAXV;
+  var LUT_TONE = new Uint8Array(TONE_N + 1);
+  for (i1 = 0; i1 <= TONE_N; i1++) {
+    var tv0 = i1 / TONE_G;
+    var ac0 = aces(tv0 * 1.06);
+    var gm0 = Math.pow(ac0, 1 / 2.2);
+    var sc0 = gm0 * gm0 * (3 - 2 * gm0) * 0.46 + gm0 * 0.54;
+    LUT_TONE[i1] = Math.round(clamp(sc0, 0, 1) * 255);
+  }
+  var GOLDR = GOLD[0], GOLDG = GOLD[1], GOLDB = GOLD[2];
+  var COOLR = COOL[0], COOLG = COOL[1], COOLB = COOL[2];
+  var PEARLR = PEARL[0], PEARLG = PEARL[1], PEARLB = PEARL[2];
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0, MIN_RES = 0.5;
+
+  var fbuf = document.createElement("canvas"), fctx = fbuf.getContext("2d");
+  var fimg = null, fdata = null;
+  var bb1 = document.createElement("canvas"), bb2 = document.createElement("canvas");
+  var bb1ctx = bb1.getContext("2d"), bb2ctx = bb2.getContext("2d");
+
+  var GW = 0, GH = 0, cellX = 1, cellY = 1, N = 0;
+  // per-cell static fields (built once per level)
+  var TA, TB, UA, DAA, DAB, GIA, GIB, PXK, PYK, PZK, BGR, BGG, BGB, VIG, CF, lumK, FX, FY;
+  var staticKey = "";
+
+  // ------------------------------------------------------------ interaction state
+  var simT = 0;
+  var holoBase = 0.5;                       // default: the geometric phase — a half turn at the far pole (180°)
+  var dHoloNow = 0.5, dHoloM = 0, dSpinA = 0, dSpinB = 0, dGlowMul = 0.55;
+  var charge = 0;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var handOn = false;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var rings = [];                           // { x, y (px), t0, ptx, pty, ptz }
+  var tapCount = 0, flash = 0;
+  var meanLum = 0, contrast = 0;
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 480, moteSprite = null;
+
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,248,236,1)");
+    rg.addColorStop(0.20, "rgba(255,230,196,0.90)");
+    rg.addColorStop(0.45, "rgba(232,190,140,0.36)");
+    rg.addColorStop(0.75, "rgba(200,150,100,0.09)");
+    rg.addColorStop(1.0, "rgba(180,130,80,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ static fields (once per level)
+  function levelGrid(level) { return [396, 324, 264, 216][level] || 216; }
+
+  function buildStatic() {
+    GW = levelGrid(lvl); GH = Math.round(GW * 4 / 3);
+    N = GW * GH; cellX = SW / GW; cellY = SH / GH;
+    TA = new Float32Array(N); TB = new Float32Array(N); UA = new Float32Array(N);
+    DAA = new Float32Array(N); DAB = new Float32Array(N);
+    GIA = new Uint8Array(N); GIB = new Uint8Array(N);
+    PXK = new Float32Array(N); PYK = new Float32Array(N); PZK = new Float32Array(N);
+    BGR = new Float32Array(N); BGG = new Float32Array(N); BGB = new Float32Array(N);
+    VIG = new Float32Array(N); CF = new Float32Array(N);
+    lumK = new Float32Array(N);
+    FX = new Float32Array(GW); FY = new Float32Array(GH);
+    for (var ii = 0; ii < GW; ii++) FX[ii] = (ii + 0.5) * cellX;
+    for (var jj = 0; jj < GH; jj++) FY[jj] = (jj + 0.5) * cellY;
+
+    var aA = axisFromChart(PA[0], PA[1]), bA = axisBasis(aA);
+    var aB = axisFromChart(PB[0], PB[1]), bB = axisBasis(aB);
+    var a0x = aA[0], a0y = aA[1], a0z = aA[2];
+    var e1ax = bA[0], e1ay = bA[1], e1az = bA[2], e2ax = bA[3], e2ay = bA[4], e2az = bA[5];
+    var e1bx = bB[0], e1by = bB[1], e1bz = bB[2], e2bx = bB[3], e2by = bB[4], e2bz = bB[5];
+
+    for (var j = 0; j < GH; j++) {
+      var Y = FY[j];
+      var dc = ss(0, 1, Y / SH);
+      var bgr0 = BG_TOP[0] * (1 - dc) + BG_BOT[0] * dc;
+      var bgg0 = BG_TOP[1] * (1 - dc) + BG_BOT[1] * dc;
+      var bgb0 = BG_TOP[2] * (1 - dc) + BG_BOT[2] * dc;
+      for (var i = 0; i < GW; i++) {
+        var X = FX[i];
+        var k = j * GW + i;
+        // ---- the sphere point under this pixel (stereographic chart)
+        var u = (X - CX) / R, v = (Y - CY) / R, dd = 1 + u * u + v * v;
+        var pxv = 2 * u / dd, pyv = 2 * v / dd, pzv = (1 - u * u - v * v) / dd;
+        PXK[k] = pxv; PYK[k] = pyv; PZK[k] = pzv;
+        // ---- gold meridians: azimuth around axis A
+        var c1 = pxv * e1ax + pyv * e1ay + pzv * e1az;
+        var c2 = pxv * e2ax + pyv * e2ay + pzv * e2az;
+        var sa = sqrt(c1 * c1 + c2 * c2);
+        TA[k] = K_A * atan2(c1, c2);
+        DAA[k] = DA_SC * sa;
+        var gi = (sa * 255) | 0; if (gi > 255) gi = 255; GIA[k] = gi;
+        var ca = pxv * a0x + pyv * a0y + pzv * a0z;
+        // ---- blue geodesics + the geometric phase of the cap A→p
+        c1 = pxv * e1bx + pyv * e1by + pzv * e1bz;
+        c2 = pxv * e2bx + pyv * e2by + pzv * e2bz;
+        var sb = sqrt(c1 * c1 + c2 * c2);
+        TB[k] = K_B * atan2(c1, c2);
+        DAB[k] = DB_SC * sb;
+        gi = (sb * 255) | 0; if (gi > 255) gi = 255; GIB[k] = gi;
+        UA[k] = K_B * PI * (1.0 - ca);
+        // ---- the dark, vignette, the light that falls unevenly on the sphere
+        BGR[k] = bgr0; BGG[k] = bgg0; BGB[k] = bgb0;
+        var vx = (X - SW * 0.5) / (SW * 0.72), vy = (Y - SH * 0.5) / (SH * 0.72);
+        VIG[k] = 1 - 0.50 * ss(0.50, 1.30, sqrt(vx * vx + vy * vy));
+        var cfv = 0.5 + 0.26 * sin(X * 0.00205 + 0.9) + 0.22 * sin(Y * 0.00185 + 2.1)
+          + 0.16 * sin((X * 0.7 - Y * 0.9) * 0.0016 + 0.3) + 0.12 * sin((X + Y) * 0.0029 + 1.7);
+        CF[k] = 0.34 + 0.66 * clamp(0.18 + 0.82 * cfv, 0, 1);
+      }
+    }
+
+    fbuf.width = GW; fbuf.height = GH;
+    fimg = fctx.createImageData(GW, GH);
+    fdata = fimg.data;
+    for (var kk2 = 0; kk2 < N; kk2++) fdata[kk2 * 4 + 3] = 255;
+    bb1.width = max(2, GW >> 2); bb1.height = max(2, GH >> 2);
+    bb2.width = max(2, GW >> 1); bb2.height = max(2, GH >> 1);
+    staticKey = lvl + "x" + GW;
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    var hvx = (handX - handPX) / Math.max(dt, 1e-3), hvy = (handY - handPY) / Math.max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.4 : 3.2));
+    if (!ptr.down && charge < 0.004) charge = 0;
+
+    for (var si = rings.length - 1; si >= 0; si--) {
+      if (simT - rings[si].t0 > T_RING) rings.splice(si, 1);
+    }
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+  }
+
+  // ============================================================ motes
+  // the four poles in screen units — the dust turns around them
+  var POLES_U = (function () {
+    var dx = PA[0] - CX, dy = PA[1] - CY, r2 = dx * dx + dy * dy, f = R * R / r2;
+    return [
+      [PA[0] / PS, PA[1] / PS, 150.0],
+      [(CX - f * dx) / PS, (CY - f * dy) / PS, 150.0],
+      [PB[0] / PS, PB[1] / PS, 150.0],
+      [-130.2 / PS, 1616.2 / PS, 150.0]
+    ];
+  })();
+
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(7017);
+    var frac = [0.95, 0.85, 0.74, 0.62][lvl]; if (frac === undefined) frac = 0.62;
+    var n = Math.round(NMOTE * frac);
+    for (var i = 0; i < n; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng(), lit: 0 };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function lumSample(ux, uy) {
+    var i = floor(ux * PS / cellX), j = floor(uy * PS / cellY);
+    if (i < 0) i = 0; else if (i >= GW) i = GW - 1;
+    if (j < 0) j = 0; else if (j >= GH) j = GH - 1;
+    return lumK[j * GW + i];
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      var fx = (hash2(i * 1.7, t * 0.55) - 0.5) * 5 - 2.6;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.55) - 0.5) * 5 - 4.8;
+      // the poles draw the dust around them
+      for (var m = 0; m < 4; m++) {
+        var M = POLES_U[m];
+        var mdx = p.x - M[0], mdy = p.y - M[1];
+        var d2 = mdx * mdx + mdy * mdy;
+        var g = (M[2] * M[2]) / (d2 + M[2] * M[2]);
+        if (g > 0.03) {
+          var dr = sqrt(d2) + 1e-3;
+          var sp = 14.0 * g * (1 + 0.22 * sin(t * 0.21 + m * 1.7));
+          fx += (-mdy / dr) * sp - (mdx / dr) * sp * 0.35;
+          fy += (mdx / dr) * sp - (mdy / dr) * sp * 0.35;
+        }
+      }
+      if (handOn) {
+        var dx = p.x - handX, dy = p.y - handY;
+        var d = sqrt(dx * dx + dy * dy);
+        if (d < 190 && d > 0.5) {
+          var hf = 1 - d / 190;
+          var sh = (40 + 0.55 * handSpeed) * hf * charge;
+          fx += (-dy / d) * sh; fy += (dx / d) * sh;
+          fx += handVX * hf * 1.6; fy += handVY * hf * 1.6;
+        }
+      }
+      var kk = min(1, dt * 2.2);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+      p.lit = lumSample(p.x, p.y) * 1.5 + 0.05;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = min(1, p.lit) * p.b * (0.85 + 0.15 * sin(p.ph)) * boost;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis * 0.9);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ render
+  var tLoop = 0, tDraw = 0;
+
+  // the fingertip's new pole — its basis is rebuilt each frame from the hand
+  var hE1x = 1, hE1y = 0, hE1z = 0, hE2x = 0, hE2y = 1, hE2z = 0;
+  var hpx = 900, hpy = 1200, hi0 = 0, hi1 = -1, hj0 = 0, hj1 = -1, hSpin = 0, hUse = false;
+
+  function render() {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+
+    dSpinA = K_A * WA * simT;
+    dSpinB = K_B * WB * simT;
+    dHoloNow = clamp(holoBase + HOLO_BREATH * sin(simT * 0.21) + 0.004 * sin(simT * 0.47 + 0.8), 0, 1);
+    dGlowMul = 0.55 * (1 + 0.10 * sin(simT * 0.19) + 0.04 * sin(simT * 0.41 + 0.7));
+    var holoNow = dHoloNow, spinA = dSpinA, spinB = dSpinB, glowMul = dGlowMul;
+
+    hUse = charge > 0.01;
+    if (hUse) {
+      hpx = handX * PS; hpy = handY * PS;
+      var ah = axisFromChart(hpx, hpy), bh = axisBasis(ah);
+      hE1x = bh[0]; hE1y = bh[1]; hE1z = bh[2];
+      hE2x = bh[3]; hE2y = bh[4]; hE2z = bh[5];
+      hi0 = clamp(floor((hpx - HAND_WIN) / cellX), 0, GW - 1);
+      hi1 = clamp(floor((hpx + HAND_WIN) / cellX), 0, GW - 1);
+      hj0 = clamp(floor((hpy - HAND_WIN) / cellY), 0, GH - 1);
+      hj1 = clamp(floor((hpy + HAND_WIN) / cellY), 0, GH - 1);
+      hSpin = K_H * SPIN_HAND * simT;
+    }
+
+    // ---- the wavefronts of taps
+    var nr = rings.length, nq;
+    var rX = [], rY = [], rZ = [], rCos = [], rInv = [], rAmp = [];
+    for (nq = 0; nq < nr; nq++) {
+      var rg = rings[nq];
+      var age = simT - rg.t0;
+      var rho = RING_V * age;
+      if (rho >= PI * R - 0.5) { rX.push(0); rY.push(0); rZ.push(0); rCos.push(9); rInv.push(0); rAmp.push(0); continue; }
+      var sinT = sin(rho / R), cosT = cos(rho / R);
+      var wDot = max(sinT * RING_W / R, 1e-5);
+      var foc = clamp(1.0 / (sinT + 0.08) - 0.55, 0, 8.0);
+      var amp = RING_AMP * foc * (0.50 + 0.50 * (1 - age / T_RING));
+      rX.push(rg.ptx); rY.push(rg.pty); rZ.push(rg.ptz);
+      rCos.push(cosT); rInv.push(1.0 / wDot); rAmp.push(amp);
+    }
+    var ringActive = nr > 0;
+
+    var d_ = fdata;
+    var w = GW, h = GH;
+    var sumL = 0, sumL2 = 0;
+    var fl = 1 + 0.06 * flash;
+    var i, j, k, idx;
+    var sA, fA, dfA, distA, tvA, biA, giA, lightA, sB, fB, dfB, distB, tvB, biB, giB, lightB;
+    var bi, bd, cfa, sr, sg, sb;
+    var lh, c1, c2, sh, phh, sH, fH, dfH, dH, tih, tvH, idxH, biH, gih, dxh, dyh, rxh, fadeH;
+    var dot, xr, rl;
+    var R8, G8, B8, lum, lumv, r_, g_, b_, ir, ig, ib;
+
+    for (j = 0; j < h; j++) {
+      var inJ = hUse && j >= hj0 && j <= hj1;
+      var Y = FY[j];
+      k = j * w;
+      for (i = 0; i < w; i++, k++) {
+        cfa = CF[k];
+
+        // ---- gold meridians: s = K_A·φ_A + drift
+        sA = TA[k] + spinA;
+        fA = sA - floor(sA); dfA = fA < 0.5 ? fA : 1 - fA;
+        distA = DAA[k] * dfA;
+        var ti = (distA * 4) | 0; if (ti > TL_N) ti = TL_N; tvA = TL[ti];
+        idx = floor(sA + 0.5); biA = idx % NA; if (biA < 0) biA += NA; biA = BA[biA];
+        lightA = tvA * biA * AMPA * cfa * (1 + glowMul * GLAW[GIA[k]]);
+
+        // ---- blue geodesics: turned by the geometric phase of the cap A→p
+        sB = TB[k] + holoNow * UA[k] + spinB;
+        fB = sB - floor(sB); dfB = fB < 0.5 ? fB : 1 - fB;
+        distB = DAB[k] * dfB;
+        var tj = (distB * 4) | 0; if (tj > TL_N) tj = TL_N; tvB = TL[tj];
+        idx = floor(sB + 0.5); biB = idx % NB; if (biB < 0) biB += NB; biB = BB[biB];
+        lightB = tvB * biB * AMPB * cfa * (1 + glowMul * GLAW[GIB[k]]);
+
+        // ---- pearls where the two families cross
+        var b1 = (distA * 4) | 0; if (b1 > BL_N) b1 = BL_N;
+        var b2 = (distB * 4) | 0; if (b2 > BL_N) b2 = BL_N;
+        bd = BL[b1] * BL[b2] * 1.55 * cfa;
+
+        sr = GOLDR * lightA + COOLR * lightB + PEARLR * bd;
+        sg = GOLDG * lightA + COOLG * lightB + PEARLG * bd;
+        sb = GOLDB * lightA + COOLB * lightB + PEARLB * bd;
+
+        // ---- the fingertip's new pole: a fan of pearl geodesics around the hand
+        if (inJ && i >= hi0 && i <= hi1) {
+          dxh = FX[i] - hpx; dyh = Y - hpy;
+          rxh = sqrt(dxh * dxh + dyh * dyh);
+          if (rxh < HAND_WIN) {
+            fadeH = 1 - ss(0.50 * HAND_WIN, HAND_WIN, rxh);
+            c1 = PXK[k] * hE1x + PYK[k] * hE1y + PZK[k] * hE1z;
+            c2 = PXK[k] * hE2x + PYK[k] * hE2y + PZK[k] * hE2z;
+            sh = sqrt(c1 * c1 + c2 * c2);
+            phh = atan2(c1, c2);
+            sH = K_H * phh + hSpin;
+            fH = sH - floor(sH); dfH = fH < 0.5 ? fH : 1 - fH;
+            dH = DH_SC * sh * dfH;
+            tih = (dH * 4) | 0; if (tih > TL_N) tih = TL_N; tvH = TLH[tih];
+            idxH = floor(sH + 0.5); biH = idxH % NH; if (biH < 0) biH += NH; biH = BH[biH];
+            gih = (sh * 255) | 0; if (gih > 255) gih = 255;
+            lh = tvH * biH * AMPH * cfa * fadeH * charge * (1 + glowMul * GLAW[gih]);
+            sr += PEARLR * lh; sg += PEARLG * lh; sb += PEARLB * lh;
+          }
+        }
+
+        // ---- the wavefront of a tap: a circle on the sphere, closing at the antipode
+        if (ringActive && rInv[0] > 0) {
+          for (nq = 0; nq < nr; nq++) {
+            if (rInv[nq] <= 0) continue;
+            dot = PXK[k] * rX[nq] + PYK[k] * rY[nq] + PZK[k] * rZ[nq] - rCos[nq];
+            if (dot < 0) dot = -dot;
+            xr = dot * rInv[nq];
+            if (xr < 3.2) {
+              rl = RL[(xr * 40) | 0] * rAmp[nq];
+              sr += PEARLR * rl; sg += PEARLG * rl; sb += PEARLB * rl;
+            }
+          }
+        }
+
+        r_ = (sr + BGR[k]) * VIG[k] * fl;
+        g_ = (sg + BGG[k]) * VIG[k] * fl;
+        b_ = (sb + BGB[k]) * VIG[k] * fl;
+
+        ir = (r_ * TONE_G) | 0; if (ir > TONE_N) ir = TONE_N; else if (ir < 0) ir = 0;
+        ig = (g_ * TONE_G) | 0; if (ig > TONE_N) ig = TONE_N; else if (ig < 0) ig = 0;
+        ib = (b_ * TONE_G) | 0; if (ib > TONE_N) ib = TONE_N; else if (ib < 0) ib = 0;
+        R8 = LUT_TONE[ir]; G8 = LUT_TONE[ig]; B8 = LUT_TONE[ib];
+        lum = R8 * 0.30 + G8 * 0.59 + B8 * 0.11;
+        R8 = lum + (R8 - lum) * 1.15; G8 = lum + (G8 - lum) * 1.15; B8 = lum + (B8 - lum) * 1.15;
+        if (R8 > 255) R8 = 255; else if (R8 < 0) R8 = 0;
+        if (G8 > 255) G8 = 255; else if (G8 < 0) G8 = 0;
+        if (B8 > 255) B8 = 255; else if (B8 < 0) B8 = 0;
+        idx = k * 4;
+        d_[idx] = R8; d_[idx + 1] = G8; d_[idx + 2] = B8;
+        lumv = (R8 * 0.30 + G8 * 0.59 + B8 * 0.11) / 255;
+        lumK[k] = lumv;
+        sumL += lumv; sumL2 += lumv * lumv;
+      }
+    }
+    meanLum = sumL / N;
+    var varL = sumL2 / N - meanLum * meanLum;
+    contrast = sqrt(varL > 0 ? varL : 0);
+
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    fctx.putImageData(fimg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(fbuf, 0, 0, cw, chh);
+    // soft bloom: quarter → half → full, added with "lighter"
+    bb1ctx.imageSmoothingEnabled = true; bb1ctx.globalCompositeOperation = "source-over"; bb1ctx.globalAlpha = 1;
+    bb1ctx.drawImage(fbuf, 0, 0, bb1.width, bb1.height);
+    bb2ctx.imageSmoothingEnabled = true; bb2ctx.globalCompositeOperation = "source-over"; bb2ctx.globalAlpha = 1;
+    bb2ctx.clearRect(0, 0, bb2.width, bb2.height);
+    bb2ctx.drawImage(bb1, 0, 0, bb2.width, bb2.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.26;
+    ctx.drawImage(bb2, 0, 0, cw, chh);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+
+    // overlay in unit space
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    drawMotes();
+
+    if (charge > 0.02) {
+      var hr = 44.0 * (0.5 + 0.5 * charge);
+      var hg = ctx.createRadialGradient(handX, handY, hr * 0.10, handX, handY, hr);
+      var ha = 0.22 * charge;
+      hg.addColorStop(0.0, "rgba(255,244,228," + (ha * 0.55).toFixed(3) + ")");
+      hg.addColorStop(0.55, "rgba(255,232,206," + (ha * 0.20).toFixed(3) + ")");
+      hg.addColorStop(0.85, "rgba(255,222,196," + (ha * 0.09).toFixed(3) + ")");
+      hg.addColorStop(1.0, "rgba(255,210,170,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(255,240,220," + (0.26 * charge).toFixed(3) + ")";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 0.9, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (_p0) { tLoop += (_p1 - _p0 - tLoop) * 0.08; tDraw += (performance.now() - _p1 - tDraw) * 0.08; }
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null, droneGain = null, droneOsc = null;
+    var brushGate = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // the turning sphere: a low breath of filtered noise
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 300; bedFilt.Q.value = 0.6;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.05;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      // the hum of curvature: 65.4 · 98.0 · 130.8 Hz, slowly beating
+      droneGain = ac.createGain(); droneGain.gain.value = 0.030; droneGain.connect(master);
+      var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = 65.41; o1.connect(droneGain); o1.start();
+      var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = 98.0;
+      var g2 = ac.createGain(); g2.gain.value = 0.55; o2.connect(g2); g2.connect(droneGain); o2.start();
+      droneOsc = ac.createOscillator(); droneOsc.type = "sine"; droneOsc.frequency.value = 130.81;
+      var g3 = ac.createGain(); g3.gain.value = 0.30; droneOsc.connect(g3); g3.connect(droneGain); droneOsc.start();
+      // the thin shimmer of dust over the bands
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 5200; shFilt.Q.value = 1.2;
+      shGain = ac.createGain(); shGain.gain.value = 0.005;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sw = 0.5 + 0.4 * sin(simT * 0.09) + 0.16 * sin(simT * 0.27 + 1.2);
+      bedGain.gain.setTargetAtTime(0.026 + 0.038 * sw, t, 0.7);
+      bedFilt.frequency.setTargetAtTime(230 + 150 * sw + 40 * dHoloNow, t, 0.8);
+      droneGain.gain.setTargetAtTime(0.016 + 0.014 * sw + 0.010 * dHoloNow, t, 0.9);
+      if (droneOsc) droneOsc.frequency.setTargetAtTime(130.81 + 24.0 * dHoloNow, t, 1.2);
+      var sf = 4700 + 1200 * (1 - dHoloNow) + 260 * sin(simT * 0.15) + 90 * sin(simT * 0.41 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.0025 + 0.0060 * dHoloNow) * (0.6 + 0.4 * sin(simT * 0.11 + 1.0)), t, 0.7);
+      if (handOn && handSpeed > 26) {
+        if (t > brushGate) {
+          brushGate = t + 0.07 + Math.random() * 0.10;
+          brush(min(1, handSpeed / 420));
+        }
+      }
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1600 + Math.random() * 1600; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.018 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function pressTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // a new pole rises: 176 → 352 Hz, with a soft swell of air
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(176, t);
+      o.frequency.exponentialRampToValueAtTime(352, t + 0.70);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.085, t + 0.10);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.97);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(264, t);
+      o2.frequency.exponentialRampToValueAtTime(528, t + 0.65);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.028, t + 0.12);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.70);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.72);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(300, t);
+      f.frequency.exponentialRampToValueAtTime(900, t + 0.6); f.Q.value = 0.7;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.040, t + 0.08);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      s.connect(f); f.connect(g3); g3.connect(master); s.start(t, Math.random() * 1.2, 0.70);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(330, t);
+      o.frequency.exponentialRampToValueAtTime(165, t + 0.28);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.030, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.38);
+    }
+    function tapTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // a wave leaves: a bright ping at 587 · 880 · 1318 Hz, then the return ping on the far side
+      var f0 = [587.33, 880.0, 1318.5], a0 = [0.075, 0.050, 0.024], d0 = [0.70, 0.50, 0.32];
+      for (var i = 0; i < 3; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(f0[i], t);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a0[i], t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d0[i]);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + d0[i] + 0.02);
+      }
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(3200, t);
+      f.frequency.exponentialRampToValueAtTime(1000, t + 0.4); f.Q.value = 0.8;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.045, t + 0.02);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.55);
+      // the wave closes again at the antipode — an octave lower, T_RING later
+      var tr = t + T_RING;
+      var f1 = [293.66, 440.0, 659.25], a1 = [0.050, 0.034, 0.016], d1 = [0.80, 0.60, 0.40];
+      for (i = 0; i < 3; i++) {
+        var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(f1[i], tr);
+        var g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.0001, tr); g2.gain.exponentialRampToValueAtTime(a1[i], tr + 0.008);
+        g2.gain.exponentialRampToValueAtTime(0.0001, tr + d1[i]);
+        o2.connect(g2); g2.connect(master); o2.start(tr); o2.stop(tr + d1[i] + 0.02);
+      }
+    }
+    function newLight() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(160, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, brush: brush, pressTone: pressTone, liftTone: liftTone, tapTone: tapTone, newLight: newLight };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  function applyLevel() { buildStatic(); initMotes(); render(); }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    render();
+  }
+
+  function newLight() {
+    holoBase = 0.5;
+    charge = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    rings.length = 0; tapCount = 0; flash = 0; simT = 0;
+    lvl = 0; resScale = 1;
+    buildStatic(); initMotes(); syncAxis(); layout();
+    Sound.newLight();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-bands-turned-by-curvature.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    hideHint();
+    Sound.pressTone();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    if (wasTap) tapAt(handX, handY);
+    else Sound.liftTone();
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function tapAt(x, y) {
+    tapCount++;
+    flash = 0.8;
+    // the sphere point under the tap → the wavefront starts there and closes at its antipode
+    var X = x * PS, Y = y * PS;
+    var u = (X - CX) / R, v = (Y - CY) / R, dd = 1 + u * u + v * v;
+    rings.push({ x: X, y: Y, t0: simT, ptx: 2 * u / dd, pty: 2 * v / dd, ptz: (1 - u * u - v * v) / dd });
+    if (rings.length > 3) rings.shift();
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 360) {
+        var f = (1 - d / 360);
+        var sp = (70 + 240 * hash2(i * 2.7 + 1.3, tapCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.tapTone();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ HOLONOMY slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function holoLabel(v) {
+    if (v < 0.03) return "aligned";
+    if (v > 0.97) return "full turn";
+    if (Math.abs(v - 0.5) < 0.04) return "half-turn";
+    return Math.round(v * 360) + "°";
+  }
+  function syncAxis() {
+    if (!knob) return;
+    knob.style.left = (holoBase * 100).toFixed(1) + "%";
+    axisVal.textContent = holoLabel(holoBase);
+    axis.setAttribute("aria-valuenow", Math.round(holoBase * 100));
+  }
+  function setHolo(v) {
+    holoBase = clamp(v, 0, 1);
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    setHolo((e.clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = holoBase;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setHolo(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newLight);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe (shares the exact formulas of the loop)
+  function probeAt(ux, uy) {
+    var X = ux * PS, Y = uy * PS;
+    var i = clamp(floor(X / cellX), 0, GW - 1), j = clamp(floor(Y / cellY), 0, GH - 1);
+    var k = j * GW + i;
+    var cfa = CF[k];
+    var sA = TA[k] + dSpinA;
+    var fA = sA - floor(sA), dfA = fA < 0.5 ? fA : 1 - fA;
+    var distA = DAA[k] * dfA;
+    var ti = (distA * 4) | 0; if (ti > TL_N) ti = TL_N;
+    var tvA = TL[ti];
+    var idxA = floor(sA + 0.5), mA = idxA % NA; if (mA < 0) mA += NA;
+    var biA = BA[mA], glA = GLAW[GIA[k]];
+    var lightA = tvA * biA * AMPA * cfa * (1 + dGlowMul * glA);
+    var sB = TB[k] + dHoloNow * UA[k] + dSpinB;
+    var fB = sB - floor(sB), dfB = fB < 0.5 ? fB : 1 - fB;
+    var distB = DAB[k] * dfB;
+    var tj = (distB * 4) | 0; if (tj > TL_N) tj = TL_N;
+    var tvB = TL[tj];
+    var idxB = floor(sB + 0.5), mB = idxB % NB; if (mB < 0) mB += NB;
+    var biB = BB[mB], glB = GLAW[GIB[k]];
+    var lightB = tvB * biB * AMPB * cfa * (1 + dGlowMul * glB);
+    var b1 = (distA * 4) | 0; if (b1 > BL_N) b1 = BL_N;
+    var b2 = (distB * 4) | 0; if (b2 > BL_N) b2 = BL_N;
+    var bead = BL[b1] * BL[b2] * 1.55 * cfa;
+
+    // the fingertip's fan
+    var lightH = 0, sinH = 0;
+    if (charge > 0.01) {
+      var ah = axisFromChart(handX * PS, handY * PS), bh = axisBasis(ah);
+      var dxh = X - handX * PS, dyh = Y - handY * PS;
+      var rxh = sqrt(dxh * dxh + dyh * dyh);
+      if (rxh < HAND_WIN) {
+        var fadeH = 1 - ss(0.50 * HAND_WIN, HAND_WIN, rxh);
+        var c1 = PXK[k] * bh[0] + PYK[k] * bh[1] + PZK[k] * bh[2];
+        var c2 = PXK[k] * bh[3] + PYK[k] * bh[4] + PZK[k] * bh[5];
+        sinH = sqrt(c1 * c1 + c2 * c2);
+        var phh = atan2(c1, c2);
+        var sH = K_H * phh + K_H * SPIN_HAND * simT;
+        var fH = sH - floor(sH), dfH = fH < 0.5 ? fH : 1 - fH;
+        var dH = DH_SC * sinH * dfH;
+        var tih = (dH * 4) | 0; if (tih > TL_N) tih = TL_N;
+        var idxH = floor(sH + 0.5), mH = idxH % NH; if (mH < 0) mH += NH;
+        var gih = (sinH * 255) | 0; if (gih > 255) gih = 255;
+        lightH = TLH[tih] * BH[mH] * AMPH * cfa * fadeH * charge * (1 + dGlowMul * GLAW[gih]);
+      }
+    }
+
+    // the wavefront of the most recent tap
+    var ringL = 0;
+    for (var q = 0; q < rings.length; q++) {
+      var rg = rings[q];
+      var age = simT - rg.t0;
+      var rho = RING_V * age;
+      if (rho >= PI * R - 0.5) continue;
+      var sinT = sin(rho / R), cosT = cos(rho / R);
+      var wDot = max(sinT * RING_W / R, 1e-5);
+      var foc = clamp(1.0 / (sinT + 0.08) - 0.55, 0, 8.0);
+      var amp = RING_AMP * foc * (0.50 + 0.50 * (1 - age / T_RING));
+      var dot = PXK[k] * rg.ptx + PYK[k] * rg.pty + PZK[k] * rg.ptz - cosT;
+      if (dot < 0) dot = -dot;
+      var xr = dot / wDot;
+      if (xr < 3.2) ringL += RL[(xr * 40) | 0] * amp;
+    }
+
+    return {
+      X: X, Y: Y, sA: sA, distA: distA, tvA: tvA, biA: biA, glowA: glA, lightA: lightA,
+      sB: sB, distB: distB, tvB: tvB, biB: biB, glowB: glB, lightB: lightB,
+      bead: bead, lightH: lightH, sinH: sinH, ring: ringL,
+      holoNow: dHoloNow, charge: charge, spinA: dSpinA, lum: lumK[k]
+    };
+  }
+
+  // ============================================================ boot
+  makeMoteSprite();
+  buildStatic();
+  initMotes();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simT = 0;
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiBands = {
+    state: function () {
+      var rg = null;
+      if (rings.length) {
+        var r0 = rings[rings.length - 1];
+        rg = { age: simT - r0.t0, rho: RING_V * (simT - r0.t0), rhoU: RING_V * (simT - r0.t0) / PS, x: r0.x / PS, y: r0.y / PS };
+      }
+      return {
+        t: simT, holoBase: holoBase, holoNow: dHoloNow, spinA: dSpinA, spinB: dSpinB, glowMul: dGlowMul,
+        handOn: handOn, charge: charge, handX: handX, handY: handY, handSpeed: handSpeed,
+        ptrDown: ptr.down, dragging: ptr.drag,
+        taps: tapCount, rings: rings.length, ring: rg, flash: flash,
+        contrast: contrast, meanLum: meanLum,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        lvl: lvl, resScale: resScale, GW: GW, GH: GH, cw: cw, ch: chh, W: W, H: H,
+        DPR: DPR, frameMs: frameMs, simMs: simMs, renderMs: renderMs, tLoop: tLoop, tDraw: tDraw, raf: !!raf,
+        moteCount: MOTES.length
+      };
+    },
+    probe: function (x, y) { return probeAt(x, y); },
+    mote: function (i) {
+      var p = MOTES[i];
+      return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy), lit: p.lit, sz: p.sz } : null;
+    },
+    ring: function (i) {
+      var r = rings[i === undefined ? rings.length - 1 : i];
+      if (!r) return null;
+      var age = simT - r.t0;
+      return { age: age, rho: RING_V * age, rhoU: RING_V * age / PS, T: T_RING, x: r.x / PS, y: r.y / PS };
+    },
+    reset: newLight,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setHolo: setHolo,
+    getHolo: function () { return holoBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { tapAt(x, y); }
+  };
+})();
+</script>
+</body>
+</html>

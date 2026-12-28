@@ -4689,6 +4689,164 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 70 wall painting */
+// The side walls of room LXXVI are painted in the shader itself: the sphere of work 70, one constant curvature
+// K = 1/R², its geodesics drawn as two pencils of light bands. The 12.2 x 5.4-unit wall is worked in 1807 x 800
+// working pixels (1 unit = 148 wp); the sphere is re-laid for the wide wall in wall pixels with its stereographic
+// chart centred (900, 400) and radius RW = 350 wp, so all four poles sit inside the wall — gold poles at
+// (853.7, 70.8) and (951.3, 764.8), blue poles at (1192.0, 282.0) and (539.5, 545.7). The two axes keep the plate's
+// 75.77° angle (the same normalised chart poles), so the crossing angle of the two families differs everywhere:
+// every pixel reads U = (X − 900)/RW, V = (Y − 400)/RW, p = (2U, 2V, 1 − U² − V²)/(1 + U² + V²), then the azimuth φ
+// around each axis (e1, e2 = orthonormal basis square to it): s = n·φ/2π, dist = RW·sinψ·(2π/n)·|frac(s) − 0.5|,
+// 84 gold meridians (amp 0.86) and 56 blue geodesics (amp 0.42), section exp(−(d/wc)²) + halo·exp(−(d/wh)²) with
+// gold 1.1 · 4.2 wp (0.30), blue 1.0 · 3.8 wp (0.26), per-band brightness 0.30 + 0.70·hash^1.35, light lifted at the
+// poles by glow = clip(1/(sinψ + 0.05) − 0.9, 0, 12)^0.75 → 1 + 0.55·glow. The blue band is turned at every point by
+// the geometric phase Δφ_B = 0.5·π(1 − cos ψ_A) (holonomy of Gauss–Bonnet), twisting the lattice into a spiral around
+// the gold poles; a pearl of 3.4 wp sigma sits wherever a gold and a blue band cross (1.55 × cloud); a cloud of light
+// (217 wp, 0.34 + 0.66·(0.18 + 0.82·fbm)) falls unevenly; the dark sinks top to bottom from 0.0040·0.0060·0.0160 to
+// 0.0010·0.0014·0.0042; pearl motes gather only where there is light. ACES (the plate's 1.06 × 0.85 gain, its 14-px
+// bloom folded in), saturation 1.15, gamma, S-curve, vignette and film grain close the picture. Preview stats: mean
+// luminance 0.339 against the plate's 0.336, mean RGB 0.337 · 0.343 · 0.332 against 0.340 · 0.340 · 0.314.
+
+function bandsTurnedWallMaterial() {
+  // room 70 — the bands of light turned by curvature: sphere chart, 84 gold meridians, 56 blue geodesics, holonomy, pearls, motes.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float fb3(vec2 q, float c){ return (vn(q / c) + 0.5 * vn((q + vec2(37.7, 21.3)) / (c * 0.5)) + 0.25 * vn((q + vec2(75.4, 42.6)) / (c * 0.25))) / 1.75; }
+vec3 aces3(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float h1(float n, float a){ float v = sin(n * 127.1 + a * 311.7) * 43758.5453; return v - floor(v); }
+
+const float PI = 3.14159265359;
+const float TAU = 6.28318530718;
+const float RW = 350.0;          // radius of the sphere on the wall, in wall px (curvature K = 1/RW²)
+const float HOLO = 0.5;          // geometric phase factor: Δφ_B = HOLO · π(1 − cos ψ_A)
+
+// chart pole (normalised by the plate's chart: ((px − 900)/1000, (py − 1200)/1000)) → unit axis on the sphere
+vec3 axisOf(vec2 ab){
+  float t2 = ab.x * ab.x + ab.y * ab.y;
+  return vec3(2.0 * ab.x, 2.0 * ab.y, 1.0 - t2) / (1.0 + t2);
+}
+void basisOf(vec3 a, out vec3 e1, out vec3 e2){
+  vec3 ex = vec3(-a.y, a.x, 0.0);
+  float n1 = length(ex);
+  if (n1 < 1e-7) ex = vec3(1.0, 0.0, 0.0); else ex /= n1;
+  e1 = ex;
+  e2 = cross(a, ex);
+}
+
+// one pencil of geodesics (meridians of an axis): azimuth φ around the axis is constant along a band.
+// returns (sinψ, dist to the nearest band on the sphere in wall px, light, cosψ)
+vec4 pencil(vec3 p, vec3 a, vec3 e1, vec3 e2, float n, float amp, float wc, float wh, float halo, float ph0, float shift, float cloud){
+  float c1 = dot(p, e1), c2 = dot(p, e2);
+  float ca = dot(p, a);
+  float sinpsi = length(vec2(c1, c2));
+  float phi = atan(c1, c2) + shift;
+  float s = n * phi / TAU;
+  float f = fract(s);
+  float df = min(f, 1.0 - f);
+  float dist = RW * sinpsi * (TAU / n) * df;
+  float tv = exp(-(dist / wc) * (dist / wc)) + halo * exp(-(dist / wh) * (dist / wh));
+  float idx = mod(floor(s + 0.5), n);
+  float b = 0.30 + 0.70 * pow(h1(idx, ph0), 1.35);
+  float glow = pow(clamp(1.0 / (sinpsi + 0.05) - 0.9, 0.0, 12.0), 0.75);
+  float light = tv * b * amp * cloud * (1.0 + 0.55 * glow);
+  return vec4(sinpsi, dist, light, ca);
+}
+
+void main(){
+  // The wall is 12.2 x 5.4 units = 1807 x 800 working pixels (1 unit = 148 wp). The sphere of work 70 is re-laid for
+  // the wide wall in wall pixels: its stereographic chart is centred (900, 400) with radius RW = 350 wp, so all four
+  // poles sit inside the wall — the gold poles at (853.7, 70.8) and (951.3, 764.8), the blue poles at (1192.0, 282.0)
+  // and (539.5, 545.7). The two axes keep the plate's 75.77° angle (the same normalised chart poles), so the crossing
+  // angle of the two families still differs everywhere. Every pixel looks at its sphere point p through the chart:
+  //   U = (X − 900)/RW, V = (Y − 400)/RW, p = (2U, 2V, 1 − U² − V²)/(1 + U² + V²)
+  // and the two pencils are meridians of axes a and b: s = n·φ/2π, dist = RW·sinψ·(2π/n)·|frac(s) − 0.5|,
+  // section exp(−(d/wc)²) + halo·exp(−(d/wh)²) — gold 1.1 · 4.2 wp (0.30), blue 1.0 · 3.8 wp (0.26), thinned to the
+  // wall's pitch of 26.2 · 39.3 wp so the light falls the way it does on the 1800-px plate — per-band brightness
+  // 0.30 + 0.70·hash^1.35 (gold laid at 0.86, blue at 0.42), light lifted at the poles by glow = clip(1/(sinψ + 0.05) −
+  // 0.9, 0, 12)^0.75 → 1 + 0.55·glow. The blue band is turned at every point by the geometric phase Δφ_B = 0.5·π(1 − cos ψ_A)
+  // (Gauss–Bonnet holonomy), which twists the blue lattice into a spiral around the gold poles; a pearl of 3.4 wp sigma
+  // (1.55×cloud) sits where a gold and a blue band cross; a cloud of light (0.34 + 0.66·(0.18 + 0.82·fbm), 217 wp) falls
+  // unevenly; the dark sinks top to bottom from 0.0040·0.0060·0.0160 to 0.0010·0.0014·0.0042; pearl motes gather only
+  // where there is light. ACES (the plate's 1.06 × 0.85 gain, with its 14-px bloom folded in), saturation 1.15, gamma,
+  // S-curve, vignette and film grain close the picture.
+  float X = vUv.x * 1807.0;      // 0 .. 1807 wall px (left .. right)
+  float Y = (1.0 - vUv.y) * 800.0; // 0 .. 800 wall px (top .. bottom of the wall)
+
+  // ================================================================ 1 . the sphere, read through the chart
+  float U = (X - 900.0) / RW;
+  float V = (Y - 400.0) / RW;
+  float DD = 1.0 + U * U + V * V;
+  vec3 p = vec3(2.0 * U / DD, 2.0 * V / DD, (1.0 - U * U - V * V) / DD);
+
+  vec3 a = axisOf(vec2(-0.1322, -0.9407));   // plate chart pole (767.8, 259.3)
+  vec3 b = axisOf(vec2(0.8344, -0.3373));    // plate chart pole (1734.4, 862.7)
+  vec3 a1, a2, b1, b2;
+  basisOf(a, a1, a2);
+  basisOf(b, b1, b2);
+
+  float cloud = 0.34 + 0.66 * (0.18 + 0.82 * fb3(vec2(X, Y), 217.0));
+
+  // ================================================================ 2 . the two pencils of geodesics
+  vec4 A = pencil(p, a, a1, a2, 84.0, 0.86, 1.1, 4.2, 0.30, 1.3 + 767.8 * 0.013, 0.0, cloud);
+  float hol = HOLO * PI * (1.0 - A.w);
+  vec4 B = pencil(p, b, b1, b2, 56.0, 0.42, 1.0, 3.8, 0.26, 4.1 + 1734.4 * 0.013, hol, cloud);
+
+  const vec3 GOLD = vec3(1.000, 0.820, 0.530);
+  const vec3 COOL = vec3(0.490, 0.820, 1.000);
+  const vec3 PEARL = vec3(1.000, 0.960, 0.900);
+
+  float bead = exp(-(A.y / 3.4) * (A.y / 3.4)) * exp(-(B.y / 3.4) * (B.y / 3.4));
+  vec3 img = GOLD * A.z + COOL * B.z + PEARL * (bead * 1.55 * cloud);
+
+  // ================================================================ 3 . the dark, top to bottom
+  float gb = ss(0.0, 1.0, Y / 800.0);
+  img += mix(vec3(0.0040, 0.0060, 0.0160), vec3(0.0010, 0.0014, 0.0042), gb);
+
+  // ================================================================ 4 . motes of pearl, gathered where there is light
+  {
+    float litm = dot(img, vec3(0.30, 0.59, 0.11));
+    float s2 = 0.0;
+    for (int L = 0; L < 2; L++) {
+      float cs = (L == 0) ? 42.0 : 61.0;
+      vec2 gp = vec2(X, Y) / cs + float(L) * 17.3;
+      vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+      float hh = h21(ci + float(L) * 17.3 + 4.2);
+      vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.62;
+      float d = length(cf - off);
+      float rad = (L == 0) ? (0.034 + 0.022 * h21(ci + 1.3)) : (0.024 + 0.016 * h21(ci + 5.9));
+      float grain = (1.0 - ss(rad, rad + 0.02, d)) * step((L == 0) ? 0.58 : 0.72, hh);
+      s2 += grain * ((L == 0) ? 1.0 : 0.6) * (0.45 + 0.55 * h21(ci + 9.1));
+    }
+    img += PEARL * (s2 * clamp(litm * 2.6, 0.0, 1.0) * 0.42);
+  }
+
+  // ================================================================ 5 . finish: ACES, saturation, gamma, S-curve, vignette, grain
+  img = aces3(img * 0.90);   // 1.06 (plate) × 0.85: the plate's 14-px bloom is folded into the gain (mean lum → 0.339 vs 0.336)
+  float lum = dot(img, vec3(0.30, 0.59, 0.11));
+  img = max(lum + (img - lum) * 1.15, 0.0);
+  img = pow(clamp(img, 0.0, 1.0), vec3(1.0 / 2.2));
+  img = img * img * (3.0 - 2.0 * img) * 0.46 + img * 0.54;
+  float rv = sqrt(pow((X - 903.5) / (1807.0 * 0.72), 2.0) + pow((Y - 400.0) / (800.0 * 0.72), 2.0));
+  img *= 1.0 - 0.50 * ss(0.50, 1.30, rv);
+  img += (h21(floor(gl_FragCoord.xy * 0.7)) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(img, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 69 wall painting */
 // The side walls of room LXXV are painted in the shader itself: the cloth of light of work 69, woven of gold warp
 // and pale blue weft on a loom tilted 9.5°, bent around four unseen weights strung down its middle. The 12.2 x 5.4-unit
@@ -6523,6 +6681,8 @@ export const NAV_CELLS = [
   { id: "r68", zone: "r68", rect: [-32.0, -20.8, -751.8, -739.6] },
   { id: "d_l6869", zone: "r69", rect: [-23.6, -22.0, -752.42, -751.02] },
   { id: "r69", zone: "r69", rect: [-32.0, -20.8, -764.4, -752.2] },
+  { id: "d_l6970", zone: "r70", rect: [-23.6, -22.0, -765.02, -763.62] },
+  { id: "r70", zone: "r70", rect: [-32.0, -20.8, -777.0, -764.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -6648,7 +6808,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -12147,7 +12307,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -751.81, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXXV. ROOM 69 — THE CLOTH-OF-LIGHT-BENT-BY-WEIGHT ROOM */
-  // North of the resonance between two panes, and the first room of the eighth series: a cloth of light woven of
+  // North of the resonance between two panes: a cloth of light woven of
   // gold warp and pale blue weft on a loom tilted 9.5°, around four unseen weights strung down its middle — the
   // heaviest in the centre — bending the light into bright Einstein rings, the cloth turned over into a dense
   // rosette inside each ring, the threads bowing toward the weights in long arcs and distant sparkles bent into
@@ -12160,7 +12320,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H69, -764.8, -751.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H69, -764.8, -751.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H69, -764.8, -764.4, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -764.8, -764.4, H69, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 70
   // the room-69 side of the shared wall with room 68, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -752.22, -752.20, H69, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H69, H69 + 0.4, -764.8, -751.8, [], M.blackWall);   // ceiling
@@ -12224,6 +12384,86 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -758.1, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -758.1, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -764.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXXVI. ROOM 70 — THE BANDS-OF-LIGHT-TURNED-BY-CURVATURE ROOM */
+  // North of the cloth of light bent by weight, and the second point of the eighth series: a single sphere of
+  // constant curvature K = 1/R² where the two families of light bands run along its geodesics — 84 gold meridians
+  // through the upper and lower poles, 56 pale blue geodesics through poles near the right edge and beyond the
+  // left — crossing at an angle that is never the same twice, the blue family already turned at every point by the
+  // geometric phase (holonomy) and the whole lattice twisting into a spiral around the gold poles, a small pearl at
+  // every crossing and light gathering at the poles. The floor is the same sphere, quietly alive.
+  const R70 = { x0: -32.0, x1: -20.8, z0: -777.0, z1: -764.4, cx: -26.4, cz: -770.7 };
+  const H70 = 5.4;
+
+  // threshold through the doorway from room 69's north wall
+  addFloor(-23.6, -22.0, -764.8, -764.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H70, -777.4, -764.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H70, -777.4, -764.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H70, -777.4, -777.0, M.blackWall);                // north — the plate wall (the last room)
+  // the room-70 side of the shared wall with room 69, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -764.82, -764.80, H70, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H70, H70 + 0.4, -777.4, -764.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 70
+  {
+    const geo = new THREE.PlaneGeometry(R70.x1 - R70.x0, R70.z1 - R70.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture70, toneMapped: false }));
+    m.position.set(R70.cx, 0.006, R70.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the bands of light turned by curvature — sphere chart, gold meridians, blue geodesics, holonomy, pearls
+  {
+    const wallMat = bandsTurnedWallMaterial();
+    wallPanel(R70, H70, -1, wallMat);
+    wallPanel(R70, H70, 1, wallMat);
+  }
+
+  // the gold and blue light on the floor: a soft gold wash across the room and a blue-violet corner away from it
+  planeMesh(G.decal, 5.6, 5.6, glowRectMaterial(0xe8c988, 0.05, 0.5, 0.5, 2.0), { pos: [R70.cx, 0.02, R70.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.4, 3.4, glowRectMaterial(0x0c1440, 0.10, 0.5, 0.5, 1.8), { pos: [R70.cx - 2.8, 0.021, R70.cz + 3.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint pool of pearl where the crossing pearls of the sphere rest on the floor
+  planeMesh(G.decal, 2.4, 1.4, glowSpotMaterial(0xfff0d4, 0.09, 1.6), { pos: [R70.cx, 0.023, R70.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // pearl motes drifting slowly in the light of the sphere
+  const dust70 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 7070;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R70.x0 + 0.5 + rnd() * (R70.x1 - R70.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R70.z0 + 0.6 + rnd() * (R70.z1 - R70.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xfff0d8, size: 0.032, map: tex.glow, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 70 — one focused warm pearl wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff4e2, 0.20, 1.8), { pos: [R70.cx, 2.0, -776.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 70
+  ao(-26.4, -764.83, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -770.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -770.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -777.01, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -12338,7 +12578,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -12408,6 +12648,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w67, { face: "+z", center: [-26.4, 1.62, -739.2], size: [1.8, 2.4], texture: loadTex("67") });
   addArtwork(w68, { face: "+z", center: [-26.4, 1.62, -751.8], size: [1.8, 2.4], texture: loadTex("68") });
   addArtwork(w69, { face: "+z", center: [-26.4, 1.62, -764.4], size: [1.8, 2.4], texture: loadTex("69") });
+  addArtwork(w70, { face: "+z", center: [-26.4, 1.62, -777.0], size: [1.8, 2.4], texture: loadTex("70") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -12485,6 +12726,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w67, "+z", [-28.9, 1.62, -739.188], 1.0, true);
   addMark(w68, "+z", [-28.9, 1.62, -751.788], 1.0, true);
   addMark(w69, "+z", [-28.9, 1.62, -764.388], 1.0, true);
+  addMark(w70, "+z", [-28.9, 1.62, -776.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -13356,6 +13598,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -764.4);
     scene.add(S); scene.add(S.target);
   }
+  // room 70 — the bands-of-light-turned-by-curvature room; a warm pearl centre light, a pale gold left light, a deep blue right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe9cc, 2.8, 20, 2); L.position.set(-26.4, 2.4, -770.7); scene.add(L);
+  L = new THREE.PointLight(0xffd58a, 1.3, 10, 2); L.position.set(-31.3, 1.6, -770.7); scene.add(L);
+  L = new THREE.PointLight(0x5f9ad8, 1.5, 10, 2); L.position.set(-21.5, 1.6, -770.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -773.5);
+    S.target.position.set(-26.4, 1.78, -777.0);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -13640,6 +13892,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a69[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
       }
       dust69.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // pearl motes drifting slowly in the light of room 70
+    {
+      const a70 = dust70.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a70.length; i += 3) {
+        const bx = dust70.base[i], by = dust70.base[i + 1], bz = dust70.base[i + 2];
+        a70[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.16;
+        a70[i + 1] = by + Math.sin(time * 0.08 + bx * 1.9) * 0.20;
+        a70[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
+      }
+      dust70.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);

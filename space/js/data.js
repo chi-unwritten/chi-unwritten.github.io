@@ -2004,6 +2004,48 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "70",
+    slug: "work-70",
+    en: "The Bands of Light Turned by Curvature",
+    ko: "곡률이 돌려놓은 빛의 띠",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_70.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Where work 69, The Cloth of Light Bent by Weight, drew point masses each bending the light around them, work 70 moves that bending into a constant curvature of the whole world. There is no weight, no glass, no thread: one sphere of radius R = 1000 px, the same curvature K = 1/R² wherever you measure it, and two families of light bands running over it. The hard straight proportion Ji-hwan loves meets the optics built up through this series (interference, criticality, magnification, phase), laid onto two laws of spherical geometry — the refocusing of geodesics and the holonomy of Gauss–Bonnet — and modelled as pure abstract form.",
+        "The picture is 1800 × 2400 px upright. Every pixel looks at a point of the sphere — the sphere is laid flat by a stereographic chart.",
+        "The sphere and the chart — the chart is centred on (900, 1200) with radius scale R = 1000 px. A pixel (X, Y) goes through U = (X−900)/R, V = (Y−1200)/R to the sphere point p = (2U, 2V, 1−U²−V²)/(1+U²+V²). The centre of the chart is the north pole (p = (0,0,1)); the four corners of the picture are already past the equator (r = R) in the southern hemisphere. Stereographic projection is conformal, so an angle measured in the picture is the angle on the sphere.",
+        "Two axes — if one pole of an axis sits at chart (767.8, 259.3), its antipode sits at the inverted point −(R²/ρ²)(P−C) = (1046.5, 2242.4); the axis is the unit vector a = (−0.139, −0.989, 0.051). The other axis has a pole at (1734.4, 862.7) and its antipode at (−130.2, 1616.4) — 130 px outside the left edge. Its axis is b = (0.922, −0.3727, 0.105); the angle between the axes is 75.77°.",
+        "84 gold meridians — the curves of constant azimuth φ_A around axis a, the great circles through both poles. On the sphere the gap from one band to the next is R·sinψ_A·(2π/84) — 74.8 px at the equator (ψ_A = 90°), narrowing by sinψ_A toward the pole until it is 0 there. A band's section is a core 2.2 px wide and a faint 8.0 px halo (0.30 of the core), and every band has its own brightness (0.30 + 0.70·hash^1.35; gold laid at 0.80×).",
+        "56 pale blue geodesics — the great circles of constant azimuth φ_B around axis b. The same law: 112.2 px apart at the equator, core 2.2 px · halo 8.0 px (0.30), brightness 0.30 + 0.70·hash^1.35, laid at 0.62×. Since the two axes are not square to each other, the crossing angle of the two families differs from place to place: 75.99° at the centre, 55.87° at (300, 1200), 48.86° at (1500, 1200), 3.48° at (300, 2100), 89.99° at (540, 1500), 0.01° at (210, 2070).",
+        "Refocusing of parallel light — each band of a family is a meridian from one pole to the other. Light that set out side by side, square to some great circle, meets again at the opposite pole after a quarter circumference πR/2 = 1571 px. So the light is lifted by 1 + 0.55·glow, glow = clip(1/(sinψ + 0.05) − 0.9, 0, 12)^0.75 — up to 4.55× at the poles, 1.06× at the equator. The two gold poles above and below, the blue pole at (1734.4, 862.7) on the right, burn white; the antipode of the blue axis, off the left edge, pours its blue light onto that edge.",
+        "The holonomy of Gauss–Bonnet — at each place the blue band is already turned by half the solid angle enclosed between the gold pole A and that point: Δφ_B(p) = 0.5·π(1 − cosψ_A). At the centre 85.38° (13.28 bands); at the antipode of A, 180° (28 bands — exactly half of 56); at A's pole, 0°. This single term twists the blue lattice around the two gold poles: the square grid at the centre bends into a spiral as it climbs toward the poles. Pushed to the end of the slider (1), the factor becomes 1 and the shift is π(1 − cosψ_A) = Ω_A/2 — the full geometric, Berry phase.",
+        "Pearls at the crossings — wherever a gold band and a blue band cross, a pearl of sigma 3.4 px sits: exp(−(d_A/3.4)²)·exp(−(d_B/3.4)²) × 1.55 × cloud.",
+        "Light falling unevenly — a 620 px cloud of light falls unevenly on the sphere (0.34 + 0.66·(0.18 + 0.82·fbm)), bright here and dim there. The dark sinks from 0.0040·0.0060·0.0160 above to 0.0010·0.0014·0.0042 below.",
+        "Dust — 2,502 tiny pearl specks chosen from 5,600 candidates weighted by the brightness beneath them (86% pinpoints of sigma 0.55–1.45 px, 11.5% soft cones of 1.5–3 px, 2.5% large cones of 3.2–7.2 px) float in front of the bands.",
+      ],
+      ko: [
+        "69번 「무게가 굽힌 빛의 천」이 점질량 하나하나가 주위의 빛을 굽히는 렌즈를 그렸다면, 제70번은 그 굽힘을 세계 전체의 상수(常數) 곡률로 옮긴다. 무게도, 유리도, 실도 없다. 반지름 R = 1000px의 구면 하나 — 어디를 재도 곡률이 K = 1/R² 로 같은 세계 — 와 그 위를 흐르는 빛의 띠 두 벌뿐이다. 지환님이 좋아하시는 직선적이고 단단한 비례와, 이 연작에서 다져 온 빛의 언어(간섭, 임계, 증폭, 위상)를, 구면기하학의 두 법칙 — 측지선의 수렴과 가우스–보네의 홀로노미 — 위에 얹어 순수 추상의 조형으로 빚었다.",
+        "화면은 1800 × 2400px 세로다. 화면의 모든 픽셀은 구면의 한 점을 바라본다 — 입체사영(스테레오그래픽) 도표로 구면을 평면에 펼친 것이다.",
+        "구와 도표 — 도표의 중심은 화면 가운데 (900, 1200)이고 반지름 척도 R = 1000px다. 픽셀 (X, Y)는 U = (X−900)/R, V = (Y−1200)/R을 거쳐 구면의 점 p = (2U, 2V, 1−U²−V²)/(1+U²+V²)를 바라본다. 도표의 중심은 북극(p = (0,0,1))이고, 화면 네 귀퉁이는 이미 적도(r = R)를 넘어 남반구에 들어가 있다. 입체사영은 각을 보존하므로, 화면에서 잰 각은 그대로 구면 위의 각이다.",
+        "두 축 — 한 축의 극(極)이 도표의 (767.8, 259.3)에 있으면 그 반대쪽 극은 중심에 대해 반전한 자리 −(R²/ρ²)(P−C) = (1046.5, 2242.4)에 있다. 축은 단위벡터 a = (−0.139, −0.989, 0.051)이다. 다른 축은 (1734.4, 862.7)에 극을 두고 그 반대쪽 극이 (−130.2, 1616.4) — 화면 왼쪽 바깥 130px — 에 있다. 축 b = (0.922, −0.3727, 0.105), 두 축의 사잇각은 75.77°다.",
+        "금빛 자오선 84개 — 축 a 둘레의 방위각 φ_A가 일정한 곡선, 곧 두 극을 함께 지나는 대원(子午線)이다. 구면 위에서 한 띠에서 이웃 띠까지의 거리는 R·sinψ_A·(2π/84) — 적도(ψ_A = 90°)에서 74.8px이고, 극으로 갈수록 sinψ_A만큼 좁아지며, 마침내 극에서 0이 된다. 띠 하나의 단면은 폭 2.2px의 핵과 8.0px의 옅은 번짐(핵의 0.30배)이고, 띠마다 저마다의 밝기를 가진다(0.30 + 0.70·hash^1.35; 금빛은 0.80배로 놓였다).",
+        "쪽빛 측지선 56개 — 축 b 둘레의 방위각 φ_B가 일정한 대원들. 같은 식으로 적도에서 112.2px 간격, 폭 2.2px · 번짐 8.0px(0.30배), 밝기 0.30 + 0.70·hash^1.35, 0.62배. 두 축이 90°가 아니므로 두 벌의 교차각은 화면마다 다르다: 가운데 75.99°, (300, 1200) 55.87°, (1500, 1200) 48.86°, (300, 2100) 3.48°, (540, 1500)에서 89.99°, (210, 2070)에서 0.01°.",
+        "평행광의 재집속 — 한 벌의 띠는 한 극에서 다른 극으로 가는 자오선이다. 어떤 대원에 수직으로 나란히 떠난 빛은 구의 사분원 πR/2 = 1571px을 지나 반대쪽 극에서 한 점으로 다시 모인다. 그래서 빛의 세기를 1 + 0.55·glow, glow = clip(1/(sinψ + 0.05) − 0.9, 0, 12)^0.75로 키웠다 — 극에서는 4.55배까지 오르고 적도에서는 1.06배다. 위아래 두 금빛 극, 오른쪽 (1734.4, 862.7)의 쪽빛 극이 하얗게 타오르고, 왼쪽 바깥의 반대쪽 쪽빛 극은 화면 가장자리에 빛을 흘려 넣는다.",
+        "가우스–보네의 홀로노미 — 쪽빛 띠는 이 자리에서, 금빛 극 A에서 이 점까지 둘러싼 입체각 Ω_A = 2π(1 − cosψ_A)의 절반만큼(기하 위상) 미리 돌아가 있다: Δφ_B(p) = 0.5·π(1 − cosψ_A). 가운데에서 85.38°(13.28칸), A의 반대쪽 극에서 180°(28칸 — 56개의 정확히 절반), A의 극에서는 0°다. 이 한 항이 쪽빛 격자를 위아래 극 둘레로 비틀어, 가운데의 정연한 격자가 극으로 갈수록 나선처럼 휘어 들게 한다. 슬라이더를 끝까지(1) 올리면 이 상수가 1이 되어 π(1 − cosψ_A) = Ω_A/2 — 베리 위상 전체 — 가 된다.",
+        "교차의 진주 — 두 벌의 띠가 서로를 가로지르는 자리마다 σ 3.4px의 진주빛 알이 맺힌다: exp(−(d_A/3.4)²)·exp(−(d_B/3.4)²) × 1.55 × cloud.",
+        "고르지 않은 빛 — 구면 위에 620px 크기의 구름 같은 빛이 고르지 않게 떨어져(0.34 + 0.66·(0.18 + 0.82·fbm)) 어느 자리는 밝고 어느 자리는 어둡다. 바탕의 어둠은 위 0.0040·0.0060·0.0160에서 아래 0.0010·0.0014·0.0042로 가라앉는다.",
+        "떠 있는 먼지 — 화면 전체에 5,600개의 후보를 뿌려 그 자리의 밝기로 가중해 고른 2,502개의 아주 작은 진주빛 티끌(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.2~7.2px의 큰 고깔)이 띠 앞에 떠 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -2089,12 +2131,13 @@ export const ZONES = {
   r67: { en: "LXXIII · The Unfolded-Pleats-of-Light Room", ko: "LXXIII · 접히지 않는 빛의 주름의 방" },
   r68: { en: "LXXIV · The Resonance-Between-Two-Panes Room", ko: "LXXIV · 두 유리판 사이의 공명의 방" },
   r69: { en: "LXXV · The Cloth-of-Light-Bent-by-Weight Room", ko: "LXXV · 무게가 굽힌 빛의 천의 방" },
+  r70: { en: "LXXVI · The Bands-of-Light-Turned-by-Curvature Room", ko: "LXXVI · 곡률이 돌려놓은 빛의 띠의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-nine works in space · 2026", ko: "공간 속의 예순아홉 점 · 2026" },
+  veilLine: { en: "Seventy works in space · 2026", ko: "공간 속의 일흔 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2204,4 +2247,5 @@ export const VIEWS = {
   work67: { pos: [-26.4, 1.58, -736.2], yaw: 0, pitch: 0.03 },
   work68: { pos: [-26.4, 1.58, -748.8], yaw: 0, pitch: 0.03 },
   work69: { pos: [-26.4, 1.58, -761.4], yaw: 0, pitch: 0.03 },
+  work70: { pos: [-26.4, 1.58, -774.0], yaw: 0, pitch: 0.03 },
 };
