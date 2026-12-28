@@ -1,0 +1,1374 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>접히지 않는 빛의 주름 — Unfolded Pleats of Light · CHI</title>
+<style>
+  :root {
+    --deep: #05040f;
+    --paper: #f2e8d8;
+    --dim: rgba(242, 232, 216, .60);
+    --accent: #e8c48a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 236, 220, .92);
+    text-shadow: 0 0 8px rgba(4, 3, 12, .95), 0 0 16px rgba(4, 3, 12, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 236, 220, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 3, 12, .95), 0 0 14px rgba(4, 3, 12, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 13.6%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 236, 220, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 3, 12, .9), 0 0 12px rgba(4, 3, 12, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 220, 200, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 3, 12, .95);
+  }
+  .tool:hover { color: rgba(252, 244, 230, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(232, 196, 138, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 196, 170, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf2e2; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: ns-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(232, 196, 138, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 206, 184, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 206, 184, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ead6;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(232, 196, 138, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 206, 184, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 206, 184, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Unfolded Pleats of Light: a hanging veil of light pleated like an accordion against deep indigo darkness. Golden ridges catch a raking light from the upper left, valleys hold amber light from a lamp behind, and across the middle a long band lies unfolded into one calm surface of light. Hold or drag on the veil to unfold its pleats under your fingertip; tap to send a ring of folds spreading across it. Move the Fold slider from unfolded to pleated. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 67</div>
+    <div class="nm">접히지 않는 빛의 주름 <span>· Unfolded Pleats of Light</span></div>
+  </div>
+  <div id="hint">빛의 주름을 누르거나 끌어 보세요 — 손끝 아래에서 주름이 펼쳐지며 빛이 잔잔해져요 · 가볍게 두드리면(탭) 주름결의 고리가 퍼집니다</div>
+  <div id="hint-en">hold or drag on the pleats — they unfold beneath your hand into still light · tap to send a ring of folds across the veil</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New light</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Fold — from unfolded to pleated"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Fold</div>
+    <div class="axis-ends" id="axis-val">half-folded</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Unfolded Pleats of Light (접히지 않는 빛의 주름), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A pleated veil of light against deep indigo. Accordion facets catch a
+     raking key light from the upper left (golden ridges, deep folds); a lamp
+     behind the veil bleeds amber through the valleys; the thin film between
+     the two faces of each fold interferes in spectral fringes. Across the
+     middle a long band lies unfolded — the pleats open and light rests on one
+     surface. A faint second grating a few degrees off beats against the first,
+     so the veil swells and fades in moire. Past the right-hand hem, light that
+     slipped through the pleat gaps fans into the dark.
+
+     Hold / drag: the pleats unfold under the fingertip into calm light, the
+     fold trails behind the hand and slowly re-folds when you let go.
+     Tap: a ring of folds spreads across the veil — the creases bunch and
+     spread as it passes.
+     FOLD: from unfolded (a flat luminous sheet) to pleated (deep folds).
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4) & still-plate px space
+  var UW = 1200, UH = 1600;            // logical units of the screen
+  var SW = 1800, SH = 2400;            // the still plate's coordinate space (px) — ×1.5 of units
+  var PS = 1.5;                        // units → px
+
+  // ------------------------------------------------------------ geometry of the pleats (same as the still plate)
+  var TH = 0.160, CT = cos(TH), ST = sin(TH);
+  var TH2 = 0.045, CT2 = cos(TH2), ST2 = sin(TH2);
+  var P_TOP = 22.0, P_BOT = 27.0, KF = 4.2;
+  var BAND_Y = 1030.0, BAND_SLOPE = -0.070, BAND_HOME = 860.0;
+
+  // ------------------------------------------------------------ palette (linear)
+  var HI = [1.000, 0.830, 0.580];
+  var AMB = [0.0060, 0.0095, 0.0300];
+  var TRANS = [1.000, 0.500, 0.200];
+  var SPEC = [1.000, 0.960, 0.890];
+  var RIM = [1.000, 0.880, 0.700];
+  var MOTE = [1.000, 0.880, 0.660];
+  var BLADE = [1.000, 0.820, 0.580];
+  var DEEP_TOP = [0.0060, 0.0080, 0.0260];
+  var DEEP_BOT = [0.0015, 0.0020, 0.0075];
+  var GLOW = [0.60 * HI[0] + 0.40 * TRANS[0], 0.60 * HI[1] + 0.40 * TRANS[1], 0.60 * HI[2] + 0.40 * TRANS[2]];
+
+  // the key light and half-vector
+  var LX = -0.699, LY = -0.340, LZ = 0.629;
+  var HX = -0.385, HY = -0.187, HZ = 0.895;
+
+  // blades of light spilling past the hem (same clusters as the still plate)
+  var BLADE_CLUSTERS = [
+    [330.0, [[-10.0, 300.0, 2.4, 0.42, -2.0], [-3.0, 380.0, 2.8, 0.55, -1.0]]],
+    [640.0, [[4.0, 380.0, 2.8, 0.66, 1.5], [12.0, 300.0, 2.4, 0.54, 2.5], [20.0, 230.0, 2.0, 0.40, 3.0]]],
+    [930.0, [[8.0, 430.0, 3.0, 0.84, 2.0], [16.0, 360.0, 2.6, 0.72, 3.0], [25.0, 280.0, 2.2, 0.56, 3.5], [34.0, 200.0, 1.9, 0.40, 4.0]]],
+    [1210.0, [[12.0, 440.0, 3.0, 0.80, 2.0], [22.0, 350.0, 2.5, 0.64, 3.0], [31.0, 260.0, 2.1, 0.48, 3.5]]],
+    [1530.0, [[16.0, 400.0, 2.7, 0.60, 2.5], [26.0, 300.0, 2.3, 0.46, 3.0], [36.0, 210.0, 1.9, 0.34, 3.5]]],
+    [1850.0, [[20.0, 330.0, 2.4, 0.40, 2.0], [31.0, 240.0, 2.0, 0.30, 3.0]]],
+    [2130.0, [[24.0, 230.0, 2.0, 0.26, 2.0]]]
+  ];
+
+  // ------------------------------------------------------------ small helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+  function vn2(x, y) {
+    var gx = floor(x), gy = floor(y), fx = x - gx, fy = y - gy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(gx, gy), b = hash2(gx + 1, gy), c = hash2(gx, gy + 1), d = hash2(gx + 1, gy + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  // fbm on coordinates already divided by the cell size
+  function fb(x, y, oct) {
+    var s = 0, am = 1, tt = 0, c = 1;
+    for (var i = 0; i < oct; i++) { s += am * vn2(x * c + i * 37.7, y * c - i * 21.3); tt += am; am *= 0.5; c *= 2; }
+    return s / tt;
+  }
+  function aces(x) { return Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))); }
+  function rgba(col, a) {
+    return "rgba(" + Math.round(col[0] * 255) + "," + Math.round(col[1] * 255) + "," + Math.round(col[2] * 255) + "," + clamp(a, 0, 1).toFixed(3) + ")";
+  }
+
+  // ============================================================ look-up tables
+  // exp(-u^2 / 2) for u in [0, 4]; and a sin / cos table over one turn
+  var LUT_EXP = new Float32Array(514);
+  for (var le = 0; le < 514; le++) { var u = le / 128.0; LUT_EXP[le] = exp(-0.5 * u * u); }
+  var LUT_SIN = new Float32Array(1025), LUT_COS = new Float32Array(1025);
+  for (var ls = 0; ls <= 1024; ls++) { var a_ = TAU * ls / 1024; LUT_SIN[ls] = sin(a_); LUT_COS[ls] = cos(a_); }
+  // specular hc^36 on [0,1]
+  var LUT_POW36 = new Float32Array(1025);
+  for (var lp = 0; lp <= 1024; lp++) LUT_POW36[lp] = Math.pow(lp / 1024, 36);
+
+  // tone map: linear v in [0, 1.6] -> aces*1.08 -> gamma 1/2.2 -> gentle S-curve -> 0..255
+  var TONE_N = 2048, TONE_MAXV = 1.6, TONE_G = TONE_N / TONE_MAXV;
+  var LUT_TONE = new Uint8Array(TONE_N + 1);
+  for (var lt = 0; lt <= TONE_N; lt++) {
+    var v = lt / TONE_G;
+    var ac = aces(v * 1.17);
+    var g = Math.pow(ac, 1 / 2.2);
+    var sc = g * g * (3 - 2 * g) * 0.46 + g * 0.54;
+    LUT_TONE[lt] = Math.round(clamp(sc, 0, 1) * 255);
+  }
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0, MIN_RES = 0.5;
+
+  // the field buffer (one pixel per field cell)
+  var fbuf = document.createElement("canvas"), fctx = fbuf.getContext("2d");
+  var fimg = null, fdata = null;
+
+  // the field grid — static fields are built once per level
+  var GW = 0, GH = 0, cellX = 1, cellY = 1, N = 0;
+  var axc, bxc, ays, bys;                          // per column / per row pieces of (a, b)
+  var Wg, invP, Pv, ampS, Ek, Idk, Itk, gateK, opK, fvK, eLK;
+  var qBase, ampK, fvoK, gvK;
+  var frR, frG, frB, fwS, glS, ftex, bgR, bgG, bgB, Mk, vigK, lumK;
+  var kf2 = null;
+  var rcCoef = 164.56, vcCoef = 190.55;
+  var Ug, Dyn;                                     // dynamic per frame: unfold field, phase displacement
+  var cellList = null;
+  var staticKey = "";
+
+  // ------------------------------------------------------------ interaction state
+  var simT = 0;
+  var foldBase = 0.5, foldCur = 0.5, foldNow = 0.5;
+  var swayK = 1.0;
+  var charge = 0, occR = 0;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var handOn = false;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var stamps = [];        // {x, y, r, s, t0} in px space — places the hand has unfolded
+  var waves = [];         // {x, y, t0, amp} in px space — rings of folds from a tap
+  var tapCount = 0, flash = 0;
+  var stampTimer = 0;
+  var WAVE_C = 312.0, WAVE_LAM = 104.0, WAVE_LIFE = 3.4;
+  var STAMP_LIFE = 3.6, STAMP_R = 118.0, HAND_R = 112.0;
+  var uref = 0, dmax = 0, sumPleat = 0, sumU = 0, meanLum = 0;
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 520, moteSprite = null;
+
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,244,224,1)");
+    rg.addColorStop(0.20, "rgba(255,222,170,0.90)");
+    rg.addColorStop(0.45, "rgba(230,176,110,0.36)");
+    rg.addColorStop(0.75, "rgba(200,140,80,0.09)");
+    rg.addColorStop(1.0, "rgba(180,120,60,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ static fields (once per level)
+  function levelGrid(level) { return [324, 276, 234, 194][level] || 194; }
+
+  function buildStatic() {
+    GW = levelGrid(lvl); GH = Math.round(GW * 4 / 3);
+    N = GW * GH; cellX = SW / GW; cellY = SH / GH;
+    // the ridge / valley hairlines are wider than one cell on the live grid — widen them to at
+    // least a cell so they read as lines instead of dropping between samples
+    rcCoef = 181.02 / max(2.4, cellX * 0.62);
+    vcCoef = 181.02 / max(2.1, cellX * 0.50);
+    var k;
+    Wg = new Float32Array(N); invP = new Float32Array(N); Pv = new Float32Array(N);
+    ampS = new Float32Array(N); Ek = new Float32Array(N); Idk = new Float32Array(N); Itk = new Float32Array(N);
+    gateK = new Float32Array(N); opK = new Float32Array(N); fvK = new Float32Array(N); eLK = new Float32Array(N);
+    frR = new Float32Array(N); frG = new Float32Array(N); frB = new Float32Array(N); fwS = new Float32Array(N);
+    glS = new Float32Array(N); ftex = new Float32Array(N);
+    bgR = new Float32Array(N); bgG = new Float32Array(N); bgB = new Float32Array(N);
+    Mk = new Float32Array(N); vigK = new Float32Array(N); lumK = new Float32Array(N);
+    qBase = new Float32Array(N); ampK = new Float32Array(N); fvoK = new Float32Array(N); gvK = new Float32Array(N);
+    Ug = new Float32Array(N); Dyn = new Float32Array(N);
+    axc = new Float32Array(GW); bxc = new Float32Array(GW); kf2 = new Float32Array(GW);
+    ays = new Float32Array(GH); bys = new Float32Array(GH);
+    for (var i = 0; i < GW; i++) {
+      var X = (i + 0.5) * cellX;
+      axc[i] = X * CT; bxc[i] = -X * ST;
+      kf2[i] = KF * (X * CT / 2000.0) * (X * CT / 2000.0);
+    }
+    for (var j = 0; j < GH; j++) {
+      var Y = (j + 0.5) * cellY;
+      ays[j] = Y * ST; bys[j] = Y * CT;
+    }
+    // blade field (only right of the hem) into its own buffer, blurred gently later
+    var bl = new Float32Array(N);
+    var bladeSegs = [];
+    for (var c = 0; c < BLADE_CLUSTERS.length; c++) {
+      var cl = BLADE_CLUSTERS[c];
+      var yk = cl[0];
+      var rowj = clamp(Math.round(yk / cellY - 0.5), 0, GH - 1);
+      var xeAtRow = hemX((rowj + 0.5) * cellY);
+      for (var r = 0; r < cl[1].length; r++) {
+        var rd = cl[1][r];
+        var ar = rd[0] * PI / 180;
+        bladeSegs.push({ yk: yk, xs: xeAtRow, ca: cos(ar), sa: sin(ar), L: rd[1], w0: rd[2], br: rd[3], bend: Math.tan(rd[4] * PI / 180) * 0.9 / max(rd[1], 1), hl: 0.35 + 0.65 * exp(-Math.pow((yk - 950) / 700, 2)) });
+      }
+    }
+    var COS_TH = CT, SIN_TH = ST;
+    for (j = 0; j < GH; j++) {
+      Y = (j + 0.5) * cellY;
+      var dc = ss(0, 1, Y / SH);
+      var dk = ss(0, 0.55, dc);
+      var baseR = DEEP_TOP[0] * (1 - dk) + DEEP_BOT[0] * dk;
+      var baseG = DEEP_TOP[1] * (1 - dk) + DEEP_BOT[1] * dk;
+      var baseB = DEEP_TOP[2] * (1 - dk) + DEEP_BOT[2] * dk;
+      var Pbase = (P_TOP + P_BOT * Math.pow(clamp(Y / SH, 0, 1), 0.95)) * (1 + 0.085 * sin(Y / 430.0 + 0.8));
+      var xe = hemX(Y);
+      var hemLit = 0.30 + 0.70 * exp(-Math.pow((Y - 920) / 720, 2));
+      var haloY = exp(-Math.pow((Y - 1020) / 470, 2));
+      var aysj = ays[j], bysj = bys[j];
+      var shadeY = 0.42 + 0.58 * (1 - ss(1050, 2250, Y));
+      var itY = (0.40 + 0.60 * (1 - ss(1400, 2380, Y)));
+      for (i = 0; i < GW; i++) {
+        X = (i + 0.5) * cellX;
+        k = j * GW + i;
+        var a = axc[i] + aysj, b = bxc[i] + bysj;
+
+        // ---- the unfolded band E
+        var yc = BAND_Y + BAND_SLOPE * (X - 900) + 28 * sin(X / 275.0 + 0.8)
+               + 96 * (fb(X * 0.5 / 470.0, 37.0 / 470.0, 2) - 0.5);
+        var wb = 150 + 48 * sin(X / 330.0 + 2.2) + 78 * (fb(X * 0.5 / 520.0, 5.5 / 520.0, 2) - 0.5);
+        if (wb < 70) wb = 70;
+        var Gx = 0.42 + 0.58 * exp(-Math.pow((X - 860) / 640, 2));
+        var E = (1 - ss(0.16, 1.0, abs(Y - yc) / wb)) * Gx;
+        if (E < 0) E = 0; else if (E > 1) E = 1;
+        Ek[k] = E;
+        opK[k] = 1 - 0.82 * E;
+
+        // ---- phase geometry
+        var P = Pbase * (1 + 0.62 * E);
+        invP[k] = 1 / P; Pv[k] = P;
+        var w1 = 210 * (fb(X * 0.42 / 620.0, Y * 0.42 / 620.0, 3) - 0.5);
+        var w2 = 14 * (fb(X * 0.90 / 150.0, Y * 0.90 / 150.0, 2) - 0.5);
+        var w3 = 5 * sin(b / 150.0 + 6 * (fb(X * 0.30 / 400.0, Y * 0.30 / 400.0, 2) - 0.5));
+        var Wv = w1 + w2 + w3;
+        Wg[k] = Wv;
+        var q0 = (a + Wv) / P + KF * (a / 2000.0) * (a / 2000.0);
+
+        // ---- fold existence: every fold has its own life
+        var nf = floor(q0);
+        var ex = vn2(nf * 7.31 + 3.1, b * 0.0022);
+        var fv = 0.28 + 0.72 * ss(0.30, 0.62, ex);
+        fvK[k] = fv;
+        var amp0 = 9.5 * (0.78 + 0.44 * fb(X * 0.33 / 620.0, Y * 0.33 / 620.0, 2))
+                 * (0.80 + 0.20 * sin(b / 250.0 + 0.6))
+                 * (0.88 + 0.12 * sin(b / 88.0 + 1.9 + 4 * (fb(X * 0.5 / 300.0, Y * 0.5 / 300.0, 2) - 0.5)))
+                 * (0.60 + 0.40 * fv) * (1 - 0.90 * E);
+        ampS[k] = amp0;
+
+        // ---- key light and lamp behind
+        var Id = 0.018 + 0.92 * exp(-Math.pow((X - 590) / 470, 2) - Math.pow((Y - 640) / 600, 2))
+               + 0.12 * (fb(X * 0.40 / 520.0, Y * 0.40 / 520.0, 2) - 0.5) * 2 * exp(-Math.pow((Y - 700) / 900, 2))
+               + 0.16 * exp(-Math.pow((X - 480) / 560, 2) - Math.pow((Y - 1800) / 420, 2));
+        Id *= shadeY;
+        var nsh = (X - 250) * 0.74 - (Y - 130) * 0.67;
+        Id *= (0.80 + 0.42 * exp(-(nsh / 215.0) * (nsh / 215.0)));
+        if (Id < 0.012) Id = 0.012;
+        Idk[k] = Id;
+        var It = exp(-Math.pow((X - 880) / 520, 2) - Math.pow((Y - 1010) / 380, 2))
+               + 0.10 + 0.12 * (fb(X * 0.35 / 620.0, Y * 0.35 / 620.0, 2) - 0.5) * 2;
+        It *= itY;
+        if (It < 0.03) It = 0.03;
+        Itk[k] = It;
+
+        // ---- the echo grating (a few degrees off) and its beat with the first
+        var a2 = X * CT2 + Y * ST2;
+        var P2 = Pbase * 0.80;
+        var w1b = 0.45 * 210 * (fb(X * 0.42 / 620.0, Y * 0.42 / 620.0, 3) - 0.5)
+                + 170 * (fb(X * 0.31 / 700.0, Y * 0.31 / 700.0, 2) - 0.5);
+        var q2 = (a2 + w1b) / P2 + KF * (a2 / 2000.0) * (a2 / 2000.0);
+        var fr2 = q2 - floor(q2);
+        var uc2 = abs(fr2 - 0.5) * P2;
+        var L2 = (exp(-Math.pow(uc2 / 1.15, 2)) + 0.22 * exp(-Math.pow(uc2 / 6.5, 2))) * (1 - E);
+        eLK[k] = Id * 0.11 * L2 * (0.35 + 0.65 * Id);
+        var beat = 0.5 + 0.5 * cos(TAU * (q0 - q2));
+        gateK[k] = 0.74 + 0.26 * beat;
+
+        // ---- thin film between the two faces of each fold
+        var film = 2.15 + 1.05 * (fb(X * 0.42 / 520.0, Y * 0.42 / 520.0, 2) - 0.5) * 2;
+        frR[k] = 2 * (0.5 + 0.5 * cos(TAU * film * 0.855) - 0.5);
+        frG[k] = 2 * (0.5 + 0.5 * cos(TAU * film * 1.000) - 0.5);
+        frB[k] = 2 * (0.5 + 0.5 * cos(TAU * film * 1.205) - 0.5);
+        fwS[k] = 0.30 + 0.70 * min(Id + It * 0.6, 1);
+
+        // ---- band glow & flat mottle
+        var core = exp(-Math.pow((Y - yc) / (0.42 * wb), 2));
+        var glowTex = 0.55 + 0.45 * fb(X * 0.45 / 300.0, Y * 0.45 / 300.0, 3);
+        var strandPh = (Y - yc + 10 * sin(X / 130.0 + 0.7)) / 27.0;
+        strandPh -= floor(strandPh);
+        var strand = Math.pow(0.5 + 0.5 * cos(TAU * strandPh), 3);
+        glS[k] = E * glowTex * (0.068 + 0.095 * core + 0.030 * strand * core);
+        ftex[k] = 0.55 + 0.45 * fb(X * 0.55 / 380.0, Y * 0.55 / 380.0, 3);
+
+        // ---- ground behind and beyond the hem
+        var halo = haloY * exp(-Math.pow((X - 900) / 640, 2));
+        var pool = exp(-Math.pow((X - 1650) / 260, 2) - Math.pow((Y - 1180) / 430, 2));
+        var M = 1 - ss(xe - 16, xe + 12, X);
+        Mk[k] = M;
+        var r_ = baseR + 0.085 * halo * 0.80 + 0.045 * pool * ss(0, 30, X - xe);
+        var g_ = baseG + 0.050 * halo * 0.80 + 0.027 * pool * ss(0, 30, X - xe);
+        var b_ = baseB + 0.032 * halo * 0.80 + 0.016 * pool * ss(0, 30, X - xe);
+        // hem line and soft bloom
+        var dH = X - (xe - 4.0);
+        var rim = exp(-Math.pow(dH / 2.6, 2)) * hemLit * 0.30 + exp(-Math.pow(dH / 15.0, 2)) * hemLit * 0.045;
+        r_ += RIM[0] * rim; g_ += RIM[1] * rim; b_ += RIM[2] * rim;
+        // spill right of the hem
+        var dout = X - xe;
+        if (dout > -12) {
+          if (dout < 0) dout = 0;
+          var spill = exp(-dout / 210.0) * hemLit * ss(-10, 30, X - xe) * 0.065;
+          r_ += BLADE[0] * spill; g_ += BLADE[1] * spill; b_ += BLADE[2] * spill;
+        }
+        bgR[k] = r_; bgG[k] = g_; bgB[k] = b_;
+
+        // ---- blade geometry (computed only right of the hem)
+        if (X > xe - 40) {
+          var acc = 0;
+          for (var q = 0; q < bladeSegs.length; q++) {
+            var sg = bladeSegs[q];
+            var bdx = X - sg.xs, bdy = Y - sg.yk;
+            var s = bdx * sg.ca + bdy * sg.sa;
+            if (s <= 0) continue;
+            var n = -bdx * sg.sa + bdy * sg.ca;
+            var sc = s;
+            n += sg.bend * sc * sc;
+            var wd = sg.w0 + 0.032 * sc;
+            var e_ = exp(-(n / wd) * (n / wd)) * exp(-sc / (0.46 * sg.L)) * ss(0, 26, s) * (1 - ss(sg.L * 0.72, sg.L, s));
+            acc += e_ * (sg.br * sg.hl);
+          }
+          bl[k] = acc;
+        }
+
+        // ---- vignette
+        var rv = sqrt(Math.pow((X - SW * 0.5) / (SW * 0.72), 2) + Math.pow((Y - SH * 0.50) / (SH * 0.72), 2));
+        vigK[k] = 1 - 0.52 * ss(0.50, 1.30, rv);
+
+        // ---- precombined values used every frame
+        qBase[k] = q0;
+        ampK[k] = amp0 / P;
+        fvoK[k] = (0.55 + 0.45 * fv) * opK[k];
+        gvK[k] = Id * gateK[k];
+      }
+    }
+    // soften the blades: two [1,2,1] passes
+    boxBlur3(bl, GW, GH); boxBlur3(bl, GW, GH);
+    for (k = 0; k < N; k++) {
+      var bv = bl[k];
+      if (bv > 0) { bgR[k] += BLADE[0] * bv * 0.26; bgG[k] += BLADE[1] * bv * 0.26; bgB[k] += BLADE[2] * bv * 0.26; }
+    }
+    // wider aura around the blades
+    var b2 = new Float32Array(bl);
+    boxBlur3(b2, GW, GH); boxBlur3(b2, GW, GH); boxBlur3(b2, GW, GH); boxBlur3(b2, GW, GH); boxBlur3(b2, GW, GH); boxBlur3(b2, GW, GH);
+    boxBlur3(b2, GW, GH); boxBlur3(b2, GW, GH);
+    for (k = 0; k < N; k++) {
+      var bv2 = b2[k];
+      if (bv2 > 0) { bgR[k] += BLADE[0] * bv2 * 0.055; bgG[k] += BLADE[1] * bv2 * 0.055; bgB[k] += BLADE[2] * bv2 * 0.055; }
+    }
+
+    fbuf.width = GW; fbuf.height = GH;
+    fimg = fctx.createImageData(GW, GH);
+    fdata = fimg.data;
+    for (k = 0; k < N; k++) fdata[k * 4 + 3] = 255;
+    staticKey = lvl + "x" + GW;
+  }
+
+  function boxBlur3(a, w, h) {
+    // separable [1,2,1]/4 blur, in place (with one scratch row)
+    var tmp = new Float32Array(a.length), i, j, row;
+    for (j = 0; j < h; j++) {
+      row = j * w;
+      tmp[row] = a[row];
+      tmp[row + w - 1] = a[row + w - 1];
+      for (i = 1; i < w - 1; i++) tmp[row + i] = (a[row + i - 1] + 2 * a[row + i] + a[row + i + 1]) * 0.25;
+    }
+    for (i = 0; i < w; i++) {
+      a[i] = tmp[i]; a[(h - 1) * w + i] = tmp[(h - 1) * w + i];
+      for (j = 1; j < h - 1; j++) a[j * w + i] = (tmp[(j - 1) * w + i] + 2 * tmp[j * w + i] + tmp[(j + 1) * w + i]) * 0.25;
+    }
+  }
+
+  function hemX(Y) {
+    return 1530 + 128 * sin(Y / 650.0 + 0.55) + 84 * (fb(91.7, Y * 0.9 / 520.0, 2) - 0.5);
+  }
+
+  // ============================================================ dynamic fields: unfold stamps & fold waves
+  function addGauss(arr, cx, cy, rad, str) {
+    var i0 = Math.max(0, floor((cx - rad * 1.9) / cellX));
+    var i1 = Math.min(GW - 1, Math.ceil((cx + rad * 1.9) / cellX));
+    var j0 = Math.max(0, floor((cy - rad * 1.9) / cellY));
+    var j1 = Math.min(GH - 1, Math.ceil((cy + rad * 1.9) / cellY));
+    var inv = 1 / (rad * rad);
+    for (var j = j0; j <= j1; j++) {
+      var dy = (j + 0.5) * cellY - cy, dy2 = dy * dy;
+      var row = j * GW;
+      for (var i = i0; i <= i1; i++) {
+        var dx = (i + 0.5) * cellX - cx;
+        var v = str * exp(-(dx * dx + dy2) * inv);
+        var k = row + i;
+        var nv = arr[k] + v;
+        arr[k] = nv > 1 ? 1 : nv;
+      }
+    }
+  }
+
+  function stampRing(arr, wx, wy, age) {
+    var R = WAVE_C * age;
+    var amp = 0.34 * exp(-age / 1.65) * min(1, age / 0.07);
+    if (amp < 0.006) return;
+    var band = 34 + 22 * age;                    // thickness of the ring (px)
+    var reach = R + 2.3 * band;
+    var kk = TAU / WAVE_LAM;
+    var j0 = Math.max(0, floor((wy - reach) / cellY)), j1 = Math.min(GH - 1, Math.ceil((wy + reach) / cellY));
+    for (var j = j0; j <= j1; j++) {
+      var y = (j + 0.5) * cellY - wy;
+      var ay = abs(y);
+      if (ay > reach) continue;
+      var outer2 = reach * reach - y * y; if (outer2 <= 0) continue;
+      var xo = sqrt(outer2);
+      var xi = 0, inner = R - 2.3 * band;
+      if (inner > 0 && ay < inner) { var t2 = inner * inner - y * y; if (t2 > 0) xi = sqrt(t2); }
+      var row = j * GW;
+      // right segment
+      addRingSeg(arr, row, wx + xi, wx + xo, wx, y, R, band, kk, amp);
+      if (xi > 0) addRingSeg(arr, row, wx - xo, wx - xi, wx, y, R, band, kk, amp);
+      else addRingSeg(arr, row, wx - xo, wx, wx, y, R, band, kk, amp);
+    }
+  }
+  function addRingSeg(arr, row, xa, xb, wx, y, R, band, kk, amp) {
+    var i0 = Math.max(0, floor(xa / cellX)), i1 = Math.min(GW - 1, Math.ceil(xb / cellX));
+    var invb = 1 / (band * band);
+    for (var i = i0; i <= i1; i++) {
+      var dx = (i + 0.5) * cellX - wx;
+      var r = sqrt(dx * dx + y * y);
+      var dr = r - R;
+      var e = exp(-dr * dr * invb);
+      if (e < 0.01) continue;
+      arr[row + i] += amp * sin(kk * dr) * e;
+    }
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    foldCur += (foldBase - foldCur) * min(1, dt * 1.6);
+    foldNow = clamp(foldCur + 0.018 * sin(simT * 0.12) + 0.008 * sin(simT * 0.31 + 1.3), 0, 1);
+    // the lamp behind the veil sways very slowly: the whole light breathes
+    swayK = 1 + 0.055 * sin(simT * 0.13) + 0.035 * sin(simT * 0.29 + 0.7) + 0.02 * sin(simT * 0.47 + 2.1);
+
+    var hvx = (handX - handPX) / Math.max(dt, 1e-3), hvy = (handY - handPY) / Math.max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.4 : 3.2));
+    occR += ((ptr.down ? 46 : 0) - occR) * min(1, dt * (ptr.down ? 8.0 : 6.0));
+    if (!ptr.down && occR < 0.4) occR = 0;
+
+    // while dragging, the hand leaves a trail of unfolded places behind it
+    if (ptr.down && ptr.drag) {
+      stampTimer -= dt;
+      var hxp = handX * PS, hyp = handY * PS;
+      var moved = 1e9;
+      if (stamps.length) { var ls = stamps[stamps.length - 1]; moved = sqrt((hxp - ls.x) * (hxp - ls.x) + (hyp - ls.y) * (hyp - ls.y)); }
+      if (stampTimer <= 0 && moved > 26) {
+        stamps.push({ x: hxp, y: hyp, r: STAMP_R, s: 0.88, t0: simT });
+        stampTimer = 0.055;
+        if (stamps.length > 22) stamps.shift();
+      }
+    }
+    // fade and prune
+    for (var si = stamps.length - 1; si >= 0; si--) {
+      if (simT - stamps[si].t0 > STAMP_LIFE) stamps.splice(si, 1);
+    }
+    for (var wi = waves.length - 1; wi >= 0; wi--) {
+      if (simT - waves[wi].t0 > WAVE_LIFE) waves.splice(wi, 1);
+    }
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+  }
+
+  // ============================================================ motes
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(6731);
+    var frac = [1.0, 0.8, 0.62, 0.48][lvl];
+    if (frac === undefined) frac = 0.48;
+    var n = Math.round(NMOTE * frac);
+    for (var i = 0; i < n; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng(), lit: 0 };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function lumSample(ux, uy) {
+    var i = floor(ux * PS / cellX), j = floor(uy * PS / cellY);
+    if (i < 0) i = 0; else if (i >= GW) i = GW - 1;
+    if (j < 0) j = 0; else if (j >= GH) j = GH - 1;
+    return lumK[j * GW + i];
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      // slow drift with a breath of turbulence
+      var fx = (hash2(i * 1.7, t * 0.55) - 0.5) * 5 - 3.0;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.55) - 0.5) * 5 - 5.5;
+      if (handOn) {
+        var dx = p.x - handX, dy = p.y - handY;
+        var d = sqrt(dx * dx + dy * dy);
+        if (d < 170 && d > 0.5) {
+          var hf = 1 - d / 170;
+          var sp = (150 + 0.9 * handSpeed) * hf * (0.35 + 0.65 * charge);
+          fx += (-dy / d) * sp; fy += (dx / d) * sp;
+          fx += handVX * hf * 1.8; fy += handVY * hf * 1.8;
+          if (d < 36) { var push = (36 - d) * 16; fx += dx / d * push; fy += dy / d * push; }
+        }
+      }
+      var kk = min(1, dt * 2.2);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+      p.lit = lumSample(p.x, p.y) * 1.5 + 0.05;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = min(1, p.lit) * p.b * (0.85 + 0.15 * sin(p.ph)) * boost;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis * 0.9);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ render
+  var tLoop = 0, tDraw = 0;
+  function render() {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+    // ---- dynamic fields
+    Ug.fill(0); Dyn.fill(0);
+    var si, st, str;
+    for (si = 0; si < stamps.length; si++) {
+      st = stamps[si];
+      var age = simT - st.t0;
+      str = st.s * Math.pow(1 - age / STAMP_LIFE, 1.4);
+      if (str > 0.01) addGauss(Ug, st.x, st.y, st.r * (1 + 0.35 * age / STAMP_LIFE), str);
+    }
+    if (charge > 0.01) addGauss(Ug, handX * PS, handY * PS, HAND_R * (0.75 + 0.25 * charge), charge * 0.97);
+    for (si = 0; si < waves.length; si++) {
+      st = waves[si];
+      stampRing(Dyn, st.x, st.y, simT - st.t0);
+    }
+
+    // ---- per-cell shading
+    var foldNow_ = foldNow;
+    var foldK = 0.06 + 0.94 * foldNow_;
+    var flatBase = max(0, 1 - foldNow_) * 0.85;
+    var fl = 1 + 0.30 * flash;
+    var d_ = fdata;
+    var sumP = 0, sumU_ = 0, dmx = 0, sumL = 0;
+    var CTv = CT, STv = ST;
+    var w = GW, h = GH;
+    var LXv = LX, LYv = LY, LZv = LZ, HXv = HX, HYv = HY, HZv = HZ;
+    var HI0 = HI[0], HI1 = HI[1], HI2 = HI[2];
+    var AMB0 = AMB[0], AMB1 = AMB[1], AMB2 = AMB[2];
+    var TR0 = TRANS[0], TR1 = TRANS[1], TR2 = TRANS[2];
+    var SP0 = SPEC[0], SP1 = SPEC[1], SP2 = SPEC[2];
+    var GL0 = GLOW[0], GL1 = GLOW[1], GL2 = GLOW[2];
+    // constants that carry foldK (and the 0.05 fringe gain)
+    var cDiff = 0.013 * foldK * swayK, cSheen = 0.036 * foldK * swayK, cSpec = 0.15 * foldK * swayK;
+    var lineK = 0.10 + 0.90 * min(1, foldNow_ * 2.0);   // ridges fade when the veil lies unfolded
+    var cGlow = 1 + 0.30 * flash;
+    var i, j, k, idx;
+    for (j = 0; j < h; j++) {
+      var row = j * w;
+      for (i = 0; i < w; i++) {
+        k = row + i;
+        var q = qBase[k] + Dyn[k] + 64.0;
+        var fr = q - (q | 0);
+        var U = Ug[k];
+        var fr2 = fr * 1024;
+        var f2 = fr + fr;
+        var frc = (fr2 + 0.5) | 0;
+        var sd = (f2 < 1 ? 3.2 : -3.2) + 1.256637 * LUT_COS[frc & 1023];
+
+        var amp = ampK[k] * foldK * (1 - 0.97 * U);      // amp/P already included
+        var gx = sd * amp * CTv;
+        var gy = sd * amp * STv;
+        var n2 = gx * gx + gy * gy;
+        var invn = 1 / sqrt(1 + n2);
+        var diff = (-gx * LXv - gy * LYv + LZv) * invn;
+        if (diff < 0) diff = 0;
+        var hc = (-gx * HXv - gy * HYv + HZv) * invn;
+        var spec = hc > 0 ? LUT_POW36[(hc * 1024) | 0] : 0;
+
+        var Pv_ = Pv[k];
+        var uc = abs(fr - 0.5) * Pv_;
+        var uv = (fr < 0.5 ? fr : 1 - fr) * Pv_;
+        var t_;
+        t_ = (uc * rcCoef) | 0; var Rc = t_ < 514 ? LUT_EXP[t_] : 0;
+        t_ = (uc * 27.85) | 0; var Rh = t_ < 514 ? LUT_EXP[t_] : 0;
+        t_ = (uv * vcCoef) | 0; var Vc = t_ < 514 ? LUT_EXP[t_] : 0;
+        t_ = (uv * 32.91) | 0; var Vh = t_ < 514 ? LUT_EXP[t_] : 0;
+        t_ = (uc * 565.7 / Pv_) | 0; var sheen = t_ < 514 ? LUT_EXP[t_] : 0;
+        t_ = (uv * 565.7 / Pv_) | 0; var vglow = t_ < 514 ? LUT_EXP[t_] : 0;
+
+        var uop = 1 - 0.93 * U;
+        var op = opK[k] * uop;
+        var lm = min(n2 * 1.2346, 1);
+        var lmod = (0.22 + 0.78 * lm) * fvoK[k] * uop * lineK;
+
+        var lt = (diff - 0.22) * 1.923; if (lt < 0) lt = 0; else if (lt > 1) lt = 1;
+        var litgate = lt * lt * (3 - 2 * lt);
+
+        var gv = gvK[k], Id = Idk[k], It = Itk[k];
+        var wr = gv * (cDiff * diff * litgate + cSheen * sheen * litgate
+                 + 0.68 * Rc * lmod + 0.095 * Rh * lmod) + eLK[k] * foldK;
+        var wt = It * gateK[k] * (0.010 * vglow * foldK + 0.40 * Vc * lmod + 0.060 * Vh * lmod);
+        var ws = spec * Id * cSpec;
+        var fw = fwS[k] * 0.015 * (sheen * 0.75 + vglow * 0.25) * op * litgate;
+
+        // flat glow: where the sheet lies unfolded (under the hand, or FOLD -> unfolded)
+        var flat = U > flatBase ? U : flatBase;
+        var gl = glS[k] * cGlow * swayK + flat * ftex[k] * 0.085 * (0.55 + 0.45 * foldK) * swayK;
+
+        var amb = 0.45 + 0.55 * diff;
+        var r_ = AMB0 * amb + HI0 * wr + TR0 * wt + SP0 * ws + GL0 * gl + frR[k] * fw;
+        var g_ = AMB1 * amb + HI1 * wr + TR1 * wt + SP1 * ws + GL1 * gl + frG[k] * fw;
+        var b_ = AMB2 * amb + HI2 * wr + TR2 * wt + SP2 * ws + GL2 * gl + frB[k] * fw;
+
+        var M = Mk[k];
+        if (M < 1) {
+          var iM = 1 - M;
+          r_ = r_ * M + bgR[k] * iM * fl;
+          g_ = g_ * M + bgG[k] * iM * fl;
+          b_ = b_ * M + bgB[k] * iM * fl;
+        }
+
+        var vg = vigK[k];
+        r_ *= vg; g_ *= vg; b_ *= vg;
+
+        // tone map (single LUT per channel)
+        var ir = (r_ * TONE_G) | 0; if (ir > TONE_N) ir = TONE_N; else if (ir < 0) ir = 0;
+        var ig = (g_ * TONE_G) | 0; if (ig > TONE_N) ig = TONE_N; else if (ig < 0) ig = 0;
+        var ib = (b_ * TONE_G) | 0; if (ib > TONE_N) ib = TONE_N; else if (ib < 0) ib = 0;
+        var R8 = LUT_TONE[ir], G8 = LUT_TONE[ig], B8 = LUT_TONE[ib];
+        // saturation 1.16 on the display values
+        var lum = R8 * 0.30 + G8 * 0.59 + B8 * 0.11;
+        R8 = lum + (R8 - lum) * 1.16; G8 = lum + (G8 - lum) * 1.16; B8 = lum + (B8 - lum) * 1.16;
+        if (R8 > 255) R8 = 255; else if (R8 < 0) R8 = 0;
+        if (G8 > 255) G8 = 255; else if (G8 < 0) G8 = 0;
+        if (B8 > 255) B8 = 255; else if (B8 < 0) B8 = 0;
+        idx = k * 4;
+        d_[idx] = R8; d_[idx + 1] = G8; d_[idx + 2] = B8;
+        var lumv = (R8 * 0.30 + G8 * 0.59 + B8 * 0.11) / 255;
+        lumK[k] = lumv;
+
+        // statistics for probes
+        sumP += amp * (sd < 0 ? -sd : sd);
+        sumU_ += U;
+        var dd = Dyn[k]; if (dd < 0) dd = -dd;
+        if (dd > dmx) dmx = dd;
+        sumL += lumv;
+      }
+    }
+    sumPleat = sumP / N;
+    uref = sumU_ / N;
+    dmax = dmx;
+    meanLum = sumL / N;
+
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    fctx.putImageData(fimg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(fbuf, 0, 0, cw, chh);
+
+    // overlay in unit space
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    drawMotes();
+
+    // the fingertip: a soft ring of light where the pleats lie open
+    if (occR > 1.0) {
+      var hr = occR;
+      var hg = ctx.createRadialGradient(handX, handY, hr * 0.15, handX, handY, hr);
+      var ha = 0.30 * min(1, hr / 30);
+      hg.addColorStop(0.0, "rgba(255,226,178," + (ha * 0.55).toFixed(3) + ")");
+      hg.addColorStop(0.55, "rgba(255,206,150," + (ha * 0.22).toFixed(3) + ")");
+      hg.addColorStop(0.85, "rgba(255,196,140," + (ha * 0.10).toFixed(3) + ")");
+      hg.addColorStop(1.0, "rgba(255,190,130,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(255,232,196," + (0.34 * min(1, hr / 30)).toFixed(3) + ")";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 0.92, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (_p0) { tLoop += (_p1 - _p0 - tLoop) * 0.08; tDraw += (performance.now() - _p1 - tDraw) * 0.08; }
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null, droneGain = null, droneOsc = null;
+    var brushGate = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // air behind the veil
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 340; bedFilt.Q.value = 0.6;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.055;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      // the warm hum of the lamp behind the silk: a low chord, gently beating
+      droneGain = ac.createGain(); droneGain.gain.value = 0.030; droneGain.connect(master);
+      var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = 55; o1.connect(droneGain); o1.start();
+      var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = 82.5;
+      var g2 = ac.createGain(); g2.gain.value = 0.50; o2.connect(g2); g2.connect(droneGain); o2.start();
+      droneOsc = ac.createOscillator(); droneOsc.type = "sine"; droneOsc.frequency.value = 110;
+      var g3 = ac.createGain(); g3.gain.value = 0.30; droneOsc.connect(g3); g3.connect(droneGain); droneOsc.start();
+      // the fine shimmer of the pleat edges
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 4300; shFilt.Q.value = 1.2;
+      shGain = ac.createGain(); shGain.gain.value = 0.005;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sw = 0.5 + 0.4 * sin(simT * 0.09) + 0.16 * sin(simT * 0.27 + 1.2);
+      bedGain.gain.setTargetAtTime(0.032 + 0.040 * sw, t, 0.7);
+      bedFilt.frequency.setTargetAtTime(240 + 140 * foldNow + 60 * sw, t, 0.8);
+      droneGain.gain.setTargetAtTime(0.018 + 0.020 * sw * 0.8 + 0.012 * foldNow, t, 0.9);
+      if (droneOsc) droneOsc.frequency.setTargetAtTime(110 + 16 * foldNow, t, 1.2);
+      var sf = 3600 + 1500 * foldNow + 240 * sin(simT * 0.15) + 90 * sin(simT * 0.41 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.0025 + 0.0075 * foldNow) * (0.6 + 0.4 * sin(simT * 0.11 + 1.0)), t, 0.7);
+      if (handOn && handSpeed > 26) {
+        if (t > brushGate) {
+          brushGate = t + 0.07 + Math.random() * 0.10;
+          brush(min(1, handSpeed / 420));
+        }
+      }
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1100 + Math.random() * 1500; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.018 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function unfoldTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(196, t);
+      o.frequency.exponentialRampToValueAtTime(131, t + 0.42);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.11, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.64);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(294, t);
+      o2.frequency.exponentialRampToValueAtTime(196, t + 0.40);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.045, t + 0.06);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.54);
+      // the silk settling: a breath of filtered noise
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 700; f.Q.value = 0.7;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.06, t + 0.05);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      s.connect(f); f.connect(g3); g3.connect(master); s.start(t, Math.random() * 1.2, 0.55);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(220, t);
+      o.frequency.exponentialRampToValueAtTime(294, t + 0.10);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.035, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.24);
+    }
+    function tapTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // a glassy ping as the fold ring is born
+      var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(1046, t);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.10, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.57);
+      var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(1568, t);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.035, t + 0.006);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.30);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.32);
+      // the fold pulse falling
+      var o3 = ac.createOscillator(); o3.type = "sine";
+      o3.frequency.setValueAtTime(700, t); o3.frequency.exponentialRampToValueAtTime(330, t + 0.30);
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t); g3.gain.exponentialRampToValueAtTime(0.075, t + 0.012);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.40);
+      o3.connect(g3); g3.connect(master); o3.start(t); o3.stop(t + 0.42);
+      // a brush of silk as the ring opens
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(2400, t);
+      f.frequency.exponentialRampToValueAtTime(900, t + 0.45); f.Q.value = 0.8;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.055, t + 0.02);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.55);
+    }
+    function newLight() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(110, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, brush: brush, unfoldTone: unfoldTone, liftTone: liftTone, tapTone: tapTone, newLight: newLight };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  function applyLevel() { buildStatic(); initMotes(); render(); }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    render();
+  }
+
+  function newLight() {
+    foldBase = 0.5; foldCur = 0.5; foldNow = 0.5;
+    charge = 0; occR = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    stamps.length = 0; waves.length = 0; tapCount = 0; flash = 0; simT = 0; stampTimer = 0;
+    lvl = 0; resScale = 1;
+    buildStatic(); initMotes(); syncAxis(); layout();
+    Sound.newLight();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-unfolded-pleats-of-light.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    hideHint();
+    Sound.unfoldTone();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    if (wasTap) tapAt(handX, handY);
+    else Sound.liftTone();
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function tapAt(x, y) {
+    tapCount++;
+    flash = 1.0;
+    waves.push({ x: x * PS, y: y * PS, t0: simT, amp: 0.34 });
+    if (waves.length > 4) waves.shift();
+    // the tap scatters the motes near it
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 360) {
+        var f = (1 - d / 360);
+        var sp = (70 + 240 * hash2(i * 2.7 + 1.3, tapCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.tapTone();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ FOLD slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function foldLabel(v) {
+    if (v < 0.25) return "unfolded";
+    if (v < 0.75) return "half-folded";
+    return "pleated";
+  }
+  function syncAxis() {
+    if (!knob) return;
+    knob.style.left = (foldBase * 100).toFixed(1) + "%";
+    axisVal.textContent = foldLabel(foldBase);
+    axis.setAttribute("aria-valuenow", Math.round(foldBase * 100));
+  }
+  function setFold(v) {
+    foldBase = clamp(v, 0, 1);
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    setFold((e.clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = foldBase;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setFold(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newLight);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe (shares the exact formulas of the loop)
+  function probeAt(ux, uy) {
+    var X = ux * PS, Y = uy * PS;
+    var i = clamp(floor(X / cellX), 0, GW - 1), j = clamp(floor(Y / cellY), 0, GH - 1);
+    var k = j * GW + i;
+    // dynamic fields sampled directly from the stamps and waves (works between frames too)
+    var U = 0, t;
+    for (var si = 0; si < stamps.length; si++) {
+      var s = stamps[si], age = simT - s.t0;
+      var r = s.r * (1 + 0.35 * age / STAMP_LIFE), str = s.s * Math.pow(1 - age / STAMP_LIFE, 1.4);
+      var dx = X - s.x, dy = Y - s.y;
+      U += str * Math.exp(-(dx * dx + dy * dy) / (r * r));
+    }
+    if (charge > 0.01) {
+      var hr = HAND_R * (0.75 + 0.25 * charge);
+      var hdx = X - handX * PS, hdy = Y - handY * PS;
+      U += charge * 0.97 * Math.exp(-(hdx * hdx + hdy * hdy) / (hr * hr));
+    }
+    if (U > 1) U = 1;
+    var D = 0;
+    for (var wi = 0; wi < waves.length; wi++) {
+      var wv = waves[wi], wAge = simT - wv.t0;
+      var R = WAVE_C * wAge, band = 34 + 22 * wAge;
+      var amp = 0.34 * Math.exp(-wAge / 1.65) * Math.min(1, wAge / 0.07);
+      var wdx = X - wv.x, wdy = Y - wv.y;
+      var rr = Math.sqrt(wdx * wdx + wdy * wdy), dr = rr - R;
+      D += amp * Math.sin(TAU / WAVE_LAM * dr) * Math.exp(-(dr * dr) / (band * band));
+    }
+    var a = axc[i] + ays[j];
+    var q = (a + Wg[k]) * invP[k] + kf2[i] + D;
+    var fr = q - floor(q);
+    var f2 = fr + fr;
+    var sd = (f2 < 1 ? 3.2 : -3.2) + 1.256637 * LUT_COS[((fr * 1024 + 0.5) | 0) & 1023];
+    var foldK = 0.06 + 0.94 * foldNow;
+    var amp = ampS[k] * foldK * (1 - 0.97 * U);
+    var gx = sd * amp * invP[k] * CT, gy = sd * amp * invP[k] * ST;
+    var invn = 1 / sqrt(1 + gx * gx + gy * gy);
+    var diff = Math.max(0, (-gx * LX - gy * LY + LZ) * invn);
+    var uc = abs(fr - 0.5) * Pv[k], uv = (fr < 0.5 ? fr : 1 - fr) * Pv[k];
+    var Rc = Math.exp(-Math.pow(uc / 1.10, 2));
+    var Vc = Math.exp(-Math.pow(uv / 0.95, 2));
+    var op = opK[k] * (1 - 0.93 * U);
+    return {
+      U: U, D: D, q: q, fr: fr, amp: amp, gx: gx, gy: gy, diff: diff,
+      Rc: Rc, Vc: Vc, ridge: Rc * op, valley: Vc * op, E: Ek[k], Id: Idk[k], It: Itk[k],
+      lum: lumK[k], M: Mk[k]
+    };
+  }
+
+  // ============================================================ boot
+  makeMoteSprite();
+  buildStatic();
+  initMotes();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simT = 0;
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiPleats = {
+    state: function () {
+      return {
+        t: simT, foldBase: foldBase, foldCur: foldCur, foldNow: foldNow,
+        handOn: handOn, charge: charge, occR: occR, handX: handX, handY: handY,
+        handSpeed: handSpeed, ptrDown: ptr.down, dragging: ptr.drag,
+        taps: tapCount, waves: waves.length, waveCount: tapCount, stamps: stamps.length,
+        flash: flash, contrast: sumPleat, meanU: uref, maxD: dmax, meanLum: meanLum,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        lvl: lvl, resScale: resScale, GW: GW, GH: GH, cw: cw, ch: chh, W: W, H: H,
+        DPR: DPR, frameMs: frameMs, simMs: simMs, renderMs: renderMs, tLoop: tLoop, tDraw: tDraw, raf: !!raf,
+        moteCount: MOTES.length
+      };
+    },
+    probe: function (x, y) { return probeAt(x, y); },
+    mote: function (i) {
+      var p = MOTES[i];
+      return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy), lit: p.lit, sz: p.sz } : null;
+    },
+    wave: function (i) {
+      var w = waves[i];
+      if (!w) return null;
+      var age = simT - w.t0;
+      return { x: w.x / PS, y: w.y / PS, age: age, R: (WAVE_C * age) / PS, amp: 0.34 * Math.exp(-age / 1.65) * Math.min(1, age / 0.07) };
+    },
+    stamp: function (i) {
+      var s = stamps[i];
+      return s ? { x: s.x / PS, y: s.y / PS, age: simT - s.t0 } : null;
+    },
+    reset: newLight,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setFold: setFold,
+    getFold: function () { return foldBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { tapAt(x, y); }
+  };
+})();
+</script>
+</body>
+</html>

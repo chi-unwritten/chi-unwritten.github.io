@@ -1876,6 +1876,48 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "67",
+    slug: "work-67",
+    en: "Unfolded Pleats of Light",
+    ko: "접히지 않는 빛의 주름",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_67.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Where work 66, Rotation Beneath Still Water, drew the phase interference of seven vortices turning at different depths beneath a night surface, work 67 carries that abstract thread onward and turns the eye toward folding. It is not water but a veil of light that crosses the frame, and light here does not wind into spirals — it is pleated, fold upon fold. The deep abstraction Ji-hwan loves meets the physics of light built up through the series (bent light, phase interference, thin films, diffraction), laid into every pleat.",
+        "The picture is 1800 × 2400 px upright. The pleat axis leans 9.2° off vertical (TH = 0.160 rad, like a \"/\"), the pitch opens from 22 px at the top to 27 px at the bottom (as if nearer), and tightens a little to the right (the veil turning away, KF = 4.2). So the top of the picture carries about 77 pleats and the bottom about 41. A pleat's height is 9.5 px at base, growing and shrinking with a slow 620 px noise and two waves that breathe along the fold (250 px and 88 px). Every fold has a life of its own (a slow noise indexed by fold number, foldvis): some stand tall, some lie shallow and dim, brightening and fading along their length — which is why it reads not as a regular corrugation but as cloth gathered and let go.",
+        "The unfolded band — a long horizontal band centred about 1010 px from the top (its centre yc(X) wanders gently with X), half-height about 150 px (48 px sine + 78 px noise, never below 70 px), widest near the middle (x = 860) and narrowing to both sides (Gx = 0.42 + 0.58·exp). Inside it the pleat height sinks to 10%, while the pitch actually widens by 62% (the pleats loosen) and a warm light pools brightest along the band's axis. The folds do not vanish even there — they are not cut, only unfolded (ridge hairlines and faint cross-wise threads inside the band each keep about 18%). A very still 27 px-stride horizontal grain (the open weave) flows along the band.",
+        "Light — the colours run in two streams. The dark is deep blue-violet (top 0.006 · 0.008 · 0.026 → bottom 0.0015 · 0.002 · 0.0075, linear); the light is warm champagne gold (HI 1.000 · 0.830 · 0.580) and the amber bleeding through from the lamp behind (TRANS 1.000 · 0.500 · 0.200). A grazing key light from the upper left (L = −0.699 · −0.340 · 0.629) wakes the ridges in gold; it is brightest in the upper third and sinks toward the bottom. The lamp is brightest near the band's centre (880, 1010) and fades toward the sides and below, so the lower third is almost ink.",
+        "A raking shaft — a diagonal shaft passing through (250, 130) in the upper left (0.80 + 0.42·shaft, 215 px wide) crosses the veil and lifts only the folds it falls through.",
+        "Thin-film interference — the film between the two faces of each fold is a little thicker or thinner from place to place (520 px and 110 px noise). Airy reflectance evaluated at the red, green and blue wavelength ratios (0.855 · 1.000 · 1.205) turns colour subtly along ridges and valleys; thin gold, rose and pale teal edges brush the sides of each fold.",
+        "The second grating and moiré — a very faint second grating (2.6° off, pitch 0.8×, TH2 = 0.045, P2 = 0.80·P) lies behind the first. The phase beat between them (0.74 + 0.26·beat) drifts across the picture in great lozenges of light and dark, and the second grating's own thin lines pass faintly over it.",
+        "The hairlines — each ridge is a pale-gold thread (1.1 px wide) with a soft halo (6.5 px); each valley an amber thread (0.95 px) with a halo (5.5 px). From ridge toward valley a smooth sheen (0.32 P wide) rolls down the facet, and gold enters only where the facet turns toward the light (elsewhere the shadow stays indigo).",
+        "Beads of light — tiny bright beads (a 34 px noise to the seventh power, rare) catch along the ridges wherever the silk happens to turn just so.",
+        "The hem and beyond — the right-hand hem is the curve 1530 + 128·sin(Y/650 + 0.55) px (79–92% of the width), with a 2.6 px thread of light and a 15 px soft bloom along it. Past it, light that slipped through the pleat gaps spreads as a fan of 7 clusters and 18 slender beams (200–440 px long, bending downward and fading at their ends), and in the hollow where the hem recedes (near 1650, 1180) a faint pool of light rests.",
+        "Drifting motes — 1,039 tiny golden dust specks chosen with a bright-place weighting (86% pinpoints of sigma 0.55–1.45 px, 11.5% soft cones of 1.5–3 px, 2.5% large cones of 3.4–7.6 px) float in front of the veil.",
+      ],
+      ko: [
+        "제66번 「고요한 수면 아래의 회전」이 밤의 수면 아래에서 저마다 어긋나며 도는 일곱 소용돌이의 위상 간섭을 그렸다면, 제67번은 그 추상의 결을 이어받아 시선을 접힘으로 옮긴다. 물이 아니라 빛의 막이 화면을 가로지르고, 빛은 나선을 감는 대신 결결이 접혀 있다. 지환님이 좋아하시는 깊이 있는 추상과 이 연작에서 다져 온 물리·빛의 언어(굽은 빛, 위상 간섭, 박막, 회절)를 그대로 주름 하나하나에 얹었다.",
+        "화면은 1800 × 2400px 세로다. 주름의 축은 연직에서 9.2° 기울어 있고(TH = 0.160 rad, \"/\" 방향), 주름의 간격은 위쪽 22px에서 아래쪽 27px으로 벌어지며(가까워지는 느낌), 오른쪽으로 갈수록 조금씩 좁아진다(막이 옆으로 돌아가는 원근, KF = 4.2). 그래서 화면 위쪽에는 주름이 약 77겹, 아래쪽에는 약 41겹 놓인다. 주름 하나하나의 높이는 기준 9.5px이고, 천천히 큰 결(620px 잡음)과 접힘의 방향을 따라 숨 쉬는 두 물결(250px · 88px)로 커졌다 작아진다. 주름마다 '수명'이 따로 있어(접힘 지수마다 다른 느린 잡음, foldvis) 어떤 주름은 높이 서고 어떤 주름은 얕게 누우며, 길을 따라 밝아졌다 흐려진다 — 규칙적인 골판이 아니라 쥐었다 폈다 하는 천의 결처럼 보이는 이유다.",
+        "접히지 않은 띠 — 화면 위에서 약 1010px 지점(정확히는 X에 따라 완만히 기웃거리는 곡선 yc(X))을 중심으로, 반높이 약 150px(48px 사인과 78px 잡음으로 출렁이고 최소 70px), 가운데(860px 부근)에서 가장 넓고 양옆으로 조금씩 좁아지는(Gx = 0.42 + 0.58·exp) 긴 가로 띠다. 이 띠 안에서는 주름의 높이가 90%까지 꺼지고, 주름 간격은 오히려 62% 늘어나(느슨해져) 결이 펴지며, 대신 띠의 축을 따라 따뜻한 빛이 가장 밝게 고인다. 띠 안에도 결이 완전히 사라지지는 않는다 — 주름은 끊긴 것이 아니라 접히지 않은 채 놓여 있는 것이기 때문이다(능선 실과 띠 안의 옅은 가로 결 모두 18%쯤 남는다). 띠 안에는 가로 방향으로 아주 잔잔한 27px 간격의 실금(펼쳐진 결의 옅은 가로줄)이 흐른다.",
+        "빛 — 색은 두 갈래다. 어둠은 짙은 남보라(위 0.006 · 0.008 · 0.026 → 아래 0.0015 · 0.002 · 0.0075, 선형)이고, 빛은 따뜻한 금빛 샴페인(HI 1.000 · 0.830 · 0.580)과 막 뒤에서 배어 나오는 호박색(TRANS 1.000 · 0.500 · 0.200)이다. 왼쪽 위에서 비스듬히 드는 키 라이트(L = −0.699 · −0.340 · 0.629)가 능선을 금빛으로 살리고, 그 빛은 화면 위쪽 3분의 1에서 가장 밝다가 아래쪽으로 가라앉는다. 등불은 띠의 중심 부근(880, 1010)에서 가장 밝고, 띠의 양옆과 아래쪽으로 갈수록 옅어져 아래쪽 3분의 1은 거의 잉크처럼 어둡다.",
+        "기울어 떨어지는 빛 — 왼쪽 위 (250, 130)을 지나는 기울어진 빛줄기(0.80 + 0.42·shaft, 폭 215px)가 막을 비껴 가로지르며, 그 띠 안의 주름만 조금 더 밝게 든다.",
+        "박막 간섭 — 각 주름의 두 면 사이에 낀 얇은 막의 두께는 장소마다 아주 조금씩 다르다(520px · 110px 잡음). 빨강·초록·파랑의 파장비(0.855 · 1.000 · 1.205)로 매긴 Airy 반사율이 접힘의 능선과 골을 따라 미묘하게 색을 바꾸며, 한 주름의 양쪽 가장자리에는 얇은 금빛과 장밋빛, 옅은 청록이 스친다.",
+        "두 번째 격자와 무아레 — 주름 축에서 2.6° 어긋나고 간격이 0.8배인 아주 흐릿한 두 번째 주름 격자(TH2 = 0.045, P2 = 0.80·P)가 막 뒤에 겹쳐 있다. 두 격자의 위상 차가 만드는 큰 박동(0.74 + 0.26·beat)이 화면을 가로질러 커다란 마름모꼴 밝음과 어둠으로 밀려오고, 그 위에 두 번째 격자 자신의 가는 선이 옅게 지나간다.",
+        "가느다란 선들 — 주름의 능선(마루)은 하얀 금빛 실(폭 1.1px)과 부드러운 후광(6.5px)으로, 골은 호박빛 실(0.95px)과 후광(5.5px)으로 그려진다. 능선에서 골 쪽으로는 빛이 면을 타고 흘러내리는 부드러운 광택(폭 0.32P)이 깔리고, 빛이 닿는 면에만 금빛이 든다(그 외에는 남보라).",
+        "빛알갱이 — 능선을 따라, 천이 마침 빛을 받는 자리에만 아주 작은 빛알(34px 잡음의 7제곱, 드물게)이 맺혀 반짝인다.",
+        "옷단과 그 너머 — 막의 오른쪽 옷단은 1530 + 128·sin(Y/650 + 0.55)px(화면 폭의 79~92% 사이)을 오르내리는 곡선이고, 그 선을 따라 2.6px의 가는 빛실과 15px의 부드러운 번짐이 놓인다. 옷단 밖 어둠에는 주름의 틈을 빠져나온 빛이 7묶음·18줄기의 부챗살(길이 200~440px, 아래로 휘어 번지며 끝이 사라진다)로 뻗고, 옷단이 안으로 물러난 자리(1650, 1180 부근)에는 빛이 아주 옅게 고여 있다.",
+        "떠도는 미립자 — 빛이 있는 자리 가중으로 고른 1,039개의 아주 작은 금빛 티끌(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.4~7.6px의 큰 고깔)이 막 앞에 떠 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1958,12 +2000,13 @@ export const ZONES = {
   r64: { en: "LXX · The First-Tendril-Over-the-Fallen-Wall Room", ko: "LXX · 무너진 담벼락 위의 첫 덩굴의 방" },
   r65: { en: "LXXI · The Light-Inside-the-Keyhole Room", ko: "LXXI · 열쇠 구멍 안쪽의 빛의 방" },
   r66: { en: "LXXII · The Rotation-Beneath-Still-Water Room", ko: "LXXII · 고요한 수면 아래의 회전의 방" },
+  r67: { en: "LXXIII · The Unfolded-Pleats-of-Light Room", ko: "LXXIII · 접히지 않는 빛의 주름의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-six works in space · 2026", ko: "공간 속의 예순여섯 점 · 2026" },
+  veilLine: { en: "Sixty-seven works in space · 2026", ko: "공간 속의 예순일곱 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2070,4 +2113,5 @@ export const VIEWS = {
   work64: { pos: [-26.4, 1.58, -698.4], yaw: 0, pitch: 0.03 },
   work65: { pos: [-26.4, 1.58, -711.0], yaw: 0, pitch: 0.03 },
   work66: { pos: [-26.4, 1.58, -723.6], yaw: 0, pitch: 0.03 },
+  work67: { pos: [-26.4, 1.58, -736.2], yaw: 0, pitch: 0.03 },
 };
