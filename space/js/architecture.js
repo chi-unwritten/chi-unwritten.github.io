@@ -3668,6 +3668,499 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 62 wall painting */
+// The side walls of room LXVIII are painted in the shader itself: an old white plaster ceiling seen from below, in
+// three bands — a white crown moulding at the top with its fascia, beads, cove, astragal, ogee and open seam; the
+// plaster ceiling field in the middle with trowel sweeps, thirty hairline cracks and one thick structural crack that
+// forks in two, nine flakes of brown base coat, and at its centre a plaster ceiling rose of twenty-four petals round
+// a dark hook hole; and the near cornice along the bottom, parted from the ceiling by a jagged cracked gap. From an
+// unseen candle beneath, a warm convective plume has struck the ceiling and left a velvet black cloud of carbon soot
+// round the rose — a black core, fingers of convection reaching outward into brown tar and a thin amber film, soot
+// creeping along the cracks and pooled in the recesses of the mouldings, an old ghost plume at the upper left. Inside
+// the black, three fingertip strokes, two pressed prints and one sweep of a feather of forty-six white barbs have
+// revealed the white plaster beneath.
+
+function sootCeilingWallMaterial() {
+  // room 62 — soot along the plaster ceiling: plaster, ceiling rose, cracks, moulding, soot cloud, fingertip & feather marks.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm3(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+
+const float PI = 3.14159265;
+const float Y0 = 2.10;      // the crown seam — top of the ceiling field
+const float Y1 = -2.02;     // the cracked gap above the near cornice — bottom of the ceiling field
+const float RCX = -0.35;    // the plaster ceiling rose
+const float RCY = 0.06;
+const float RR = 0.88;
+const float PCX = -0.47;    // where the plume struck the ceiling
+const float PCY = -0.15;
+const float FX = -0.45;     // the unseen flame below
+
+// the crown moulding profile: (t, height toward the viewer in px) — fascia, bead, cove, astragal, ogee, bead, seam
+float moldProf(float t){
+  float h = 44.0;
+  h = mix(h, 37.0, ss(22.0, 27.0, t));
+  h = mix(h, 45.0, ss(33.0, 38.0, t));
+  h = mix(h, 47.0, ss(38.0, 42.0, t));
+  h = mix(h, 37.0, ss(46.0, 50.0, t));
+  h = mix(h, 33.0, ss(50.0, 55.0, t));
+  h = mix(h, 27.0, ss(55.0, 72.0, t));
+  h = mix(h, 21.0, ss(72.0, 94.0, t));
+  h = mix(h, 17.0, ss(94.0, 114.0, t));
+  h = mix(h, 16.0, ss(114.0, 122.0, t));
+  h = mix(h, 17.0, ss(122.0, 126.0, t));
+  h = mix(h, 25.0, ss(126.0, 132.0, t));
+  h = mix(h, 29.0, ss(132.0, 137.0, t));
+  h = mix(h, 25.0, ss(137.0, 142.0, t));
+  h = mix(h, 17.0, ss(142.0, 147.0, t));
+  h = mix(h, 16.0, ss(147.0, 151.0, t));
+  h = mix(h, 13.0, ss(151.0, 165.0, t));
+  h = mix(h, 9.5, ss(165.0, 180.0, t));
+  h = mix(h, 6.5, ss(180.0, 196.0, t));
+  h = mix(h, 5.0, ss(196.0, 204.0, t));
+  h = mix(h, 10.0, ss(208.0, 213.0, t));
+  h = mix(h, 11.5, ss(213.0, 218.0, t));
+  h = mix(h, 7.5, ss(218.0, 223.0, t));
+  h = mix(h, 4.0, ss(223.0, 228.0, t));
+  h = mix(h, 2.0, ss(228.0, 232.0, t));
+  h = mix(h, 0.0, ss(232.0, 236.0, t));
+  h -= 9.0 * gs(t - 231.5, 3.0);      // the open seam at the ceiling line
+  return h;
+}
+
+// the plaster ceiling rose: height toward the viewer (px), q = radius / RR, th = angle
+float roseH(float q, float th){
+  float wob = 0.30 * sin(3.0 * th + 0.6) + 0.16 * sin(7.0 * th + 1.9);
+  float lobe = 0.5 + 0.5 * cos(24.0 * th + wob);
+  float h = 16.0 * ss(0.150, 0.118, q);
+  h += 9.0 * ss(0.132, 0.152, q) * ss(0.316, 0.288, q);
+  float pw = pow(max(sin(PI * clamp((q - 0.338) / 0.292, 0.0, 1.0)), 0.0), 0.55);
+  h += (2.0 + 12.0 * lobe) * pw;
+  h += 9.0 * pow(ss(0.675, 0.930, q), 1.7);
+  h += 5.0 * gs(q - 0.945, 0.030);
+  h -= 6.0 * gs(q - 0.325, 0.024);
+  h -= 4.0 * gs(q - 0.650, 0.030);
+  h -= 15.0 * gs(q, 0.042);
+  return h * ss(1.005, 0.975, q);
+}
+
+// the thick structural crack, x as a function of y (wall units, y from Y0 down to Y1)
+float crackX(float y){
+  float x = 0.0143; x = x * y + 0.01432; x = x * y - 0.01918; x = x * y - 0.11222; x = x * y + 0.14309; x = x * y + 0.5421;
+  x += 0.045 * sin(y * 5.7 + 0.4) + 0.028 * sin(y * 11.3 + 1.7);
+  return x;
+}
+// the right branch, y as a function of x (x from the fork to the right edge)
+float brA(float x){
+  float t = x - 0.47;
+  return 0.72 + t * (-0.23014 + t * (0.02763 + t * (-0.00182))) + 0.055 * sin(x * 2.5 + 0.6) + 0.025 * sin(x * 6.3 + 1.9);
+}
+// the left branch, y as a function of x (x from the fork down to the left)
+float brB(float x){
+  return ((-0.06127 * x - 0.25567) * x + 0.20293) * x + 0.67304 + 0.050 * sin(x * 2.9 + 0.3) + 0.022 * sin(x * 6.7 + 2.2);
+}
+
+// distance to a segment, and where along it the nearest point lies
+vec2 segD(vec2 p, vec2 a, vec2 b){
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return vec2(length(pa - ba * h), h);
+}
+// distance to a quadratic curve sampled in eight straight pieces: (distance, t along, signed sideways offset)
+vec3 strokeD(vec2 p, vec2 a, vec2 c, vec2 b){
+  float bd = 1e3, bt = 0.0, bs = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float t0 = float(i) / 8.0, t1 = float(i + 1) / 8.0;
+    vec2 qa = mix(mix(a, c, t0), mix(c, b, t0), t0);
+    vec2 qb = mix(mix(a, c, t1), mix(c, b, t1), t1);
+    vec2 r = segD(p, qa, qb);
+    if (r.x < bd) {
+      bd = r.x; bt = mix(t0, t1, r.y);
+      vec2 tg = normalize(qb - qa);
+      bs = dot(p - mix(qa, qb, r.y), vec2(-tg.y, tg.x));
+    }
+  }
+  return vec3(bd, bt, bs);
+}
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+
+  float topM = ss(Y0 - 0.003, Y0 + 0.003, y);
+  float botM = ss(Y1 + 0.003, Y1 - 0.003, y);
+  float inCeil = clamp(1.0 - topM - botM, 0.0, 1.0);
+  float ytT = clamp((2.7 - y) / 0.60, 0.0, 1.0) * 236.0;
+  float ytB = clamp((y + 2.7) / 0.68, 0.0, 1.0) * 236.0;
+
+  float nFine = vn(p * 78.0);
+  float micro = vn(p * 46.0 + 3.0);
+  float grain = vn(p * 165.0 + 1.7);
+  float pm = fbm3(p * 2.2 + vec2(3.0, 1.0));
+  float mott = fbm3(p * 1.15 + vec2(7.0, 2.0));
+  float gB = fbm3(p * 0.75 + vec2(1.0, 5.0));
+
+  // ====================================================================== plaster
+  vec3 pl = vec3(0.845, 0.800, 0.715);
+  pl *= 0.88 + 0.20 * fbm3(p * 0.50 + 2.0);
+  pl *= 0.94 + 0.12 * gB;
+  pl *= 0.93 + 0.10 * nFine + 0.10 * (grain - 0.5);
+  float age = ss(0.50, 0.84, fbm3(p * 0.42 + 9.0));
+  pl = mix(pl, vec3(0.725, 0.665, 0.560) * (0.90 + 0.20 * gB), 0.40 * age);
+  // trowel sweeps and whitewash brush strokes
+  float tr1 = vn(vec2((x * 0.91 + y * 0.42) * 1.10 + 3.0, (-x * 0.42 + y * 0.91) * 7.5 + 1.0));
+  float tr2 = vn(vec2((x * 0.62 - y * 0.79) * 1.25 + 8.0, (x * 0.79 + y * 0.62) * 8.5 + 4.0));
+  float br1 = vn(vec2((x * 0.96 + y * 0.26) * 1.45 + 2.0, (-x * 0.26 + y * 0.96) * 34.0 + 6.0));
+  pl *= 1.0 + 0.045 * (tr1 - 0.5) + 0.035 * (tr2 - 0.5) + 0.060 * (br1 - 0.5);
+  pl *= 1.0 + 0.025 * (topM + botM);
+
+  // the warm candle light from below, strongest around the flame and falling off to the corners
+  float lit = 0.78 + 0.30 * gs(x - FX + 0.2, 4.4) * gs(y - 0.1, 2.6);
+
+  // ====================================================================== relief: moulding and ceiling rose
+  float hA = moldProf((topM > 0.5 ? ytT : ytB) - 0.7);
+  float hB = moldProf((topM > 0.5 ? ytT : ytB) + 0.7);
+  float hyM = (hB - hA) / 1.4 * mix(347.0, -393.0, topM) * mix(0.68 / 236.0, 0.60 / 236.0, topM);
+  hyM *= mix(1.28, 1.0, topM);
+
+  vec2 rp = p - vec2(RCX, RCY);
+  float rlen = length(rp);
+  float rq = rlen / RR;
+  float thm = atan(rp.y, rp.x);
+  float hR = roseH(rq, thm);
+  float dhdq = (roseH(rq + 0.012, thm) - roseH(rq - 0.012, thm)) / 0.024;
+  float dhr = dhdq * 0.0036 / RR;
+  float hxR = dhr * rp.x / max(rlen, 1e-4);
+  float hyR = dhr * rp.y / max(rlen, 1e-4);
+
+  float shade = 1.0 + 1.05 * (hyM + hyR) + 0.15 * hxR * (FX - x) * 0.25;
+  shade = clamp(shade, 0.42, 1.42);
+
+  // ====================================================================== cracks
+  float CM = 0.0;
+  float CHalo = 0.0;
+
+  // the thick structural crack, top to bottom
+  float yc = clamp(y, Y1, Y0);
+  float cx = crackX(yc);
+  float cxd = (crackX(yc + 0.01) - crackX(yc - 0.01)) / 0.02;
+  float dM = abs(x - cx) / sqrt(1.0 + cxd * cxd);
+  dM += length(vec2(max(Y0 - y, 0.0), max(y - Y1, 0.0)));
+  float tM = clamp((Y0 - y) / (Y0 - Y1), 0.0, 1.0);
+  float wM = 0.0085 + 0.018 * tM + 0.006 * ss(0.75, 1.0, tM);
+  wM *= 0.88 + 0.24 * vn(vec2(y * 9.0, 2.0));
+  float mM = 1.0 - ss(wM * 0.55, wM * 1.7, dM);
+
+  // the right branch
+  float xa = clamp(x, 0.47, 5.95);
+  float ya = brA(xa);
+  float yad = (brA(xa + 0.01) - brA(xa - 0.01)) / 0.02;
+  float dA = abs(y - ya) / sqrt(1.0 + yad * yad) + length(vec2(max(0.47 - x, 0.0), max(x - 5.95, 0.0)));
+  float tA = clamp((xa - 0.47) / (5.95 - 0.47), 0.0, 1.0);
+  float wA = 0.0072 * (1.0 - 0.55 * tA) + 0.0022;
+  float mA = 1.0 - ss(wA * 0.55, wA * 1.7, dA);
+
+  // the left branch
+  float xb = clamp(x, -2.85, 0.47);
+  float yb = brB(xb);
+  float ybd = (brB(xb + 0.01) - brB(xb - 0.01)) / 0.02;
+  float dB = abs(y - yb) / sqrt(1.0 + ybd * ybd) + length(vec2(max(-2.85 - x, 0.0), max(x - 0.47, 0.0)));
+  float tB = clamp((0.47 - xb) / (0.47 + 2.85), 0.0, 1.0);
+  float wB = 0.0076 * (1.0 - 0.50 * tB) + 0.0022;
+  float mB = 1.0 - ss(wB * 0.55, wB * 1.7, dB);
+
+  // the cracked gap where the ceiling plaster parts from the near cornice
+  float ygap = Y1 + 0.010 * sin(x * 1.9 + 0.7) + 0.007 * sin(x * 4.3 + 1.9) + 0.004 * sin(x * 9.1 + 0.3);
+  float dG = abs(y - ygap);
+  float wG = 0.007 + 0.003 * sin(x * 2.3 + 1.0) + 0.025 * gs(x - 0.25, 0.55);
+  float mG = 1.0 - ss(wG * 0.55, wG * 1.8, dG);
+
+  CM = max(max(mM, mA), max(mB, mG * 0.96));
+  CHalo += 0.85 * gs(min(min(dM, dA), min(dB, dG)), 0.030) + 0.30 * gs(min(min(dM, dA), min(dB, dG)), 0.080);
+
+  // thirty hairline cracks wandering over the plaster
+  for (int i = 0; i < 30; i++) {
+    float fi = float(i);
+    vec2 s0 = vec2(mix(-5.75, 5.55, h21(vec2(fi, 1.3))), mix(Y1 + 0.22, Y0 - 0.22, h21(vec2(fi, 7.7))));
+    float ang = h21(vec2(fi, 4.1)) * 6.2832;
+    float L = mix(0.55, 2.15, h21(vec2(fi, 9.2)));
+    vec2 dir = vec2(cos(ang), sin(ang));
+    vec2 q = p - s0;
+    float t = dot(q, dir);
+    float c = dot(q, vec2(-dir.y, dir.x));
+    if (t > -0.03 && t < L + 0.05) {
+      float tt = clamp(t / L, 0.0, 1.0);
+      float wob = 0.085 * sin(tt * 7.0 + fi * 2.1) + 0.042 * sin(tt * 17.0 + fi * 1.3) + 0.018 * sin(tt * 36.0 + fi);
+      float d = abs(c - wob);
+      float w = mix(0.0038, 0.0072, h21(vec2(fi, 2.6))) * (1.0 - 0.55 * tt) + 0.0018;
+      float fade = ss(0.0, 0.10, tt) * ss(1.0, 0.84, tt);
+      float m = (1.0 - ss(w * 0.5, w * 1.8, d)) * fade;
+      CM = max(CM, m * 0.72);
+      CHalo += (0.55 * gs(d, 0.020) + 0.20 * gs(d, 0.055)) * fade * 0.8;
+      // a small branch on one in three
+      if (mod(fi, 3.0) < 1.0 && tt > 0.32 && tt < 0.68) {
+        float ba = ang + (h21(vec2(fi, 5.5)) - 0.5) * 2.4;
+        vec2 bdir = vec2(cos(ba), sin(ba));
+        vec2 bq = vec2(c, t - L * 0.5) - vec2(0.0, 0.0);
+        float bt = dot(bq, bdir);
+        float bc = dot(bq, vec2(-bdir.y, bdir.x));
+        float bL = L * 0.32;
+        if (bt > -0.02 && bt < bL) {
+          float bw = 0.030 * sin(bt * 24.0 + fi) * ss(bL, 0.0, bt) * ss(0.0, 0.08, bt);
+          float bd = abs(bc - bw);
+          float bm = (1.0 - ss(w * 0.35, w * 1.3, bd)) * ss(bL, bL * 0.8, bt);
+          CM = max(CM, bm * 0.55);
+        }
+      }
+    }
+  }
+
+  // nine flakes of plaster fallen away along the thick crack — brown base coat showing
+  float chipM = 0.0, chipRim = 0.0;
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i);
+    float tt = mix(0.14, 0.94, h21(vec2(fi, 3.3)));
+    float cy = Y0 - tt * (Y0 - Y1);
+    vec2 cc = vec2(crackX(cy) + (h21(vec2(fi, 6.1)) - 0.5) * 0.09, cy);
+    float rx = mix(0.045, 0.095, h21(vec2(fi, 8.4)));
+    float ry = rx * mix(0.45, 0.62, h21(vec2(fi, 2.9)));
+    float rot = h21(vec2(fi, 4.7)) * 3.14;
+    vec2 d = p - cc;
+    vec2 e = vec2(d.x * cos(rot) + d.y * sin(rot), -d.x * sin(rot) + d.y * cos(rot)) / vec2(rx, ry);
+    float rr = length(e);
+    float tha = atan(e.y, e.x);
+    float rw = 1.0 + 0.16 * cos(3.0 * tha + rot * 5.0) + 0.09 * cos(5.0 * tha + fi);
+    float rm = rr / rw;
+    chipM = max(chipM, ss(1.02, 0.90, rm));
+    chipRim = max(chipRim, gs(rm - 1.03, 0.10));
+  }
+
+  // the cracks themselves: a dark line wider than a hair
+  vec3 crackCol = vec3(0.060, 0.050, 0.043);
+  vec3 underCol = vec3(0.345, 0.265, 0.185) * (0.72 + 0.55 * gB);
+
+  // ====================================================================== soot potential
+  vec2 d = p - vec2(PCX, PCY);
+  float ca = cos(-0.52), sa = sin(-0.52);
+  vec2 dw = d + (vec2(vn(p * 1.5 + 2.0), vn(p * 1.5 + 9.0)) - 0.5) * 0.55;
+  vec2 dr = vec2(dw.x * ca + dw.y * sa, -dw.x * sa + dw.y * ca);
+  float re = length(vec2(dr.x / 1.12, dr.y / 0.90));
+  float thp = atan(dr.y, dr.x);
+  float F1 = 0.30 * sin(2.0 * thp + 0.7) + 0.22 * sin(3.0 * thp + 2.1) + 0.16 * sin(4.0 * thp + 4.0) + 0.12 * sin(5.0 * thp + 5.3);
+  float F2 = 0.10 * sin(7.0 * thp + 1.1) + 0.09 * sin(8.0 * thp + 3.3) + 0.08 * sin(9.0 * thp + 0.4) + 0.07 * sin(11.0 * thp + 5.0);
+  float Rout = 1.70 * (1.0 + 0.16 * F1 + 0.06 * F2) * (1.0 + 0.36 * gs(thp - 1.40, 0.68) + 0.10 * gs(thp - 0.30, 0.60));
+  float u = re / Rout;
+
+  float uw = u * (0.90 + 0.24 * pm);
+  float core = pow(ss(1.30, 0.50, uw), 1.55);
+  float cloud = 0.76 + 0.42 * fbm3(p * 2.3 + 1.0);
+  float S = 2.25 * core * cloud * (0.86 + 0.24 * mott);
+
+  // the fingers of convection — fine radial streaks that drift with ln r
+  float lr = log(max(re, 0.12));
+  float warp = 0.14 * cos(2.0 * thp + 0.50 * lr + 1.0) + 0.07 * cos(3.0 * thp + 0.90 * lr + 2.7) + 0.047 * cos(4.0 * thp + 1.10 * lr + 4.1);
+  float thw = thp + warp;
+  float fn1 = vn(vec2(thw * 7.0, lr * 0.95 + 3.0));
+  float fn2 = vn(vec2((thw + 0.21) * 2.86 + 11.0, lr * 0.72 + 5.0));
+  float fn3 = vn(vec2((thw - 0.10) * 15.3 + 23.0, lr * 1.43 + 8.0));
+  float stk = 0.48 * fn1 + 0.30 * fn2 + 0.22 * fn3;
+  float fingers = ss(0.44, 0.64, stk);
+  float sec = 0.5 + 0.5 * sin(thp * 3.0 + 1.3);
+  float reach = 1.52 + 0.90 * ss(0.30, 0.80, sec);
+  float fingEnv = ss(reach, 0.88, u) * ss(0.32, 0.72, u);
+  S += 1.30 * fingers * fingEnv * (0.52 + 0.60 * pm);
+  S += 0.20 * ss(2.6, 0.70, u) * (0.45 + 0.75 * pm) * (0.70 + 0.40 * gB);
+
+  // the older, paler ghost plume at the upper left
+  vec2 dg = p - vec2(-2.30, 1.25);
+  float reg = length(vec2(dg.x / 1.25, dg.y / 0.85));
+  float thg = atan(dg.y, dg.x);
+  float Gout = 1.25 * (1.0 + 0.22 * sin(2.0 * thg + 0.4) + 0.10 * sin(3.0 * thg + 1.9) + 0.06 * sin(5.0 * thg + 2.7));
+  S += 0.30 * ss(1.25, 0.22, reg / Gout) * (0.55 + 0.65 * mott) * (0.62 + 0.55 * fingers);
+
+  float nearPl = ss(2.2, 0.55, u);
+  S += (1.15 * CM + CHalo) * (0.50 + 0.70 * nearPl) * (0.60 + 0.60 * pm);
+  S += 0.55 * CM * (0.4 + 0.6 * pm);
+
+  // soot gathered in the recesses of the crown moulding and the near cornice
+  {
+    float coveT = ss(52.0, 58.0, ytT) * ss(104.0, 80.0, ytT);
+    float seamT = gs(ytT - 233.5, 4.6);
+    float ogvT = gs(ytT - 207.0, 5.0);
+    float g1T = gs(ytT - 50.0, 3.4);
+    float coveB = ss(52.0, 58.0, ytB) * ss(104.0, 80.0, ytB);
+    float seamB = gs(ytB - 233.5, 4.6);
+    float ogvB = gs(ytB - 207.0, 5.0);
+    float g1B = gs(ytB - 50.0, 3.4);
+    float corn = topM * (0.42 * coveT + 1.05 * seamT + 0.38 * ogvT + 0.55 * g1T)
+               + botM * (0.38 * coveB + 1.10 * seamB + 0.34 * ogvB + 0.45 * g1B);
+    float nearx = gs(x - FX, 2.35);
+    S += corn * (0.30 + 0.70 * nearx) * (0.78 + 0.34 * pm);
+  }
+
+  // soot on the ceiling rose: the recesses fill first, the raised faces keep only a thin film
+  float inMed = ss(1.01, 0.985, rq);
+  float crev = ss(12.0, 0.0, hR);
+  float Smed = (0.35 + 0.72 * nearPl) * (0.105 + 0.07 * mott + 1.05 * crev) + 0.05 * nearPl
+             + 1.30 * gs(rq, 0.05) + 0.40 * gs(rq - 0.955, 0.045);
+  Smed *= (0.86 + 0.28 * pm);
+  S = mix(S, Smed, inMed);
+
+  // ====================================================================== wiping: finger strokes, dabs, feather
+  float Wipe = 0.0;
+  float Ridge = 0.0;
+
+  // 1) a fingertip dragged below the rose
+  {
+    vec3 s1 = strokeD(p, vec2(-2.02, -1.17), vec2(-0.91, -0.90), vec2(0.20, -1.36));
+    float hw = 0.115 * (0.82 + 0.20 * sin(PI * s1.y) + 0.06 * sin(s1.y * 13.0)) * (0.74 + 0.50 * pm) + 0.02 * (micro - 0.5);
+    float pr = ss(0.0, 0.14, s1.y) * ss(1.0, 0.84, s1.y);
+    float cov = ss(hw + 0.030, hw - 0.030, s1.x) * pr;
+    float across = s1.z / max(hw, 0.02);
+    float res = 0.020 + 0.030 * cos(across * PI * 3.2 + 0.0) + 0.05 * ss(0.60, 1.0, abs(across)) + 0.07 * (pm - 0.5);
+    res = clamp(res, 0.0, 0.35);
+    float skip = 0.90 + 0.10 * ss(0.28, 0.62, 0.7 * pm + 0.3 * micro);
+    Wipe = max(Wipe, clamp(cov * (1.0 - res) * skip / 0.86, 0.0, 1.0));
+    Ridge = max(Ridge, gs(s1.x - (hw + 0.022), 0.026) * pr * (0.05 + 0.22 * ss(-0.1, 0.6, across)));
+  }
+  // 2) along the left of the rose, pulled upward
+  {
+    vec3 s2 = strokeD(p, vec2(-1.69, -0.86), vec2(-2.19, -0.18), vec2(-2.05, 0.50));
+    float hw = 0.105 * (0.82 + 0.20 * sin(PI * s2.y) + 0.06 * sin(s2.y * 13.0)) * (0.74 + 0.50 * pm) + 0.02 * (micro - 0.5);
+    float pr = ss(0.0, 0.14, s2.y) * ss(1.0, 0.84, s2.y);
+    float cov = ss(hw + 0.030, hw - 0.030, s2.x) * pr;
+    float across = s2.z / max(hw, 0.02);
+    float res = 0.020 + 0.030 * cos(across * PI * 3.2 + 0.6) + 0.05 * ss(0.60, 1.0, abs(across)) + 0.07 * (pm - 0.5);
+    res = clamp(res, 0.0, 0.35);
+    float skip = 0.90 + 0.10 * ss(0.28, 0.62, 0.7 * pm + 0.3 * micro);
+    Wipe = max(Wipe, clamp(cov * (1.0 - res) * skip / 0.86, 0.0, 1.0));
+    Ridge = max(Ridge, gs(s2.x - (hw + 0.022), 0.026) * pr * (0.05 + 0.22 * ss(-0.1, 0.6, across)));
+  }
+  // 3) at the lower right, swept up obliquely
+  {
+    vec3 s3 = strokeD(p, vec2(0.47, -1.24), vec2(0.85, -0.35), vec2(1.12, -0.74));
+    float hw = 0.155 * (0.82 + 0.20 * sin(PI * s3.y) + 0.06 * sin(s3.y * 13.0)) * (0.74 + 0.50 * pm) + 0.02 * (micro - 0.5);
+    float pr = ss(0.0, 0.14, s3.y) * ss(1.0, 0.84, s3.y);
+    float cov = ss(hw + 0.030, hw - 0.030, s3.x) * pr;
+    float across = s3.z / max(hw, 0.02);
+    float res = 0.020 + 0.030 * cos(across * PI * 3.2 + 1.2) + 0.05 * ss(0.60, 1.0, abs(across)) + 0.07 * (pm - 0.5);
+    res = clamp(res, 0.0, 0.35);
+    float skip = 0.90 + 0.10 * ss(0.28, 0.62, 0.7 * pm + 0.3 * micro);
+    Wipe = max(Wipe, clamp(cov * (1.0 - res) * skip / 0.86, 0.0, 1.0));
+    Ridge = max(Ridge, gs(s3.x - (hw + 0.022), 0.026) * pr * (0.05 + 0.22 * ss(-0.1, 0.6, across)));
+  }
+  // two pressed prints
+  {
+    vec2 d1 = p - vec2(-0.53, -1.47);
+    float r1 = length(d1) / 0.144;
+    float th1 = atan(d1.y, d1.x);
+    float rw1 = 1.0 + 0.06 * cos(3.0 * th1 + 1.2) + 0.04 * cos(5.0 * th1 + 0.6);
+    float cov1 = ss(1.10, 0.50, r1 / rw1);
+    float res1 = clamp(0.03 + 0.025 * cos(r1 / rw1 * 3.4 * PI + 0.6) + 0.07 * (pm - 0.5), 0.0, 0.3);
+    Wipe = max(Wipe, clamp(cov1 * (1.0 - res1), 0.0, 0.95));
+    Ridge = max(Ridge, gs(length(d1) - 0.144 - 0.035, 0.028) * 0.16 * (0.5 + 0.5 * cos(th1 + 0.6)));
+
+    vec2 d2 = p - vec2(-0.94, 0.76);
+    float r2 = length(d2) / 0.129;
+    float th2 = atan(d2.y, d2.x);
+    float rw2 = 1.0 + 0.06 * cos(3.0 * th2 + 5.8) + 0.04 * cos(5.0 * th2 + 2.9);
+    float cov2 = ss(1.10, 0.50, r2 / rw2);
+    float res2 = clamp(0.03 + 0.025 * cos(r2 / rw2 * 3.4 * PI + 2.9) + 0.07 * (pm - 0.5), 0.0, 0.3);
+    Wipe = max(Wipe, clamp(cov2 * (1.0 - res2), 0.0, 0.95));
+    Ridge = max(Ridge, gs(length(d2) - 0.129 - 0.035, 0.028) * 0.16 * (0.5 + 0.5 * cos(th2 + 2.9)));
+  }
+  // one sweep of a feather — quill and forty-six barbs fanning back off the shaft
+  {
+    vec2 P0 = vec2(0.605, 1.212), Pc = vec2(1.387, 0.524), P2 = vec2(1.409, -0.463);
+    float dq = 1e3;
+    for (int i = 0; i < 6; i++) {
+      float t = (float(i) + 0.5) / 6.0;
+      vec2 q = mix(mix(P0, Pc, t), mix(Pc, P2, t), t);
+      float dd = length(p - q);
+      dq = min(dq, dd);
+    }
+    float WF = ss(0.014, 0.004, dq) * 0.92;
+
+    for (int i = 0; i < 46; i++) {
+      float fi = float(i);
+      float uu = (fi + 0.5) / 46.0;
+      float s = 0.04 + 0.92 * uu;
+      vec2 base = mix(mix(P0, Pc, s), mix(Pc, P2, s), s);
+      vec2 tang = normalize(2.0 * mix(Pc - P0, P2 - Pc, s));
+      vec2 nor = vec2(tang.y, -tang.x);
+      float ang = radians(38.0 + 46.0 * uu);
+      vec2 dirb = -tang * cos(ang) + nor * sin(ang);
+      float L = 0.53 + 0.42 * sin(PI * min(1.0, uu * 1.08)) + 0.10 * sin(fi * 1.7);
+      float curv = 0.20 + 0.13 * sin(fi * 0.9 + 0.4);
+      float ba = 0.62 + 0.34 * sin(PI * uu) + 0.08 * sin(fi * 2.3);
+      float qmin = 1e3;
+      for (int j = 0; j < 4; j++) {
+        float tt = (float(j) + 1.0) / 4.0;
+        vec2 q = base + dirb * (1.0 - curv * tt) * L * tt - tang * curv * L * tt * tt * 0.9
+                 + nor * (0.012 * sin(tt * 6.5 + fi * 0.7));
+        vec2 pd = p - q;
+        qmin = min(qmin, dot(pd, pd));
+      }
+      float dbb = sqrt(qmin);
+      float wbb = mix(0.0072, 0.0032, uu) * 0.5;
+      float m = ss(wbb + 0.006, wbb, dbb) * 0.70 + ss(wbb + 0.030, wbb + 0.004, dbb) * 0.30 * 0.55;
+      WF = max(WF, m * ba * 0.92);
+    }
+    Wipe = max(Wipe, clamp(WF, 0.0, 0.95));
+  }
+
+  S = S * (1.0 - 0.96 * Wipe) + 1.15 * Ridge * (0.22 + 0.78 * ss(0.95, 0.20, u));
+
+  // ====================================================================== the three layers of soot
+  float Sg = S * (0.84 + 0.34 * pm) * (0.88 + 0.24 * grain);
+  float thin = ss(0.035, 0.220, Sg);
+  float tarL = ss(0.140, 0.640, Sg);
+  float coreL = ss(0.420, 1.060, Sg);
+
+  vec3 col = pl * shade * lit;
+
+  // chips of fallen plaster and their lifted lips
+  col = mix(col, underCol, chipM * 0.94);
+  col *= 1.0 + 0.20 * chipRim * (1.0 - chipM);
+  // the cracks
+  col = mix(col, crackCol, clamp(CM * 0.96, 0.0, 1.0));
+  // plaster revealed by a fingertip or a feather — cleaner and a little brighter
+  col = mix(col, vec3(0.955, 0.925, 0.860) * (0.93 + 0.12 * micro), Wipe * 0.55);
+
+  // thin amber film
+  col *= mix(vec3(1.0), vec3(0.88, 0.765, 0.555), 0.86 * thin);
+  // brown tar
+  float htar = ss(0.36, 0.72, fbm3(p * 3.3 + 4.0));
+  vec3 tc = mix(vec3(0.520, 0.330, 0.140), vec3(0.305, 0.190, 0.086), htar);
+  tc *= 0.76 + 0.46 * grain;
+  col = mix(col, tc, tarL * 0.93);
+  // velvet carbon black
+  vec3 cc = mix(vec3(0.095, 0.078, 0.066), vec3(0.038, 0.032, 0.030), ss(0.80, 1.85, Sg));
+  cc *= 0.78 + 0.50 * grain * (0.55 + 0.55 * micro);
+  col = mix(col, cc, coreL);
+
+  // ====================================================================== finish
+  float vg = smoothstep(0.0, 0.60, min(min(vUv.x, 1.0 - vUv.x) * 1.7, min(vUv.y, 1.0 - vUv.y) * 1.7));
+  col *= 0.86 + 0.16 * vg;
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function aoMaterial(opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: opacity } },
@@ -3893,7 +4386,9 @@ export const NAV_CELLS = [
   { id: "d_l5960", zone: "r60", rect: [-23.6, -22.0, -639.02, -637.62] },
   { id: "r60", zone: "r60", rect: [-32.0, -20.8, -651.0, -638.4] },
   { id: "d_l6061", zone: "r61", rect: [-23.6, -22.0, -651.62, -650.22] },
-  { id: "r61", zone: "r61", rect: [-32.0, -20.8, -663.6, -651.0] },
+  { id: "r61", zone: "r61", rect: [-32.0, -20.8, -663.6, -651.4] },
+  { id: "d_l6162", zone: "r62", rect: [-23.6, -22.0, -664.22, -662.82] },
+  { id: "r62", zone: "r62", rect: [-32.0, -20.8, -676.2, -664.0] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -4019,7 +4514,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -8936,7 +9431,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -651.41, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXVII. ROOM 61 — THE RUST-ALONG-THE-RAIN-TOUCHED-SILL ROOM */
-  // North of the white rings left by drying, and the last room of the gallery: a dark cast-iron window sill seen from
+  // North of the white rings left by drying: a dark cast-iron window sill seen from
   // above after rain. Wet glass still holds beads of rain above the frame rail; the sill plate is cut lengthwise by a
   // shallow groove in which four pools of dark water stand, and where the water drew back iron settled ring after
   // ring — ochre goethite on the thin rim, red hematite in the thicker body, a dark bluish magnetite core in the
@@ -8951,7 +9446,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H61, -664.0, -651.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H61, -664.0, -651.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H61, -664.0, -663.6, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -664.0, -663.6, H61, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 62
   // the room-61 side of the shared wall with room 60, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -651.02, -651.00, H61, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H61, H61 + 0.4, -664.0, -651.0, [], M.blackWall);   // ceiling
@@ -8993,6 +9488,66 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -657.3, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -657.3, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -663.61, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXVIII. ROOM 62 — THE SOOT-ALONG-THE-PLASTER-CEILING ROOM */
+  // North of the rust along the rain-touched sill, and the last room of the gallery: an old white plaster ceiling
+  // seen from below. In the middle a plaster ceiling rose of twenty-four petals sits round a dark hook hole; from an
+  // unseen candle beneath, a warm convective plume has struck the ceiling and left a velvet black cloud of carbon
+  // soot round the rose — a black core, fingers of convection reaching out into brown tar and a thin amber film.
+  // Soot creeps along one thick structural crack that forks in two and thirty hairline cracks, and pools in the cove
+  // and seam of the crown moulding and in the jagged cracked gap above the near cornice. Inside the black, three
+  // fingertip strokes, two pressed prints and one sweep of a feather of forty-six white barbs reveal the white
+  // plaster beneath. The floor is the same ceiling, quietly alive.
+  const R62 = { x0: -32.0, x1: -20.8, z0: -676.2, z1: -663.6, cx: -26.4, cz: -669.9 };
+  const H62 = 5.4;
+
+  // threshold through the doorway from room 61's north wall
+  addFloor(-23.6, -22.0, -663.6, -663.2, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H62, -676.6, -663.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H62, -676.6, -663.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H62, -676.6, -676.2, M.blackWall);                // north — the plate wall (the last room)
+  // the room-62 side of the shared wall with room 61, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -663.62, -663.60, H62, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H62, H62 + 0.4, -676.6, -663.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live ceiling of work 62
+  {
+    const geo = new THREE.PlaneGeometry(R62.x1 - R62.x0, R62.z1 - R62.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture62, toneMapped: false }));
+    m.position.set(R62.cx, 0.006, R62.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: soot along the plaster ceiling
+  {
+    const wallMat = sootCeilingWallMaterial();
+    wallPanel(R62, H62, -1, wallMat);
+    wallPanel(R62, H62, 1, wallMat);
+  }
+
+  // the warm candle light on the floor: ivory plaster, amber film, brown tar, the dark heart under the rose
+  planeMesh(G.decal, 5.0, 5.0, glowRectMaterial(0xf4e9d6, 0.05, 0.5, 0.5, 2.0), { pos: [R62.cx, 0.02, R62.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.0, 0.70, glowRectMaterial(0xd8b070, 0.09, 0.5, 0.5, 1.8), { pos: [R62.cx - 1.25, 0.021, R62.cz - 1.10], rot: [-PI / 2, 0, 0.52], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.9, 1.9, glowRectMaterial(0x241b14, 0.11, 0.5, 0.5, 1.8), { pos: [R62.cx - 0.05, 0.022, R62.cz - 0.55], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.60, 0.60, glowRectMaterial(0x8a5a2a, 0.09, 0.5, 0.5, 1.8), { pos: [R62.cx - 1.10, 0.022, R62.cz + 0.95], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 0.46, 0.46, glowRectMaterial(0xe8c88a, 0.08, 0.5, 0.5, 1.8), { pos: [R62.cx + 1.55, 0.022, R62.cz - 1.35], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.6, 0.44, glowRectMaterial(0xf1e6d2, 0.07, 0.5, 0.5, 1.8), { pos: [R62.cx - 0.1, 0.022, R62.cz + 0.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  // the light pool of the faint cool window at the upper left, and the soft shadow at the lower right
+  planeMesh(G.decal, 4.0, 3.2, glowRectMaterial(0xdfe3ea, 0.06, 0.5, 0.5, 1.6), { pos: [R62.cx - 2.7, 0.021, R62.cz - 2.1], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.4, 2.6, glowRectMaterial(0x16130f, 0.10, 0.5, 0.5, 1.6), { pos: [R62.cx + 2.6, 0.021, R62.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 62 — one focused warm-white wash from above the ceiling plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfdf4e2, 0.24, 1.8), { pos: [R62.cx, 2.0, -676.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 62
+  ao(-26.4, -663.63, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -669.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -669.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -676.21, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -9107,7 +9662,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -9169,6 +9724,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w59, { face: "+z", center: [-26.4, 1.62, -638.4], size: [1.8, 2.4], texture: loadTex("59") });
   addArtwork(w60, { face: "+z", center: [-26.4, 1.62, -651.0], size: [1.8, 2.4], texture: loadTex("60") });
   addArtwork(w61, { face: "+z", center: [-26.4, 1.62, -663.6], size: [1.8, 2.4], texture: loadTex("61") });
+  addArtwork(w62, { face: "+z", center: [-26.4, 1.62, -676.2], size: [1.8, 2.4], texture: loadTex("62") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -9238,6 +9794,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w59, "+z", [-28.9, 1.62, -638.388], 1.0, true);
   addMark(w60, "+z", [-28.9, 1.62, -650.988], 1.0, true);
   addMark(w61, "+z", [-28.9, 1.62, -663.588], 1.0, true);
+  addMark(w62, "+z", [-28.9, 1.62, -676.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -10023,6 +10580,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xf2f4f8, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -659.9);
     S.target.position.set(-26.4, 1.78, -663.6);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 62 — the soot-along-the-plaster-ceiling room; a warm candle centre light, an amber left light, an ivory right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe9c4, 3.0, 20, 2); L.position.set(-26.4, 2.4, -669.9); scene.add(L);
+  L = new THREE.PointLight(0xd8b98a, 1.5, 10, 2); L.position.set(-31.3, 1.6, -669.9); scene.add(L);
+  L = new THREE.PointLight(0xf3ead8, 1.5, 10, 2); L.position.set(-21.5, 1.6, -669.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfdf4e2, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -672.5);
+    S.target.position.set(-26.4, 1.78, -676.2);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */

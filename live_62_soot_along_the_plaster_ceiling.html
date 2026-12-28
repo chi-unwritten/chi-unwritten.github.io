@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>연기가 남긴 천장 — Soot Along the Plaster Ceiling · CHI</title>
+<style>
+  :root {
+    --floor: #080706;
+    --paper: #ece7db;
+    --dim: rgba(236, 231, 219, .60);
+    --accent: #e8dcc4;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .78), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.2%;
+    color: rgba(240, 235, 224, .84);
+    text-shadow: 0 0 8px rgba(8, 6, 4, .95), 0 0 16px rgba(8, 6, 4, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .78; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .14em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 20.6%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(240, 235, 224, .82); text-align: center;
+    text-shadow: 0 0 7px rgba(8, 6, 4, .95), 0 0 14px rgba(8, 6, 4, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 18.9%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .08em; color: rgba(240, 235, 224, .58); width: 90%; text-align: center;
+    text-shadow: 0 0 7px rgba(8, 6, 4, .9), 0 0 12px rgba(8, 6, 4, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.8%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 226, 214, .64);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(8, 6, 4, .9);
+  }
+  .tool:hover { color: rgba(250, 246, 238, .97); }
+  .tool:focus-visible { outline: 1px solid rgba(232, 220, 196, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 206, 190, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #f6f1e6; }
+  .tool[aria-pressed="true"]::before {
+    background: #e09a4a;
+    box-shadow: 0 0 0 3px rgba(224, 154, 74, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.6%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(232, 220, 196, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(220, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(220, 212, 196, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 55%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f3eee2;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(206, 196, 178, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(220, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(220, 212, 196, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.6%; }
+    #title .nm { font-size: 10px; letter-spacing: .07em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; bottom: 17.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.6%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.2%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Soot Along the Plaster Ceiling: an old white plaster ceiling seen from below, with fine cracks, brush marks and a plaster ceiling rose that an unseen candle below has blackened with a plume of velvet soot — a black core, brown tar at its edge, dark paths along the cracks. Hold or drag to wipe the soot away with a fingertip down to the white plaster, which soots again; tap to send up a warm flame pulse that spreads a new ring of smoke and soot; move the Flame slider from a dying ember to a lamp. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 62</div>
+    <div class="nm">연기가 남긴 천장 <span>· Soot Along the Plaster Ceiling</span></div>
+  </div>
+  <div id="hint">그을음을 손끝으로 쓸면 흰 회반죽이 드러나요 — 누르거나 끌어 보세요 · 두드리면 아래에서 불꽃 맥동이 올라옵니다</div>
+  <div id="hint-en">hold or drag to wipe the soot down to plaster · tap to send up a warm flame pulse</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New ceiling</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Flame — from a dying ember to a lamp"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="55">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Flame</div>
+    <div class="axis-ends" id="axis-val">candle</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Soot Along the Plaster Ceiling (연기가 남긴 천장), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     An old plaster ceiling is seen from below. An unseen flame beneath it
+     sends a warm convective plume up to the ceiling, where it spreads
+     outward along the plaster and deposits velvet carbon soot; the thin
+     edge of the deposit is brown tar. Soot gathers in the recesses of the
+     ceiling rose, creeps along cracks and pools in the cove of the moulding.
+
+     Hold / drag: a fingertip wipes the soot off — the white plaster shows
+     again (and slowly soots over once more).
+     Tap: a warm flame pulse rises from below at that spot, hits the ceiling
+     and spreads out as a puff of smoke and a ring of new soot.
+     FLAME: from a dying ember to a strong lamp (smoke, heat, outflow speed).
+     Left alone the flame wanders slowly and paints the soot cloud itself.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var rad = function (d) { return d * PI / 180; };
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var Y_C0 = 170, Y_C1 = 1330;             // the live ceiling field on the screen (units)
+  var CH = Y_C1 - Y_C0, CH_HALF = CH * 0.5;
+  var MC_UX = -0.045, MC_UV = 0.074, MC_RU = 0.258, MC_RV = 0.267;   // the ceiling rose (grid coords)
+  var MC_X = (MC_UX + 1) * UW * 0.5, MC_Y = Y_C0 + (MC_UV + 1) * CH_HALF, MC_R = MC_RU * UW * 0.5;
+  var PLUME_U = -0.080, PLUME_V = 0.135;   // where the plume first hit the ceiling
+
+  // light: the unseen flame below (point light, plane position & depth, in units)
+  var LX = 571.0, LY = 821.0, LD = 880.0;
+  var FLAME_COL = [1.000, 0.800, 0.580];
+  var AMB_COL = [0.205, 0.186, 0.170];
+
+  // ------------------------------------------------------------ small math
+  function ss(e0, e1, x) {
+    var t = (x - e0) / (e1 - e0);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return t * t * (3 - 2 * t);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function makeFourier(rng, kmin, kmax, n) {
+    var ks = [], ps = [], as = [], tot = 0, i;
+    for (i = 0; i < n; i++) {
+      ks.push(Math.round(kmin + (kmax - kmin) * i / Math.max(1, n - 1)));
+      ps.push(rng() * TAU);
+      as.push(Math.pow(0.86, i));
+      tot += as[i];
+    }
+    return function (th) {
+      var s = 0;
+      for (var k = 0; k < ks.length; k++) s += as[k] * Math.cos(ks[k] * th + ps[k]);
+      return s / tot;
+    };
+  }
+  function hash2(ix, iy, sd) {
+    var h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(sd, 2147483647);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h = h ^ (h >>> 16);
+    return (h >>> 0) / 4294967296;
+  }
+  function vnoise(x, y, sd) {
+    var ix = Math.floor(x), iy = Math.floor(y);
+    var tx = x - ix, ty = y - iy;
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    var a = hash2(ix, iy, sd), b = hash2(ix + 1, iy, sd), c = hash2(ix, iy + 1, sd), d = hash2(ix + 1, iy + 1, sd);
+    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+  }
+  function fbm2(x, y, sd) {
+    return 0.55 * vnoise(x, y, sd) + 0.30 * vnoise(x * 2.1 + 7.3, y * 2.1 + 1.7, sd + 3) + 0.15 * vnoise(x * 4.3 + 3.1, y * 4.3 + 9.2, sd + 7);
+  }
+  function uOfX(x) { return x / (UW * 0.5) - 1; }
+  function vOfY(y) { return (y - Y_C0) / CH_HALF - 1; }
+  function xOfU(u) { return (u + 1) * UW * 0.5; }
+  function yOfV(v) { return Y_C0 + (v + 1) * CH_HALF; }
+
+  // ------------------------------------------------------------ DOM
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var hintEn = document.getElementById("hint-en");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var axis = document.getElementById("axis");
+  var axisKnob = document.getElementById("axis-knob");
+  var axisVal = document.getElementById("axis-val");
+
+  // ------------------------------------------------------------ tone curve LUT (ACES + gentle S)
+  var TONE_N = 2048, TONE_MAX = 2.4, TONE = new Uint8Array(TONE_N + 1);
+  (function buildTone() {
+    for (var i = 0; i <= TONE_N; i++) {
+      var x = i / TONE_N * TONE_MAX;
+      var y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      if (y < 0) y = 0; if (y > 1) y = 1;
+      y = Math.pow(y, 1 / 2.2);
+      y = y * y * (3 - 2 * y) * 0.30 + y * 0.70;
+      TONE[i] = Math.round(y * 255);
+    }
+  })();
+  var TONE_K = TONE_N / TONE_MAX;
+  function toneIdx(x) {
+    var i = (x * TONE_K) | 0;
+    if (i < 0) return 0; if (i > TONE_N) return TONE_N; return i;
+  }
+
+  // ------------------------------------------------------------ simulation grid: 200 × 170
+  var NGW0 = 200, NGH0 = 170;
+  var NGW = NGW0, NGH = NGH0, NT = NGW * NGH;
+  var gu, gv;
+  var dSoot, vTar, clean, smoke, heat, smokeN, heatN, dsTmp, tmpD;
+  var gu0, gv0;
+
+  function allocGrid() {
+    var n = NGW * NGH;
+    NT = n;
+    gu = new Float32Array(n); gv = new Float32Array(n);
+    for (var j = 0; j < NGH; j++) {
+      var v = ((j + 0.5) / NGH) * 2 - 1;
+      for (var i = 0; i < NGW; i++) gu[j * NGW + i] = ((i + 0.5) / NGW) * 2 - 1;
+      for (var i2 = 0; i2 < NGW; i2++) gv[j * NGW + i2] = v;
+    }
+    dSoot = new Float32Array(n); vTar = new Float32Array(n); clean = new Float32Array(n);
+    smoke = new Float32Array(n); heat = new Float32Array(n);
+    smokeN = new Float32Array(n); heatN = new Float32Array(n);
+    dsTmp = new Float32Array(n); tmpD = new Float32Array(n);
+  }
+
+  function setGridRes(nw, nh) {
+    var ow = NGW, oh = NGH;
+    var od = dSoot, ov = vTar, oc = clean, os = smoke, ohh = heat;
+    NGW = nw; NGH = nh;
+    allocGrid();
+    for (var j = 0; j < NGH; j++) {
+      var fv = ((j + 0.5) / NGH) * oh - 0.5;
+      var j0 = Math.floor(fv); if (j0 < 0) j0 = 0; if (j0 > oh - 2) j0 = oh - 2; var tj = fv - j0;
+      for (var i = 0; i < NGW; i++) {
+        var fu = ((i + 0.5) / NGW) * ow - 0.5;
+        var i0 = Math.floor(fu); if (i0 < 0) i0 = 0; if (i0 > ow - 2) i0 = ow - 2; var ti = fu - i0;
+        var q = j * NGW + i;
+        var a = j0 * ow + i0, b = a + 1, c = a + ow, d2 = c + 1;
+        var w00 = (1 - ti) * (1 - tj), w01 = ti * (1 - tj), w10 = (1 - ti) * tj, w11 = ti * tj;
+        dSoot[q] = od[a] * w00 + od[b] * w01 + od[c] * w10 + od[d2] * w11;
+        vTar[q] = ov[a] * w00 + ov[b] * w01 + ov[c] * w10 + ov[d2] * w11;
+        clean[q] = oc[a] * w00 + oc[b] * w01 + oc[c] * w10 + oc[d2] * w11;
+        smoke[q] = os[a] * w00 + os[b] * w01 + os[c] * w10 + os[d2] * w11;
+        heat[q] = ohh[a] * w00 + ohh[b] * w01 + ohh[c] * w10 + ohh[d2] * w11;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ the ceiling rose profile (heights in still-plate px)
+  function medH(q, th) {
+    if (q > 1.02) return 0;
+    var wob = 0.30 * Math.sin(3 * th + 0.6) + 0.16 * Math.sin(7 * th + 1.9);
+    var lobe = 0.5 + 0.5 * Math.cos(24 * th + wob);
+    var h = 16 * ss(0.150, 0.118, q);
+    h += 9 * ss(0.132, 0.152, q) * ss(0.316, 0.288, q);
+    h -= 1.6 * Math.sin(PI * clamp((q - 0.15) / 0.14, 0, 1)) * ss(0.14, 0.16, q) * ss(0.31, 0.29, q);
+    var psw = Math.pow(Math.max(Math.sin(PI * clamp((q - 0.338) / (0.630 - 0.338), 0, 1)), 0), 0.55);
+    h += (2 + 12 * lobe) * psw;
+    h += 9 * Math.pow(ss(0.675, 0.930, q), 1.7);
+    h += 5 * Math.exp(-Math.pow((q - 0.945) / 0.030, 2));
+    h -= 6 * Math.exp(-Math.pow((q - 0.325) / 0.024, 2));
+    h -= 4 * Math.exp(-Math.pow((q - 0.650) / 0.030, 2));
+    h -= 15 * Math.exp(-Math.pow(q / 0.042, 2));
+    h *= ss(1.005, 0.975, q);
+    return h;
+  }
+
+  // ------------------------------------------------------------ the initial soot potential (mirrors the still plate)
+  function initialPotential(u, v) {
+    var dxp = u - PLUME_U, dyp = v - PLUME_V;
+    // stretch along a diagonal draught (u and v are in different units; use unit coordinates)
+    var px = dxp * 600, py = dyp * 580;
+    var ca = Math.cos(-0.52), sa = Math.sin(-0.52);
+    var pp = px * ca + py * sa, qq = -px * sa + py * ca;
+    var wx = (vnoise(u * 5.2 + 3.1, v * 5.2 + 1.4, 71) - 0.5) * 150, wy = (vnoise(u * 5.2 + 8.7, v * 5.2 + 4.9, 72) - 0.5) * 150;
+    pp += wx; qq += wy;
+    var re = Math.sqrt((pp / 1.12) * (pp / 1.12) + (qq / 0.90) * (qq / 0.90));
+    var thp = Math.atan2(qq, pp);
+    var F1 = 0.62 * Math.cos(2 * thp + 0.7) + 0.46 * Math.cos(3 * thp + 2.1) + 0.34 * Math.cos(4 * thp + 4.4) + 0.26 * Math.cos(5 * thp + 1.2);
+    var F2 = 0.40 * Math.cos(7 * thp + 0.3) + 0.30 * Math.cos(9 * thp + 2.7) + 0.22 * Math.cos(12 * thp + 5.1);
+    var Rout = 250 * (1 + 0.20 * F1 + 0.07 * F2);
+    var uu = re / Rout;
+    // radial fingers: harmonics in theta with a drift in ln r
+    var lr = Math.log(Math.max(re, 14));
+    var stk = 0, tot = 0, i;
+    for (i = 0; i < 10; i++) {
+      var m_ = 9 + ((i * 7 + 3) % 40), w_ = 0.6 + 0.19 * ((i * 5 + 1) % 11), ph_ = i * 1.37 + 0.4;
+      var a_ = (0.6 + 0.4 * ((i * 3) % 7) / 7) / (1 + 0.06 * m_);
+      stk += a_ * Math.cos(m_ * (thp + 0.10 * Math.sin(2 * thp + 0.8 + 0.7 * lr)) + ph_ + w_ * lr);
+      tot += a_;
+    }
+    stk /= tot;
+    var fingers = ss(0.05, 0.33, stk);
+    var sec = 0.5 + 0.5 * Math.cos(2 * thp + 0.9) * 0.6 + 0.5 * 0.4 * Math.cos(3 * thp + 3.3);
+    var reach = 1.45 + 0.75 * ss(0.30, 0.80, sec);
+    var fingEnv = ss(reach, 0.85, uu) * ss(0.32, 0.72, uu);
+    var uw = uu * (0.90 + 0.24 * (0.5 + 0.5 * (vnoise(u * 3.4, v * 3.4, 73) - 0.5)));
+    var core = Math.pow(ss(1.30, 0.50, uw), 1.55);
+    var mott = fbm2(u * 3.2 + 5, v * 3.2 + 2, 74);
+    var cloud = 0.76 + 0.42 * fbm2(u * 4.6 + 1, v * 4.6 + 7, 75);
+    var S = 2.25 * core * cloud * (0.86 + 0.24 * mott);
+    S += 1.05 * fingers * fingEnv * (0.55 + 0.55 * vnoise(u * 8 + 2, v * 8 + 6, 76));
+    S += 0.20 * ss(2.6, 0.70, uu) * (0.5 + 0.6 * mott);
+    // the old ghost plume (up-left)
+    var gx = (u + 0.553) * 600 / 1.25, gy = (v + 0.392) * 580 / 0.85;
+    var reg = Math.sqrt(gx * gx + gy * gy);
+    var Gout = 205 * (1 + 0.22 * Math.cos(2 * Math.atan2(gy, gx) + 1.1) + 0.10 * Math.cos(5 * Math.atan2(gy, gx) + 0.4));
+    S += 0.30 * ss(1.25, 0.22, reg / Gout) * (0.55 + 0.65 * mott) * (0.62 + 0.55 * fingers);
+    return S;
+  }
+
+  // the initial finger swipes and feather sweep (same shapes as the still plate, in unit coords)
+  var SWIPES = [
+    { ctrl: [[420, 1512], [560, 1478], [720, 1474], [870, 1502], [1006, 1562]], hw: 30, ph: 0.0 },
+    { ctrl: [[506, 1430], [456, 1300], [424, 1180], [412, 1074]], hw: 28, ph: 1.3 },
+    { ctrl: [[1076, 1530], [1174, 1478], [1248, 1400]], hw: 40, ph: 2.4 }
+  ];
+  var DABS = [[628, 1608, 38, 0.6], [520, 1004, 34, 2.9]];
+  var FEATHER = [[1112, 886], [1226, 1002], [1300, 1152], [1324, 1328]];
+
+  function catmull(ctrl, nPer) {
+    var out = [];
+    var n = ctrl.length;
+    for (var i = 0; i < n - 1; i++) {
+      var p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(n - 1, i + 2)];
+      for (var k = 0; k < nPer; k++) {
+        var t = k / nPer, t2 = t * t, t3 = t2 * t;
+        out.push([
+          0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+          0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+        ]);
+      }
+    }
+    out.push([ctrl[n - 1][0], ctrl[n - 1][1]]);
+    return out;
+  }
+  function pxToU(px) { return px * (UW / 1800); }
+  function pyToV(py) { return (Y_C0 + (py - 236) * (CH / 1862) - Y_C0) / CH_HALF - 1; }
+  function toUV(pt) { return [uOfX(pxToU(pt[0])), (Y_C0 + (pt[1] - 236) * (CH / 1862) - Y_C0) / CH_HALF - 1]; }
+
+  function featherBarbs(n) {
+    var sh = catmull(FEATHER, 22);
+    var cum = [0];
+    for (var k = 1; k < sh.length; k++) cum.push(cum[k - 1] + Math.hypot(sh[k][0] - sh[k - 1][0], sh[k][1] - sh[k - 1][1]));
+    var total = cum[cum.length - 1];
+    var barbs = [];
+    for (var i = 0; i < n; i++) {
+      var u = (i + 0.5) / n, s = 0.04 + 0.92 * u;
+      var idx = 0; while (idx < cum.length - 2 && cum[idx + 1] < s * total) idx++;
+      var f = (s * total - cum[idx]) / Math.max(1e-6, cum[idx + 1] - cum[idx]);
+      var base = [sh[idx][0] * (1 - f) + sh[idx + 1][0] * f, sh[idx][1] * (1 - f) + sh[idx + 1][1] * f];
+      var tx = sh[idx + 1][0] - sh[idx][0], ty = sh[idx + 1][1] - sh[idx][1];
+      var tl = Math.hypot(tx, ty) + 1e-6; tx /= tl; ty /= tl;
+      var nx = -ty, ny = tx;
+      var ang = rad(38 + 46 * u);
+      var bx = -tx * Math.cos(ang) + nx * Math.sin(ang), by = -ty * Math.cos(ang) + ny * Math.sin(ang);
+      var L = 140 + 112 * Math.sin(PI * Math.min(1, u * 1.08)) + 26 * Math.sin(i * 1.7);
+      var curv = 0.20 + 0.13 * Math.sin(i * 0.9 + 0.4);
+      var pts = [], nseg = 8;
+      for (var j = 0; j <= nseg; j++) {
+        var tt = j / nseg;
+        var wob = 3.2 * Math.sin(tt * 6.5 + i * 0.7);
+        var dx = bx * (1 - curv * tt) * L * tt - tx * curv * L * tt * tt * 0.9;
+        var dy = by * (1 - curv * tt) * L * tt - ty * curv * L * tt * tt * 0.9;
+        pts.push([pxToU(base[0] + dx + nx * wob), (Y_C0 + (base[1] + dy + ny * wob - 236) * (CH / 1862) - Y_C0) / CH_HALF - 1]);
+      }
+      barbs.push({ pts: pts, amp: 0.62 + 0.34 * Math.sin(PI * u) + 0.08 * Math.sin(i * 2.3) });
+    }
+    var shv = [];
+    for (var q = 0; q < sh.length; q++) shv.push(toUV(sh[q]));
+    return { barbs: barbs, shaft: shv };
+  }
+
+  // ------------------------------------------------------------ the initial ceiling (deterministic)
+  function buildInitialState(seed) {
+    NGW = NGW0; NGH = NGH0;
+    allocGrid();
+    var i, j, q, u, v;
+    // the initial wipe fields on the grid (finger swipes, dabs, feather)
+    var wipe = new Float32Array(NT);
+    var capGrid = 1.6 / NGW;   // cell width in u
+    var k, s;
+    for (k = 0; k < SWIPES.length; k++) {
+      var sw = SWIPES[k];
+      var pts = catmull(sw.ctrl, 24);
+      var n = pts.length;
+      var P = [];
+      for (i = 0; i < n; i++) P.push(toUV(pts[i]));
+      for (var si = 0; si < NT; si++) {
+        u = gu[si]; v = gv[si];
+        var best = 1e9, bi = 0;
+        for (i = 0; i < n; i++) {
+          var ddx = (u - P[i][0]) * 600, ddy = (v - P[i][1]) * 580;
+          var dd2 = ddx * ddx + ddy * ddy;
+          if (dd2 < best) { best = dd2; bi = i; }
+        }
+        var dpx = Math.sqrt(best);
+        var tt = bi / (n - 1);
+        var hw = sw.hw * (0.82 + 0.20 * Math.sin(PI * tt) + 0.06 * Math.sin(tt * 13 + sw.ph)) * 0.667;
+        if (dpx > hw + 12) continue;
+        var pr = ss(0, 0.16, tt) * ss(1.0, 0.82, tt);
+        var cov = ss(hw + 9 * 0.667, hw - 9 * 0.667, dpx) * pr;
+        var wn = vnoise(u * 7 + 1, v * 7 + 3, 77);
+        var wl = hw * (0.74 + 0.50 * wn) + 4;
+        var across = dpx / Math.max(wl, 1);
+        var res = clamp(0.022 + 0.030 * Math.cos(across * PI * 3.2 + sw.ph) + 0.05 * ss(0.60, 1.0, across) + 0.07 * (wn - 0.5), 0, 0.35);
+        var we = cov * (1 - res) * (0.84 + 0.16 * wn);
+        if (we > wipe[si]) wipe[si] = we;
+      }
+    }
+    for (k = 0; k < DABS.length; k++) {
+      var dab = DABS[k];
+      var du0 = uOfX(pxToU(dab[0])), dv0 = (Y_C0 + (dab[1] - 236) * (CH / 1862) - Y_C0) / CH_HALF - 1;
+      var r_ = dab[2] * 0.667;
+      for (var jj = 0; jj < NGH; jj++) {
+        for (var ii = 0; ii < NGW; ii++) {
+          var qq = jj * NGW + ii;
+          var ddx2 = (gu[qq] - du0) * 600, ddy2 = (gv[qq] - dv0) * 580;
+          var dpx2 = Math.sqrt(ddx2 * ddx2 + ddy2 * ddy2);
+          if (dpx2 > r_ * 1.2) continue;
+          var rr = dpx2 / r_;
+          var cv = ss(1.10, 0.50, rr) * 0.86;
+          if (cv > wipe[qq]) wipe[qq] = cv;
+        }
+      }
+    }
+    var fb = featherBarbs(46);
+    // rasterise feather barbs onto the grid with soft max
+    function stampUV(ptsUV, halfW, amp) {
+      for (var q2 = 0; q2 < NT; q2++) {
+        u = gu[q2]; v = gv[q2];
+        for (var s2 = 0; s2 < ptsUV.length - 1; s2++) {
+          var ax = (ptsUV[s2][0] - u) * 600, ay = (ptsUV[s2][1] - v) * 580;
+          var bx = (ptsUV[s2 + 1][0] - u) * 600, by = (ptsUV[s2 + 1][1] - v) * 580;
+          var vx = bx - ax, vy = by - ay;
+          var l2 = vx * vx + vy * vy + 1e-9;
+          var t2 = clamp((-ax * vx - ay * vy) / l2, 0, 1);
+          var qx = ax + vx * t2, qy = ay + vy * t2;
+          var d3 = Math.sqrt(qx * qx + qy * qy);
+          if (d3 < halfW + 2.5) {
+            var c3 = ss(halfW + 2.2, Math.max(halfW - 1.6, 0.5), d3) * amp;
+            if (c3 > wipe[q2]) wipe[q2] = c3;
+          }
+        }
+      }
+    }
+    stampUV(fb.shaft, 2.6 * 0.667, 0.92);
+    for (k = 0; k < fb.barbs.length; k++) stampUV(fb.barbs[k].pts, 1.4 * 0.667, fb.barbs[k].amp * 0.85);
+
+    // the soot potential, with the rose governed by its own recesses
+    var rng = mulberry32(seed + 7);
+    for (q = 0; q < NT; q++) {
+      u = gu[q]; v = gv[q];
+      var S = initialPotential(u, v);
+      var dxm = (u - MC_UX) * 600, dym = (v - MC_UV) * 580;
+      var rm = Math.sqrt(dxm * dxm + dym * dym);
+      var qm = rm / (MC_RU * 600);
+      if (qm < 1.02) {
+        var thm = Math.atan2(dym, dxm);
+        var hm = medH(qm, thm);
+        var crev = ss(12.0, 0.0, hm);
+        // near_pl ~ how close to the plume centre
+        var dxp = (u - PLUME_U) * 600, dyp = (v - PLUME_V) * 580;
+        var re0 = Math.sqrt(dxp * dxp + dyp * dyp) / 250;
+        var nearPl = ss(2.2, 0.55, re0);
+        var Smed = (0.35 + 0.72 * nearPl) * (0.115 + 1.05 * crev) + 0.05 * nearPl
+                 + 1.30 * Math.exp(-Math.pow(qm / 0.05, 2)) + 0.40 * Math.exp(-Math.pow((qm - 0.955) / 0.045, 2));
+        S = Smed;
+      }
+      var Sg = S * (0.84 + 0.34 * fbm2(u * 4.7 + 2, v * 4.7 + 6, 78));
+      // wiping reduces the soot
+      var wp = wipe[q];
+      Sg = Sg * (1 - 0.94 * wp);
+      if (Sg < 0.02) Sg = 0;
+      // soot d, tar v: d carries the carbon, v the tar condensate
+      dSoot[q] = clamp(Sg * 0.92, 0, 2.6);
+      vTar[q] = clamp(Sg * 0.55 * (1 - 0.35 * ss(0.5, 0.95, Sg)), 0, 1.6);
+      clean[q] = 0;
+      smoke[q] = 0; heat[q] = 0;
+    }
+    // a faint warm haze of smoke just after the flame has lit
+    smoke[Math.floor((PLUME_V + 1) * 0.5 * NGH) * NGW + Math.floor((PLUME_U + 1) * 0.5 * NGW)] = 0.3;
+  }
+
+  // ------------------------------------------------------------ state & counters
+  var simTime = 0, flameBase = 0.55, flamePower = 0.55;
+  var flameU = PLUME_U, flameV = PLUME_V;
+  var handU = 0, handV = 0, handOn = false, handX = 0, handY = 0;
+  var charge = 0, wiping = false;
+  var ptr = { down: false, drag: false, id: null, x0: 0, y0: 0, lx: 0, ly: 0, t0: 0, moved: 0, hold: 0 };
+  var pulses = [], pulseCount = 0, autoPulseCount = 0;
+  var depRate = 0, depRateSm = 0, depTotal = 0;
+  var glowPulse = 0;
+
+  // ------------------------------------------------------------ SOUND (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, isOn = false;
+    var noiseBuf = null;
+    var windSrc = null, windFil = null, windGain = null, windLfo = null, windLfoG = null;
+    var smokeSrc = null, smokeFil = null, smokeGain = null, smokeLfo = null, smokeLfoG = null;
+    var swishT = 0, acc = 0;
+    function makeNoise(sec) {
+      var nb = ac.createBuffer(1, Math.floor(ac.sampleRate * sec), ac.sampleRate);
+      var nd = nb.getChannelData(0);
+      var b0 = 0, b1 = 0, b2 = 0;
+      for (var n = 0; n < nd.length; n++) {
+        var w = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913;
+        nd[n] = (b0 + b1 + b2 + w * 0.1848) * 0.22;   // pinkish
+      }
+      return nb;
+    }
+    function ensure() {
+      if (ac) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0;
+      master.connect(ac.destination);
+      noiseBuf = makeNoise(2.2);
+      // soft flame wind: low band-passed noise with a slow flutter
+      windSrc = ac.createBufferSource(); windSrc.buffer = noiseBuf; windSrc.loop = true;
+      windFil = ac.createBiquadFilter(); windFil.type = "bandpass"; windFil.frequency.value = 240; windFil.Q.value = 0.7;
+      windGain = ac.createGain(); windGain.gain.value = 0.0;
+      windSrc.connect(windFil); windFil.connect(windGain); windGain.connect(master); windSrc.start();
+      windLfo = ac.createOscillator(); windLfo.type = "sine"; windLfo.frequency.value = 5.3;
+      windLfoG = ac.createGain(); windLfoG.gain.value = 0.0;
+      windLfo.connect(windLfoG); windLfoG.connect(windGain.gain); windLfo.start();
+      // smoke brushing past the plaster: a soft high hiss, slowly swelling
+      smokeSrc = ac.createBufferSource(); smokeSrc.buffer = noiseBuf; smokeSrc.loop = true; smokeSrc.playbackRate.value = 1.37;
+      smokeFil = ac.createBiquadFilter(); smokeFil.type = "bandpass"; smokeFil.frequency.value = 4200; smokeFil.Q.value = 0.5;
+      smokeGain = ac.createGain(); smokeGain.gain.value = 0.0;
+      smokeSrc.connect(smokeFil); smokeFil.connect(smokeGain); smokeGain.connect(master); smokeSrc.start();
+      smokeLfo = ac.createOscillator(); smokeLfo.type = "sine"; smokeLfo.frequency.value = 0.23;
+      smokeLfoG = ac.createGain(); smokeLfoG.gain.value = 0.0;
+      smokeLfo.connect(smokeLfoG); smokeLfoG.connect(smokeGain.gain); smokeLfo.start();
+    }
+    function setOn(v) {
+      ensure();
+      isOn = !!v;
+      if (ac) {
+        if (isOn) { if (ac.resume) ac.resume(); master.gain.setTargetAtTime(0.22, ac.currentTime, 0.5); }
+        else master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+      }
+      btnSound.textContent = isOn ? "Sound on" : "Sound off";
+      btnSound.setAttribute("aria-pressed", isOn ? "true" : "false");
+    }
+    function panTo(node, p) {
+      if (ac.createStereoPanner) { var sp = ac.createStereoPanner(); sp.pan.value = p; node.connect(sp); return sp; }
+      return node;
+    }
+    // per-frame audio parameters
+    function tickSound(power, charge01, smokeAmt) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var pw = 0.25 + 0.95 * power;
+      windFil.frequency.setTargetAtTime(150 + 260 * power + 90 * charge01, t0, 0.25);
+      windGain.gain.setTargetAtTime(0.030 * pw + 0.020 * charge01, t0, 0.25);
+      windLfoG.gain.setTargetAtTime(0.010 * pw, t0, 0.3);
+      windLfo.frequency.setTargetAtTime(4.2 + 3.6 * power, t0, 0.4);
+      smokeFil.frequency.setTargetAtTime(3600 + 1800 * power + 500 * clamp(smokeAmt * 3, 0, 1), t0, 0.4);
+      smokeGain.gain.setTargetAtTime(0.006 + 0.020 * clamp(smokeAmt * 2.2, 0, 1) + 0.012 * charge01, t0, 0.35);
+      smokeLfoG.gain.setTargetAtTime(0.006 + 0.010 * power, t0, 0.4);
+    }
+    // one soft crackle: a grain of soot settling onto the plaster
+    function grain(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+      ns.playbackRate.value = 0.9 + Math.random() * 0.8;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass";
+      bp.frequency.value = 2600 + Math.random() * 4200; bp.Q.value = 1.4 + Math.random() * 1.8;
+      var ng = ac.createGain();
+      var a = (0.016 + Math.random() * 0.036) * amp, d = 0.009 + Math.random() * 0.028;
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.exponentialRampToValueAtTime(a, t0 + 0.002);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      var dn = panTo(ng, Math.random() * 1.4 - 0.7);
+      ns.connect(bp); bp.connect(ng); dn.connect(master);
+      ns.start(t0, Math.random() * 1.2); ns.stop(t0 + d + 0.03);
+    }
+    function maybeGrain(dt, rate) {
+      if (!ac || !isOn) return;
+      acc += dt * rate;
+      while (acc > 1) { acc -= 1; grain(0.6 + Math.random() * 0.6); }
+    }
+    // the flame pulse rising and striking the plaster: a low whoosh then a plaster pat
+    function pulse(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass";
+      bp.frequency.setValueAtTime(220, t0);
+      bp.frequency.exponentialRampToValueAtTime(720, t0 + 0.28);
+      bp.frequency.exponentialRampToValueAtTime(300, t0 + 0.62);
+      bp.Q.value = 0.8;
+      var ng = ac.createGain();
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.linearRampToValueAtTime(0.085 * amp, t0 + 0.22);
+      ng.gain.linearRampToValueAtTime(0.0001, t0 + 0.66);
+      ns.connect(bp); bp.connect(ng); ng.connect(master);
+      ns.start(t0, Math.random() * 0.8); ns.stop(t0 + 0.7);
+      // the pat on the plaster (a short hollow thud)
+      var tc = t0 + 0.20;
+      var o = ac.createOscillator(); o.type = "triangle";
+      o.frequency.setValueAtTime(196 + Math.random() * 30, tc);
+      o.frequency.exponentialRampToValueAtTime(84, tc + 0.09);
+      var og = ac.createGain();
+      og.gain.setValueAtTime(0.0001, tc);
+      og.gain.exponentialRampToValueAtTime(0.11 * amp, tc + 0.008);
+      og.gain.exponentialRampToValueAtTime(0.0001, tc + 0.16);
+      o.connect(og); og.connect(master); o.start(tc); o.stop(tc + 0.2);
+      var n2 = ac.createBufferSource(); n2.buffer = noiseBuf;
+      var bp2 = ac.createBiquadFilter(); bp2.type = "bandpass"; bp2.frequency.value = 950 + Math.random() * 300; bp2.Q.value = 1.1;
+      var g2 = ac.createGain(); g2.gain.setValueAtTime(0.045 * amp, tc);
+      g2.gain.exponentialRampToValueAtTime(0.0001, tc + 0.055);
+      var dn = panTo(g2, Math.random() * 1.0 - 0.5);
+      n2.connect(bp2); bp2.connect(g2); dn.connect(master); n2.start(tc, Math.random()); n2.stop(tc + 0.08);
+    }
+    // the soft sweep of a finger over sooty plaster
+    function wipe(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      if (swishT && t0 - swishT < 0.14) return;
+      swishT = t0;
+      var ns = ac.createBufferSource(); ns.buffer = noiseBuf;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass";
+      bp.frequency.setValueAtTime(700 + Math.random() * 260, t0);
+      bp.frequency.linearRampToValueAtTime(1500 + Math.random() * 500, t0 + 0.16);
+      bp.Q.value = 0.85;
+      var ng = ac.createGain();
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.linearRampToValueAtTime(0.032 * amp, t0 + 0.04);
+      ng.gain.linearRampToValueAtTime(0.0001, t0 + 0.22);
+      ns.connect(bp); bp.connect(ng); ng.connect(master);
+      ns.start(t0, Math.random() * 0.6); ns.stop(t0 + 0.28);
+    }
+    // a new ceiling: a low airy swell and a single soft knock of the old lath
+    function knock(amp) {
+      if (!ac || !isOn) return;
+      var t0 = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(92, t0); o.frequency.exponentialRampToValueAtTime(58, t0 + 0.35);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12 * amp, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.65);
+    }
+    return { setOn: setOn, tickSound: tickSound, maybeGrain: maybeGrain, grain: grain, pulse: pulse, wipe: wipe, knock: knock, isOn: function () { return isOn; } };
+  })();
+
+  // ------------------------------------------------------------ a fingertip wipes the soot back to plaster
+  function applyWipe(hu, hv, ch, dt) {
+    var Rh = 0.155;
+    var i0 = Math.max(1, Math.floor((hu - Rh * 1.3 + 1) * 0.5 * NGW) - 1);
+    var i1 = Math.min(NGW - 2, Math.ceil((hu + Rh * 1.3 + 1) * 0.5 * NGW) + 1);
+    var j0 = Math.max(1, Math.floor((hv - Rh * 1.3 * 1.06 + 1) * 0.5 * NGH) - 1);
+    var j1 = Math.min(NGH - 2, Math.ceil((hv + Rh * 1.3 * 1.06 + 1) * 0.5 * NGH) + 1);
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var q = j * NGW + i;
+        var du = gu[q] - hu, dvv = (gv[q] - hv) * CH_HALF / (UW * 0.5);
+        var rr = Math.sqrt(du * du + dvv * dvv);
+        if (rr > Rh * 1.3) continue;
+        var wf = ss(1.0, 0.15, rr / Rh);
+        if (wf <= 0) continue;
+        var press = ch * wf;
+        var dd = Math.min(dSoot[q], 2.6 * dt * press);
+        var dv = Math.min(vTar[q], 2.2 * dt * press);
+        if (dd > 0 || dv > 0) {
+          dSoot[q] -= dd; vTar[q] -= dv;
+          clean[q] = Math.min(1, clean[q] + (dd + dv) * 1.05);
+          // some of the lifted soot rises as dust
+          smoke[q] += dd * 0.20 + dv * 0.08;
+          // the rest is pushed outward along the radius and settles on the neighbouring cells
+          if (rr > 1e-3) {
+            var dxn = du / rr, dyn = dvv / rr;
+            var wx = Math.abs(dxn), wy = Math.abs(dyn);
+            var ws = wx + wy + 1e-6; wx /= ws; wy /= ws;
+            var qA = (dxn >= 0 && i < NGW - 1) ? q + 1 : (i > 0 ? q - 1 : -1);
+            var qB = (dyn >= 0 && j < NGH - 1) ? q + NGW : (j > 0 ? q - NGW : -1);
+            var sm_ = (dd * 0.38 + dv * 0.22);
+            if (qA >= 0) { dSoot[qA] = Math.min(2.6, dSoot[qA] + sm_ * wx); vTar[qA] = Math.min(1.6, vTar[qA] + sm_ * 0.5 * wx); }
+            if (qB >= 0) { dSoot[qB] = Math.min(2.6, dSoot[qB] + sm_ * wy); vTar[qB] = Math.min(1.6, vTar[qB] + sm_ * 0.5 * wy); }
+          }
+          depRate += dd * 0.4;
+        }
+        // even clean plaster is polished a little: the revealed surface shows brighter
+        clean[q] = Math.min(1, clean[q] + 0.55 * dt * press);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ a tap: a warm flame pulse rises from below
+  function pulseAt(x, y, isAuto) {
+    var u = uOfX(x), v = vOfY(y);
+    if (u < -0.98 || u > 0.98 || v < -0.98 || v > 0.98) return false;
+    var amp = (0.75 + 0.55 * flameBase) * (isAuto ? 0.75 : 1.0);
+    pulses.push({ u: u, v: v, age: 0, amp: amp });
+    // the puff lands at once as a tight cloud of smoke and heat
+    var sig = 0.05, inv = 1 / (2 * sig * sig);
+    var i0 = Math.max(0, Math.floor((u - 0.16 + 1) * 0.5 * NGW)), i1 = Math.min(NGW - 1, Math.ceil((u + 0.16 + 1) * 0.5 * NGW));
+    var j0 = Math.max(0, Math.floor((v - 0.17 + 1) * 0.5 * NGH)), j1 = Math.min(NGH - 1, Math.ceil((v + 0.17 + 1) * 0.5 * NGH));
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var q = j * NGW + i;
+        var du = (gu[q] - u) * 600, dv = (gv[q] - v) * 580;
+        var g = Math.exp(-(du * du + dv * dv) * inv * 0.36);
+        if (g < 0.01) continue;
+        smoke[q] += 1.15 * amp * g;
+        heat[q] += 0.9 * amp * g;
+      }
+    }
+    pulseCount++;
+    if (isAuto) autoPulseCount++;
+    glowPulse = Math.min(1, glowPulse + 0.7);
+    Sound.pulse(isAuto ? 0.6 : 0.9);
+    return true;
+  }
+
+  // ------------------------------------------------------------ billinear sample of a grid field at (u, v)
+  function sampleGrid(arr, u, v) {
+    var fx = (u + 1) * 0.5 * NGW - 0.5, fy = (v + 1) * 0.5 * NGH - 0.5;
+    if (fx < 0 || fy < 0 || fx > NGW - 1.001 || fy > NGH - 1.001) return 0;
+    var ix = fx | 0, iy = fy | 0;
+    var tx = fx - ix, ty = fy - iy;
+    var a = iy * NGW + ix;
+    return (arr[a] * (1 - tx) + arr[a + 1] * tx) * (1 - ty) + (arr[a + NGW] * (1 - tx) + arr[a + NGW + 1] * tx) * ty;
+  }
+
+  // ------------------------------------------------------------ one simulation step
+  function stepSim(dt) {
+    simTime += dt;
+    var i, j, q, n = NGW, m = NGH;
+
+    // the flame wanders slowly and breathes; the slider sets its size
+    var wt = simTime;
+    var wu = 0.26 * Math.sin(wt * 0.061 + 0.4) + 0.10 * Math.sin(wt * 0.157 + 1.9) + 0.05 * Math.sin(wt * 0.41 + 0.7);
+    var wv = 0.20 * Math.sin(wt * 0.047 + 2.2) + 0.08 * Math.sin(wt * 0.181 + 0.7) + 0.04 * Math.sin(wt * 0.37 + 3.1);
+    flameU = clamp(PLUME_U + wu, -0.72, 0.72);
+    flameV = clamp(PLUME_V - 0.04 + wv, -0.62, 0.66);
+    var breathe = 0.90 + 0.09 * Math.sin(wt * 0.9 + 0.3) + 0.05 * Math.sin(wt * 2.3 + 1.1) + 0.025 * Math.sin(wt * 7.1);
+    flamePower = clamp(flameBase * breathe, 0, 1.2);
+
+    // 1 · source: the plume impinging on the ceiling directly above the flame
+    var srcS = (0.05 + 1.50 * flamePower) * dt;
+    var srcH = (0.12 + 2.60 * flamePower) * dt;
+    var i0 = Math.max(1, Math.floor((flameU - 0.16 + 1) * 0.5 * n) - 1), i1 = Math.min(n - 2, Math.ceil((flameU + 0.16 + 1) * 0.5 * n) + 1);
+    var j0 = Math.max(1, Math.floor((flameV - 0.16 + 1) * 0.5 * m) - 1), j1 = Math.min(m - 2, Math.ceil((flameV + 0.16 + 1) * 0.5 * m) + 1);
+    for (j = j0; j <= j1; j++) {
+      for (i = i0; i <= i1; i++) {
+        q = j * n + i;
+        var du = (gu[q] - flameU) * 600 / 34.0, dv = (gv[q] - flameV) * 580 / 34.0;
+        var g = Math.exp(-(du * du + dv * dv));
+        if (g < 0.004) continue;
+        smoke[q] += srcS * g;
+        heat[q] += srcH * g;
+      }
+    }
+
+    // 2 · transient pulses: warm puffs rising from below, spreading as rings at the ceiling
+    for (var pi = pulses.length - 1; pi >= 0; pi--) {
+      var pu = pulses[pi];
+      pu.age += dt;
+      if (pu.age > 1.5) { pulses.splice(pi, 1); continue; }
+      var r0 = 0.025 + 0.34 * pu.age;
+      var pamp = pu.amp * Math.exp(-pu.age * 1.7);
+      var pi0 = Math.max(1, Math.floor((pu.u - r0 - 0.18 + 1) * 0.5 * n) - 1), pi1 = Math.min(n - 2, Math.ceil((pu.u + r0 + 0.18 + 1) * 0.5 * n) + 1);
+      var pj0 = Math.max(1, Math.floor((pu.v - r0 - 0.18 + 1) * 0.5 * m) - 1), pj1 = Math.min(m - 2, Math.ceil((pu.v + r0 + 0.18 + 1) * 0.5 * m) + 1);
+      for (j = pj0; j <= pj1; j++) {
+        for (i = pi0; i <= pi1; i++) {
+          q = j * n + i;
+          var rx = (gu[q] - pu.u) * 600, ry = (gv[q] - pu.v) * 580;
+          var rr = Math.sqrt(rx * rx + ry * ry);
+          var ring = Math.exp(-Math.pow((rr - r0 * 600) / 42.0, 2)) * pamp;
+          if (ring < 0.004) continue;
+          smoke[q] += ring * dt * 7.5;
+          heat[q] += ring * dt * 4.6;
+        }
+      }
+    }
+
+    // 3 · advection: the ceiling jet flows outward from the flame, curled by slow turbulence
+    var Vs = 0.55 + 1.35 * flamePower;
+    var decayH = Math.exp(-dt * 1.9), decayS = Math.exp(-dt * 0.42);
+    var t3 = simTime;
+    for (j = 0; j < m; j++) {
+      for (i = 0; i < n; i++) {
+        q = j * n + i;
+        var dx = (gu[q] - flameU) * 600, dy = (gv[q] - flameV) * 580;
+        var r = Math.sqrt(dx * dx + dy * dy) + 1e-3;
+        var sp = Vs * (0.30 + 0.70 * Math.exp(-r / 170.0)) * (0.72 + 0.42 * clamp(heat[q], 0, 1.2));
+        // turbulence: two crossing slow waves give the plume its curling fingers
+        var tb = 0.60 * Math.sin(gu[q] * 4.1 + gv[q] * 2.7 + t3 * 0.31) + 0.40 * Math.sin(gu[q] * -6.7 + gv[q] * 5.9 - t3 * 0.21);
+        var ux = dx / r, uy = dy / r;
+        var vx = (ux - uy * tb * 0.62) * sp, vy = (uy + ux * tb * 0.62) * sp;
+        var su = gu[q] - vx * dt / 600.0;
+        var sv = gv[q] - vy * dt / 580.0;
+        // bilinear sample (zero outside)
+        var fx = (su + 1) * 0.5 * n - 0.5, fy = (sv + 1) * 0.5 * m - 0.5;
+        if (fx < 0 || fy < 0 || fx > n - 1.001 || fy > m - 1.001) { smokeN[q] = 0; heatN[q] = 0; continue; }
+        var ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy;
+        var a = iy * n + ix;
+        smokeN[q] = (smoke[a] * (1 - tx) + smoke[a + 1] * tx) * (1 - ty) + (smoke[a + n] * (1 - tx) + smoke[a + n + 1] * tx) * ty;
+        heatN[q] = (heat[a] * (1 - tx) + heat[a + 1] * tx) * (1 - ty) + (heat[a + n] * (1 - tx) + heat[a + n + 1] * tx) * ty;
+      }
+    }
+    var sw = smoke; smoke = smokeN; smokeN = sw;
+    var hw = heat; heat = heatN; heatN = hw;
+
+    // 4 · decay, diffusion, and deposition of soot and tar
+    var K_SOOT = 0.135, depNow = 0;
+    var kFade = Math.exp(-dt * 0.045);
+    for (j = 1; j < m - 1; j++) {
+      q = j * n + 1;
+      for (i = 1; i < n - 1; i++, q++) {
+        // a touch of diffusion
+        var smv = smoke[q] * 0.86 + 0.035 * (smoke[q - 1] + smoke[q + 1] + smoke[q - n] + smoke[q + n]);
+        smoke[q] = smv * decayS;
+        heat[q] *= decayH;
+        if (smv > 0.015) {
+          var dep = K_SOOT * smv * dt * (0.70 + 0.55 * clamp(heat[q], 0, 1.4));
+          if (dep > 0) {
+            dSoot[q] = Math.min(2.8, dSoot[q] + dep);
+            vTar[q] = Math.min(1.8, vTar[q] + dep * 0.55);
+            depNow += dep; depTotal += dep;
+          }
+        }
+        // tar slowly carbonises into carbon black
+        if (vTar[q] > 0.01) {
+          var cvt = vTar[q] * 0.014 * dt;
+          vTar[q] -= cvt; dSoot[q] = Math.min(2.8, dSoot[q] + cvt * 0.32);
+        }
+        // wiped plaster slowly soots over again: the clean mask fades as soot settles on it
+        if (clean[q] > 0.001) {
+          clean[q] *= kFade * Math.exp(-dt * (0.10 + 0.85 * smv));
+          if (clean[q] < 0.002) clean[q] = 0;
+        }
+      }
+    }
+    // edges: let the smoke leak out instead of piling up
+    for (i = 0; i < n; i++) { smoke[i] *= 0.90; smoke[(m - 1) * n + i] *= 0.90; }
+    for (j = 0; j < m; j++) { smoke[j * n] *= 0.90; smoke[j * n + n - 1] *= 0.90; }
+
+    // 5 · wiping
+    if (ptr.down) { ptr.hold += dt; charge += dt / 0.45; if (charge > 1) charge = 1; }
+    else { ptr.hold = 0; charge -= dt * 1.6; if (charge < 0) charge = 0; }
+    handU = uOfX(handX); handV = vOfY(handY);
+    if (ptr.down && charge > 0.01) {
+      if (handU > -1.01 && handU < 1.01 && handV > -1.01 && handV < 1.01) applyWipe(handU, handV, charge, dt);
+    }
+
+    // 6 · left alone, the flame now and then throws a small pulse of its own
+    autoPulseTimer -= dt;
+    if (autoPulseTimer <= 0) {
+      autoPulseTimer = 4.0 + Math.random() * 4.5;
+      if (flameBase > 0.12) {
+        var pu2 = flameU + (Math.random() - 0.5) * 0.5, pv2 = flameV + (Math.random() - 0.5) * 0.5;
+        pulses.push({ u: clamp(pu2, -0.9, 0.9), v: clamp(pv2, -0.9, 0.9), age: 0, amp: 0.30 + 0.35 * flameBase });
+        autoPulseCount++;
+      }
+    }
+
+    depRate = depNow / Math.max(dt, 1e-4);
+    depRateSm += (depRate - depRateSm) * 0.05;
+    glowPulse *= Math.exp(-dt * 1.8);
+  }
+  var autoPulseTimer = 2.6;
+
+  // ------------------------------------------------------------ buffer (ceiling plane → pixels) & static per-pixel tables
+  var NBW0 = 420, NBH0 = 406;
+  var NBW = NBW0, NBH = NBH0;
+  var bufCanvas, bufCtx, bufImg, bufData;
+  var s00, s01, s10, s11, sw00, sw01, sw10, sw11;
+  var plR, plG, plB, amR, amG, amB, trR, trG, trB, soR, soG, soB, cnR, cnG, cnB;
+  var grainA, lumA;
+  var ckM;   // crack mask per buffer pixel (0..1)
+
+  function stampBufSeg(arr, ax, ay, bx, by, wa, wb, amp, soft) {
+    // coords in units
+    var pad = Math.max(wa, wb) + soft + 1;
+    var xa = Math.max(0, Math.floor((ax - pad) / UW * 0.5 * NBW + NBW * 0.5));
+    var xb = Math.min(NBW, Math.ceil((bx + pad) / UW * 0.5 * NBW + NBW * 0.5) + 1);
+    var ya = Math.max(0, Math.floor((ay - pad - Y_C0) / CH_HALF * 0.5 * NBH + NBH * 0.5));
+    var yb = Math.min(NBH, Math.ceil((by + pad - Y_C0) / CH_HALF * 0.5 * NBH + NBH * 0.5) + 1);
+    if (xb <= xa || yb <= ya) return;
+    var vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy + 1e-9;
+    for (var j = ya; j < yb; j++) {
+      var cy = Y_C0 + ((j + 0.5) / NBH * 2 - 1) * CH_HALF;
+      for (var i = xa; i < xb; i++) {
+        var cx = ((i + 0.5) / NBW * 2 - 1) * UW * 0.5;
+        var t = clamp(((cx - ax) * vx + (cy - ay) * vy) / L2, 0, 1);
+        var px = ax + t * vx, py = ay + t * vy;
+        var d = Math.hypot(cx - px, cy - py);
+        var wt = wa + (wb - wa) * t;
+        var cov = ss(wt + soft, Math.max(wt - soft, 0.02), d) * amp;
+        var p = j * NBW + i;
+        if (cov > arr[p]) arr[p] = cov;
+      }
+    }
+  }
+
+  function buildTables() {
+    bufCanvas = document.createElement("canvas");
+    bufCanvas.width = NBW; bufCanvas.height = NBH;
+    bufCtx = bufCanvas.getContext("2d");
+    bufImg = bufCtx.createImageData(NBW, NBH);
+    bufData = bufImg.data;
+    var n = NBW * NBH;
+    s00 = new Int32Array(n); s01 = new Int32Array(n); s10 = new Int32Array(n); s11 = new Int32Array(n);
+    sw00 = new Float32Array(n); sw01 = new Float32Array(n); sw10 = new Float32Array(n); sw11 = new Float32Array(n);
+    plR = new Uint8Array(n); plG = new Uint8Array(n); plB = new Uint8Array(n);
+    amR = new Uint8Array(n); amG = new Uint8Array(n); amB = new Uint8Array(n);
+    trR = new Uint8Array(n); trG = new Uint8Array(n); trB = new Uint8Array(n);
+    soR = new Uint8Array(n); soG = new Uint8Array(n); soB = new Uint8Array(n);
+    cnR = new Uint8Array(n); cnG = new Uint8Array(n); cnB = new Uint8Array(n);
+    grainA = new Float32Array(n); lumA = new Float32Array(n);
+    ckM = new Float32Array(n);
+
+    // ---- cracks on the ceiling (unit coordinates, mapped from the still plate)
+    var crng = mulberry32(6207);
+    function sub(ctrl, levels, amp, taper) {
+      var pts = ctrl.map(function (p) { return [pxToU(p[0]), Y_C0 + (p[1] - 236) * (CH / 1862)]; });
+      for (var lv = 0; lv < levels; lv++) {
+        var nw = [pts[0]];
+        for (var i = 0; i < pts.length - 1; i++) {
+          var a = pts[i], b = pts[i + 1];
+          var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) + 1e-6;
+          var off = (crng() - 0.5) * 2 * amp * Math.pow(taper, lv);
+          var mx = (a[0] + b[0]) * 0.5 - dy / L * off, my = (a[1] + b[1]) * 0.5 + dx / L * off;
+          nw.push([mx, my], b);
+        }
+        pts = nw;
+      }
+      return pts;
+    }
+    function stampCrack(pts, wmul, depth) {
+      for (var i = 0; i < pts.length - 1; i++) {
+        var t = i / (pts.length - 1);
+        var w = wmul * (1.0 + 0.85 * (0.5 + 0.5 * Math.sin(t * 37 + 0.8)) * (0.65 + 0.55 * t)) * 0.667;
+        stampBufSeg(ckM, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, w, depth, 0.9);
+      }
+    }
+    stampCrack(sub([[1216, 230], [1178, 356], [1104, 512], [1128, 660], [1076, 820], [1104, 960], [1118, 1120], [1146, 1292], [1044, 1470], [984, 1660], [1034, 1840], [936, 1986], [868, 2102]], 4, 12, 0.56), 2.6, 1.0);
+    stampCrack(sub([[1076, 820], [1206, 868], [1356, 944], [1512, 1016], [1640, 1122], [1800, 1160]], 4, 8, 0.54), 1.9, 0.9);
+    stampCrack(sub([[1076, 820], [920, 862], [764, 958], [642, 1068], [556, 1180], [470, 1298], [378, 1378], [262, 1422]], 4, 8, 0.54), 2.0, 0.9);
+    // the cracked gap along the near cornice (top of the bottom band, y = Y_C1)
+    var gapWob = [];
+    for (var gx = 0; gx <= 1200; gx += 30) gapWob.push([gx, Y_C1 + 2.5 * Math.sin(gx * 0.017 + 0.6) + 1.6 * Math.sin(gx * 0.061 + 2.0)]);
+    for (var gi = 0; gi < gapWob.length - 1; gi++) {
+      var gw = (1.2 + 1.8 * (0.5 + 0.5 * Math.sin(gapWob[gi][0] * 0.05 + 1.7))) * 0.667;
+      stampBufSeg(ckM, gapWob[gi][0], gapWob[gi][1], gapWob[gi + 1][0], gapWob[gi + 1][1], gw, gw, 1.0, 0.7);
+    }
+    // fine hairline cracks (about twenty, sparse)
+    for (var k = 0; k < 20; k++) {
+      var hx = 20 + crng() * 1160, hy = Y_C0 + 30 + crng() * (CH - 60);
+      var ang = crng() * TAU, L = 60 + crng() * 230, pts = [[hx, hy]], steps = Math.floor(L / 8);
+      for (var s2 = 0; s2 < steps; s2++) {
+        ang += (crng() - 0.5) * 0.5;
+        hx += Math.cos(ang) * 8; hy += Math.sin(ang) * 8;
+        pts.push([hx, hy]);
+      }
+      var hw0 = (0.6 + 0.5 * crng()) * 0.667;
+      for (var s3 = 0; s3 < pts.length - 1; s3++) {
+        var ww = hw0 * (1 - 0.6 * s3 / (pts.length - 1)) + 0.2;
+        stampBufSeg(ckM, pts[s3][0], pts[s3][1], pts[s3 + 1][0], pts[s3 + 1][1], ww, ww, 0.55, 0.6);
+      }
+    }
+
+    // ---- per-pixel static tables
+    var PLASTER = [0.630, 0.605, 0.556], PLASTER_W = [0.730, 0.705, 0.652], PLASTER_D = [0.440, 0.408, 0.352];
+    var AMBER = [0.800, 0.640, 0.440], TAR = [0.100, 0.054, 0.026], TAR_L = [0.215, 0.122, 0.052];
+    var SOOT = [0.0100, 0.0094, 0.0098], SOOT_MID = [0.0225, 0.0195, 0.0182], SOOT_L = [0.024, 0.022, 0.022];
+    var rr = mulberry32(6231);
+    var LD2 = LD * LD;
+    var RELIEF = 1.9;
+    for (var j = 0; j < NBH; j++) {
+      var vv = ((j + 0.5) / NBH) * 2 - 1;
+      var cy = Y_C0 + (vv + 1) * CH_HALF;
+      for (var i = 0; i < NBW; i++) {
+        var p = j * NBW + i;
+        var uu = ((i + 0.5) / NBW) * 2 - 1;
+        var cx = (uu + 1) * UW * 0.5;
+        // mapping into the grid
+        var fj = (j + 0.5) / NBH * (NGH - 1); var j0 = Math.floor(fj); if (j0 > NGH - 2) j0 = NGH - 2; var tj = fj - j0;
+        var fi = (i + 0.5) / NBW * (NGW - 1); var i0 = Math.floor(fi); if (i0 > NGW - 2) i0 = NGW - 2; var ti = fi - i0;
+        s00[p] = j0 * NGW + i0; s01[p] = s00[p] + 1; s10[p] = s00[p] + NGW; s11[p] = s10[p] + 1;
+        sw00[p] = (1 - ti) * (1 - tj); sw01[p] = ti * (1 - tj); sw10[p] = (1 - ti) * tj; sw11[p] = ti * tj;
+
+        // height: ceiling rose + plaster unevenness
+        var dxm = cx - MC_X, dym = cy - MC_Y;
+        var rm = Math.sqrt(dxm * dxm + dym * dym);
+        var qm = rm / MC_R;
+        var thm = Math.atan2(dym, dxm);
+        var z0 = 0.667 * 1.30 * medH(qm, thm);
+        z0 += (fbm2(cx * 0.0075 + 3, cy * 0.0075 + 1, 11) - 0.5) * 2.4 + (vnoise(cx * 0.03, cy * 0.03, 12) - 0.5) * 0.8;
+        z0 += (vnoise(cx * 0.045 + 5, cy * 0.045 + 2, 13) - 0.5) * 0.5;
+        var e = 0.9;
+        var zx = 0.667 * 1.30 * medH(Math.hypot(cx + e - MC_X, cy - MC_Y) / MC_R, Math.atan2(cy - MC_Y, cx + e - MC_X)) - 0.667 * 1.30 * medH(qm, thm);
+        var zy = 0.667 * 1.30 * medH(Math.hypot(cx - MC_X, cy + e - MC_Y) / MC_R, Math.atan2(cy + e - MC_Y, cx - MC_X)) - 0.667 * 1.30 * medH(qm, thm);
+        var gx = zx / e * RELIEF + (vnoise((cx + e) * 0.03, cy * 0.03, 12) - vnoise((cx - e) * 0.03, cy * 0.03, 12)) * 0.4 * RELIEF / (2 * e) * 0.8;
+        var gy = zy / e * RELIEF + (vnoise(cx * 0.03, (cy + e) * 0.03, 12) - vnoise(cx * 0.03, (cy - e) * 0.03, 12)) * 0.4 * RELIEF / (2 * e) * 0.8;
+        var inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+        var nx = -gx * inv, ny = -gy * inv, nz = inv;
+        var vx = LX - cx, vy = LY - cy, vz = LD - z0;
+        var vl2 = vx * vx + vy * vy + vz * vz;
+        var vl = Math.sqrt(vl2);
+        var ndl = Math.max(0, (nx * vx + ny * vy + nz * vz) / vl);
+        var att = LD2 / vl2;
+        // the rose casts a short soft shadow toward its far side (light sits near its middle)
+        var crest = 0.667 * 1.30 * medH(Math.min(qm * 1.2, 1.0), thm);
+        var sh = clamp((crest - z0) / 6.5, 0, 1) * 0.55;
+        var dif = ndl * (1 - 0.85 * sh);
+        var ck = ckM[p];
+        // crack darkening: a hairline crack is a dark line with a tiny lit lip
+        var crackL = clamp(ck, 0, 1);
+        var lum = dif * att;
+        var E0 = 1.10 * lum * (1 - 0.88 * crackL);
+        var Ea = 0.55 * att;
+        var er = AMB_COL[0] * Ea * (1 - 0.5 * crackL);
+        var eg = AMB_COL[1] * Ea * (1 - 0.5 * crackL);
+        var eb = AMB_COL[2] * Ea * (1 - 0.5 * crackL);
+
+        // plaster albedo: aged, mottled, faint yellow patches, hairline patches
+        var m1 = fbm2(cx * 0.0032 + 1.0, cy * 0.0032 + 4.0, 21);
+        var m2 = fbm2(cx * 0.009 + 2.0, cy * 0.009 + 7.0, 22);
+        var m3 = vnoise(cx * 0.16, cy * 0.16, 23);        // brush / trowel grain
+        var m4 = vnoise(cx * 0.7, cy * 0.7, 24);          // fine tooth
+        var pv = 0.84 + 0.26 * m1 + 0.12 * m2 + 0.05 * (m3 - 0.5);
+        var agek = 0.30 * ss(0.50, 0.84, fbm2(cx * 0.0016 + 7.0, cy * 0.0016 + 2.0, 25));
+        var pr0 = (PLASTER[0] * (1 - agek) + PLASTER_D[0] * agek) * pv;
+        var pg0 = (PLASTER[1] * (1 - agek) + PLASTER_D[1] * agek) * pv;
+        var pb0 = (PLASTER[2] * (1 - agek) + PLASTER_D[2] * agek) * pv;
+        var gr = 0.90 + 0.20 * (m4 - 0.5) + 0.12 * (m3 - 0.5);
+        pr0 *= gr; pg0 *= gr; pb0 *= gr;
+        // crack colour: near black, with a slightly pale lip from the thickness field
+        var lip = clamp(1 - Math.abs(ck - 0.55) * 2.2, 0, 1) * (1 - crackL) * 0.10;
+        pr0 = pr0 * (1 - crackL) + 0.030 * crackL + pr0 * lip; pg0 = pg0 * (1 - crackL) + 0.027 * crackL + pg0 * lip; pb0 = pb0 * (1 - crackL) + 0.026 * crackL + pb0 * lip;
+
+        plR[p] = TONE[toneIdx(pr0 * E0 + er * 0.55)]; plG[p] = TONE[toneIdx(pg0 * E0 * FLAME_COL[1] / FLAME_COL[0] + eg * 0.55)]; plB[p] = TONE[toneIdx(pb0 * E0 * FLAME_COL[2] / FLAME_COL[0] + eb * 0.55)];
+        // amber film
+        amR[p] = TONE[toneIdx(pr0 * AMBER[0] * E0 + er * 0.5)];
+        amG[p] = TONE[toneIdx(pg0 * AMBER[1] * E0 * FLAME_COL[1] / FLAME_COL[0] + eg * 0.5)];
+        amB[p] = TONE[toneIdx(pb0 * AMBER[2] * E0 * FLAME_COL[2] / FLAME_COL[0] + eb * 0.5)];
+        // tar: varies between TAR_L and TAR by hue noise
+        var htar = ss(0.36, 0.72, fbm2(cx * 0.010 + 3, cy * 0.010 + 8, 26));
+        var tgg = 0.72 + 0.5 * (m4 - 0.5) + 0.4 * (m3 - 0.5);
+        trR[p] = TONE[toneIdx(((TAR_L[0] * (1 - htar) + TAR[0] * htar) * tgg) * E0 + er * 0.4)];
+        trG[p] = TONE[toneIdx(((TAR_L[1] * (1 - htar) + TAR[1] * htar) * tgg) * E0 * FLAME_COL[1] / FLAME_COL[0] + eg * 0.4)];
+        trB[p] = TONE[toneIdx(((TAR_L[2] * (1 - htar) + TAR[2] * htar) * tgg) * E0 * FLAME_COL[2] / FLAME_COL[0] + eb * 0.4)];
+        // soot: the grain between carbon black and velvet-lit soot is applied per frame
+        soR[p] = TONE[toneIdx(SOOT[0] * E0 + er * 0.4)];
+        soG[p] = TONE[toneIdx(SOOT[1] * E0 * FLAME_COL[1] / FLAME_COL[0] + eg * 0.4)];
+        soB[p] = TONE[toneIdx(SOOT[2] * E0 * FLAME_COL[2] / FLAME_COL[0] + eb * 0.4)];
+        // fresh clean plaster
+        cnR[p] = TONE[toneIdx(PLASTER_W[0] * (0.93 + 0.12 * m2) * E0 + er * 0.55)];
+        cnG[p] = TONE[toneIdx(PLASTER_W[1] * (0.93 + 0.12 * m2) * E0 * FLAME_COL[1] / FLAME_COL[0] + eg * 0.55)];
+        cnB[p] = TONE[toneIdx(PLASTER_W[2] * (0.93 + 0.12 * m2) * E0 * FLAME_COL[2] / FLAME_COL[0] + eb * 0.55)];
+        lumA[p] = lum;
+        grainA[p] = clamp(0.30 + 0.50 * rr() + 0.46 * (vnoise(cx * 0.55, cy * 0.55, 31) - 0.5) + 0.30 * (m4 - 0.5), 0, 1);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ shade the ceiling into the buffer
+  function renderBuffer() {
+    var n = NBW * NBH, data = bufData;
+    var w00 = sw00, w01 = sw01, w10 = sw10, w11 = sw11;
+    var a0 = s00, a1 = s01, a2 = s10, a3 = s11;
+    var DS = dSoot, VT = vTar, CL = clean;
+    for (var p = 0, i4 = 0; p < n; p++, i4 += 4) {
+      var b0 = a0[p], b1 = a1[p], b2 = a2[p], b3 = a3[p];
+      var u0 = w00[p], u1 = w01[p], u2 = w10[p], u3 = w11[p];
+      var dg = DS[b0] * u0 + DS[b1] * u1 + DS[b2] * u2 + DS[b3] * u3;
+      var vg = VT[b0] * u0 + VT[b1] * u1 + VT[b2] * u2 + VT[b3] * u3;
+      var cg = CL[b0] * u0 + CL[b1] * u1 + CL[b2] * u2 + CL[b3] * u3;
+      var g = grainA[p];
+      var td = dg * (0.78 + 0.48 * g);
+      var tv = vg * (0.80 + 0.44 * g);
+      var sootOp = ss(0.11, 0.74, td);
+      var tarOp = ss(0.055, 0.56, tv);
+      var cr = plR[p], cgr = plG[p], cb = plB[p];
+      if (cg > 0.01) {
+        var cc = cg > 1 ? 1 : cg;
+        cr += (cnR[p] - cr) * cc; cgr += (cnG[p] - cgr) * cc; cb += (cnB[p] - cb) * cc;
+      }
+      if (tarOp > 0.004) {
+        var o1 = ss(0.0, 0.42, tarOp) * 0.80;      // amber film first
+        cr += (amR[p] - cr) * o1; cgr += (amG[p] - cgr) * o1; cb += (amB[p] - cb) * o1;
+        var o2 = ss(0.34, 0.92, tarOp) * 0.94;     // then the brown tar
+        cr += (trR[p] - cr) * o2; cgr += (trG[p] - cgr) * o2; cb += (trB[p] - cb) * o2;
+      }
+      if (sootOp > 0.004) {
+        // velvet: grain of the carbon layer, a little lighter where thin
+        var vv2 = 0.55 + 0.45 * ss(0.30, 0.80, g) * (1.0 - 0.5 * sootOp);
+        var mixv = sootOp > 1 ? 1 : sootOp;
+        cr += (soR[p] * vv2 - cr) * mixv; cgr += (soG[p] * vv2 - cgr) * mixv; cb += (soB[p] * vv2 - cb) * mixv;
+      }
+      data[i4] = cr > 255 ? 255 : cr;
+      data[i4 + 1] = cgr > 255 ? 255 : cgr;
+      data[i4 + 2] = cb > 255 ? 255 : cb;
+      data[i4 + 3] = 255;
+    }
+    bufCtx.putImageData(bufImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ the static painting: top cornice & near cornice
+  var bgCanvas, bgCtx, fgCanvas, fgCtx;
+  var W = 0, H = 0, cw = 0, chh = 0, k = 1, DPR = 1;
+
+  function drawCornice(g, y0, hgt, flip) {
+    // a moulded plaster cornice drawn as soft bands: fascia, bead, cove, astragal, ogee, bead, seam
+    // flip = false → crown moulding at the top (ceiling line at the bottom of the band)
+    var bands = [
+      // [startFrac, endFrac, topShade, botShade, lit]
+      [0.00, 0.11, 0.72, 0.84, 1.00],   // fascia
+      [0.11, 0.145, 0.60, 0.96, 1.04],  // bead
+      [0.145, 0.155, 0.96, 0.52, 0.92], // groove
+      [0.155, 0.47, 0.62, 0.93, 1.00],  // cove
+      [0.47, 0.50, 0.50, 0.50, 0.84],   // shadow under cove
+      [0.50, 0.575, 0.98, 0.58, 1.05],  // astragal bead lit from below
+      [0.575, 0.62, 0.42, 0.46, 0.80],  // shadow under astragal
+      [0.62, 0.86, 0.86, 0.62, 1.00],   // ogee
+      [0.86, 0.885, 0.44, 0.44, 0.80],  // groove
+      [0.885, 0.945, 0.70, 0.97, 1.04], // lower fillet
+      [0.945, 1.00, 0.55, 0.30, 0.86]   // seam
+    ];
+    for (var bi = 0; bi < bands.length; bi++) {
+      var b = bands[bi];
+      var ya = flip ? y0 + hgt * (1 - b[1]) : y0 + hgt * b[0];
+      var yb = flip ? y0 + hgt * (1 - b[0]) : y0 + hgt * b[1];
+      var grd = g.createLinearGradient(0, ya, 0, yb);
+      var cA = shadeCol(b[2] * b[4]), cB = shadeCol(b[3] * b[4]);
+      grd.addColorStop(0, cA); grd.addColorStop(1, cB);
+      g.fillStyle = grd; g.fillRect(0, ya, UW, yb - ya + 0.6);
+    }
+  }
+  function shadeCol(l) {
+    // warm ivory plaster lit by the candle: linear brightness l → css
+    var r = Math.min(1, 0.630 * l * 1.15), gg = Math.min(1, 0.605 * l * 0.92), b = Math.min(1, 0.556 * l * 0.66);
+    r = Math.pow(r, 1 / 2.2); gg = Math.pow(gg, 1 / 2.2); b = Math.pow(b, 1 / 2.2);
+    return "rgb(" + Math.round(r * 255) + "," + Math.round(gg * 255) + "," + Math.round(b * 255) + ")";
+  }
+
+  function buildBg() {
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx, kk = k;
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    var r = mulberry32(6203);
+    var x, y;
+
+    // ---- top crown moulding: y 0..Y_C0
+    g.fillStyle = shadeCol(0.62); g.fillRect(0, 0, UW, Y_C0 + 1);
+    drawCornice(g, 0, Y_C0, false);
+    // soot in the cove and seam of the crown moulding (stronger above the flame's side)
+    var sg = g.createLinearGradient(0, 0, UW, 0);
+    sg.addColorStop(0, "rgba(60,40,20,0.10)"); sg.addColorStop(0.30, "rgba(52,32,15,0.34)"); sg.addColorStop(0.50, "rgba(46,28,12,0.46)");
+    sg.addColorStop(0.70, "rgba(52,32,15,0.34)"); sg.addColorStop(1, "rgba(60,40,20,0.10)");
+    g.fillStyle = sg; g.fillRect(0, Y_C0 * 0.30, UW, Y_C0 * 0.15);
+    var sg2 = g.createLinearGradient(0, 0, UW, 0);
+    sg2.addColorStop(0, "rgba(16,10,6,0.55)"); sg2.addColorStop(0.5, "rgba(10,7,4,0.95)"); sg2.addColorStop(1, "rgba(16,10,6,0.55)");
+    g.fillStyle = sg2; g.fillRect(0, Y_C0 - 5, UW, 5);
+    // plaster tooth on the bands
+    for (var i = 0; i < 900; i++) {
+      var px = r() * UW, py = r() * Y_C0;
+      g.fillStyle = r() < 0.5 ? "rgba(255,244,220," + (0.02 + r() * 0.04).toFixed(3) + ")" : "rgba(60,40,20," + (0.02 + r() * 0.05).toFixed(3) + ")";
+      g.fillRect(px, py, 1 + r() * 2.2, 1 + r() * 1.2);
+    }
+
+    // ---- the near cornice: Y_C1..UH (mirrored profile, larger)
+    g.fillStyle = shadeCol(0.60); g.fillRect(0, Y_C1, UW, UH - Y_C1);
+    drawCornice(g, Y_C1, UH - Y_C1, true);
+    // the cracked gap: dark jagged line where the ceiling plaster parts from the cornice
+    g.strokeStyle = "rgba(10,7,5,0.92)"; g.lineWidth = 3.2;
+    g.beginPath();
+    for (var gx = 0; gx <= 1200; gx += 24) {
+      var gy = Y_C1 + 2.5 * Math.sin(gx * 0.017 + 0.6) + 1.6 * Math.sin(gx * 0.061 + 2.0);
+      if (gx === 0) g.moveTo(gx, gy); else g.lineTo(gx, gy);
+    }
+    g.stroke();
+    // soot in the cove and seam of the near cornice
+    var bg2 = g.createLinearGradient(0, 0, UW, 0);
+    bg2.addColorStop(0, "rgba(60,40,20,0.08)"); bg2.addColorStop(0.5, "rgba(46,28,12,0.44)"); bg2.addColorStop(1, "rgba(60,40,20,0.08)");
+    g.fillStyle = bg2;
+    var chH = UH - Y_C1;
+    g.fillRect(0, Y_C1 + chH * 0.53, UW, chH * 0.12);
+    // soft soot smear leaking up from the gap near the middle
+    var pg = g.createRadialGradient(UW * 0.50, Y_C1, 4, UW * 0.50, Y_C1, 330);
+    pg.addColorStop(0, "rgba(40,26,14,0.42)"); pg.addColorStop(0.5, "rgba(50,34,18,0.16)"); pg.addColorStop(1, "rgba(50,34,18,0)");
+    g.fillStyle = pg; g.fillRect(UW * 0.50 - 340, Y_C1 - 70, 680, 140);
+    for (var i2 = 0; i2 < 900; i2++) {
+      var px2 = r() * UW, py2 = Y_C1 + r() * (UH - Y_C1);
+      g.fillStyle = r() < 0.5 ? "rgba(255,244,220," + (0.02 + r() * 0.04).toFixed(3) + ")" : "rgba(60,40,20," + (0.02 + r() * 0.05).toFixed(3) + ")";
+      g.fillRect(px2, py2, 1 + r() * 2.2, 1 + r() * 1.2);
+    }
+
+    // ---- vignette over the whole sheet
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.47, UW * 0.30, UW * 0.5, UH * 0.47, UH * 0.72);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(6,4,2,0.44)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+  }
+
+  // ------------------------------------------------------------ compose onto the visible canvas
+  function render() {
+    if (!cw || !chh) return;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low";
+    g.drawImage(bgCanvas, 0, 0);
+    g.drawImage(bufCanvas, 0, Y_C0 * k, UW * k, CH * k);
+    // the warm breathing glow of the flame below the ceiling
+    var gx = xOfU(flameU) * k, gy = yOfV(flameV) * k;
+    var rad_ = (200 + 130 * flamePower) * k * (1 + 0.06 * Math.sin(simTime * 7.1));
+    var gl = g.createRadialGradient(gx, gy, 0, gx, gy, rad_);
+    var a0 = 0.05 + 0.10 * flamePower + 0.20 * glowPulse;
+    gl.addColorStop(0, "rgba(255,190,108," + a0.toFixed(3) + ")");
+    gl.addColorStop(0.45, "rgba(255,160,70," + (a0 * 0.35).toFixed(3) + ")");
+    gl.addColorStop(1, "rgba(255,150,60,0)");
+    g.globalCompositeOperation = "lighter";
+    g.fillStyle = gl; g.fillRect(gx - rad_, gy - rad_, rad_ * 2, rad_ * 2);
+    g.globalCompositeOperation = "source-over";
+  }
+
+  // ------------------------------------------------------------ pointer
+  function hideHint() { hint.classList.add("gone"); hintEn.classList.add("gone"); }
+  function toUnits(e) {
+    var r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * UW, (e.clientY - r.top) / r.height * UH];
+  }
+  function pointerDownAt(x, y) {
+    hideHint();
+    ptr.down = true; ptr.drag = false;
+    ptr.x0 = x; ptr.y0 = y; ptr.lx = x; ptr.ly = y;
+    ptr.t0 = simTime; ptr.moved = 0; ptr.hold = 0;
+    handX = x; handY = y; handOn = true;
+    wiping = true;
+    Sound.wipe(0.7);
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - ptr.x0, dy = y - ptr.y0;
+    var d2 = dx * dx + dy * dy;
+    ptr.moved = Math.max(ptr.moved, Math.sqrt(d2));
+    if (!ptr.drag && d2 > 11 * 11) ptr.drag = true;
+    handX = x; handY = y;
+    ptr.lx = x; ptr.ly = y;
+    if (ptr.drag) Sound.wipe(0.5);
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    ptr.down = false; handOn = false; wiping = false;
+    if (!ptr.drag) {
+      var held = simTime - ptr.t0;
+      if (held < 0.26 && ptr.moved < 9) pulseAt(ptr.x0, ptr.y0, false);
+    }
+    ptr.drag = false;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (ptr.down) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e);
+    pointerDownAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e);
+    pointerMoveAt(p[0], p[1]);
+    e.preventDefault();
+  }, { passive: false });
+  function onUp(e) {
+    if (!ptr.down) return;
+    if (e && e.pointerId !== undefined && ptr.id !== null && e.pointerId !== ptr.id) return;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+
+  // ------------------------------------------------------------ Flame slider
+  var axisDrag = false;
+  function flameWord(v) { return v < 0.28 ? "dying ember" : (v < 0.72 ? "candle" : "lamp"); }
+  function syncAxis() {
+    axisKnob.style.left = (flameBase * 100).toFixed(1) + "%";
+    axis.setAttribute("aria-valuenow", Math.round(flameBase * 100));
+    axisVal.textContent = flameWord(flameBase);
+  }
+  function setFlame(v) { flameBase = clamp(v, 0, 1); syncAxis(); }
+  function axisFromX(clientX) {
+    var r = axis.getBoundingClientRect();
+    setFlame((clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) { axisDrag = true; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  axis.addEventListener("pointermove", function (e) { if (!axisDrag) return; axisFromX(e.clientX); e.preventDefault(); }, { passive: false });
+  function axisEnd() { axisDrag = false; }
+  axis.addEventListener("pointerup", axisEnd);
+  axis.addEventListener("pointercancel", axisEnd);
+  axis.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setFlame(flameBase - 0.05); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") { setFlame(flameBase + 0.05); e.preventDefault(); }
+    else if (e.key === "Home") { setFlame(0); e.preventDefault(); }
+    else if (e.key === "End") { setFlame(1); e.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  var resScale = 1, lvl = 0, MIN_RES = 1.0;
+
+  function applyLevel() {
+    var sc = [1.0, 0.86, 0.74, 0.62][lvl] || 0.62;
+    var nw = Math.max(120, Math.round(NGW0 * sc)), nh = Math.max(104, Math.round(NGH0 * sc));
+    if (nw !== NGW || nh !== NGH) setGridRes(nw, nh);
+    NBW = Math.max(280, Math.round(NBW0 * sc));
+    NBH = Math.max(270, Math.round(NBH0 * sc));
+    buildTables();
+  }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); render(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); render(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    renderBuffer();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t3 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tickSound(flamePower, charge, clamp(smokeTotal01(), 0, 1));
+    Sound.maybeGrain(dt, 0.25 + 26 * depRateSm + 8 * charge);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function smokeTotal01() {
+    var s = 0, c = 0;
+    for (var q = 0; q < NT; q += 11) { s += smoke[q]; c++; }
+    return s / Math.max(1, c) * 2.2;
+  }
+
+  // ------------------------------------------------------------ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    buildBg();
+    render();
+  }
+
+  function newCeiling() {
+    flameBase = 0.55; flameCur = 0.55; charge = 0;
+    ptr.down = false; ptr.drag = false; ptr.hold = 0; ptr.moved = 0;
+    pulses.length = 0; pulseCount = 0; autoPulseCount = 0;
+    simTime = 0; depRate = 0; depRateSm = 0; depTotal = 0; autoPulseTimer = 2.6; glowPulse = 0;
+    handOn = false; wiping = false;
+    lvl = 0; resScale = 1;
+    buildInitialState(6206);
+    NBW = NBW0; NBH = NBH0;
+    buildTables();
+    syncAxis();
+    render();
+    Sound.knock(0.9);
+  }
+  var flameCur = 0.55;
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-soot-along-the-plaster-ceiling.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newCeiling);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ------------------------------------------------------------ boot
+  bgCanvas = document.createElement("canvas");
+  bgCtx = bgCanvas.getContext("2d");
+  fgCanvas = document.createElement("canvas");
+  fgCtx = fgCanvas.getContext("2d");
+  buildInitialState(6206);
+  NBW = NBW0; NBH = NBH0;
+  buildTables();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simTime = 0;
+  start();
+
+  // ------------------------------------------------------------ state for checks and stills
+  window.ChiCeiling = {
+    state: function () {
+      var n = 0, dSum = 0, dMax = 0, vSum = 0, cSum = 0, sSum = 0, hSum = 0, cMax = 0;
+      for (var q = 0; q < NT; q++) {
+        dSum += dSoot[q]; vSum += vTar[q]; cSum += clean[q]; sSum += smoke[q]; hSum += heat[q];
+        if (dSoot[q] > dMax) dMax = dSoot[q];
+        if (clean[q] > 0.02) n++;
+        if (clean[q] > cMax) cMax = clean[q];
+      }
+      return {
+        t: simTime, flameBase: flameBase, flamePower: flamePower, flameU: flameU, flameV: flameV,
+        flameX: xOfU(flameU), flameY: yOfV(flameV),
+        sootSum: dSum, sootMax: dMax, tarSum: vSum, cleanSum: cSum, cleanCells: n, cleanMax: cMax,
+        smokeSum: sSum, heatSum: hSum, depRate: depRateSm, depTotal: depTotal,
+        pulses: pulses.length, pulseCount: pulseCount, autoPulses: autoPulseCount,
+        charge: charge, hold: ptr.hold, handX: handX, handY: handY,
+        ptrDown: ptr.down, dragging: ptr.drag, wiping: wiping,
+        NGW: NGW, NGH: NGH, NBW: NBW, NBH: NBH, DPR: DPR, cw: canvas.width, ch: canvas.height, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs,
+        raf: !!raf, sound: Sound.isOn(), lvl: lvl
+      };
+    },
+    reset: newCeiling,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setFlame: setFlame,
+    getFlame: function () { return flameBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { return pulseAt(x, y, false); },
+    uOfX: function (x) { return uOfX(x); },
+    vOfY: function (y) { return vOfY(y); },
+    xOfU: xOfU,
+    yOfV: yOfV,
+    probe: function (u, v) {
+      var gi = Math.floor((u + 1) * 0.5 * NGW), gj = Math.floor((v + 1) * 0.5 * NGH);
+      gi = Math.max(0, Math.min(NGW - 1, gi)); gj = Math.max(0, Math.min(NGH - 1, gj));
+      var gq = gj * NGW + gi;
+      var pi = Math.floor((u + 1) * 0.5 * NBW), pj = Math.floor((v + 1) * 0.5 * NBH);
+      pi = Math.max(0, Math.min(NBW - 1, pi)); pj = Math.max(0, Math.min(NBH - 1, pj));
+      var pq = pj * NBW + pi;
+      return {
+        grid: { d: dSoot[gq], v: vTar[gq], c: clean[gq], sm: smoke[gq], ht: heat[gq] },
+        buf: { pl: [plR[pq], plG[pq], plB[pq]], so: [soR[pq], soG[pq], soB[pq]], grain: grainA[pq], out: [bufData[pq * 4], bufData[pq * 4 + 1], bufData[pq * 4 + 2], bufData[pq * 4 + 3]] }
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

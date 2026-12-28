@@ -1630,6 +1630,62 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "62",
+    slug: "work-62",
+    en: "Soot Along the Plaster Ceiling",
+    ko: "연기가 남긴 천장",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_62.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last works followed the different places where matter handles light: frost branching on a cold pane (59), salt water drying into white hoops on a matte black plate (60), iron changing by itself on a rain-wet cast-iron sill (61). This time the gaze is lifted up — not the place where light passes or is returned, but the place where an unseen light rises from below on a convective current and touches the ceiling. The flame is not in the picture. Its place is shown only by the heat and soot that reached the ceiling, and by the way the light from below rakes the plaster. The light of the ceiling is warm (candle/lamp light 1.000 · 0.800 · 0.580, the warm bounce of the room 0.205 · 0.186 · 0.170, a faint cool window light 0.55 · 0.66 · 0.82).",
+        "The picture is laid out in three bands from top to bottom.",
+        "Crown moulding (y 0–236) — a white plaster cornice running round the edge of the ceiling. From the top: a flat fascia (y 0–22 · 44 px high), a small bead (y 38–46 · 47 px), a wide hollow cove (y 55–122 · from 37 px down to 16 px), a convex astragal (centre y 137 · 29 px), an ogee (y 151–204 · 16 px to 5 px) and a lower bead (y 208–226 · 11.5 px), and at the ceiling line (y 231.5) an open seam cut 9 px deep.",
+        "The ceiling (y 236–2098) — a plaster field 1862 px high: thirty hairline cracks and one thick structural crack (with two branches), trowel sweeps and whitewash brush marks, nine places where flakes have fallen out and the brown base coat shows, and the ceiling rose in the middle.",
+        "Near cornice (y 2098–2400) — the same moulding turned upside down and enlarged 1.28× (302 px high, relief × 1.30). At its meeting with the ceiling (y 2098) the plaster has parted into a jagged cracked gap, and black soot has crept along the gap.",
+        "The ceiling rose. Centre (860, 1190), radius 232 px. At its centre the small hole where an old hook was pulled out (radius 0.042 R ≈ 10 px, depth −15 px) is black; round it rises a central boss (radius 0.118 R · 16 px). Then a shallow dish (9 px), a narrow groove (0.325 R), twenty-four petals (0.338 R–0.630 R · 2 px to 14 px, their phase wobbling a little from petal to petal), another groove (0.650 R), an outer concave hollow rising to 9 px (0.675 R–0.930 R) and a last bead (0.945 R · +5 px) that melts into the ceiling. On the rose the soot does not simply fall: the recesses fill first (0.105 + 1.05 × crevice depth) and the raised faces keep only a thin film of tar, so that white petals and black grooves stay distinct. The hook hole is fully black (1.30) and a dark ring (0.40) remains round the outer bead.",
+        "Cracks and the gap. One thick structural crack runs down the ceiling from the crown-moulding line (y 230, x 1216) to the far end of the near cornice (y 2102, x 868) — thirteen joints split four times (13 px amplitude), its half-width growing from 2.4 px to 7.6 px towards the bottom. At (1076, 820) it forks in two: the right branch runs to the right edge (1800, 1160), the left branch wanders down to the lower left (262, 1422). The cracked gap along the near cornice has a half-width from 1.6 px to 10.7 px, widest near x 1010. Apart from these, thirty hairline cracks (120–520 px long, half-width 0.75–1.45 px) wander over the plaster, about one in three throwing a small branch. Soot has crept along every crack: 1.15 on the line itself, 0.85 in a 7 px smear and 0.30 in an 18 px one, and above all darker the nearer the rose (inside the soot cloud). Along the thick crack nine small flakes of plaster have fallen away, showing the brown base coat (0.175 · 0.130 · 0.092), the lifted lip of each flake catching the light.",
+        "The cloud of soot. The place where the plume struck the ceiling is (828, 1246) — a little below and left of the rose, slightly off-centre unobserved. Its isophotes are an ellipse stretched 1.12× along the diagonal of the draught (−0.52 rad) and squeezed 0.90× across it, its edge stirred by a slow curl warp (±65 px).",
+        "The black core — inside the lobed boundary radius 400 px × (1 + 0.20·F1 + 0.07·F2), the strength is almost completely black (up to 2.25) to 0.50, falling quickly between 0.50 and 1.30; a mottling field inside the cloud swings its thickness between 0.76 and 1.18×.",
+        "Fingers of convection — fine streaks (three layers of polar value noise, 44 · 18 · 96 cells) drift slowly with ln r and reach outward: alive from 0.32 to 0.72, stretching to 2.35 radii (about 940 px) in some directions and much shorter in others (reach 1.50–2.35×). Their strength is up to 1.15.",
+        "A faint veil of smoke — a wider film of 0.20 reaching 2.6 radii.",
+        "An old ghost plume — upper left (402, 742), a broad pale brown mark (radius 330 px · up to 0.30) left years before by a flame that burned elsewhere.",
+        "Soot on the mouldings — gathered in the cove and ceiling line of the crown moulding and in the cove and cracked gap of the near cornice, strongest directly above the flame (450 px around x 856) and thinning to either side.",
+        "Three layers — where the soot is thin (0.035–0.22) an amber film tints the plaster; further in (0.14–0.64) it is covered with brown tar (between 0.215 · 0.122 · 0.052 and 0.100 · 0.054 · 0.026); past 0.42 (0.42–1.06) it becomes velvet carbon black (0.0090 · 0.0084 · 0.0088). Thicker carbon is blacker, thin carbon is a dark red-brown (0.0225 · 0.0195 · 0.0182), and at grazing light a faint grey-brown velvet scatter (0.016 · 0.014 · 0.013) turns inside it.",
+        "What the hands left. Inside the black, three passes of a fingertip, two prints, and one pass of a feather have revealed the white plaster.",
+        "Three fingertip strokes — ① from (420, 1512) to (1006, 1562) across the ceiling below the rose (half-width 30 px), ② from (506, 1430) up to (412, 1074) on the left (half-width 28 px), ③ from (1076, 1530) up to (1248, 1400) at the lower right (half-width 40 px). Along each, faint fingerprint ridges linger in the direction of the drag; width and pressure rise and fall with the trowel mottling; where the finger skipped the soot is only partly lifted. The soot pushed aside came to rest as a thin ridge only on the side away from the drag.",
+        "Two pressed prints — (628, 1608 · radius 38 px) and (520, 1004 · radius 34 px), round pale marks with softly blurred edges.",
+        "One pass of a feather — along the shaft from (1112, 886) down to (1324, 1328) at the upper right, forty-six barbs sweep back in a fan. Each barb is 140–278 px long, tapering to the tip (half-width 1.85 px to 0.80 px) and trembling very slightly. The feather left forty-six fine white lines in the soot, with the black soot still between them making the grain of the vane.",
+      ],
+      ko: [
+        "지난 몇 점은 물질이 빛을 다루는 서로 다른 자리를 이어 그렸다. 검은 창틀의 유리판에 서리가 수지상 가지를 뻗던 자리(59번), 무광 흑유 접시 위의 소금물이 마르며 흰 고리를 쌓던 자리(60번), 비 그친 뒤의 주철 창대에 철이 스스로 변하는 자리(61번). 이번에는 시선을 위로 올렸다. 빛이 통과하거나 되비치는 곳이 아니라, 보이지 않는 불빛이 아래에서 대류를 타고 올라와 천장에 닿는 곳이다. 불꽃은 그림 안에 없다. 다만 천장에 닿은 열과 그을음, 그리고 불빛이 아래에서 회반죽을 비스듬히 밝히는 방식으로만 그 자리를 드러낸다. 천장의 빛은 따뜻하다(촛불·등잔의 빛 1.000 · 0.800 · 0.580, 방의 따뜻한 반사광 0.205 · 0.186 · 0.170, 창가의 옅은 차가운 빛 0.55 · 0.66 · 0.82).",
+        "화면은 위에서 아래로 세 띠로 놓였다.",
+        "천장 몰딩 (y 0–236) — 천장 가장자리를 두르는 흰 회반죽 몰딩. 위에서부터 평평한 면(fascia, y 0–22 · 높이 44px), 작은 구슬(bead, y 38–46 · 47px), 넓게 움푹 들어간 홈(cove, y 55–122 · 37px에서 16px로), 아래로 볼록한 띠(astragal, 중심 y 137 · 29px), S자 곡선(ogee, y 151–204 · 16px에서 5px로), 아래 작은 구슬(y 208–226 · 11.5px)이 차례로 지나가며, 천장과 만나는 줄(y 231.5)에는 9px 깊이의 열린 틈이 파여 있다.",
+        "천장 (y 236–2098) — 높이 1862px의 회반죽 천장. 미세한 균열 서른 가닥과 굵은 구조 균열 하나(오른쪽 가지 둘), 손으로 갈라진 흙손 자국과 흰 칠의 붓 자국, 9군데 떨어져 나가 바탕 흙벽이 드러난 자리가 있고, 한가운데에 천장 장미가 붙어 있다.",
+        "가까운 쪽 천장 몰딩 (y 2098–2400) — 위 몰딩을 위아래로 뒤집어 1.28배로 키운 것(높이 302px, 부조 높이 1.30배). 천장과 맞닿는 줄(y 2098)은 회반죽이 몰딩에서 벌어져 금이 간 틈이 되어 톱니처럼 꺾여 있고, 그 틈에서 올라온 검은 그을음이 틈을 따라 길게 번져 있다.",
+        "천장 장미. 중심 (860, 1190), 반지름 232px. 가운데에는 오래된 갈고리가 빠져나간 작은 구멍(반지름 0.042R ≈ 10px, 깊이 −15px)이 검게 남아 있고, 그 둘레에 볼록한 중앙 돌기(반지름 0.118R · 높이 16px)가 솟아 있다. 그 바깥에 완만한 접시(높이 9px), 좁은 홈(0.325R), 스물네 장의 꽃잎(0.338R–0.630R · 높이 2px에서 14px까지, 꽃잎마다 물결치는 위상이 조금씩 어긋난다), 다시 좁은 홈(0.650R), 바깥으로 오르는 오목한 홈(0.675R–0.930R · 9px까지), 마지막 구슬(0.945R · +5px)이 지나가며 천장면으로 녹아 든다. 그을음은 이 장미에서는 자유롭게 내려앉지 않는다. 장미의 오목한 틈이 먼저 검게 차오르고(0.105 + 1.05·틈 깊이), 볼록한 면에는 옅은 타르 막만 남아 흰 꽃잎과 검은 홈이 또렷하게 갈린다. 갈고리 구멍은 1.30의 세기로 완전히 검고, 바깥 구슬 둘레에도 0.40의 검은 테가 남는다.",
+        "균열과 틈. 굵은 구조 균열 하나가 위 몰딩 줄(y 230, x 1216)에서 아래 속의 끝(y 2102, x 868)까지 천장을 세로로 가로지른다 — 열세 개의 이음점을 네 번에 걸쳐 흔들어(진폭 13px) 쪼갠 선으로, 반폭은 2.4px에서 아래로 갈수록 7.6px까지 불어난다. x 1076, y 820에서 두 갈래가 갈라진다: 오른쪽 가지는 (1800, 1160)까지 천장 오른쪽 가장자리로, 왼쪽 가지는 (262, 1422)까지 왼쪽 아래로 완만히 내려간다. 천장과 위 몰딩이 맞닿는 줄의 금 간 틈은 반폭 1.6px에서 10.7px까지 오르내리며, x 1010 부근에서 가장 넓게 벌어져 있다. 그 밖에 미세 균열 서른 가닥(길이 120–520px, 반폭 0.75–1.45px)이 천장 곳곳을 흩어지며 휘어 다니고, 그중 셋 중 하나꼴로 잔가지가 하나씩 뻗어 나간다. 균열을 따라 그을음이 스몄다: 선 자체에 1.15, 선 둘레 7px 번짐에 0.85, 18px 번짐에 0.30이 더해지고, 무엇보다 장미 가까이(그을음 구름 안)일수록 짙어진다. 굵은 균열 주위에는 작은 회반죽 조각이 아홉 군데 떨어져 나가 바탕의 갈색 흙벽(0.175 · 0.130 · 0.092)이 드러나 있고, 떨어져 나간 자리 가장자리에는 들린 회반죽 혀가 밝게 빛난다.",
+        "그을음의 구름. 대류가 천장에 부딪힌 자리는 (828, 1246) — 천장 장미의 조금 아래 왼쪽, 눈에 띄지 않게 어긋난 곳이다. 같은 거리라도 공기의 흐름을 따른 대각선(-0.52라디안)으로 1.12배 길고 그 수직 방향으로 0.90배 짧은 타원을 이루며, 천천히 소용돌이치는 흐름(±65px의 뒤틀림)이 경계를 흔든다.",
+        "검은 심 — 반지름이 400px×(1 + 0.20·F1 + 0.07·F2)인 울퉁불퉁한 원 안에서, 안쪽 0.50까지는 최고 2.25의 세기로 거의 완전히 검다. 0.50에서 1.30 사이에서 빠르게 옅어지며, 구름 안의 얼룩(fbm)이 두께를 0.76에서 1.18배로 흔든다.",
+        "대류의 손가락 — 원둘레 방향으로 촘촘한 가락(44·18·96칸의 세 겹 극좌표 값 잡음)이 ln r에 따라 조금씩 돌며 뻗어 나간다. 가락은 안쪽 0.32에서 0.72 사이에 살아나 바깥으로 최대 2.35반지름(약 940px)까지, 방향마다 길고 짧게(도달 1.50–2.35배) 뻗는다. 세기는 최고 1.15다.",
+        "옅은 연기 막 — 그보다 넓게 2.6반지름까지 0.20의 막이 끼어 있다.",
+        "오래된 유령 그을음 — 왼쪽 위 (402, 742)에는 몇 해 전 다른 자리에서 타오르던 불빛이 남긴, 넓고 옅은 갈색 자국(반지름 330px · 최고 0.30)이 아직 지워지지 않고 남아 있다.",
+        "몰딩의 그을음 — 위 몰딩의 홈(cove)과 천장 줄, 아래 몰딩의 홈과 금 간 틈에 그을음이 고였다. 불꽃 바로 위쪽(x 856 둘레 450px)에서 가장 짙고 양옆으로 옅어진다.",
+        "층 — 세 겹으로 나뉜다. 옅은 곳(0.035–0.22)은 호박빛 막으로 회반죽을 물들인다; 그 안쪽(0.14–0.64)은 갈색 타르(0.215 · 0.122 · 0.052에서 0.100 · 0.054 · 0.026 사이)로 덮인다; 0.42를 넘어 두꺼워지면(0.42–1.06) 벨벳빛 탄소의 검정(0.0090 · 0.0084 · 0.0088)이 된다. 탄소는 두꺼울수록 더 검고, 얇은 곳은 검붉은 갈색(0.0225 · 0.0195 · 0.0182)이며, 빛이 스치게 닿는 각도에서는 아주 옅은 회갈색의 벨벳 산란(0.016 · 0.014 · 0.013)이 돌아간다.",
+        "손이 남긴 자리. 검은 안에서 세 번의 손끝과 두 번의 지문 자국, 한 번의 깃털이 흰 회반죽을 드러냈다.",
+        "손끝 세 번 — ① (420, 1512)에서 (1006, 1562)까지 천장 장미 아래를 가로질러 부르게 쓸어 내린 자국(반폭 30px), ② (506, 1430)에서 (412, 1074)까지 왼쪽에서 위로 끌어올린 자국(반폭 28px), ③ (1076, 1530)에서 (1248, 1400)까지 오른쪽 아래에서 비스듬히 쓸어 올린 자국(반폭 40px). 자국마다 가는 지문 능선이 끌린 방향을 따라 아주 옅게 남고, 가장자리에서는 너비와 압력이 흙손 얼룩을 따라 오르내리며, 손이 미끄러진 자리에는 그을음이 덜 걷긴 채 얼룩으로 남는다. 손끝이 밀어낸 그을음은 손이 지나간 한쪽 가장자리(끌린 방향의 반대쪽)에 가는 능선으로만 다시 앉았다.",
+        "손끝으로 꾹 누른 자국 둘 — (628, 1608 · 반지름 38px)과 (520, 1004 · 반지름 34px). 가장자리가 흐릿하게 번진 둥근 흰 자리다.",
+        "깃털 한 번 — 오른쪽 위 (1112, 886)에서 (1324, 1328)까지 내려온 깃대를 축으로, 마흔여섯 개의 깃가지가 뒤로 부채처럼 젖혀진 자리. 깃가지마다 길이 140–278px, 끝으로 갈수록 가늘어지고(반폭 1.85px에서 0.80px), 미세하게 떨린다. 깃털은 그을음 속에서 46개의 가는 흰 줄을 남겼고, 그 사이에는 검은 그을음이 그대로 남아 깃털 살의 결을 만든다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1707,12 +1763,13 @@ export const ZONES = {
   r59: { en: "LXV · The Glass-Where-Frost-Remembers Room", ko: "LXV · 서리가 기억하는 유리창의 방" },
   r60: { en: "LXVI · The White-Rings-Left-by-Drying Room", ko: "LXVI · 마르며 쌓인 흰 자리의 방" },
   r61: { en: "LXVII · The Rust-Along-the-Rain-Touched-Sill Room", ko: "LXVII · 비가 스친 창틀의 녹의 방" },
+  r62: { en: "LXVIII · The Soot-Along-the-Plaster-Ceiling Room", ko: "LXVIII · 연기가 남긴 천장의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-one works in space · 2026", ko: "공간 속의 예순한 점 · 2026" },
+  veilLine: { en: "Sixty-two works in space · 2026", ko: "공간 속의 예순두 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1814,4 +1871,5 @@ export const VIEWS = {
   work59: { pos: [-26.4, 1.58, -635.0], yaw: 0, pitch: 0.03 },
   work60: { pos: [-26.4, 1.58, -648.0], yaw: 0, pitch: 0.03 },
   work61: { pos: [-26.4, 1.58, -660.6], yaw: 0, pitch: 0.03 },
+  work62: { pos: [-26.4, 1.58, -673.2], yaw: 0, pitch: 0.03 },
 };
