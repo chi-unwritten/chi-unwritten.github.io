@@ -1,0 +1,1750 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>무너진 담벼락 위의 첫 덩굴 — First Tendril Over the Fallen Wall · CHI</title>
+<style>
+  :root {
+    --floor: #0b0a08;
+    --paper: #ece5d8;
+    --dim: rgba(236, 229, 216, .60);
+    --accent: #e8dcc4;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .78), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(242, 236, 226, .90);
+    text-shadow: 0 0 8px rgba(14, 12, 8, .95), 0 0 16px rgba(14, 12, 8, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .80; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; bottom: 20.6%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(242, 236, 226, .86); text-align: center;
+    text-shadow: 0 0 7px rgba(10, 8, 5, .95), 0 0 14px rgba(10, 8, 5, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 18.8%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .08em; color: rgba(242, 236, 226, .58); width: 90%; text-align: center;
+    text-shadow: 0 0 7px rgba(10, 8, 5, .9), 0 0 12px rgba(10, 8, 5, .8);
+    pointer-events: none; white-space: nowrap; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 228, 214, .70);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(10, 8, 5, .95);
+  }
+  .tool:hover { color: rgba(250, 246, 238, .97); }
+  .tool:focus-visible { outline: 1px solid rgba(232, 220, 196, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 206, 190, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #f6f1e6; }
+  .tool[aria-pressed="true"]::before {
+    background: #d9c46a;
+    box-shadow: 0 0 0 3px rgba(217, 196, 106, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(232, 220, 196, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(220, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(220, 212, 196, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 45%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f3eee2;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(206, 196, 178, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(220, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(220, 212, 196, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; bottom: 17.2%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="First Tendril Over the Fallen Wall: the face of an old brick-and-plaster wall after rain. A deep zigzag crack runs down the old lime, the lower plaster has fallen away in ragged layers onto the brick courses below, and pale moss creeps along the damp joints. A few young tendrils climb out of the fallen edge toward a shaft of sunlight at the upper right. Hold or drag to leave moisture and shade on the wall: tendril tips and moss spores slowly turn toward the wet and the light, and the moss spreads. Tap to let a small dew drop slide down the wall; where it touches a node of a tendril, a new leaf bud opens. Move the Sunlight slider from dawn shade to noon sun. Left alone, the sun drifts, the tendrils sway and grow on. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 64</div>
+    <div class="nm">무너진 담벼락 위의 첫 덩굴 <span>· First Tendril Over the Fallen Wall</span></div>
+  </div>
+  <div id="hint">손끝으로 벽을 문지르거나 누르고 계세요 — 물기와 그늘이 남고, 덩굴 끝과 이끼 포자가 그 수분과 빛을 따라 서서히 방향을 틀어요 · 살짝 탭하면 이슬 방울이 벽을 타고 흘러내리며 닿은 마디에서 새 잎눈이 돋아납니다</div>
+  <div id="hint-en">hold or drag to leave moisture and shade on the wall — tendril tips and moss spores slowly turn toward it · tap to let a dew drop slide down and wake a leaf bud at a node</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New wall</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Sunlight — from dawn shade to noon sun"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="45">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Sunlight</div>
+    <div class="axis-ends" id="axis-val">after-rain sun</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     First Tendril Over the Fallen Wall (무너진 담벼락 위의 첫 덩굴), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     The face of an old lime-plastered brick wall after rain. A deep zigzag
+     crack comes down from the top; the lower plaster has broken away in
+     ragged layers (lime coat → fine plaster → coarse render → brick), pale
+     moss creeps along the damp joints, and a few young tendrils climb out of
+     the fallen edge toward the shaft of sun at the upper right.
+
+     Hold / drag: leaves moisture and shade on the wall. Tendril tips and
+     moss spores turn toward the wet and the light; moss spreads along it.
+     Tap: a small dew drop slides down the wall; where it touches a node of
+     a tendril, a new leaf bud opens.
+     SUNLIGHT: from dawn shade (low, cool, dim) to noon sun (high, warm).
+     Left alone: the sun drifts, the tendrils sway like breathing and grow on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, atan2 = Math.atan2, abs = Math.abs;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var NGW0 = 150, NGH0 = 200;               // moisture / shade / moss grid (cell 8 units)
+  var CELLU = UW / NGW0;
+
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function angDiff(a, b) { var d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+  function vn2(x, y) {           // smooth value noise, grid pitch 1 in the given coords
+    var gx = Math.floor(x), gy = Math.floor(y), fx = x - gx, fy = y - gy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(gx, gy), b = hash2(gx + 1, gy), c = hash2(gx, gy + 1), d = hash2(gx + 1, gy + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function fbm2(x, y, oct) {
+    var s = 0, am = 1, tt = 0, c = 1;
+    for (var i = 0; i < oct; i++) { s += am * vn2(x * c + i * 17.3, y * c - i * 9.1); tt += am; am *= 0.5; c *= 2; }
+    return s / tt;
+  }
+
+  // ------------------------------------------------------------ the fallen boundary
+  function bndY(x) {
+    return 953.3 + 0.085 * (x - 600) + 53.3 * sin(x / 220 + 0.7) + 30 * sin(x / 80 + 2.1) + 17.3 * sin(x / 31.3 + 0.3);
+  }
+  var T1 = -61.3, T2 = -24.0, T3 = 0.0;
+  var BX = [], BA = [], BB = [], BC = [];     // sample x and the three layer edges
+  (function () {
+    for (var x = 0; x <= UW; x += 4) {
+      var rag = 15.0 * (fbm2(x / 96, 3.1, 2) - 0.5) + 8.0 * (fbm2(x / 30, 7.7, 2) - 0.5) + 3.5 * (fbm2(x / 10, 2.2, 2) - 0.5);
+      var bw = 0.55 + 0.90 * fbm2(x / 150, 5.5, 2);
+      var y0 = bndY(x) + rag * 1.5;
+      BX.push(x);
+      BA.push(y0 + T1 * bw + 9.0 * (fbm2(x / 40, 11.0, 2) - 0.5));
+      BB.push(y0 + T2 * bw + 7.0 * (fbm2(x / 33, 13.0, 2) - 0.5));
+      BC.push(y0 + T3 * bw + 6.0 * (fbm2(x / 26, 15.0, 2) - 0.5));
+    }
+  })();
+  function lineAt(arr, x) {
+    var t = clamp(x / 4, 0, arr.length - 1.001), i = Math.floor(t), f = t - i;
+    return arr[i] * (1 - f) + arr[i + 1] * f;
+  }
+
+  // ------------------------------------------------------------ crack geometry (units)
+  function resampleLin(ctrl, step) {
+    var cum = [0], i;
+    for (i = 1; i < ctrl.length; i++) cum.push(cum[i - 1] + Math.hypot(ctrl[i][0] - ctrl[i - 1][0], ctrl[i][1] - ctrl[i - 1][1]));
+    var total = cum[cum.length - 1], m = Math.max(2, Math.ceil(total / step)), out = [];
+    var j = 0;
+    for (i = 0; i <= m; i++) {
+      var s = total * i / m;
+      while (j < cum.length - 2 && cum[j + 1] < s) j++;
+      var f = (s - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]);
+      out.push([ctrl[j][0] + (ctrl[j + 1][0] - ctrl[j][0]) * f, ctrl[j][1] + (ctrl[j + 1][1] - ctrl[j][1]) * f]);
+    }
+    return out;
+  }
+  function growLin(rng, x0, y0, ang0, len, step, wig, drift) {
+    var pts = [[x0, y0]], ang = ang0, x = x0, y = y0, n = Math.max(2, Math.round(len / step));
+    for (var i = 0; i < n; i++) {
+      ang += (rng() * 2 - 1) * wig + drift * step / len;
+      x += Math.cos(ang) * step; y += Math.sin(ang) * step;
+      pts.push([x, y]);
+    }
+    return resampleLin(pts, 3.0);
+  }
+  var CRACKS = [];       // {pts, w0, w1, wpow}
+  (function () {
+    var rng = mulberry32(6401);
+    var mainC = [[424, -16], [445, 69], [401, 157], [449, 252], [392, 347], [441, 443], [400, 537], [452, 633], [420, 719], [471, 797], [444, 875], [464, 968]];
+    var pm = resampleLin(mainC, 3.0);
+    CRACKS.push({ pts: pm, w0: 1.8, w1: 10.0, wpow: 1.3 });
+    var pA = growLin(rng, 441, 327, -0.52, 240, 14, 0.34, -0.35);
+    CRACKS.push({ pts: pA, w0: 2.4, w1: 0.45, wpow: 0.8 });
+    var iA = Math.floor(pA.length * 0.46);
+    CRACKS.push({ pts: growLin(rng, pA[iA][0], pA[iA][1], -0.52 - 0.95, 100, 12, 0.36, 0), w0: 1.0, w1: 0.3, wpow: 0.75 });
+    var pB = growLin(rng, 421, 567, 3.55, 240, 14, 0.33, -0.20);
+    CRACKS.push({ pts: pB, w0: 2.1, w1: 0.4, wpow: 0.8 });
+    var iB = Math.floor(pB.length * 0.50);
+    CRACKS.push({ pts: growLin(rng, pB[iB][0], pB[iB][1], 3.55 + 0.9, 93, 12, 0.36, 0), w0: 0.95, w1: 0.28, wpow: 0.75 });
+    var pC = growLin(rng, 432, 733, 0.42, 200, 14, 0.30, 0.30);
+    CRACKS.push({ pts: pC, w0: 1.9, w1: 0.4, wpow: 0.8 });
+    var iC = Math.floor(pC.length * 0.58);
+    CRACKS.push({ pts: growLin(rng, pC[iC][0], pC[iC][1], 0.42 + 0.85, 80, 12, 0.36, 0), w0: 0.9, w1: 0.26, wpow: 0.75 });
+    CRACKS.push({ pts: growLin(rng, 409, 193, 3.75, 160, 14, 0.30, 0.15), w0: 1.6, w1: 0.35, wpow: 0.8 });
+    CRACKS.push({ pts: growLin(rng, 676, 1000, -1.9, 200, 14, 0.30, 0.20), w0: 2.0, w1: 0.35, wpow: 0.8 });
+    // hairlines
+    var HAIR = [];
+    for (var k = 0; k < 16; k++) {
+      var ang = rng() < 0.55 ? (-1.15 + (rng() - 0.5) * 0.56) : ((rng() - 0.5) * 0.7);
+      var x0 = 40 + rng() * 1120, y0 = 30 + rng() * 780;
+      var hp = growLin(rng, x0, y0, ang, 60 + rng() * 200, 20, 0.20, (rng() - 0.5) * 0.5);
+      hp = hp.filter(function (q) { return q[1] < lineAt(BA, q[0]) - 55 && q[1] > 8 && q[0] > 8 && q[0] < UW - 8; });
+      if (hp.length > 3) HAIR.push(hp);
+    }
+    CRACKS.HAIR = HAIR;
+  })();
+
+  // ------------------------------------------------------------ tendril plan (units)
+  var TENDRIL_SPEC = [
+    { ctrl: [[472, 931], [428, 836], [443, 736], [505, 652], [567, 585], [608, 512], [629, 440], [661, 395], [687, 375], [709, 377], [715, 395]],
+      w0: 3.6, wmin: 0.8, leafMax: 35, startFrac: 0.60, sway: 0 },
+    { ctrl: [[619, 939], [655, 845], [688, 752], [701, 665], [719, 587], [753, 533], [799, 505], [819, 495], [835, 503]],
+      w0: 2.9, wmin: 0.7, leafMax: 28, startFrac: 0.58, sway: 1.7 },
+    { ctrl: [[377, 888], [360, 819], [373, 760], [409, 707], [463, 672], [496, 657], [519, 664]],
+      w0: 2.3, wmin: 0.6, leafMax: 21, startFrac: 0.62, sway: 3.1 },
+    { ctrl: [[755, 961], [776, 893], [805, 840], [839, 804]],
+      w0: 1.9, wmin: 0.55, leafMax: 17, startFrac: 0.55, sway: 4.4 },
+    { ctrl: [[525, 948], [535, 888], [560, 839], [595, 807]],
+      w0: 2.0, wmin: 0.55, leafMax: 18, startFrac: 0.56, sway: 5.2 }
+  ];
+
+  // ============================================================ state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bgCanvas = document.createElement("canvas");
+  var bgCtx = bgCanvas.getContext("2d");
+  var grainCanvas = null, mottleCanvas = null;
+
+  var W = 0, H = 0, cw = 0, chh = 0, k = 1, DPR = 1;
+  var resScale = 1, lvl = 0, MIN_RES = 0.5;
+
+  // grid arrays
+  var NGW = NGW0, NGH = NGH0, NT = NGW * NGH;
+  var moist, moistN, shade, moss, mossCap, moss0, gradX, gradY, insideG, cellN;
+
+  // small canvases for field layers
+  var darkC = document.createElement("canvas"), darkX = darkC.getContext("2d");
+  var sheenC = document.createElement("canvas"), sheenX = sheenC.getContext("2d");
+  var mossC = document.createElement("canvas"), mossX = mossC.getContext("2d");
+  var darkImg, sheenImg, mossImg;
+
+  // simulation scalars
+  var simT = 0;
+  var sunBase = 0.45, sunCur = 0.45, sunPow = 0.45;
+  var LX = 800, LY = 430, lightDriftX = 0, lightDriftY = 0;
+  var charge = 0, handX = 600, handY = 800, handPX = 600, handPY = 800, handOn = false, handDownT = 0;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var depositCarry = 0;
+
+  // ============================================================ grid helpers
+  function cellCenterX(i) { return ((i % NGW) + 0.5) * (UW / NGW); }
+  function cellCenterY(i) { return (Math.floor(i / NGW) + 0.5) * (UH / NGH); }
+
+  function allocGrid() {
+    NT = NGW * NGH;
+    moist = new Float32Array(NT); moistN = new Float32Array(NT);
+    shade = new Float32Array(NT);
+    moss = new Float32Array(NT); mossCap = new Float32Array(NT); moss0 = new Float32Array(NT);
+    cellN = new Float32Array(NT);
+    gradX = new Float32Array(NT); gradY = new Float32Array(NT);
+    insideG = new Uint8Array(NT);
+    darkC.width = NGW; darkC.height = NGH;
+    sheenC.width = NGW; sheenC.height = NGH;
+    mossC.width = NGW; mossC.height = NGH;
+    darkImg = darkX.createImageData(NGW, NGH);
+    sheenImg = sheenX.createImageData(NGW, NGH);
+    mossImg = mossX.createImageData(NGW, NGH);
+  }
+
+  function initFieldsFromFormulas() {
+    for (var j = 0; j < NGH; j++) {
+      for (var i = 0; i < NGW; i++) {
+        var q = j * NGW + i;
+        var x = (i + 0.5) * (UW / NGW), y = (j + 0.5) * (UH / NGH);
+        insideG[q] = 1;
+        cellN[q] = clamp(0.55 + 0.55 * (fbm2(x / 34 + 11.1, y / 34 + 4.7, 2) * 2 - 1), 0.0, 1.1);
+        var yb = bndY(x);
+        var cap = 0.06 + 0.42 * ss(860, 1480, y) + 0.46 * exp(-((y - yb) / 105) * ((y - yb) / 105)) + 0.30 * (fbm2(x / 95, y / 95, 2) - 0.5) * 2;
+        cap = clamp(cap, 0, 1);
+        mossCap[q] = cap;
+        var m0 = cap * ss(0.40, 0.70, fbm2(x / 62 + 7.7, y / 62 + 3.3, 3));
+        moss0[q] = m0; moss[q] = m0;
+        var w0 = 0.05 + 0.15 * ss(880, 1520, y) + 0.09 * (fbm2(x / 120 + 3.1, y / 120 + 8.8, 2) - 0.5) * 2
+          + 0.06 * exp(-((y - yb) / 80) * ((y - yb) / 80));
+        moist[q] = clamp(w0, 0, 1);
+        shade[q] = 0;
+      }
+    }
+  }
+
+  function resampleGrid(nw, nh) {
+    var om = moist, osh = shade, og = moss, oW = NGW, oH = NGH;
+    NGW = nw; NGH = nh;
+    allocGrid();
+    for (var j = 0; j < nh; j++) {
+      for (var i = 0; i < nw; i++) {
+        var q = j * nw + i;
+        var fx = (i + 0.5) * oW / nw - 0.5, fy = (j + 0.5) * oH / nh - 0.5;
+        var i0 = clamp(Math.floor(fx), 0, oW - 1), j0 = clamp(Math.floor(fy), 0, oH - 1);
+        var i1 = Math.min(oW - 1, i0 + 1), j1 = Math.min(oH - 1, j0 + 1);
+        var tx = clamp(fx - i0, 0, 1), ty = clamp(fy - j0, 0, 1);
+        var q00 = j0 * oW + i0, q10 = j0 * oW + i1, q01 = j1 * oW + i0, q11 = j1 * oW + i1;
+        var x = (i + 0.5) * (UW / nw), y = (j + 0.5) * (UH / nh);
+        insideG[q] = 1;
+        cellN[q] = clamp(0.55 + 0.55 * (fbm2(x / 34 + 11.1, y / 34 + 4.7, 2) * 2 - 1), 0.0, 1.1);
+        mossCap[q] = clamp(0.06 + 0.42 * ss(860, 1480, y) + 0.46 * exp(-((y - bndY(x)) / 105) * ((y - bndY(x)) / 105)) + 0.30 * (fbm2(x / 95, y / 95, 2) - 0.5) * 2, 0, 1);
+        moss0[q] = mossCap[q] * ss(0.40, 0.70, fbm2(x / 62 + 7.7, y / 62 + 3.3, 3));
+        moist[q] = (om[q00] * (1 - tx) + om[q10] * tx) * (1 - ty) + (om[q01] * (1 - tx) + om[q11] * tx) * ty;
+        shade[q] = (osh[q00] * (1 - tx) + osh[q10] * tx) * (1 - ty) + (osh[q01] * (1 - tx) + osh[q11] * tx) * ty;
+        moss[q] = Math.max(moss0[q], (og[q00] * (1 - tx) + og[q10] * tx) * (1 - ty) + (og[q01] * (1 - tx) + og[q11] * tx) * ty);
+      }
+    }
+  }
+
+  function giAt(x, y) {
+    var i = clamp(Math.floor(x / (UW / NGW)), 0, NGW - 1), j = clamp(Math.floor(y / (UH / NGH)), 0, NGH - 1);
+    return j * NGW + i;
+  }
+  function moistAt(x, y) { return moist[giAt(x, y)]; }
+  function shadeAt(x, y) { return shade[giAt(x, y)]; }
+
+  // ============================================================ light field
+  function updateSun(dt) {
+    sunCur += (sunBase - sunCur) * Math.min(1, dt * 1.5);
+    sunPow = clamp(sunCur + 0.080 * sin(simT * 0.055) + 0.042 * sin(simT * 0.16 + 1.3) + 0.018 * sin(simT * 0.41), 0, 1);
+    lightDriftX = 30 * sin(simT * 0.050) + 8 * sin(simT * 0.13 + 0.6);
+    lightDriftY = 15 * sin(simT * 0.037 + 0.8);
+    LX = 690 + 200 * (1 - sunPow) + lightDriftX;
+    LY = 250 + 330 * (1 - sunPow) + lightDriftY;
+  }
+  function lightAt(x, y) {
+    var dx = x - LX, dy = y - LY;
+    var ux = dx * 0.85 - dy * 0.53, uy = dx * 0.53 + dy * 0.85;
+    var g = exp(-0.5 * ((ux / 330) * (ux / 330) + (uy / 250) * (uy / 250)));
+    return clamp(0.18 + (0.34 + 0.66 * sunPow) * g, 0, 1);
+  }
+
+  // ============================================================ tendrils
+  var TEN = [];
+  var leafSeq = mulberry32(6422);
+
+  function densifyCatmull(ctrl, step) {
+    var dense = [], n = ctrl.length, i, kk;
+    for (i = 0; i < n - 1; i++) {
+      var p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(n - 1, i + 2)];
+      for (kk = 0; kk < 16; kk++) {
+        var t = kk / 16, t2 = t * t, t3 = t2 * t;
+        dense.push([
+          0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+          0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+        ]);
+      }
+    }
+    dense.push([ctrl[n - 1][0], ctrl[n - 1][1]]);
+    return resampleLin(dense, step);
+  }
+
+  function initTendrils() {
+    TEN = [];
+    for (var ti = 0; ti < TENDRIL_SPEC.length; ti++) {
+      var sp = TENDRIL_SPEC[ti];
+      var full = densifyCatmull(sp.ctrl, 2.4);          // [x,y] every 2.4 units
+      var cum = [0], i;
+      for (i = 1; i < full.length; i++) cum.push(cum[i - 1] + Math.hypot(full[i][0] - full[i - 1][0], full[i][1] - full[i - 1][1]));
+      var fullLen = cum[cum.length - 1];
+      var startLen = fullLen * sp.startFrac;
+      var pts = [], pc = [0];
+      for (i = 0; i < full.length && cum[i] <= startLen; i++) { pts.push([full[i][0], full[i][1]]); pc.push(cum[i]); }
+      pc.pop(); pc = [0];
+      for (i = 1; i < pts.length; i++) pc.push(pc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      var ln = pc[pc.length - 1];
+      var hx = pts[pts.length - 1][0] - pts[pts.length - 2][0], hy = pts[pts.length - 1][1] - pts[pts.length - 2][1];
+      var heading = Math.atan2(hy, hx);
+      var tr = {
+        spec: sp, pts: pts, cum: pc, len: ln, fullLen: fullLen, maxLen: fullLen * 1.02,
+        heading: heading, hx: pts[pts.length - 1][0], hy: pts[pts.length - 1][1],
+        leaves: [], nextLeafAt: 24, side: ti % 2 === 0 ? 1 : -1,
+        ph: sp.sway + ti * 1.37, turnAbs: 0, bornLen: ln, grown: 0, speed: 0, lastDX: 0, lastDY: 0
+      };
+      // initial leaves at nodes
+      var s0 = 18;
+      while (s0 < ln - 6) {
+        addLeaf(tr, s0);
+        s0 += 34 + 8 * hash2(ti * 7.1, s0);
+      }
+      tr.nextLeafAt = s0;
+      TEN.push(tr);
+    }
+  }
+
+  function addLeaf(tr, s) {
+    tr.side = -tr.side;
+    var fr = clamp(s / tr.maxLen, 0, 1);
+    var lobes = 0.52 + 0.48 * sin(PI * Math.pow(Math.min(1, fr), 0.85) * 0.94);
+    var len = tr.spec.leafMax * lobes * (0.86 + 0.28 * leafSeq());
+    tr.leaves.push({ s: s, side: tr.side, len: len, ang: 0.86 + (leafSeq() - 0.5) * 0.50, budded: false, sway: leafSeq() * TAU });
+  }
+
+  function arcAt(tr, s) {         // position & tangent at arc length s along the (unswept) polyline
+    var pc = tr.cum, n = pc.length;
+    if (s <= 0) { var dx0 = tr.pts[1][0] - tr.pts[0][0], dy0 = tr.pts[1][1] - tr.pts[0][1], l0 = Math.hypot(dx0, dy0) || 1; return { x: tr.pts[0][0], y: tr.pts[0][1], tx: dx0 / l0, ty: dy0 / l0 }; }
+    if (s >= pc[n - 1]) { var a = tr.pts[n - 2], b = tr.pts[n - 1], dx1 = b[0] - a[0], dy1 = b[1] - a[1], l1 = Math.hypot(dx1, dy1) || 1; return { x: b[0], y: b[1], tx: dx1 / l1, ty: dy1 / l1 }; }
+    var lo = 0, hi = n - 1;
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (pc[mid] <= s) lo = mid; else hi = mid; }
+    var f = (s - pc[lo]) / Math.max(1e-6, pc[hi] - pc[lo]);
+    var ax = tr.pts[lo][0] + (tr.pts[hi][0] - tr.pts[lo][0]) * f, ay = tr.pts[lo][1] + (tr.pts[hi][1] - tr.pts[lo][1]) * f;
+    var dx = tr.pts[hi][0] - tr.pts[lo][0], dy = tr.pts[hi][1] - tr.pts[lo][1], l = Math.hypot(dx, dy) || 1;
+    return { x: ax, y: ay, tx: dx / l, ty: dy / l };
+  }
+
+  function swayOffset(tr, s) {
+    var amp = 0.35 + 2.3 * Math.min(1, s / 430);
+    return amp * (sin(0.62 * simT + tr.ph + s * 0.0115) + 0.42 * sin(1.39 * simT + tr.ph * 1.7 + s * 0.024));
+  }
+  // world position of the point at arc length s, including the breathing sway
+  function tendrilPoint(tr, s) {
+    var a = arcAt(tr, s);
+    var off = swayOffset(tr, s);
+    return { x: a.x - a.ty * off, y: a.y + a.tx * off, tx: a.tx, ty: a.ty };
+  }
+
+  function moistureGradientAt(x, y) {
+    var i = clamp(Math.floor(x / (UW / NGW)), 0, NGW - 1), j = clamp(Math.floor(y / (UH / NGH)), 0, NGH - 1);
+    var i0 = Math.max(0, i - 3), i1 = Math.min(NGW - 1, i + 3), j0 = Math.max(0, j - 3), j1 = Math.min(NGH - 1, j + 3);
+    var gx = moist[j * NGW + i1] - moist[j * NGW + i0];
+    var gy = moist[j1 * NGW + i] - moist[j0 * NGW + i];
+    return { x: gx, y: gy };
+  }
+
+  function updateTendrils(dt) {
+    for (var ti = 0; ti < TEN.length; ti++) {
+      var tr = TEN[ti];
+      if (tr.len < tr.maxLen) {
+        // ---- where to go: upward, toward the light, and toward nearby moisture
+        var hx = tr.hx, hy = tr.hy;
+        var vx = 0, vy = -0.55;
+        var ldx = LX - hx, ldy = LY - hy, ld = Math.hypot(ldx, ldy) + 1e-6;
+        var lw = 0.55 + 0.65 * sunPow;
+        vx += lw * ldx / ld; vy += lw * ldy / ld;
+        var g = moistureGradientAt(hx, hy);
+        var gm = Math.hypot(g.x, g.y);
+        if (gm > 0.004) {
+          var mw = clamp(gm * 26, 0, 1) * 2.4;
+          vx += mw * g.x / gm; vy += mw * g.y / gm;
+        }
+        // keep inside the sheet
+        if (hx < 60) vx += 0.8; if (hx > UW - 60) vx -= 0.8;
+        if (hy < 70) vy += 0.9;
+        var des = Math.atan2(vy, vx);
+        var dh = angDiff(tr.heading, des);
+        var maxTurn = 0.42 * dt;
+        var step = clamp(dh, -maxTurn, maxTurn);
+        tr.heading += step;
+        tr.turnAbs += abs(step);
+        // ---- how fast: sunlight and moisture feed the growth
+        var mLoc = moistAt(hx, hy);
+        var spd = (0.75 + 1.9 * sunPow + 3.6 * mLoc) * (tr.len > tr.maxLen - 40 ? 0.25 : 1);
+        if (sunPow < 0.05) spd *= 0.35;
+        tr.speed = spd;
+        tr.lastDX = cos(tr.heading); tr.lastDY = sin(tr.heading);
+        var adv = spd * dt;
+        tr.len += adv; tr.grown += adv;
+        // advance the head; append points as the head travels
+        var last = tr.pts[tr.pts.length - 1];
+        var lastCum = tr.cum[tr.cum.length - 1];
+        var remain = tr.len - lastCum;
+        var nx = last[0] + cos(tr.heading) * remain, ny = last[1] + sin(tr.heading) * remain;
+        // don't grow into the top edge
+        if (ny < 46 || nx < 30 || nx > UW - 30) { tr.len = lastCum; tr.heading += PI * 0.5 * dt; }
+        else { tr.hx = nx; tr.hy = ny; }
+        while (tr.len - tr.cum[tr.cum.length - 1] >= 2.4) {
+          var sNew = tr.cum[tr.cum.length - 1] + 2.4;
+          var p = arcAt(tr, sNew);   // uses last committed point
+          var lx0 = tr.pts[tr.pts.length - 1][0], ly0 = tr.pts[tr.pts.length - 1][1];
+          var qx = lx0 + cos(tr.heading) * 2.4, qy = ly0 + sin(tr.heading) * 2.4;
+          if (qy < 44 || qx < 26 || qx > UW - 26) break;
+          tr.pts.push([qx, qy]); tr.cum.push(tr.cum[tr.cum.length - 1] + 2.4);
+        }
+        tr.hx = tr.pts[tr.pts.length - 1][0] + cos(tr.heading) * Math.max(0, tr.len - tr.cum[tr.cum.length - 1]);
+        tr.hy = tr.pts[tr.pts.length - 1][1] + sin(tr.heading) * Math.max(0, tr.len - tr.cum[tr.cum.length - 1]);
+        // new leaves at nodes along the new growth
+        while (tr.nextLeafAt < tr.len - 4) {
+          addLeaf(tr, tr.nextLeafAt);
+          tr.nextLeafAt += 34 + 8 * hash2(ti * 7.1, tr.nextLeafAt);
+        }
+      } else {
+        tr.speed = 0;
+      }
+    }
+  }
+
+  function tendrilWidth(tr, s) {
+    var fr = clamp(s / tr.fullLen, 0, 1);
+    return tr.spec.wmin + tr.spec.w0 * Math.pow(1 - fr, 0.70);
+  }
+
+  // ============================================================ spores
+  var NS = 46;
+  var spores = [];
+  var sporeTurnAbs = 0;
+  function initSpores() {
+    spores = [];
+    var rng = mulberry32(6433);
+    var tries = 0;
+    while (spores.length < NS && tries < 4000) {
+      tries++;
+      var x = 40 + rng() * (UW - 80), y = 300 + rng() * (UH - 340);
+      var q = giAt(x, y);
+      if (moss0[q] < 0.06 && y < bndY(x) + 40) continue;
+      spores.push({ x: x, y: y, h: rng() * TAU, speed: 0, dep: 0 });
+    }
+  }
+  var sporeGrad = { x: 0, y: 0 };
+  function updateSpores(dt) {
+    for (var i = 0; i < spores.length; i++) {
+      var s = spores[i];
+      var g = moistureGradientAt(s.x, s.y);
+      // light gradient (numeric)
+      var e = 4.0;
+      var lgx = lightAt(s.x + e, s.y) - lightAt(s.x - e, s.y), lgy = lightAt(s.x, s.y + e) - lightAt(s.x, s.y - e);
+      var gm = Math.hypot(g.x, g.y), lm = Math.hypot(lgx, lgy);
+      var dx = 0, dy = 0, wgt = 0;
+      if (gm > 0.003) { var wm = clamp(gm * 30, 0, 1) * 1.0; dx += wm * g.x / gm; dy += wm * g.y / gm; wgt += wm; }
+      if (lm > 0.0015) { var wl = clamp(lm * 16, 0, 1) * 0.45; dx += wl * lgx / lm; dy += wl * lgy / lm; wgt += wl; }
+      var mLoc = moistAt(s.x, s.y);
+      if (wgt > 0.02) {
+        var target = Math.atan2(dy, dx);
+        var dh = angDiff(s.h, target);
+        var stp = clamp(dh, -1.1 * dt, 1.1 * dt);
+        s.h += stp; sporeTurnAbs += abs(stp);
+      } else {
+        // a slow idle wander so the spores are never quite still
+        s.h += 0.25 * dt * sin(simT * 0.6 + i * 1.7);
+        sporeTurnAbs += 0.25 * dt * abs(sin(simT * 0.6 + i * 1.7));
+      }
+      var spd = 0.5 + 5.2 * mLoc;
+      s.speed = spd;
+      s.x += cos(s.h) * spd * dt; s.y += sin(s.h) * spd * dt;
+      if (s.x < 24) { s.x = 24; s.h = PI - s.h; }
+      if (s.x > UW - 24) { s.x = UW - 24; s.h = PI - s.h; }
+      if (s.y < 24) { s.y = 24; s.h = -s.h; }
+      if (s.y > UH - 24) { s.y = UH - 24; s.h = -s.h; }
+      // deposit moss where it is damp
+      if (mLoc > 0.10) {
+        var q = giAt(s.x, s.y);
+        var grow = dt * (0.02 + 0.06 * sunPow) * (mLoc - 0.08) * 3.0;
+        var ng = Math.min(mossCap[q], moss[q] + grow);
+        if (ng > moss[q]) { moss[q] = ng; s.dep += ng - moss[q] + grow * 0; }
+      }
+    }
+  }
+
+  // ============================================================ dew drops
+  var drops = [], dropCount = 0, budCount = 0, dropTravel = 0;
+  function spawnDrop(x, y) {
+    drops.push({ x: x, y: y, x0: x, r: 3.3 + Math.random() * 1.5, vy: 18, age: 0, wob: Math.random() * TAU, hit: 0 });
+    dropCount++;
+    Sound.plop();
+  }
+  function updateDrops(dt) {
+    for (var i = drops.length - 1; i >= 0; i--) {
+      var d = drops[i];
+      d.age += dt;
+      d.vy += (82 - d.vy) * Math.min(1, dt * 1.6);
+      var dy = d.vy * dt;
+      d.y += dy; dropTravel += dy;
+      d.x = d.x0 + 5.5 * sin(d.age * 2.6 + d.wob) * (0.4 + d.vy / 90);
+      // it leaves a wet trace on the wall
+      addMoistAt(d.x, d.y, 9.0 * dt, 16.0);
+      // touch a tendril node → a new leaf bud opens there
+      for (var ti = 0; ti < TEN.length; ti++) {
+        var tr = TEN[ti];
+        for (var li = 0; li < tr.leaves.length; li++) {
+          var lf = tr.leaves[li];
+          if (lf.budded) continue;
+          var pp = arcAt(tr, lf.s);
+          var ddx = pp.x - d.x, ddy = pp.y - d.y;
+          if (ddx * ddx + ddy * ddy < (d.r + 9.5) * (d.r + 9.5)) {
+            lf.budded = true; lf.bud = 0.02; lf.budAge = 0;
+            budCount++; d.hit++;
+            Sound.sprout();
+            break;
+          }
+        }
+      }
+      if (d.y > UH - 8 || d.age > 18 || (sunPow > 0.8 && d.age > 6 && d.r < 0.01)) drops.splice(i, 1);
+    }
+  }
+
+  // ============================================================ moisture deposit
+  function addMoistAt(x, y, amount, radius) {
+    var cw0 = UW / NGW, ch0 = UH / NGH;
+    var r = radius;
+    var i0 = clamp(Math.floor((x - r) / cw0), 0, NGW - 1), i1 = clamp(Math.floor((x + r) / cw0), 0, NGW - 1);
+    var j0 = clamp(Math.floor((y - r) / ch0), 0, NGH - 1), j1 = clamp(Math.floor((y + r) / ch0), 0, NGH - 1);
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var cx = (i + 0.5) * cw0 - x, cy = (j + 0.5) * ch0 - y;
+        var dd = Math.sqrt(cx * cx + cy * cy);
+        if (dd >= r) continue;
+        var f = 1 - dd / r; f = f * f * (3 - 2 * f);
+        var q = j * NGW + i;
+        moist[q] = Math.min(1, moist[q] + amount * f);
+      }
+    }
+  }
+
+  function depositHand(dt) {
+    if (!ptr.down) { charge = Math.max(0, charge - dt * 2.6); return; }
+    charge = Math.min(1, charge + dt / 0.45);
+    var amt = dt * (1.5 + 2.6 * charge);
+    var shAmt = dt * (0.5 + 1.0 * charge);
+    var R = 46.0;
+    var cw0 = UW / NGW, ch0 = UH / NGH;
+    // along the segment from the previous hand position to the current one
+    var segLen = Math.hypot(handX - handPX, handY - handPY);
+    var nSub = Math.max(1, Math.ceil(segLen / 16));
+    for (var sI = 1; sI <= nSub; sI++) {
+      var hx = handPX + (handX - handPX) * sI / nSub, hy = handPY + (handY - handPY) * sI / nSub;
+      var wsub = 1 / nSub;
+      var i0 = clamp(Math.floor((hx - R) / cw0), 0, NGW - 1), i1 = clamp(Math.floor((hx + R) / cw0), 0, NGW - 1);
+      var j0 = clamp(Math.floor((hy - R) / ch0), 0, NGH - 1), j1 = clamp(Math.floor((hy + R) / ch0), 0, NGH - 1);
+      for (var j = j0; j <= j1; j++) {
+        for (var i = i0; i <= i1; i++) {
+          var cx = (i + 0.5) * cw0 - hx, cy = (j + 0.5) * ch0 - hy;
+          var dd = Math.sqrt(cx * cx + cy * cy);
+          if (dd >= R) continue;
+          var f = 1 - dd / R; f = f * f * (3 - 2 * f);
+          var q = j * NGW + i;
+          moist[q] = Math.min(1, moist[q] + amt * f * wsub);
+          shade[q] = Math.min(1, shade[q] + shAmt * f * wsub);
+        }
+      }
+    }
+    handPX = handX; handPY = handY;
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    updateSun(dt);
+    depositHand(dt);
+
+    // ---- diffusion + evaporation + moss growth over the grid
+    var evap = 0.008 + 0.022 * sunPow;
+    var difK = Math.min(0.22, 0.55 * dt);
+    var shDec = Math.min(0.2, 0.085 * dt);
+    var cw0 = UW / NGW, ch0 = UH / NGH;
+    for (var j = 0; j < NGH; j++) {
+      for (var i = 0; i < NGW; i++) {
+        var q = j * NGW + i;
+        var m = moist[q];
+        var il = i > 0 ? q - 1 : q, ir = i < NGW - 1 ? q + 1 : q, iu = j > 0 ? q - NGW : q, id = j < NGH - 1 ? q + NGW : q;
+        var lap = moist[il] + moist[ir] + moist[iu] + moist[id] - 4 * m;
+        moistN[q] = Math.max(0, m + lap * difK - m * evap * dt);
+        shade[q] *= (1 - shDec);
+        if (m > 0.10) {
+          var cap = mossCap[q];
+          if (moss[q] < cap) {
+            moss[q] = Math.min(cap, moss[q] + dt * (0.022 + 0.085 * sunPow) * (m - 0.10) * (cap - moss[q]) * 2.4);
+          }
+        }
+      }
+    }
+    var tmp = moist; moist = moistN; moistN = tmp;
+
+    updateTendrils(dt);
+    updateSpores(dt);
+    updateDrops(dt);
+  }
+
+  // ============================================================ grid → small canvases
+  function renderFieldCanvases() {
+    var dd = darkImg.data, ds = sheenImg.data, dm = mossImg.data;
+    var lit = 0.35 + 0.75 * sunPow;
+    for (var q = 0; q < NT; q++) {
+      var m = moist[q], s = shade[q];
+      var nv = cellN[q];
+      var mm = clamp(m * (0.70 + 0.60 * nv), 0, 1), ms = clamp(s * (0.70 + 0.60 * nv), 0, 1);
+      // multiply layer: dampness darkens plaster warm and deep, shade cools it a little
+      var kk = 1 - 0.52 * mm - 0.32 * ms;
+      if (kk < 0.20) kk = 0.20;
+      var r = kk * (1 - 0.01 * mm), g = kk * (1 - 0.035 * mm), b = kk * (1 - 0.10 * mm) + 0.025 * ms;
+      var p = q * 4;
+      dd[p] = clamp(r, 0, 1) * 255; dd[p + 1] = clamp(g, 0, 1) * 255; dd[p + 2] = clamp(b, 0, 1) * 255; dd[p + 3] = 255;
+      // screen layer: wet sheen catching the light
+      var sh = (0.045 + 0.15 * mm) * mm * lit * (0.65 + 0.6 * nv);
+      ds[p] = clamp(sh * 0.90, 0, 1) * 255; ds[p + 1] = clamp(sh * 0.92, 0, 1) * 255; ds[p + 2] = clamp(sh * 0.96, 0, 1) * 255;
+      ds[p + 3] = clamp(sh * 0.85, 0, 1) * 255;
+      // moss growth overlay: only what grew beyond the first state shows here
+      var grow = clamp((moss[q] - moss0[q]) * 2.4, 0, 1);
+      var mv = moss[q] / Math.max(0.001, mossCap[q]);
+      dm[p] = (92 + 70 * mv) ; dm[p + 1] = (128 + 62 * mv); dm[p + 2] = (58 + 40 * mv);
+      dm[p + 3] = grow * 235;
+    }
+    darkX.putImageData(darkImg, 0, 0);
+    sheenX.putImageData(sheenImg, 0, 0);
+    mossX.putImageData(mossImg, 0, 0);
+  }
+
+  // ============================================================ static background painting
+  var grainSeed = 0;
+  function buildGrain() {
+    if (!cw || !chh) return;
+    grainCanvas = document.createElement("canvas");
+    grainCanvas.width = cw; grainCanvas.height = chh;
+    var gx = grainCanvas.getContext("2d");
+    var id = gx.createImageData(cw, chh), d = id.data;
+    var r = mulberry32(9911);
+    for (var i = 0; i < d.length; i += 4) {
+      var v = 128 + (r() * 2 - 1) * 62;
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+    }
+    gx.putImageData(id, 0, 0);
+    // low-resolution mottle: soft wet/dry blotches across the plaster
+    mottleCanvas = document.createElement("canvas");
+    mottleCanvas.width = 60; mottleCanvas.height = 80;
+    var mx = mottleCanvas.getContext("2d");
+    var mid = mx.createImageData(60, 80), md = mid.data;
+    var rm = mulberry32(5512);
+    for (var q2 = 0; q2 < md.length; q2 += 4) {
+      var mv = 128 + (rm() * 2 - 1) * 70;
+      md[q2] = mv; md[q2 + 1] = mv; md[q2 + 2] = mv; md[q2 + 3] = 255;
+    }
+    mx.putImageData(mid, 0, 0);
+  }
+
+  function fillBetween(g, top, bot, style) {
+    var n = BX.length, i;
+    g.beginPath();
+    g.moveTo(BX[0], top[0]);
+    for (i = 1; i < n; i++) g.lineTo(BX[i], top[i]);
+    for (i = n - 1; i >= 0; i--) g.lineTo(BX[i], bot[i]);
+    g.closePath();
+    g.fillStyle = style;
+    g.fill();
+  }
+  function pathBelow(g, line, n) {
+    // closed path: along the line, then down the sides and along the bottom
+    g.beginPath();
+    g.moveTo(-20, line[0]);
+    for (var i = 0; i < n; i++) g.lineTo(BX[i], line[i]);
+    g.lineTo(UW + 20, line[n - 1]);
+    g.lineTo(UW + 20, UH + 20);
+    g.lineTo(-20, UH + 20);
+    g.closePath();
+  }
+  function pathAbove(g, line, n) {
+    g.beginPath();
+    g.moveTo(-20, -20);
+    g.lineTo(UW + 20, -20);
+    g.lineTo(UW + 20, line[n - 1]);
+    for (var i = n - 1; i >= 0; i--) g.lineTo(BX[i], line[i]);
+    g.lineTo(-20, line[0]);
+    g.closePath();
+  }
+
+  function paintBackground() {
+    if (!cw || !chh) return;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    var g = bgCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cw, chh);
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.lineJoin = "round"; g.lineCap = "round";
+    var rr = mulberry32(6499);
+    var i, j, x, y;
+
+    // ---- 1 · plaster base
+    var lg = g.createLinearGradient(1080, 40, 160, 1620);
+    lg.addColorStop(0.0, "#dcd2b8");
+    lg.addColorStop(0.35, "#d3c8ad");
+    lg.addColorStop(0.70, "#c0b39a");
+    lg.addColorStop(1.0, "#a2957f");
+    g.fillStyle = lg; g.fillRect(0, 0, UW, UH);
+
+    // broad tonal mottles
+    for (i = 0; i < 80; i++) {
+      x = rr() * UW; y = rr() * UH;
+      var rx = 70 + rr() * 240, ry = 45 + rr() * 150;
+      var light = rr() < 0.5;
+      g.save(); g.translate(x, y); g.scale(rx, ry);
+      var rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      if (light) { rg.addColorStop(0, "rgba(255,249,230,0.075)"); rg.addColorStop(1, "rgba(255,249,230,0)"); }
+      else { rg.addColorStop(0, "rgba(96,86,64,0.095)"); rg.addColorStop(1, "rgba(96,86,64,0)"); }
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore();
+    }
+    // trowel arcs (very faint, mostly buried in the lime)
+    for (i = 0; i < 12; i++) {
+      var cx = rr() * 1600 - 200, cy = 2600 + rr() * 1300, rrad = cy - (rr() * 900);
+      g.beginPath();
+      g.arc(cx, cy, Math.max(300, rrad), -PI / 2 - 0.16 - rr() * 0.14, -PI / 2 + 0.16 + rr() * 0.14);
+      g.strokeStyle = rr() < 0.5 ? "rgba(255,250,236,0.022)" : "rgba(92,80,58,0.022)";
+      g.lineWidth = 10 + rr() * 12;
+      g.stroke();
+    }
+    // plaster pores & fine stucco specks
+    for (i = 0; i < 2600; i++) {
+      x = rr() * UW; y = rr() * UH; var pr = 0.5 + rr() * 1.6;
+      g.fillStyle = rr() < 0.55 ? "rgba(70,60,42," + (0.05 + rr() * 0.10).toFixed(3) + ")" : "rgba(255,250,236," + (0.05 + rr() * 0.10).toFixed(3) + ")";
+      g.beginPath(); g.arc(x, y, pr, 0, TAU); g.fill();
+    }
+    // short trowel ridges
+    for (i = 0; i < 150; i++) {
+      x = rr() * UW; y = rr() * UH; var a0 = rr() * TAU, l = 14 + rr() * 46;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + cos(a0) * l * 0.5 + (rr() - 0.5) * 8, y + sin(a0) * l * 0.5 + (rr() - 0.5) * 8, x + cos(a0) * l, y + sin(a0) * l);
+      g.strokeStyle = rr() < 0.5 ? "rgba(255,250,236,0.06)" : "rgba(88,76,54,0.06)";
+      g.lineWidth = 1 + rr() * 1.6; g.stroke();
+    }
+    // rain streaks running down from the crack and the upper wall
+    for (i = 0; i < 16; i++) {
+      x = 60 + rr() * 1080; var y0 = 60 + rr() * 500, y1 = y0 + 260 + rr() * 520, sw = 5 + rr() * 16;
+      var sg = g.createLinearGradient(0, y0, 0, y1);
+      sg.addColorStop(0, "rgba(84,74,56,0)"); sg.addColorStop(0.25, "rgba(84,74,56,0.07)"); sg.addColorStop(1, "rgba(84,74,56,0)");
+      g.fillStyle = sg; g.fillRect(x - sw / 2, y0, sw, y1 - y0);
+    }
+
+    // ---- 2 · lichen crusts on the old lime
+    for (i = 0; i < 15; i++) {
+      x = 40 + rr() * 1120; y = 50 + rr() * 760;
+      if (y > lineAt(BA, x) - 70) continue;
+      var lr = 5 + rr() * 18;
+      g.save(); g.translate(x, y); g.scale(1, 0.85 + rr() * 0.3);
+      var lgd = g.createRadialGradient(0, 0, 0, 0, 0, lr);
+      lgd.addColorStop(0, "rgba(205,212,184,0.42)"); lgd.addColorStop(0.7, "rgba(190,198,168,0.28)"); lgd.addColorStop(1, "rgba(190,198,168,0)");
+      g.fillStyle = lgd; g.beginPath(); g.arc(0, 0, lr, 0, TAU); g.fill(); g.restore();
+    }
+
+    // ---- 3 · the broken layers (fine plaster / coarse render)
+    var n_s = BX.length;
+    fillBetween(g, BA, BB, "#c9bea5");
+    fillBetween(g, BB, BC, "#93856c");
+    // texture inside the exposed layers: speckles
+    g.save();
+    pathAbove(g, BA, n_s); g.clip();
+    g.restore();
+    for (i = 0; i < 1300; i++) {
+      x = rr() * UW; y = lineAt(BA, x) + rr() * 80;
+      var inRender = y > lineAt(BB, x);
+      g.fillStyle = rr() < 0.5 ? "rgba(255,248,230," + (0.06 + rr() * 0.10).toFixed(3) + ")" : "rgba(60,50,36," + (0.08 + rr() * 0.14).toFixed(3) + ")";
+      g.beginPath(); g.arc(x, y, inRender ? (0.8 + rr() * 2.0) : (0.5 + rr() * 1.3), 0, TAU); g.fill();
+    }
+    // soft shadow along the top edge of each step (upper edge lit, lower edge dark)
+    function strokeLine(line, style, lw, dy) {
+      g.beginPath(); g.moveTo(BX[0], line[0] + dy);
+      for (var q = 1; q < n_s; q++) g.lineTo(BX[q], line[q] + dy);
+      g.strokeStyle = style; g.lineWidth = lw; g.stroke();
+    }
+    strokeLine(BA, "rgba(255,250,234,0.34)", 1.3, -0.8);
+    strokeLine(BB, "rgba(38,32,24,0.42)", 2.2, 1.1);
+    strokeLine(BC, "rgba(30,26,20,0.50)", 2.8, 1.4);
+    strokeLine(BB, "rgba(255,250,234,0.16)", 1.0, -0.8);
+
+    // ---- 4 · brick field below BC
+    g.save();
+    pathBelow(g, BC, n_s); g.clip();
+    // mortar
+    g.fillStyle = "#68614f"; g.fillRect(0, 880, UW, UH - 880);
+    var RH = 65.3, BL = 176.0, MJ = 9.3, TOPY = 17.3;
+    var row0 = Math.floor((880 + TOPY) / RH), row1 = Math.floor((UH + TOPY) / RH);
+    var brickCols = ["#7b3f2a", "#6a3625", "#8e4c32", "#5d3223", "#80432d", "#723a29", "#502d21", "#874a32", "#69382a"];
+    for (var r = row0; r <= row1; r++) {
+      var yb0 = r * RH - TOPY;
+      var off = (r % 2 === 0) ? 0 : BL * 0.5;
+      for (var c = -1; c <= 8; c++) {
+        var x0 = c * BL - off;
+        var hh = hash2(r * 1.31 + 4.2, c * 2.17 + 1.3);
+        var hh2 = hash2(r * 3.7 + 1.1, c * 1.9 + 8.8);
+        var tone = brickCols[Math.floor(hh * brickCols.length) % brickCols.length];
+        g.fillStyle = tone;
+        var bx0 = x0 + MJ * 0.5 + (hh2 - 0.5) * 2.2, by0 = yb0 + MJ * 0.55 + (hh - 0.5) * 1.6;
+        var bw0 = BL - MJ - 1.0 + (hh2 - 0.5) * 3.0, bh0 = RH - MJ - 1.0 + (hh - 0.5) * 2.4;
+        roundRect(g, bx0, by0, bw0, bh0, 3.2); g.fill();
+        // mottling inside the brick
+        g.save(); roundRect(g, bx0, by0, bw0, bh0, 3.2); g.clip();
+        for (var mi = 0; mi < 3; mi++) {
+          var mx = bx0 + hash2(r + mi * 3.1, c + mi * 5.3) * bw0, my = by0 + hash2(r + mi * 7.7, c + mi * 2.9) * bh0;
+          var mr = 10 + hash2(r + mi, c + mi * 2) * 26;
+          var mg = g.createRadialGradient(mx, my, 0, mx, my, mr);
+          if (mi % 2 === 0) { mg.addColorStop(0, "rgba(30,14,8,0.34)"); mg.addColorStop(1, "rgba(30,14,8,0)"); }
+          else { mg.addColorStop(0, "rgba(232,160,110,0.22)"); mg.addColorStop(1, "rgba(232,160,110,0)"); }
+          g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+        }
+        // dark bottom edge of each brick (mortar recess shadow) and a worn light top edge
+        var eg = g.createLinearGradient(0, by0 + bh0 - 8, 0, by0 + bh0);
+        eg.addColorStop(0, "rgba(20,12,8,0)"); eg.addColorStop(1, "rgba(20,12,8,0.45)");
+        g.fillStyle = eg; g.fillRect(bx0, by0 + bh0 - 8, bw0, 8);
+        g.fillStyle = "rgba(255,222,186,0.10)"; g.fillRect(bx0 + 3, by0 + 0.6, bw0 - 6, 1.4);
+        g.restore();
+      }
+    }
+    // brick-face grit (clipped to the brick field)
+    for (i = 0; i < 2600; i++) {
+      x = rr() * UW; y = 900 + rr() * 700;
+      g.fillStyle = rr() < 0.55 ? "rgba(24,12,8," + (0.10 + rr() * 0.16).toFixed(3) + ")" : "rgba(255,190,150," + (0.05 + rr() * 0.09).toFixed(3) + ")";
+      g.beginPath(); g.arc(x, y, 0.5 + rr() * 1.3, 0, TAU); g.fill();
+    }
+    // mortar grain
+    for (i = 0; i < 1500; i++) {
+      x = rr() * UW; y = 900 + rr() * 700;
+      g.fillStyle = rr() < 0.5 ? "rgba(215,208,190," + (0.05 + rr() * 0.09).toFixed(3) + ")" : "rgba(40,36,28," + (0.06 + rr() * 0.10).toFixed(3) + ")";
+      g.beginPath(); g.arc(x, y, 0.5 + rr() * 1.5, 0, TAU); g.fill();
+    }
+    // old lime-wash residue clinging just below the break
+    for (i = 0; i < 46; i++) {
+      x = rr() * UW; var yr = lineAt(BC, x) + 8 + rr() * 120; if (yr > UH - 10) continue;
+      var wR = 16 + rr() * 60, hR = 8 + rr() * 26;
+      g.save(); g.translate(x, yr); g.scale(1, hR / wR);
+      var rg2 = g.createRadialGradient(0, 0, 0, 0, 0, wR);
+      rg2.addColorStop(0, "rgba(210,200,178,0.30)"); rg2.addColorStop(0.65, "rgba(202,192,170,0.16)"); rg2.addColorStop(1, "rgba(202,192,170,0)");
+      g.fillStyle = rg2; g.beginPath(); g.arc(0, 0, wR, 0, TAU); g.fill(); g.restore();
+    }
+    // three bricks that have fallen out: dark cavities
+    var holes = [[928, 1395], [371, 1237], [673, 1545]];
+    for (i = 0; i < holes.length; i++) {
+      var hx = holes[i][0], hy = holes[i][1];
+      var hr = Math.floor((hy + TOPY) / RH), coff = (hr % 2 === 0) ? 0 : BL * 0.5;
+      var hc = Math.floor((hx + coff) / BL);
+      var hbx = hc * BL - coff + MJ * 0.5, hby = hr * RH - TOPY + MJ * 0.55;
+      var hg = g.createLinearGradient(0, hby, 0, hby + RH - MJ);
+      hg.addColorStop(0, "#191410"); hg.addColorStop(0.6, "#241c16"); hg.addColorStop(1, "#31261d");
+      g.fillStyle = hg; roundRect(g, hbx + 1, hby + 1, BL - MJ - 2, RH - MJ - 2, 3.0); g.fill();
+    }
+    // lower courses sit in deeper damp and shade
+    var dk = g.createLinearGradient(0, 1150, 0, 1620);
+    dk.addColorStop(0, "rgba(18,12,8,0)"); dk.addColorStop(1, "rgba(18,12,8,0.42)");
+    g.fillStyle = dk; g.fillRect(0, 1150, UW, 470);
+    // shadow cast by the plaster shelf onto the brick just below the break
+    g.save();
+    g.beginPath(); g.moveTo(BX[0], BC[0]);
+    for (i = 1; i < n_s; i++) g.lineTo(BX[i], BC[i]);
+    g.lineTo(BX[n_s - 1], BC[n_s - 1] + 16); g.lineTo(BX[0], BC[0] + 16); g.closePath();
+    g.fillStyle = "rgba(22,18,14,0.34)"; g.filter = "blur(3px)"; g.fill(); g.filter = "none";
+    g.restore();
+    // static moss: fuzzy clumps in the damp joints near the break and in a few colonies lower down
+    function mossClump(mx, my, n, spread, sz, alpha) {
+      for (var c2 = 0; c2 < n; c2++) {
+        var a = rr() * TAU, d = Math.pow(rr(), 1.4) * spread;
+        var px = mx + cos(a) * d, py = my + sin(a) * d * 0.55;
+        var rad = sz * (0.45 + rr() * 0.75);
+        var gr = 112 + Math.floor(rr() * 58), r_ = 74 + Math.floor(rr() * 42), b_ = 40 + Math.floor(rr() * 26);
+        g.fillStyle = "rgba(" + r_ + "," + gr + "," + b_ + "," + (alpha * (0.5 + 0.5 * rr())).toFixed(3) + ")";
+        g.beginPath(); g.arc(px, py, rad, 0, TAU); g.fill();
+      }
+    }
+    // along the break line
+    for (i = 0; i < 34; i++) {
+      x = 20 + rr() * 1160; var by = lineAt(BC, x) - 4 + rr() * 16;
+      if (rr() < 0.45) by = lineAt(BB, x) + rr() * 6;
+      mossClump(x, by, 7 + Math.floor(rr() * 12), 13 + rr() * 22, 1.4 + rr() * 1.9, 0.86);
+    }
+    // in mortar joints further down
+    for (i = 0; i < 22; i++) {
+      var mrow = row0 + 1 + Math.floor(rr() * (row1 - row0));
+      var mjy = mrow * RH - TOPY + MJ * 0.5;
+      var mjx = 30 + rr() * 1140;
+      if (mjy < lineAt(BC, clamp(mjx, 0, UW)) + 16) continue;
+      mossClump(mjx, mjy, 6 + Math.floor(rr() * 10), 16 + rr() * 24, 1.4 + rr() * 1.9, 0.80);
+    }
+    g.restore();   // end of brick clip
+
+    // ---- 5 · rubble crumbs just below the break
+    for (i = 0; i < 34; i++) {
+      x = 16 + rr() * 1168; var ry2 = lineAt(BC, x) + 3 + Math.pow(rr(), 1.6) * 70;
+      if (ry2 > UH - 8) continue;
+      g.fillStyle = "rgba(26,20,15,0.34)";
+      g.beginPath(); g.arc(x - 1.2, ry2 + 1.5, 1.3 + rr() * 2.6, 0, TAU); g.fill();
+      g.fillStyle = rr() < 0.5 ? "rgba(188,179,160,0.72)" : "rgba(150,140,122,0.72)";
+      g.beginPath(); g.arc(x, ry2, 1.0 + rr() * 2.8, 0, TAU); g.fill();
+    }
+
+    // ---- 6 · hairline cracks
+    for (i = 0; i < CRACKS.HAIR.length; i++) {
+      var hp = CRACKS.HAIR[i];
+      g.beginPath(); g.moveTo(hp[0][0], hp[0][1]);
+      for (j = 1; j < hp.length; j++) g.lineTo(hp[j][0], hp[j][1]);
+      g.strokeStyle = "rgba(42,34,26,0.62)"; g.lineWidth = 0.75 + 0.5 * (i % 3); g.stroke();
+    }
+
+    // ---- 7 · the deep cracks (filled tapered polygons)
+    function drawCrack(cr) {
+      var pts = cr.pts, n = pts.length, L = 0, cum = [0], q;
+      for (q = 1; q < n; q++) { L += Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]); cum.push(L); }
+      var left = [], right = [];
+      for (q = 0; q < n; q++) {
+        var a = pts[Math.max(0, q - 1)], b = pts[Math.min(n - 1, q + 1)];
+        var tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
+        var nx = -ty / tl, ny = tx / tl;
+        var fr = cum[q] / L;
+        var w = (cr.w0 + (cr.w1 - cr.w0) * Math.pow(fr, cr.wpow)) * (0.62 + 0.76 * hash2(q * 0.731, 3.3));
+        left.push([pts[q][0] + nx * w, pts[q][1] + ny * w]);
+        right.push([pts[q][0] - nx * w, pts[q][1] - ny * w]);
+      }
+      g.beginPath(); g.moveTo(left[0][0], left[0][1]);
+      for (q = 1; q < n; q++) g.lineTo(left[q][0], left[q][1]);
+      for (q = n - 1; q >= 0; q--) g.lineTo(right[q][0], right[q][1]);
+      g.closePath();
+      g.fillStyle = "rgba(26,21,17,0.96)"; g.fill();
+      // a pale crumbled lip on the sun-facing edge of the main crack
+      if (cr.w0 > 1.5) {
+        g.beginPath(); g.moveTo(left[0][0] + 1.2, left[0][1]); for (q = 1; q < n; q++) g.lineTo(left[q][0] + 1.2, left[q][1]);
+        g.strokeStyle = "rgba(255,248,228,0.20)"; g.lineWidth = 1.4; g.stroke();
+      }
+    }
+    for (i = 0; i < CRACKS.length; i++) drawCrack(CRACKS[i]);
+
+    // ---- 8 · mottle blotches, grain (device-resolution noise) and static vignette
+    if (mottleCanvas) {
+      g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.26;
+      g.imageSmoothingEnabled = true;
+      g.drawImage(mottleCanvas, -40, -40, UW + 80, UH + 80);
+      g.restore();
+      g.save(); g.globalCompositeOperation = "multiply"; g.globalAlpha = 0.18;
+      g.drawImage(mottleCanvas, -20, 60, UW + 40, UH + 40);
+      g.restore();
+    }
+    if (grainCanvas) {
+      g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.22;
+      g.drawImage(grainCanvas, 0, 0, UW, UH);
+      g.restore();
+    }
+    var vg = g.createRadialGradient(600, 760, 260, 600, 760, 1080);
+    vg.addColorStop(0, "rgba(12,10,8,0)"); vg.addColorStop(0.65, "rgba(12,10,8,0.14)"); vg.addColorStop(1, "rgba(12,10,8,0.44)");
+    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(255,255,255)"; g.fillRect(0, 0, UW, UH);
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH); g.restore();
+    var vg2 = g.createRadialGradient(600, 760, 300, 600, 760, 1080);
+    vg2.addColorStop(0, "rgba(10,8,6,0)"); vg2.addColorStop(1, "rgba(10,8,6,0.30)");
+    g.fillStyle = vg2; g.fillRect(0, 0, UW, UH);
+  }
+
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+
+  // ============================================================ dynamic drawing
+  function drawTendrils(shadow) {
+    var t = simT;
+    var shCol = "rgba(18,18,24," + (0.10 + 0.11 * (1 - sunPow)).toFixed(3) + ")";
+    var sdx = -(3 + 10 * (1 - sunPow)), sdy = 4 + 6 * (1 - sunPow);
+    for (var ti = 0; ti < TEN.length; ti++) {
+      var tr = TEN[ti], pts = tr.pts, n = pts.length;
+      // ---- swayed points
+      var sx = [], sy = [];
+      for (var i = 0; i < n; i++) {
+        var s = tr.cum[i];
+        var ax = pts[Math.max(0, i - 1)], bx = pts[Math.min(n - 1, i + 1)];
+        var tx = bx[0] - ax[0], ty = bx[1] - ax[1], tl = Math.hypot(tx, ty) || 1;
+        var off = swayOffset(tr, s);
+        sx.push(pts[i][0] - ty / tl * off);
+        sy.push(pts[i][1] + tx / tl * off);
+      }
+      var hx = tr.hx, hy = tr.hy;
+      // the growing tip extrapolates past the last committed point
+      if (tr.len > tr.cum[n - 1]) {
+        var ex = tr.hx, ey = tr.hy;
+        // already the head; committed points lag behind by a couple of units
+      }
+      if (shadow) {
+        ctx.save();
+        ctx.translate(sdx, sdy);
+        ctx.strokeStyle = shCol; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        var CH = 7;
+        for (var c0 = 0; c0 < n - 1; c0 += CH) {
+          var c1 = Math.min(n - 1, c0 + CH);
+          var sm = tr.cum[Math.floor((c0 + c1) / 2)];
+          ctx.lineWidth = tendrilWidth(tr, sm) * 1.25 + 1.0;
+          ctx.beginPath(); ctx.moveTo(sx[c0], sy[c0]);
+          for (var q = c0 + 1; q <= c1; q++) ctx.lineTo(sx[q], sy[q]);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+      // ---- stem
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      var CH2 = 6;
+      for (var cI = 0; cI < n - 1; cI += CH2) {
+        var cJ = Math.min(n - 1, cI + CH2);
+        var smid = tr.cum[Math.floor((cI + cJ) / 2)];
+        var fr = clamp(smid / tr.fullLen, 0, 1);
+        ctx.lineWidth = tendrilWidth(tr, smid);
+        var rr_ = Math.round(58 + 84 * fr + 30 * lightAt(sx[cI], sy[cI]));
+        var gg_ = Math.round(96 + 100 * fr + 34 * lightAt(sx[cI], sy[cI]));
+        var bb_ = Math.round(34 + 40 * fr + 14 * lightAt(sx[cI], sy[cI]));
+        ctx.strokeStyle = "rgb(" + rr_ + "," + gg_ + "," + bb_ + ")";
+        ctx.beginPath(); ctx.moveTo(sx[cI], sy[cI]);
+        for (var q2 = cI + 1; q2 <= cJ; q2++) ctx.lineTo(sx[q2], sy[q2]);
+        ctx.stroke();
+      }
+      // ---- leaves & buds
+      for (var li = 0; li < tr.leaves.length; li++) {
+        var lf = tr.leaves[li];
+        if (lf.s > tr.len) continue;
+        var pp = tendrilPoint(tr, lf.s);
+        var ang = atan2(pp.ty, pp.tx) + lf.side * lf.ang + 0.10 * sin(t * 0.9 + lf.sway) * (lf.budded ? 0.4 : 1.0);
+        var open = 1.0, len = lf.len;
+        if (lf.budded) {
+          if (lf.bud === undefined) lf.bud = 0.02;
+          lf.bud = Math.min(1, lf.bud + 0.018);         // opens over ~1 s
+          open = Math.pow(lf.bud, 0.6);
+          len = lf.len * 0.62 + 20 * lf.bud;
+        }
+        drawLeaf(pp.x, pp.y, ang, len, open, lf.budded ? 1 : 0, lf.side);
+      }
+      // ---- tip: a tiny searching bud
+      var tipP = tendrilPoint(tr, tr.len);
+      drawLeaf(tipP.x, tipP.y, atan2(tipP.ty, tipP.tx) + (ti % 2 === 0 ? 0.55 : -0.55), 10 + 4 * (ti % 3), 0.8, 1, 1);
+    }
+  }
+
+  function drawLeaf(x, y, ang, len, open, isBud, side) {
+    if (len < 3 || open <= 0.02) return;
+    var L = len * (0.55 + 0.45 * open);
+    var Wd = 0.275 * L * (0.65 + 0.35 * open);
+    var lt = lightAt(x, y);
+    var r0 = Math.round(48 + 38 * lt), g0 = Math.round(80 + 44 * lt), b0 = Math.round(28 + 18 * lt);
+    var r1 = Math.round(98 + 46 * lt), g1 = Math.round(132 + 40 * lt), b1 = Math.round(50 + 22 * lt);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    var gr = ctx.createLinearGradient(0, 0, L, 0);
+    gr.addColorStop(0, "rgb(" + r0 + "," + g0 + "," + b0 + ")");
+    gr.addColorStop(1, "rgb(" + r1 + "," + g1 + "," + b1 + ")");
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(L * 0.16, -Wd * 1.20, L * 0.62, -Wd * 0.95, L, 0);
+    ctx.bezierCurveTo(L * 0.62, Wd * 0.95, L * 0.16, Wd * 1.20, 0, 0);
+    ctx.closePath(); ctx.fill();
+    // midrib
+    ctx.beginPath(); ctx.moveTo(L * 0.04, 0); ctx.quadraticCurveTo(L * 0.5, Wd * 0.10 * side, L * 0.96, 0);
+    ctx.strokeStyle = "rgba(214,228,156," + (0.38 + 0.22 * lt).toFixed(2) + ")";
+    ctx.lineWidth = Math.max(0.6, L * 0.022);
+    ctx.stroke();
+    if (isBud) {
+      ctx.beginPath(); ctx.arc(L * 0.12, 0, Len0(L), 0, TAU);
+      ctx.fillStyle = "rgba(250,252,210,0.75)"; ctx.fill();
+    }
+    ctx.restore();
+  }
+  function Len0(L) { return Math.max(0.9, L * 0.05); }
+
+  function drawSpores() {
+    if (lvl >= 2) return;
+    ctx.fillStyle = "rgba(214,226,150,0.78)";
+    for (var i = 0; i < spores.length; i++) {
+      var s = spores[i];
+      var sz = 1.1 + 1.1 * clamp(s.speed / 5, 0, 1);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, sz, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function drawDrops() {
+    for (var i = 0; i < drops.length; i++) {
+      var d = drops[i];
+      // shadow
+      ctx.fillStyle = "rgba(16,14,12,0.30)";
+      ctx.beginPath(); ctx.ellipse(d.x - 2.4, d.y + 2.6, d.r * 0.95, d.r * 0.8, 0, 0, TAU); ctx.fill();
+      // body
+      var gr = ctx.createRadialGradient(d.x - d.r * 0.35, d.y - d.r * 0.4, d.r * 0.1, d.x, d.y, d.r);
+      gr.addColorStop(0, "rgba(255,255,255,0.95)");
+      gr.addColorStop(0.35, "rgba(226,238,232,0.55)");
+      gr.addColorStop(1, "rgba(120,140,132,0.32)");
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 0.88, d.r, 0, 0, TAU); ctx.fill();
+      // rim
+      ctx.strokeStyle = "rgba(240,250,246,0.55)"; ctx.lineWidth = 0.8; ctx.stroke();
+    }
+  }
+
+  function drawLightOverlays() {
+    // warm shaft of sun (screen) drifting with the sun
+    var a = 0.10 + 0.34 * sunPow;
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.translate(LX, LY); ctx.rotate(-0.55); ctx.scale(1.22, 0.72);
+    var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 440);
+    rg.addColorStop(0, "rgba(255,232,180," + a.toFixed(3) + ")");
+    rg.addColorStop(0.5, "rgba(255,224,162," + (a * 0.45).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(255,220,150,0)");
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 440, 0, TAU); ctx.fill();
+    ctx.restore();
+    // shade (multiply): stronger and cooler toward dawn; the far corner darkens first
+    var d = 1 - sunPow;
+    if (d > 0.02) {
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      var lg = ctx.createLinearGradient(LX + 240, LY + 70, LX - 520, LY + 880);
+      lg.addColorStop(0, "rgb(255,255,255)");
+      lg.addColorStop(1, "rgb(" + Math.round(255 - 110 * d) + "," + Math.round(255 - 96 * d) + "," + Math.round(255 - 66 * d) + ")");
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, UW, UH);
+      ctx.fillStyle = "rgb(" + Math.round(255 - 40 * d) + "," + Math.round(255 - 32 * d) + "," + Math.round(255 - 8 * d) + ")";
+      ctx.fillRect(0, 0, UW, UH);
+      ctx.restore();
+    }
+  }
+
+  // ============================================================ render
+  function render() {
+    if (!cw) return;
+    renderFieldCanvases();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(bgCanvas, 0, 0);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    // moisture & shade
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(darkC, 0, 0, UW, UH);
+    // wet sheen
+    ctx.globalCompositeOperation = "screen";
+    ctx.drawImage(sheenC, 0, 0, UW, UH);
+    // dynamic moss growth
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(mossC, 0, 0, UW, UH);
+    // tendrils: shadows first, then the living stems and leaves
+    drawTendrils(true);
+    drawTendrils(false);
+    drawSpores();
+    drawDrops();
+    drawLightOverlays();
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var windGain = null, windFilter = null, rainGain = null, droneGain = null, droneOsc = null;
+    var dripTimer = 1.5, tickTimer = 0.3, sweepGate = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      // noise buffer
+      var len = ac.sampleRate * 2;
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // soft wind (bandpassed noise, slow swell)
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      windFilter = ac.createBiquadFilter(); windFilter.type = "bandpass"; windFilter.frequency.value = 420; windFilter.Q.value = 0.7;
+      windGain = ac.createGain(); windGain.gain.value = 0.06;
+      w.connect(windFilter); windFilter.connect(windGain); windGain.connect(master); w.start();
+      // faint rain hiss (high band)
+      var r = ac.createBufferSource(); r.buffer = noiseBuf; r.loop = true;
+      var rf = ac.createBiquadFilter(); rf.type = "highpass"; rf.frequency.value = 3200;
+      rainGain = ac.createGain(); rainGain.gain.value = 0.012;
+      r.connect(rf); rf.connect(rainGain); rainGain.connect(master); r.start();
+      // low warm drone (the wall holding the day's warmth)
+      droneOsc = ac.createOscillator(); droneOsc.type = "sine"; droneOsc.frequency.value = 74;
+      droneGain = ac.createGain(); droneGain.gain.value = 0.02;
+      droneOsc.connect(droneGain); droneGain.connect(master); droneOsc.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function tickAmbience(dt, pow, moistSum) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      windGain.gain.setTargetAtTime(0.04 + 0.07 * (1 - pow), t, 0.4);
+      windFilter.frequency.setTargetAtTime(360 + 220 * pow, t, 0.6);
+      rainGain.gain.setTargetAtTime(0.004 + 0.014 * (1 - pow), t, 0.5);
+      droneGain.gain.setTargetAtTime(0.012 + 0.020 * pow, t, 0.5);
+      // after-rain drips falling into the wall, sparser in the sun
+      dripTimer -= dt;
+      if (dripTimer <= 0) {
+        dripTimer = (0.8 + Math.random() * 2.4) * (0.55 + 0.75 * pow);
+        var tt = ac.currentTime;
+        var o = ac.createOscillator(); o.type = "sine";
+        var f0 = 520 + Math.random() * 520;
+        o.frequency.setValueAtTime(f0, tt);
+        o.frequency.exponentialRampToValueAtTime(f0 * 0.45, tt + 0.07);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, tt);
+        g.gain.exponentialRampToValueAtTime(0.03 + 0.025 * Math.random(), tt + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.16);
+        o.connect(g); g.connect(master); o.start(tt); o.stop(tt + 0.18);
+      }
+      // soft rustle of growing tissue
+      tickTimer -= dt;
+      if (tickTimer <= 0) {
+        tickTimer = 0.25 + Math.random() * 1.1;
+        var tt2 = ac.currentTime;
+        var s = ac.createBufferSource(); s.buffer = noiseBuf;
+        s.playbackRate.value = 0.6 + Math.random() * 0.5;
+        var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 500 + Math.random() * 500; f.Q.value = 1.4;
+        var g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.0001, tt2);
+        g2.gain.exponentialRampToValueAtTime(0.012 + 0.012 * Math.random(), tt2 + 0.03);
+        g2.gain.exponentialRampToValueAtTime(0.0001, tt2 + 0.22);
+        s.connect(f); f.connect(g2); g2.connect(master);
+        s.start(tt2, Math.random() * 1.5, 0.26);
+      }
+    }
+    function sweep(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      if (sweepGate > t) return;
+      sweepGate = t + 0.12;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.3;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 520 + Math.random() * 420; f.Q.value = 1.0;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.05 * amount, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.20);
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.6, 0.24);
+    }
+    function plop() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      var f0 = 880 + Math.random() * 260;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f0 * 0.38, t + 0.10);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.13, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.18);
+    }
+    function sprout() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "triangle";
+      o.frequency.setValueAtTime(1180, t);
+      o.frequency.setValueAtTime(1560, t + 0.07);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.055, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.36);
+    }
+    function knock() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(104, t);
+      o.frequency.exponentialRampToValueAtTime(56, t + 0.24);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.38);
+    }
+    return { setOn: setOn, isOn: isOn, tickAmbience: tickAmbience, sweep: sweep, plop: plop, sprout: sprout, knock: knock };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  function levelScale() { return [1.0, 0.78, 0.62, 0.52][lvl] || 0.52; }
+  function applyLevel() {
+    var sc = levelScale();
+    var nw = Math.max(60, Math.round(NGW0 * sc)), nh = Math.max(80, Math.round(NGH0 * sc));
+    if (nw !== NGW || nh !== NGH) resampleGrid(nw, nh);
+  }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); render(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); render(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tickAmbience(dt, sunPow, 0);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    canvas.width = Math.max(2, Math.round(W * ratio));
+    canvas.height = Math.max(2, Math.round(H * ratio));
+    cw = canvas.width; chh = canvas.height;
+    k = cw / UW;
+    buildGrain();
+    paintBackground();
+    render();
+  }
+
+  function newWall() {
+    sunBase = 0.45; sunCur = 0.45; sunPow = 0.45;
+    charge = 0; ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    drops.length = 0; dropCount = 0; budCount = 0; dropTravel = 0;
+    simT = 0; sporeTurnAbs = 0;
+    lvl = 0; resScale = 1;
+    NGW = NGW0; NGH = NGH0;
+    allocGrid();
+    initFieldsFromFormulas();
+    initTendrils();
+    initSpores();
+    syncAxis();
+    render();
+    Sound.knock();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-first-tendril-over-the-fallen-wall.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true; charge = 0;
+    hideHint();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += Math.hypot(dx, dy);
+    handX = x; handY = y;
+    if (ptr.moved > 7) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 8) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    if (wasTap) spawnDrop(handX, handY);
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ SUNLIGHT slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function sunLabel(v) {
+    if (v < 0.24) return "dawn shade";
+    if (v < 0.72) return "after-rain sun";
+    return "noon sun";
+  }
+  function syncAxis() {
+    if (!knob) return;
+    knob.style.left = (sunBase * 100).toFixed(1) + "%";
+    axisVal.textContent = sunLabel(sunBase);
+    axis.setAttribute("aria-valuenow", Math.round(sunBase * 100));
+  }
+  function setSun(v) {
+    sunBase = clamp(v, 0, 1);
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = (e.clientX - r.left) / r.width;
+    setSun(f);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = sunBase;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setSun(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newWall);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ boot
+  NGW = NGW0; NGH = NGH0;
+  allocGrid();
+  initFieldsFromFormulas();
+  initTendrils();
+  initSpores();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simT = 0;
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiWall = {
+    state: function () {
+      var mSum = 0, mMax = 0, shSum = 0, gSum = 0, gMax = 0, capSum = 0, spdSum = 0;
+      for (var q = 0; q < NT; q++) {
+        mSum += moist[q]; if (moist[q] > mMax) mMax = moist[q];
+        shSum += shade[q];
+        gSum += moss[q]; if (moss[q] > gMax) gMax = moss[q];
+        capSum += mossCap[q];
+      }
+      for (var i = 0; i < spores.length; i++) spdSum += spores[i].speed;
+      var lenSum = 0, leafCount = 0, budOpen = 0, speedSum = 0, turnSum = 0;
+      for (var ti = 0; ti < TEN.length; ti++) {
+        lenSum += TEN[ti].len; leafCount += TEN[ti].leaves.length; speedSum += TEN[ti].speed; turnSum += TEN[ti].turnAbs;
+        for (var li = 0; li < TEN[ti].leaves.length; li++) { var lf = TEN[ti].leaves[li]; if (lf.budded) budOpen += (lf.bud || 0); }
+      }
+      var dy0 = drops.length ? drops[0].y : -1;
+      return {
+        t: simT, sunBase: sunBase, sunCur: sunCur, sunPow: sunPow, LX: LX, LY: LY,
+        moistureSum: mSum, moistureMax: mMax, shadeSum: shSum, mossSum: gSum, mossMax: gMax, mossCapSum: capSum,
+        sporeTurn: sporeTurnAbs, sporeSpeed: spdSum / Math.max(1, spores.length), spores: spores.length,
+        lenSum: lenSum, leafCount: leafCount, budCount: budCount, budOpenSum: budOpen,
+        tenSpeed: speedSum, tenTurn: turnSum,
+        dropCount: dropCount, drops: drops.length, dropY: dy0, dropTravel: dropTravel,
+        charge: charge, handX: handX, handY: handY, ptrDown: ptr.down, dragging: ptr.drag,
+        NGW: NGW, NGH: NGH, DPR: DPR, cw: cw, ch: chh, W: W, H: H, k: k,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs, raf: !!raf, sound: Sound.isOn(), lvl: lvl
+      };
+    },
+    reset: newWall,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setSun: setSun,
+    getSun: function () { return sunBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { spawnDrop(x, y); },
+    probe: function (x, y) {
+      var q = giAt(x, y);
+      var i = q % NGW, j = Math.floor(q / NGW);
+      return {
+        g: {
+          moist: moist[q], shade: shade[q], moss: moss[q], cap: mossCap[q], moss0: moss0[q],
+          cx: (i + 0.5) * (UW / NGW), cy: (j + 0.5) * (UH / NGH),
+          gi: i, gj: j, inside: !!insideG[q]
+        },
+        light: lightAt(x, y)
+      };
+    },
+    tendril: function (ti) {
+      var tr = TEN[ti];
+      var tip = tendrilPoint(tr, tr.len);
+      var nodes = [];
+      for (var li = 0; li < tr.leaves.length; li++) {
+        var lf = tr.leaves[li], pp = tendrilPoint(tr, lf.s);
+        nodes.push({ s: lf.s, x: pp.x, y: pp.y, budded: lf.budded, bud: lf.bud || 0 });
+      }
+      return { len: tr.len, maxLen: tr.maxLen, hx: tr.hx, hy: tr.hy, heading: tr.heading, speed: tr.speed, turnAbs: tr.turnAbs,
+        x: tip.x, y: tip.y, tx: tip.tx, ty: tip.ty, sway: swayOffset(tr, tr.len), leaves: tr.leaves.length, nodes: nodes };
+    },
+    spore: function (i) {
+      var s = spores[i];
+      return { x: s.x, y: s.y, h: s.h, speed: s.speed, moist: moistAt(s.x, s.y) };
+    },
+    drop: function (i) { var d = drops[i]; return d ? { x: d.x, y: d.y, r: d.r, age: d.age } : null; }
+  };
+})();
+</script>
+</body>
+</html>

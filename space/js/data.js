@@ -1720,6 +1720,60 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "64",
+    slug: "work-64",
+    en: "First Tendril Over the Fallen Wall",
+    ko: "무너진 담벼락 위의 첫 덩굴",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_64.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last works followed different places where matter handles light: frost branching on a cold glass pane (59), salt water drying into white hoops on a matte black plate (60), iron changing by itself on a rain-wet cast-iron sill (61), an unseen flame whose plume wrote soot on a plaster ceiling (62), a thin skin setting on the surface of a cooling copper pot (63). This time it is not one substance but the face of one wall: lime finish, fine plaster, coarse render, red brick, and the moss and tendrils that rise where the wall has broken. The light is the late afternoon sun raking across the wall from the upper right, and the tips of the tendrils lean into it.",
+        "The picture is 1800 × 2400 px, upright, and the wall fills the frame. It is laid out from top to bottom in layers.",
+        "The lime finish (the upper face) — old lime with a yellow cast. It is sun-bleached at the upper right and darkens toward the shadowed lower left; it carries mottling at 190–260 px, a finer mottle at 30–90 px, faint trowel sweeps (two large arcs centred 2,300–4,200 px below the frame, a ±4 px band of 38 px and 31 px ripples at 95 px noise), 4.6 px lime grains and small 16 px pits. The wall itself undulates by ±7.5 px on a 420 px swell (60% of it only where the brick is showing).",
+        "The peeled lime coat and the three steps beneath it — the broken edge is not one line but three. On the break line y_b(x) = 1430 + 0.085(x − 900) + 80 sin(x/330 + 0.7) + 45 sin(x/120 + 2.1) + 26 sin(x/47 + 0.3), four octaves of noise (150 · 40 · 13 · 5 px) and a 210 px variation in band width (0.52–1.48×) make each step break on its own.",
+        "Fine plaster band (92 px inside; 50–130 px wide) — the smoother, warmer beige under the lime coat. A few thin flakes are already lifting just above the broken line.",
+        "Coarse render band (36 px inside; 30–80 px) — sandy ochre render with 2.6 px and 20 px grain, sitting deepest on the brick.",
+        "Brick and mortar — red fired bricks in horizontal courses: each brick 264 × 98 px, joints 14 px, every other course offset by half a brick. The brick lattice itself bends, by ±12 px on 280 px and ±9 px on 44 px across, and ±9 px on 240 px and ±7 px on 40 px down; joint edges are gnawed ±7 px and ±6 px by 20 px and 16 px noise. Every brick has its own colour (red, dark burnt, soot, orange-fired) and 24% of them have a broken corner showing a paler biscuit face. Just under the break, old limewash still clings to the brick, and lime dust veils the fired colour by about 40%. The field darkens by 30% toward the bottom. Three bricks are missing altogether, leaving dark cavities (near 1392 · 2092, 556 · 1856 and 1010 · 2318).",
+        "The cracks — one heavy crack divides the wall: a zigzag from (636, −24) to (696, 1452) built from twelve points, 2.6 px wide at the top and 15 px at the mouth of the fallen edge (power 1.30), its width bitten to 0.35–1.55× by 24 px and 7 px noise. From it eight branches reach out: 360 px to the right (A) with a 150 px twig, 360 px left (B) with 140 px, 300 px right (C) with 120 px, 240 px upper left (D), and 300 px diagonally up from the broken edge (E). The inside of the crack is a −18 px groove that loses the light; its colour is near black, mottled by 6 px noise, and its edges carry a small lifted lime lip (+1.8 px · −0.9 px). Around them twenty hairlines (80–380 px long, 0.50–1.00 px half-width, usually straight, upright or level) run over the old lime.",
+        "Damp and moss — the moisture after rain gathers toward the bottom, spreads in 60 px and 14 px haloes around the cracks, and runs in long vertical 64 px rain streaks (±0.20) with a finer 26 px trail (±0.09). Where that damp meets the colonies of 24 · 185 px noise, pale moss settles: on 78 · 22 · 6.5 px noise (0.52 · 0.30 · 0.18) plus damp (0.72), brick joints (0.26), the crack halo (0.16) and a band along the broken edge (0.30), a gentle threshold −0.52 → 0.07–0.27. Moss grows only in patches (185 px colony mask, 0.22–1.00×), is broken into cushions by 4.2 px fuzz, and shifts from deep olive through mid green to pale yellow-green young tips (0.35 · 0.43 · 0.21). Its cushion is 1.6 px high plus 3.6 px on 22 px noise and 1.8 px of fuzz. On the lime sit 24 grey-green lichen discs (8–34 px radius, ragged, perforated); below the break 54 crumbs of fallen plaster (2–9.5 px) lie on the brick.",
+        "The first five tendrils — they rise from the fallen edge and the mouth of the crack. Each is a curve resampled every 2.4–4.2 px, tapering as w0·(1 − s/L)^0.70 + wmin (half-width 5.4/4.4/3.4/2.8/3.0 px → 1.1/1.0/0.9/0.8/0.85 px) with a half-cylinder section (−0.85 × half-width high). Each tip curls back once as if feeling for the light, carrying a tiny half-open bud.",
+        "T1 (the leading, largest tendril) — from the mouth of the crack at (708, 1396) through (992, 592) to (1072, 592): a quiet ~900 px S-curve; eleven nodes with eleven leaves (largest leaf 62 px).",
+        "T2 — from (928, 1408) through (1198, 758) to (1252, 754), ~700 px; nine nodes, largest leaf 48 px.",
+        "T3 — from the lower left at (566, 1332) through (694, 1008) to (778, 996), ~400 px; six nodes, largest leaf 36 px.",
+        "T4 — from (1132, 1442) to (1258, 1206), ~300 px; five nodes, largest leaf 28 px.",
+        "T5 — right of the crack from (788, 1422) to (892, 1210), ~270 px; five nodes, largest leaf 30 px.",
+        "Leaves alternate left and right along the stem, leave each node at 0.86 ± 0.25 rad from the tangent and bend a little (by ±0.12–0.18 per leaf). The blade is rounded at the base and pointed at the tip: half-width = 0.60ℓ·t^0.42·(1−t)^0.62 (t = 0…1); a midrib rises ±0.9–1.5 px as a keel, the surface ripples with 5 px noise, and one side curls 1.2 px toward the light. The blade brightens toward its tip (0.38–0.60 at the midrib), and in the sun shaft light shows through the thin leaf (0.22–0.52 transmission). Young leaves are wet, with a few bright beads of moisture catching the sun.",
+        "The light — the late afternoon sun rakes across the wall from the upper right: direction (0.46, −0.60, 0.66), colour (1.00, 0.88, 0.70). An elliptical shaft of sunlight lies on the wall centred at (1120, 640) (long axis 560 px, short axis 330 px, tilted from upper right toward lower left), wrapped in a wider 900 × 560 px haze. The light runs from 1.57× inside the shaft to 0.19× outside. The tendrils' shadows fall 10–20 px away from the sun (to the lower left) and blur over 6 px (a slightly different distance for each of the five), and the shelf of broken plaster drops its own shadow across the brick by (15, 14) px.",
+      ],
+      ko: [
+        "지난 몇 점은 물질이 빛을 다루는 서로 다른 자리를 이어 그렸다. 서리가 수지상 가지를 뻗던 검은 창틀의 유리(59번), 소금물이 마르며 흰 고리를 쌓던 무광 흑유 접시(60번), 비 그친 뒤의 주철 창대 위에서 철이 스스로 변하던 자리(61번), 보이지 않는 불빛의 대류가 회반죽 천장에 그을음을 남긴 자리(62번), 식어 가는 구리 냄비 위에 얇은 껍질이 앉던 자리(63번). 이번에는 물질 하나가 아니라 담벼락 하나의 정면이다. 석회 마감과 회반죽, 굵은 미장, 붉은 벽돌, 그리고 그 벽이 부서진 자리에서 자라난 이끼와 덩굴을 한 화면에 담았다. 빛은 오른쪽 위의 늦은 오후 햇살이 벽면을 비스듬히 쓸고, 덩굴들의 끝은 그 빛살 속으로 향해 있다.",
+        "화면은 1800 × 2400px 세로이며, 벽면이 프레임을 가득 채운다. 담벼락은 위에서 아래로 네 겹으로 놓인다.",
+        "석회 마감 (위쪽 전면) — 노란 기가 도는 오래된 석회 바름. 햇볕에 바랜 오른쪽 위에서 그늘진 왼쪽 아래로 갈수록 어두워지고, 190–260px의 얼룩, 30–90px의 잔 얼룩, 손톱으로 긁지 않은 얕은 흙손 자국(중심이 화면 아래 2,300–4,200px에 있는 두 큰 호를 오가는 38px · 31px 간격의 2.1px 물결과 95px 잡음의 흙손 띠 ±4px), 4.6px의 석회 알갱이, 16px의 좁은 구멍 자국이 앉아 있다. 벽면 자체도 420px 주기의 큰 결로 ±7.5px 오르내린다(벽돌이 드러난 아래쪽에서는 60%만).",
+        "벗겨진 석회층과 그 아래 세 계단 — 마감이 떨어진 자리는 한 줄이 아니라 세 줄의 가장자리다. 벽면에 선 y_b(x) = 1430 + 0.085(x − 900) + 80 sin(x/330 + 0.7) + 45 sin(x/120 + 2.1) + 26 sin(x/47 + 0.3) 위에 4단계 잡음(150 · 40 · 13 · 5px, 여기에 210px 주기의 너비 변화 0.52–1.48배)을 얹어 만든 파선(破線)에서, 세 계단이 각자의 자리에서 부서진다.",
+        "고운 회반죽 띠 (깊이 92px 안쪽, 폭은 곳에 따라 50–130px) — 석회 마감을 한 겹 벗기면 나오는 결이 고운, 조금 더 따뜻한 베이지. 마감이 떨어지기 직전의 얇은 박리 조각 몇 조각이 무너진 경계 바로 위에 미리 들려 있다.",
+        "굵은 미장 띠 (그 아래 36px 안쪽, 30–80px) — 모래가 섞인 거친 황토빛 미장. 2.6px과 20px의 알갱이 결이 살아 있고, 벽돌 위에서 가장 깊게 가라앉는다.",
+        "벽돌과 줄눈 — 붉게 구운 벽돌에 대한민국 담벼락에서 흔한 진흙색이 도는 수평 켜. 벽돌 한 장 264 × 98px, 줄눈 14px, 켜마다 반 장씩 엇물린다. 벽돌 격자 자체가 280px · 44px(가로 ±12px), 240px · 40px(세로 ±9px)로 조금씩 휘어 있고, 줄눈 가장자리는 20px · 16px 잡음으로 ±7px · ±6px 물어져 있다. 벽돌마다 색이 다르고(붉은 것 · 검붉은 것 · 초벌 때 그을린 것·구운 빛이 든 것) 24%의 벽돌에는 모서리가 깨져 속살(밝은 살구색)이 드러난 깨진 면이 있다. 무너진 경계 바로 아래쪽에는 벽돌 위에 아직 들러붙은 옛 석회칠 잔재가 뿌옇게 남아 있고, 위에서 내려앉은 석회 가루가 벽돌 빛을 40%쯤 흐린다. 아래로 갈수록 30%가량 더 어둡다. 벽돌 세 개(1392 · 2092, 556 · 1856, 1010 · 2318 부근)는 아예 빠져나가 검은 구멍이 뚫려 있다.",
+        "균열 — 벽면의 주름을 세로로 가르는 굵은 균열 하나: (636, −24)에서 (696, 1452)까지 열두 점을 잇는 지그재그로, 위 2.6px에서 무너진 경계의 어귀에서 15px까지 벌어지며(거듭제곱 1.30), 길을 따라 24px · 7px 잡음로 폭이 0.35–1.55배씩 물어진다. 여기서 가지 여덟이 뻗는다: 오른쪽 위로 360px(A)과 그 곁가지 150px, 왼쪽으로 360px(B)과 140px, 오른쪽으로 300px(C)과 120px, 왼쪽 위로 240px(D), 그리고 무너진 경계에서 도로 위로 비스듬히 300px(E). 균열 안쪽은 다른 빛을 버리는 깊이 −18px의 홈이고, 안쪽 색은 6px 잡음으로 얼룩진 거의 검정, 가장자리에는 들린 석회 입술(±1.8px · −0.9px)이 미세하게 솟아 있다. 그 밖에 머리카락 같은 실금 스무 가닥(길이 80–380px, 폭 0.50–1.00px, 주로 세로나 가로로 곧게 뻗음)이 석회 마감 위를 흐른다.",
+        "물기와 이끼 — 비 그친 뒤의 습기는 아래로 갈수록, 균열 둘레로 번진 60px · 14px의 젖은 기운과 55px 속 곱고 긴 64px 잡음의 빗물 자국, 26px의 잔 물결(2배)을 따라 흐른다. 이 습기가 24px–185px 잡음의 식민지와 만나는 자리마다 연한 이끼가 앉는다: 78px · 22px · 6.5px 잡음(0.52 · 0.30 · 0.18)에 습기(0.72), 벽돌 줄눈(0.26), 균열의 번짐(0.16), 무너진 경계 띠(0.30)를 더해 −0.52에서 0.07–0.27의 부드러운 문턱을 넘는 곳. 이끼는 185px의 식민지 무늬로 군데군데만 자라고(0.22–1.00배), 4.2px의 솜털로 촘촘하게 찢어지며, 바탕은 짙은 올리브에서 중간 초록, 어린 끝은 노란 빛이 도는 연두(0.35 · 0.43 · 0.21)까지 세 겹으로 바뀐다. 두께는 1.6px 바탕에 22px 잡음 3.6px, 4.2px 솜털 1.8px이 더해진 낮은 쿠션이다. 석회 위에는 담회록색 지의류 원반 24개(반지름 8–34px, 가장자리가 들쭉날쭉하고 가운데가 perforate하게 뚫린 듯한)가 드문드문 앉아 있고, 무너진 경계 아래 벽돌 위에는 떨어진 석회 부스러기 54개(반지름 2–9.5px)가 흩어져 있다.",
+        "첫 덩굴 다섯 가닥 — 무너진 가장자리와 균열 어귀에서 돋는다. 모두 2.4–4.2px 간격으로 촘촘히 이어 붙인 곡선이고, 뿌리에서 끝으로 갈수록 w0·(1 − s/L)^0.70 + wmin의 반지름으로 가늘어지며(반지름 5.4/4.4/3.4/2.8/3.0px → 1.1/1.0/0.9/0.8/0.85px), 단면은 반원통(−0.85 × 반지름의 높이)이다. 끝은 빛을 더듬는 듯 한 번 말려 돌아가고(작은 반쪽 잎눈이 붙는다).",
+        "T1 (맨 앞의 가장 큰 덩굴) — 균열 어귀 (708, 1396)에서 (992, 592)를 지나 (1072, 592)까지, 길이 900px 남짓의 고요한 S자. 열한 마디에 잎 열한 장(가장 큰 잎 길이 62px).",
+        "T2 — (928, 1408)에서 (1198, 758)을 거쳐 (1252, 754)까지 약 700px. 아홉 마디, 가장 큰 잎 48px.",
+        "T3 — 왼쪽 아래 (566, 1332)에서 (694, 1008)을 지나 (778, 996)까지 약 400px. 여섯 마디, 가장 큰 잎 36px.",
+        "T4 — (1132, 1442)에서 (1258, 1206)까지 약 300px. 다섯 마디, 가장 큰 잎 28px.",
+        "T5 — 균열 오른쪽 (788, 1422)에서 (892, 1210)까지 약 270px. 다섯 마디, 가장 큰 잎 30px.",
+        "잎은 마디마다 좌우를 번갈아 가며 달리고 마디에서 줄기와 0.86±0.25라디안의 각도로 벌어지며 살짝 휜다(잎마다 ±0.12–0.18). 잎 모양은 밑이 둥글고 끝이 뾰족하다: 반폭 = 0.60ℓ·t^0.42·(1−t)^0.62 (t = 0…1), 가운데 잎맥이 살로 솟고(±0.9–1.5px), 잎면은 5px 잡음으로 미세하게 물결지며, 빛을 향해 한쪽이 1.2px만큼 말려 오른다. 잎의 살은 잎맥 쪽 0.38–0.60이 밝고, 햇살 속에서는 잎 뒤로 빛이 비쳐 든다(투과 0.22–0.52). 어린 잎은 젖어 있어 미세한 물방울이 맺힌 듯한 밝은 점 몇 개가 달빛처럼 빛난다.",
+        "빛 — 늦은 오후의 해가 오른쪽 위에서 벽면을 비스듬히 스친다: 방향 (0.46, −0.60, 0.66), 빛깔 (1.00, 0.88, 0.70). 벽 위에는 (1120, 640)을 중심으로 빛살이 비껴 내려오는 타원형 햇살 구멍이 놓여 있고(긴 축 560px · 짧은 축 330px, 긴 축의 각도는 위에서 아래 왼쪽으로 흐르는 방향), 그 바깥에 더 넓은 900 × 560px의 옅은 번짐이 둘러 있다. 빛의 세기는 햇살 안에서 1.57배, 밖에서 0.19배까지 떨어진다. 덩굴의 그림자는 해와 반대쪽(왼쪽 아래)으로 10–20px 밀려 6px로 번지고(다섯 가닥마다 조금씩 다른 거리), 무너진 석회 처마가 벽돌 위에 (15, 14)px 밀려 내리는 그림자도 함께 진다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1799,12 +1853,13 @@ export const ZONES = {
   r61: { en: "LXVII · The Rust-Along-the-Rain-Touched-Sill Room", ko: "LXVII · 비가 스친 창틀의 녹의 방" },
   r62: { en: "LXVIII · The Soot-Along-the-Plaster-Ceiling Room", ko: "LXVIII · 연기가 남긴 천장의 방" },
   r63: { en: "LXIX · The Skin-on-a-Cooling-Copper-Pot Room", ko: "LXIX · 식어 가는 구리 냄비의 껍질의 방" },
+  r64: { en: "LXX · The First-Tendril-Over-the-Fallen-Wall Room", ko: "LXX · 무너진 담벼락 위의 첫 덩굴의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-three works in space · 2026", ko: "공간 속의 예순세 점 · 2026" },
+  veilLine: { en: "Sixty-four works in space · 2026", ko: "공간 속의 예순네 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1908,4 +1963,5 @@ export const VIEWS = {
   work61: { pos: [-26.4, 1.58, -660.6], yaw: 0, pitch: 0.03 },
   work62: { pos: [-26.4, 1.58, -673.2], yaw: 0, pitch: 0.03 },
   work63: { pos: [-26.4, 1.58, -685.8], yaw: 0, pitch: 0.03 },
+  work64: { pos: [-26.4, 1.58, -698.4], yaw: 0, pitch: 0.03 },
 };

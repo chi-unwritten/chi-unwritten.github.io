@@ -4161,6 +4161,476 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 64 wall painting */
+// The side walls of room LXX are painted in the shader itself: the front of an old lime-plastered brick wall after
+// rain. A deep zigzag crack comes down from the top and stops where the lower wall has fallen away in ragged steps —
+// the peeled lime finish, a band of fine warm plaster, the coarse sandy render, and the red brick courses, three
+// bricks missing to dark cavities, chips of broken corner and old limewash clinging under the break. Pale young moss
+// creeps along the damp mortar joints and around the mouth of the crack, grey-green lichen discs sit on the lime,
+// twenty hairlines and eight branches wander across it, crumbs of fallen plaster lie scattered on the brick, and from
+// the fallen edge five young tendrils climb toward the shaft of late afternoon sunlight at the upper right — stems,
+// alternating leaves with a pale midrib and a bead of dew on the young buds — their shadows falling to the lower left.
+
+function firstTendrilWallMaterial() {
+  // room 64 — the first tendril over the fallen wall: lime finish, three exposed steps, red brick, cracks, damp, moss, lichen, five tendrils and their leaves, sun shaft.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm3(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
+float zig(float t){ return abs(fract(t) * 2.0 - 1.0) * 2.0 - 1.0; }
+
+const float PI = 3.14159265;
+// one world unit ≈ 294 artwork pixels (1800 × 2400 plate) — every feature below is scaled to this
+const float BW = 0.90;      // brick length (264 px)
+const float BH = 0.335;     // brick course height (98 px + joint 14 px)
+const float JW = 0.030;     // half of the 14 px mortar joint
+const float YTOP = 2.70;
+
+// the broken edge: y of the fallen plaster line (lime above; plaster band, render band, brick below)
+float breakY(float x){
+  return -0.34 - 0.030 * x + 0.235 * sin(0.89 * x + 3.40) + 0.130 * sin(2.45 * x + 7.50) + 0.070 * sin(6.25 * x + 0.50);
+}
+// the heavy zigzag crack — x as a function of y, from the top of the wall down to the break
+float crackX(float y){
+  return -1.62 + 0.035 * (YTOP - y) + 0.255 * zig(y * 1.02 + 0.15) + 0.095 * zig(y * 2.35 + 0.55) + 0.040 * sin(y * 13.0 + 0.7);
+}
+
+// distance to a quadratic Bezier sampled in twelve straight pieces: (distance, t along, signed sideways offset)
+vec3 quadD(vec2 p, vec2 A, vec2 B, vec2 C){
+  vec3 best = vec3(1e3, 0.0, 0.0);
+  vec2 qa = A;
+  for (int i = 0; i < 12; i++) {
+    float t0 = float(i) / 12.0, t1 = float(i + 1) / 12.0;
+    float u1 = 1.0 - t1;
+    vec2 qb = u1 * u1 * A + 2.0 * u1 * t1 * B + t1 * t1 * C;
+    vec2 ba = qb - qa, pa = p - qa;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    float d = length(pa - ba * h);
+    if (d < best.x) {
+      best.x = d; best.y = mix(t0, t1, h);
+      vec2 tg = normalize(ba + vec2(1e-6, 0.0));
+      best.z = dot(pa - ba * h, vec2(-tg.y, tg.x));
+    }
+    qa = qb;
+  }
+  return best;
+}
+vec2 qbez(vec2 A, vec2 B, vec2 C, float t){ float u = 1.0 - t; return u * u * A + 2.0 * u * t * B + t * t * C; }
+vec2 qtan(vec2 A, vec2 B, vec2 C, float t){ return normalize(2.0 * (1.0 - t) * (B - A) + 2.0 * t * (C - B) + vec2(1e-5, 0.0)); }
+
+// a branch from the crack: quadratic, tapered
+float branchM(vec2 p, vec2 A, vec2 B, vec2 C, float w0, float w1){
+  vec3 q = quadD(p, A, B, C);
+  float w = mix(w0, w1, q.y);
+  return 1.0 - ss(w * 0.45, w + 0.006, q.x);
+}
+
+// shared light for the tendrils (set in main)
+float gSun, gBeam, gHaze;
+
+// one tendril: stem, alternating leaves, midribs, dew. res = (stem, leaf, rib, dew); lcol = accumulated leaf colour
+void tendril(vec2 p, vec2 A, vec2 B, vec2 C, float w0, float wmin, float leafMax, float nLeaves, float seed, inout vec4 res, inout vec3 lcol){
+  vec3 q = quadD(p, A, B, C);
+  float t = q.y;
+  float rad = (w0 - wmin) * pow(max(1.0 - t, 0.0), 0.70) + wmin;
+  float stem = (1.0 - ss(rad * 0.72, rad * 1.18, q.x)) * ss(-0.004, 0.010, t);
+  res.x = max(res.x, stem * (0.72 + 0.28 * clamp(q.z / max(rad, 1e-4), -1.0, 1.0)));
+
+  for (int i = 0; i < 11; i++) {
+    if (float(i) >= nLeaves) break;
+    float fi = float(i);
+    float lt = mix(0.10, 0.95, (fi + 0.5) / nLeaves) + 0.014 * sin(seed * 7.0 + fi * 2.3);
+    lt = clamp(lt, 0.02, 0.985);
+    vec2 Q = qbez(A, B, C, lt);
+    vec2 tg = qtan(A, B, C, lt);
+    float side = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;
+    float ang = side * (0.86 + 0.22 * sin(seed * 3.1 + fi * 1.7));
+    vec2 dir = rot2(tg, ang);
+    float ell = leafMax * (0.42 + 0.58 * ss(0.06, 0.52, lt)) * (0.86 + 0.14 * sin(fi * 2.1 + seed));
+    vec2 d = p - Q;
+    float s = dot(d, dir) / ell;
+    float nx = dot(d, vec2(-dir.y, dir.x));
+    nx -= 0.20 * ell * s * s * side;         // gentle bend along the blade
+    float sc = clamp(s, 0.0, 1.0);
+    float hw = 0.60 * ell * pow(sc, 0.42) * pow(max(1.0 - sc, 0.0), 0.62);
+    float inside = step(0.0, s) * step(s, 1.0);
+    float leaf = inside * (1.0 - ss(hw * 0.78, hw * 1.06 + 1e-5, abs(nx)));
+    float rib = inside * gs(nx, max(hw * 0.17, 0.0018)) * ss(0.05, 0.30, sc) * ss(1.0, 0.72, sc);
+    float nl = abs(nx) / max(hw, 1e-4);
+    float lean = 0.5 + 0.5 * sign(nx) * side;    // which half turns toward the light
+    // leaf colour: dark green at the base → light green at the tip; one half catches the sun
+    vec3 lc = mix(vec3(0.095, 0.185, 0.045), vec3(0.270, 0.400, 0.105), sc);
+    lc *= (0.58 + 0.20 * lean) + (0.52 + 0.30 * lean) * gSun;
+    lc *= 0.86 + 0.28 * ss(0.15, 0.75, sc);
+    lc *= 1.0 + 0.55 * rib;
+    lc += vec3(0.50, 0.58, 0.20) * (0.42 * gBeam + 0.10 * gHaze) * ss(0.05, 0.9, sc);
+    lc *= 0.90 + 0.20 * vn(p * 130.0 + fi);       // 3–5 px leaf texture
+    float lcov = clamp(leaf * (0.72 + 0.28 * lean) * 1.5, 0.0, 1.0);
+    res.y = max(res.y, lcov);
+    res.z = max(res.z, rib * leaf);
+    lcol = mix(lcol, lc, lcov);
+
+    // a bead of dew on some of the young leaves
+    float hb = h21(vec2(seed + 4.1, fi * 3.7 + 1.0));
+    if (hb > 0.55 && inside > 0.5) {
+      float sb = 0.32 + 0.36 * fract(hb * 7.3);
+      float nb = (h21(vec2(seed + fi, 2.2)) - 0.5) * 1.1 * hw;
+      float r0 = 0.010 + 0.008 * fract(hb * 13.1);
+      vec2 dd = vec2((s - sb) * ell, nx - nb);
+      float bead = 1.0 - ss(r0 * 0.55, r0 * 1.25, length(dd));
+      res.w = max(res.w, bead * leaf);
+    }
+  }
+}
+
+// all five tendrils: res = (stem, leaf, rib, dew), lcol = leaf colour
+void tendrilField(vec2 p, out vec4 res, out vec3 lcol){
+  res = vec4(0.0); lcol = vec3(0.0);
+  // T1 — the leading, largest tendril, a quiet S climbing from the crack mouth into the sun
+  tendril(p, vec2(-1.50, -0.42), vec2(1.30, 2.30), vec2(1.20, 1.32), 0.0185, 0.0038, 0.215, 11.0, 1.7, res, lcol);
+  // T2 — from the fallen edge right of the crack, up into the sun
+  tendril(p, vec2(0.19, -0.47), vec2(2.75, 1.715), vec2(2.39, 1.00), 0.0150, 0.0035, 0.165, 9.0, 3.3, res, lcol);
+  // T3 — a small one from the lower left
+  tendril(p, vec2(-2.26, -0.30), vec2(-1.255, 0.78), vec2(-0.83, 0.46), 0.0115, 0.0031, 0.125, 6.0, 5.1, res, lcol);
+  // T4 — low, near the right
+  tendril(p, vec2(1.57, -0.54), vec2(2.10, -0.365), vec2(2.43, -0.01), 0.0095, 0.0028, 0.097, 5.0, 7.9, res, lcol);
+  // T5 — right of the crack mouth
+  tendril(p, vec2(-0.76, -0.50), vec2(-0.435, -0.30), vec2(-0.05, -0.02), 0.0100, 0.0029, 0.103, 5.0, 9.4, res, lcol);
+}
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float x = p.x, y = p.y;
+
+  // ================================================================== noise fields
+  float nFine = vn(p * 62.0);
+  float nPore = vn(p * 18.0 + 1.3);
+  float nMed  = fbm3(p * 5.0 + 2.0);
+  float nBig  = fbm3(p * 1.25 + 5.0);
+  float gB    = fbm3(p * 0.42 + 9.0);
+  float pm    = fbm3(p * 0.85 + vec2(3.0, 1.0));
+
+  // ================================================================== the broken edge and the three steps
+  float yb = breakY(x);
+  yb += 0.030 * (vn(vec2(x * 6.5, 1.7)) - 0.5) + 0.016 * (vn(vec2(x * 17.0, 4.1)) - 0.5);
+  float bw = mix(0.52, 1.48, 0.5 + 0.5 * sin(x * 1.45 + 0.7));
+  bw *= 0.85 + 0.30 * vn(vec2(x * 1.3, 7.7));
+  float d1 = 0.185 * bw;                        // fine plaster band
+  float d2 = d1 + 0.082 * bw;                   // coarse render band beneath it
+  float y1 = yb - d1, y2 = yb - d2;
+  y1 += 0.022 * (vn(vec2(x * 11.0, 2.2)) - 0.5);
+  y2 += 0.020 * (vn(vec2(x * 10.0, 5.5)) - 0.5);
+  float mLime   = 1.0 - ss(yb + 0.006, yb - 0.006, y);
+  float mFine   = ss(yb + 0.006, yb - 0.006, y) * ss(y1 - 0.008, y1 + 0.008, y);
+  float mCoarse = ss(y1 + 0.006, y1 - 0.006, y) * ss(y2 - 0.008, y2 + 0.008, y);
+  float mBrick  = ss(y2 + 0.008, y2 - 0.008, y);
+
+  // ================================================================== light: late afternoon sun from the upper right
+  vec2 sc = vec2(1.55, 1.28);
+  vec2 sp = rot2(p - sc, 0.86);                       // long axis runs upper-right to lower-left
+  float e1 = length(vec2(sp.x / 0.99, sp.y / 0.60));
+  float beam = exp(-pow(e1 * e1, 1.2));
+  float e2 = length(vec2(sp.x / 1.75, sp.y / 1.10));
+  float haze = exp(-e2 * e2 * 1.15);
+  // the broad warmer glow of the late afternoon upper right
+  vec2 gp = (p - vec2(2.05, 1.65)) / vec2(3.30, 2.10);
+  float gd = length(gp);
+  float glow = ss(1.06, 0.72, gd);
+  float sun = 0.74 + 0.32 * glow + 0.10 * beam + 0.04 * haze;
+  // the far shadow corner at the upper left falls away
+  float nproj = 0.46 * (x - 1.55) - 0.60 * (y - 1.28);
+  sun *= 1.0 - 0.42 * ss(2.6, 4.2, -nproj);
+
+  // ================================================================== the old lime finish
+  vec3 lime = vec3(0.960, 0.905, 0.795);
+  lime *= 0.91 + 0.18 * nBig;
+  lime *= 0.94 + 0.12 * nMed;
+  lime *= 0.95 + 0.10 * (nFine - 0.5);
+  // trowel sweeps — great arcs centred far below the frame
+  float trR = length(vec2(x * 0.95, y + 9.5));
+  float trArc = sin(trR * 17.0 + 1.3 * sin(x * 0.9 + 0.4));
+  float trBand = vn(vec2(trR * 1.55, 3.0));
+  lime *= 0.978 + 0.044 * trArc * (0.35 + 0.65 * trBand);
+  float trR2 = length(vec2(x * 0.9 + 0.7, y + 6.4));
+  lime *= 0.988 + 0.024 * sin(trR2 * 22.0 + 0.8 * sin(x * 1.3));
+  // lime grains and small pits (16 px)
+  lime *= 0.93 + 0.14 * (nFine - 0.5) + 0.09 * (vn(p * 110.0) - 0.5);
+  // the stucco relief: fine bumps lit from the upper right, embossed by a small offset
+  float st1 = vn(p * 26.0 + 6.0) * 0.65 + vn(p * 54.0 + 2.0) * 0.35;
+  float st2 = vn((p + vec2(0.014, -0.014)) * 26.0 + 6.0) * 0.65 + vn((p + vec2(0.014, -0.014)) * 54.0 + 2.0) * 0.35;
+  lime *= 1.0 + 0.55 * (st1 - st2) * (0.45 + 0.55 * glow);
+  float st3 = fbm3(p * 5.5 + 14.0);
+  float st4 = fbm3((p + vec2(0.022, -0.022)) * 5.5 + 14.0);
+  lime *= 1.0 + 0.55 * (st3 - st4);
+  float pit = ss(0.80, 0.94, nPore) * ss(0.50, 0.72, vn(p * 6.3 + 2.0));
+  lime *= 1.0 - 0.24 * pit;
+  // faint grey-green age stains
+  float age = ss(0.50, 0.80, fbm3(p * 0.45 + 12.0));
+  lime = mix(lime, lime * vec3(0.86, 0.90, 0.82), 0.38 * age);
+
+  // ================================================================== the fine plaster band
+  vec3 fine = vec3(0.86, 0.775, 0.575);
+  fine *= 0.92 + 0.16 * fbm3(p * 5.5 + 4.0);
+  fine *= 0.95 + 0.10 * (nFine - 0.5);
+  fine *= 1.0 - 0.12 * ss(0.6, 0.9, nPore);
+  fine *= 0.86 + 0.24 * vn(p * 3.3 + 8.0);
+
+  // ================================================================== the coarse sandy render
+  vec3 rend = vec3(0.60, 0.47, 0.285);
+  rend *= 0.86 + 0.28 * fbm3(p * 1.6 + 8.0);
+  rend *= 0.84 + 0.30 * vn(p * 15.0 + 1.0);            // 20 px coarse grain
+  rend *= 0.88 + 0.24 * (vn(p * 110.0 + 4.0) - 0.5);   // 2.6 px sand grain
+
+  // ================================================================== the red brick courses
+  float xw = x + 0.035 * sin(y * 2.2 + 0.5) + 0.014 * sin(y * 5.3 + 1.0);
+  float yw = y + 0.026 * sin(x * 1.9 + 0.3) + 0.014 * sin(x * 4.1 + 1.7);
+  float row = floor(yw / BH);
+  float xo = xw + mod(row + 80.0, 2.0) * 0.5 * BW + 0.12 * (h21(vec2(row, 7.0)) - 0.5);
+  float colI = floor(xo / BW);
+  float fx = xo / BW - colI;
+  float fy = yw / BH - row;
+  vec2 bid = vec2(colI, row);
+  float jx = min(fx, 1.0 - fx) * BW;
+  float jy = min(fy, 1.0 - fy) * BH;
+  float gn = 0.010 * (vn(vec2(x * 22.0, y * 16.0)) - 0.5) * 2.0;
+  float jd = min(jx, jy) + gn;
+  float joint = 1.0 - ss(JW * 0.45, JW * 1.05, jd);
+
+  // one brick, its own colour
+  float hb = h21(bid + vec2(3.7, 9.1));
+  float hc = h21(bid + vec2(11.3, 2.9));
+  vec3 bcol = vec3(0.600, 0.295, 0.155);
+  if (hb > 0.28 && hb < 0.54) bcol = vec3(0.430, 0.200, 0.115);
+  else if (hb >= 0.54 && hb < 0.72) bcol = vec3(0.330, 0.195, 0.130);
+  else if (hb >= 0.72 && hb < 0.87) bcol = vec3(0.690, 0.335, 0.160);
+  else if (hb >= 0.87) bcol = vec3(0.510, 0.260, 0.150);
+  bcol *= 0.72 + 0.52 * h21(bid + vec2(5.9, 1.3));
+  bcol *= 0.84 + 0.32 * (vn(p * 80.0) - 0.5);
+  bcol *= 0.82 + 0.36 * fbm3(p * 3.5 + 2.0);
+  bcol *= 1.0 + 0.12 * ss(0.62, 1.0, fy) - 0.12 * ss(0.36, 0.0, fy);
+  // a broken corner on almost a quarter of the bricks — pale biscuit face showing
+  float chip = 0.0;
+  if (hc < 0.24) {
+    float cx0 = h21(bid + vec2(8.1, 4.4)) < 0.5 ? 0.0 : 1.0;
+    float cy0 = h21(bid + vec2(2.3, 6.6)) < 0.5 ? 0.0 : 1.0;
+    vec2 cq = vec2((fx - cx0) * BW, (fy - cy0) * BH);
+    float cd = length(vec2(cq.x / 0.26, cq.y / 0.115)) + 0.30 * (vn(p * 42.0) - 0.5);
+    chip = 1.0 - ss(0.78, 1.02, cd);
+  }
+  vec3 chipCol = vec3(0.80, 0.62, 0.43) * (0.86 + 0.28 * vn(p * 70.0));
+  bcol = mix(bcol, chipCol, chip * 0.92);
+
+  // mortar joints
+  vec3 jcol = vec3(0.33, 0.275, 0.205) * (0.80 + 0.36 * vn(p * 90.0)) * (0.90 + 0.16 * fbm3(p * 5.0 + 6.0));
+  vec3 brick = mix(bcol, jcol, joint);
+  // the brick sits proud of its mortar: a soft dark seam against the joint
+  brick *= 1.0 - 0.30 * ss(JW * 1.0, JW * 1.9, jd) * (1.0 - ss(JW * 1.9, JW * 3.2, jd));
+  // three bricks missing altogether — dark cavities
+  float hole = 0.0;
+  {
+    float hd = max(abs(x - 3.33) - (BW * 0.5 - JW * 0.8), abs(y + 2.02) - (BH * 0.5 - JW * 0.6));
+    hole = max(hole, ss(0.016, -0.016, hd));
+    hd = max(abs(x + 2.33) - (BW * 0.5 - JW * 0.8), abs(y + 1.52) - (BH * 0.5 - JW * 0.6));
+    hole = max(hole, ss(0.016, -0.016, hd));
+    hd = max(abs(x - 0.75) - (BW * 0.5 - JW * 0.8), abs(y + 2.52) - (BH * 0.5 - JW * 0.6));
+    hole = max(hole, ss(0.016, -0.016, hd));
+  }
+  // old limewash clinging just under the break, and lime dust veiling the brick
+  float lw = ss(y2 - 0.26, y2 - 0.03, y) * (0.42 + 0.36 * vn(vec2(x * 7.0, y * 3.0)));
+  brick = mix(brick, vec3(0.72, 0.66, 0.53), lw * 0.50 * (1.0 - 0.6 * joint));
+  float dust = 0.40 * gs(max(y - y2, 0.0), 0.36);
+  brick = mix(brick, vec3(0.70, 0.655, 0.55), dust);
+  brick *= 0.55 + 0.45 * ss(-2.72, -0.55, y);
+
+  // ================================================================== assemble the wall's albedo
+  vec3 alb = lime;
+  alb = mix(alb, fine, mFine);
+  alb = mix(alb, rend, mCoarse);
+  alb = mix(alb, brick, mBrick);
+  // the step edges: a thin dark line where each layer sits on the next, a lifted pale lip just above
+  float se0 = gs(y - yb, 0.013), se1 = gs(y - y1, 0.012), se2 = gs(y - y2, 0.012);
+  alb *= 1.0 - 0.36 * se0 - 0.32 * se1 - 0.28 * se2;
+  alb *= 1.0 + 0.12 * gs(y - (yb + 0.018), 0.016) + 0.09 * gs(y - (y1 + 0.017), 0.013) + 0.07 * gs(y - (y2 + 0.017), 0.013);
+  // the broken shelf drops its shadow across the brick just under it (to the lower left)
+  alb *= 1.0 - 0.32 * ss(y2 + 0.025, y2 - 0.04, y) * ss(y2 - 0.14, y2 - 0.03, y) * mBrick;
+
+  vec3 col = alb * sun;
+  // the coolest shade leans a touch blue
+  col = mix(col * vec3(0.95, 0.985, 1.045), col, ss(0.70, 0.95, sun));
+
+  // ================================================================== the heavy zigzag crack and its branches
+  float yc = clamp(y, yb - 0.03, YTOP);
+  float cx = crackX(yc);
+  float cxd = (crackX(yc + 0.05) - crackX(yc - 0.05)) / 0.10;
+  float dM = abs(x - cx) / sqrt(1.0 + cxd * cxd);
+  dM += length(vec2(max(y - YTOP, 0.0), max((yb - 0.03) - y, 0.0)));
+  float tM = clamp((YTOP - y) / max(YTOP - yb, 0.1), 0.0, 1.0);
+  float wM = 0.0055 + 0.021 * pow(tM, 1.30);
+  wM *= 0.70 + 0.86 * vn(vec2(y * 9.0, 2.0)) * (0.80 + 0.40 * vn(vec2(y * 34.0, 5.0)));
+  float crackM = 1.0 - ss(wM * 0.40, wM * 1.25, dM);
+  float crackHalo = gs(dM, 0.055);
+
+  // eight branches reaching out from the crack
+  float CM = crackM;
+  vec2 a1 = vec2(crackX(1.72), 1.72);
+  vec2 a2 = a1 + vec2(0.95, 0.62); vec2 a3 = a1 + vec2(0.30, 0.20);
+  CM = max(CM, branchM(p, a1, a1 + vec2(0.36, 0.36), a2, 0.0060, 0.0022));
+  vec2 t1 = qbez(a1, a1 + vec2(0.36, 0.36), a2, 0.52);
+  CM = max(CM, branchM(p, t1, t1 + vec2(0.12, 0.22), t1 + vec2(0.30, 0.28), 0.0042, 0.0018));
+  vec2 b1 = vec2(crackX(0.98), 0.98);
+  vec2 b2 = b1 + vec2(-0.92, -0.12); vec2 b3 = b1 + vec2(-0.30, 0.10);
+  CM = max(CM, branchM(p, b1, b3, b2, 0.0060, 0.0022));
+  vec2 u1 = qbez(b1, b3, b2, 0.46);
+  CM = max(CM, branchM(p, u1, u1 + vec2(-0.16, 0.16), u1 + vec2(-0.32, 0.22), 0.0042, 0.0018));
+  vec2 c1 = vec2(crackX(0.32), 0.32);
+  vec2 c2 = c1 + vec2(0.80, 0.16); vec2 c3 = c1 + vec2(0.26, -0.06);
+  CM = max(CM, branchM(p, c1, c3, c2, 0.0055, 0.0022));
+  vec2 v1 = qbez(c1, c3, c2, 0.50);
+  CM = max(CM, branchM(p, v1, v1 + vec2(0.14, -0.20), v1 + vec2(0.30, -0.30), 0.0040, 0.0018));
+  vec2 d1p = vec2(crackX(2.10), 2.10);
+  CM = max(CM, branchM(p, d1p, d1p + vec2(-0.18, 0.26), d1p + vec2(-0.52, 0.42), 0.0055, 0.0022));
+  vec2 e1p = vec2(crackX(yb + 0.02) + 0.10, yb + 0.02);
+  CM = max(CM, branchM(p, e1p, e1p + vec2(0.28, 0.34), e1p + vec2(0.68, 0.52), 0.0050, 0.0022));
+
+  // twenty hairline cracks, mostly on the left and upper lime
+  float HM = 0.0;
+  for (int i = 0; i < 20; i++) {
+    float fi = float(i);
+    float h1 = h21(vec2(fi, 1.3)), h2 = h21(vec2(fi, 7.7)), h3 = h21(vec2(fi, 4.1));
+    vec2 s0 = vec2(mix(-5.9, 4.2, h1) - 1.0 * step(0.72, h1), mix(-0.1, 2.55, h2));
+    if (s0.y < breakY(s0.x) + 0.10) s0.y = breakY(s0.x) + 0.10 + 0.25 * h2;
+    float ang = h3 < 0.62 ? (1.5708 + (h3 - 0.31) * 1.7) : ((h3 - 0.81) * 2.4);
+    float L = mix(0.28, 1.30, h21(vec2(fi, 9.2)));
+    vec2 dir = vec2(cos(ang), sin(ang));
+    vec2 q = p - s0;
+    float t = dot(q, dir);
+    float c = dot(q, vec2(-dir.y, dir.x));
+    if (t > -0.02 && t < L) {
+      float tt = clamp(t / L, 0.0, 1.0);
+      float wob = 0.024 * sin(tt * 5.0 + fi * 2.1) + 0.012 * sin(tt * 13.0 + fi * 1.3) + 0.005 * sin(tt * 31.0 + fi);
+      float d = abs(c - wob);
+      float w = mix(0.0019, 0.0034, h21(vec2(fi, 2.6))) * (1.0 - 0.45 * tt) + 0.0010;
+      float fade = ss(0.0, 0.12, tt) * ss(1.0, 0.82, tt);
+      HM = max(HM, (1.0 - ss(w * 0.5, w * 2.0, d)) * fade);
+    }
+  }
+  CM = max(CM, HM * 0.82);
+
+  vec3 crackCol = vec3(0.042, 0.036, 0.032);
+  col = mix(col, crackCol, clamp(CM * 0.97, 0.0, 1.0));
+  // the groove holds a shadow; the lifted lime lip catches the sun on the upper-right side
+  float sideM = (x - crackX(yc)) / sqrt(1.0 + cxd * cxd);
+  float lipSide = ss(-0.02, 0.02, sideM);
+  col *= 1.0 - 0.26 * crackHalo * (1.0 - CM);
+  col += vec3(1.0, 0.90, 0.74) * 0.20 * gs(dM - wM * 1.20, 0.012) * lipSide * sun;
+  col *= 1.0 - 0.16 * HM;
+
+  // ================================================================== damp, moss, lichen, crumbs
+  float dCrack = abs(x - crackX(clamp(y, yb - 0.1, YTOP))) / sqrt(1.0 + cxd * cxd) + 2.2 * max((yb - 0.08) - y, 0.0);
+  float dLow = 0.34 * ss(-0.5, -2.6, y);
+  float halo = 0.30 * gs(dCrack, 0.24) + 0.24 * gs(dCrack, 0.055);
+  float streak = 0.20 * (vn(vec2(x * 4.6, y * 0.5) + 3.0) - 0.5) * 2.0 + 0.09 * (vn(vec2(x * 11.0, y * 1.1) + 7.0) - 0.5) * 2.0;
+  float damp = clamp(0.20 + dLow + halo + streak, 0.0, 1.0);
+  // the wet plaster sinks darker and warmer
+  float wetv = ss(0.42, 0.88, damp);
+  col *= mix(vec3(1.0), vec3(0.76, 0.70, 0.63), wetv * 0.8);
+  // the drying tide-line: a mineral bloom where damp crosses the threshold
+  col += vec3(0.50, 0.46, 0.37) * 0.09 * gs(damp - 0.48, 0.03) * sun;
+
+  // moss — the first pale colony along the damp: joints, the crack halo, the fallen edge
+  float f78 = fbm3(p * 3.8 + 1.0);
+  float f22 = fbm3(p * 13.0 + 5.0);
+  float f65 = vn(p * 44.0 + 2.0);
+  float msel = (0.52 * f78 + 0.30 * f22 + 0.18 * f65) - 0.50;
+  float colony = ss(0.40, 0.66, fbm3(p * 1.55 + 11.0));
+  float bandB = exp(-pow((y - (yb - 0.07)) / 0.22, 2.0));
+  float jointM = joint * mBrick;
+  float mossField = 0.88 * msel + 0.80 * damp + 0.34 * jointM + 0.20 * gs(dCrack, 0.16) + 0.42 * bandB - 0.52;
+  float moss = ss(0.05, 0.24, mossField) * (0.25 + 0.75 * colony);
+  float fuzz = fbm3(p * 62.0 + 4.0);
+  moss *= 0.62 + 0.38 * ss(0.30, 0.72, fuzz);
+  vec3 mcol = mix(vec3(0.075, 0.130, 0.042), vec3(0.170, 0.285, 0.082), ss(0.15, 0.55, moss));
+  mcol = mix(mcol, vec3(0.310, 0.420, 0.160), ss(0.45, 0.85, moss) * 0.8);
+  mcol = mix(mcol, vec3(0.430, 0.520, 0.255), ss(0.75, 1.0, moss) * 0.55);
+  mcol *= 0.72 + 0.52 * fuzz;
+  mcol *= 0.72 + 0.42 * ss(0.2, 0.8, vn(p * 24.0 + 8.0));
+  col = mix(col, mcol * sun * 1.12, clamp(moss * 1.15, 0.0, 1.0));
+
+  // lichen discs on the lime
+  float lich = 0.0, lichRim = 0.0;
+  for (int i = 0; i < 24; i++) {
+    float fi = float(i);
+    vec2 c2 = vec2(mix(-5.8, 5.8, h21(vec2(fi, 2.3))), mix(0.15, 2.58, h21(vec2(fi, 5.1))));
+    if (c2.y < breakY(c2.x) + 0.14) c2.y = breakY(c2.x) + 0.14 + 0.30 * h21(vec2(fi, 8.8));
+    float rr = mix(0.028, 0.115, h21(vec2(fi, 3.9)));
+    vec2 d = p - c2;
+    float dl2 = length(d);
+    float th = atan(d.y, d.x);
+    float rw = 1.0 + 0.20 * cos(3.0 * th + fi * 1.9) + 0.12 * cos(5.0 * th + fi * 0.7) + 0.14 * (vn(p * 55.0 + fi) - 0.5);
+    float rq = dl2 / (rr * rw);
+    float disc = ss(1.02, 0.84, rq) * ss(0.06, 0.30, rq);
+    float perf = 0.55 + 0.45 * ss(0.25, 0.6, vn(p * 46.0 + fi * 3.0));
+    lich = max(lich, disc * perf * (0.50 + 0.50 * h21(vec2(fi, 6.2))));
+    lichRim = max(lichRim, gs(rq - 1.0, 0.10));
+  }
+  vec3 lichCol = mix(vec3(0.50, 0.55, 0.42), vec3(0.66, 0.70, 0.56), vn(p * 34.0 + 3.0)) * sun;
+  col = mix(col, lichCol, lich * 0.62);
+  col += vec3(0.8, 0.82, 0.7) * 0.05 * lichRim * sun;
+
+  // crumbs of fallen lime on the brick below the break
+  float crumb = 0.0;
+  for (int i = 0; i < 40; i++) {
+    float fi = float(i);
+    float cxp = mix(-5.9, 5.9, h21(vec2(fi, 1.7)));
+    float ybp = breakY(cxp);
+    float cyp = ybp - mix(0.05, 0.30, h21(vec2(fi, 4.9)));
+    float rr = mix(0.008, 0.030, h21(vec2(fi, 6.3)));
+    vec2 d = p - vec2(cxp, cyp);
+    float rm = length(d) / rr;
+    rm += 0.22 * (vn(p * 70.0 + fi) - 0.5);
+    crumb = max(crumb, ss(1.05, 0.85, rm));
+  }
+  col = mix(col, vec3(0.74, 0.68, 0.55) * sun, crumb * 0.85);
+
+  // ================================================================== the five tendrils, their leaves, and their shadows
+  gSun = sun; gBeam = beam; gHaze = haze;
+  vec4 tf; vec3 lfcol;
+  tendrilField(p, tf, lfcol);
+  vec4 ts; vec3 dummy;
+  tendrilField(p + vec2(0.045, 0.038), ts, dummy);       // shadow falls to the lower left
+  float shMask = clamp(max(ts.x, ts.y) * 0.9, 0.0, 1.0) * (1.0 - max(tf.x, tf.y));
+  col *= 1.0 - 0.46 * shMask * (0.55 + 0.55 * sun);
+
+  // the stem: an olive green half-cylinder, lit on the upper right
+  vec3 stemCol = mix(vec3(0.105, 0.175, 0.050), vec3(0.235, 0.335, 0.095), 0.35) * (0.55 + 0.62 * sun);
+  col = mix(col, stemCol, clamp(tf.x * 2.2, 0.0, 1.0));
+  // the leaves
+  col = mix(col, lfcol, clamp(tf.y, 0.0, 1.0));
+  // beads of dew
+  col = mix(col, vec3(0.96, 0.98, 0.86), clamp(tf.w * 1.5, 0.0, 1.0) * (0.55 + 0.45 * sun));
+
+  // ================================================================== finish
+  float vg = smoothstep(0.0, 0.55, min(min(vUv.x, 1.0 - vUv.x) * 3.2, min(vUv.y, 1.0 - vUv.y) * 1.6));
+  col *= 0.86 + 0.16 * vg;
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 63 wall painting */
 // The side walls of room LXIX are painted in the shader itself: an old, thick red-copper pot seen from straight above
 // on a dark walnut table. The rolled, hammered rim carries hammer marks, planishing rings, seventy dings, twenty-four
@@ -4850,6 +5320,8 @@ export const NAV_CELLS = [
   { id: "r62", zone: "r62", rect: [-32.0, -20.8, -676.2, -664.0] },
   { id: "d_l6263", zone: "r63", rect: [-23.6, -22.0, -676.82, -675.42] },
   { id: "r63", zone: "r63", rect: [-32.0, -20.8, -688.8, -676.6] },
+  { id: "d_l6364", zone: "r64", rect: [-23.6, -22.0, -689.42, -688.02] },
+  { id: "r64", zone: "r64", rect: [-32.0, -20.8, -701.4, -689.2] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -4975,7 +5447,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -10011,7 +10483,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -676.21, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXIX. ROOM 63 — THE SKIN-ON-A-COOLING-COPPER-POT ROOM */
-  // North of the soot along the plaster ceiling, and the last room of the gallery: an old, thick red-copper pot seen
+  // North of the soot along the plaster ceiling: an old, thick red-copper pot seen
   // from straight above on a dark walnut table. Its rolled, hammered rim carries four rivets, three maker's punches,
   // long scratches and freckles of green verdigris; inside the shoulder edge a band of lathed inner wall drops to a
   // round surface of dark amber broth cooling under a thin translucent skin. Radial shrink wrinkles reach in from the
@@ -10028,7 +10500,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H63, -689.2, -676.2, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H63, -689.2, -676.2, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H63, -689.2, -688.8, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -689.2, -688.8, H63, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 64
   // the room-63 side of the shared wall with room 62, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -676.22, -676.20, H63, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H63, H63 + 0.4, -689.2, -676.2, [], M.blackWall);   // ceiling
@@ -10069,6 +10541,63 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -682.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -682.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -688.81, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXX. ROOM 64 — THE FIRST-TENDRIL-OVER-THE-FALLEN-WALL ROOM */
+  // North of the skin on a cooling copper pot, and the last room of the gallery: the front of an old lime-plastered
+  // brick wall after rain. A deep zigzag crack comes down from the top and stops where the lower wall has fallen
+  // away; where the lime finish has peeled off the wall opens in steps — fine plaster, coarse sandy render, red
+  // brick courses, three bricks missing to dark cavities. Pale young moss creeps along the damp joints and the mouth
+  // of the crack, lichen discs sit on the lime, and from the fallen edge five young tendrils climb toward the shaft
+  // of late afternoon sun at the upper right. The floor is the same wall surface, quietly alive.
+  const R64 = { x0: -32.0, x1: -20.8, z0: -701.4, z1: -688.8, cx: -26.4, cz: -695.1 };
+  const H64 = 5.4;
+
+  // threshold through the doorway from room 63's north wall
+  addFloor(-23.6, -22.0, -688.8, -688.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H64, -701.8, -688.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H64, -701.8, -688.8, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H64, -701.8, -701.4, M.blackWall);                // north — the plate wall (the last room)
+  // the room-64 side of the shared wall with room 63, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -688.82, -688.80, H64, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H64, H64 + 0.4, -701.8, -688.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 64
+  {
+    const geo = new THREE.PlaneGeometry(R64.x1 - R64.x0, R64.z1 - R64.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture64, toneMapped: false }));
+    m.position.set(R64.cx, 0.006, R64.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the first tendril over the fallen wall
+  {
+    const wallMat = firstTendrilWallMaterial();
+    wallPanel(R64, H64, -1, wallMat);
+    wallPanel(R64, H64, 1, wallMat);
+  }
+
+  // the late afternoon light on the floor: warm cream lime, the sun shaft at the upper right, moss along the fallen edge, the shadowed corner
+  planeMesh(G.decal, 5.0, 5.0, glowRectMaterial(0xfff0d8, 0.05, 0.5, 0.5, 2.0), { pos: [R64.cx, 0.02, R64.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.2, 2.0, glowRectMaterial(0xffe2a8, 0.09, 0.5, 0.5, 1.8), { pos: [R64.cx + 1.75, 0.021, R64.cz - 1.85], rot: [-PI / 2, 0, 0.5], rawUv: true, order: 3 });
+  planeMesh(G.decal, 1.4, 0.9, glowRectMaterial(0xfff6e2, 0.08, 0.5, 0.5, 1.8), { pos: [R64.cx + 0.95, 0.022, R64.cz - 1.25], rot: [-PI / 2, 0, 0.4], rawUv: true, order: 3 });
+  planeMesh(G.decal, 2.6, 0.55, glowRectMaterial(0x9fb45e, 0.07, 0.5, 0.5, 1.8), { pos: [R64.cx - 0.4, 0.022, R64.cz + 0.75], rot: [-PI / 2, 0, 0.05], rawUv: true, order: 3 });
+  planeMesh(G.decal, 2.2, 1.2, glowRectMaterial(0xa8522a, 0.06, 0.5, 0.5, 1.8), { pos: [R64.cx + 0.6, 0.022, R64.cz + 2.3], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  // the shadowed lower-left corner and the pale light pool of the upper right
+  planeMesh(G.decal, 3.4, 2.6, glowRectMaterial(0x0e0c08, 0.10, 0.5, 0.5, 1.6), { pos: [R64.cx - 2.5, 0.021, R64.cz + 2.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 4.0, 3.2, glowRectMaterial(0xfff4e2, 0.07, 0.5, 0.5, 1.6), { pos: [R64.cx + 2.2, 0.021, R64.cz - 2.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // light on work 64 — one focused warm wash from above the wall plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff2dc, 0.22, 1.8), { pos: [R64.cx, 2.0, -701.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 64
+  ao(-26.4, -688.83, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -695.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -695.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -701.41, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -10183,7 +10712,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -10247,6 +10776,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w61, { face: "+z", center: [-26.4, 1.62, -663.6], size: [1.8, 2.4], texture: loadTex("61") });
   addArtwork(w62, { face: "+z", center: [-26.4, 1.62, -676.2], size: [1.8, 2.4], texture: loadTex("62") });
   addArtwork(w63, { face: "+z", center: [-26.4, 1.62, -688.8], size: [1.8, 2.4], texture: loadTex("63") });
+  addArtwork(w64, { face: "+z", center: [-26.4, 1.62, -701.4], size: [1.8, 2.4], texture: loadTex("64") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -10318,6 +10848,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w61, "+z", [-28.9, 1.62, -663.588], 1.0, true);
   addMark(w62, "+z", [-28.9, 1.62, -676.188], 1.0, true);
   addMark(w63, "+z", [-28.9, 1.62, -688.788], 1.0, true);
+  addMark(w64, "+z", [-28.9, 1.62, -701.388], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -11125,6 +11656,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     const S = new THREE.SpotLight(0xfff0d8, 42, 16, 0.5, 0.9, 2);
     S.position.set(-26.4, 4.9, -685.1);
     S.target.position.set(-26.4, 1.78, -688.8);
+    scene.add(S); scene.add(S.target);
+  }
+
+  // room 64 — the first-tendril-over-the-fallen-wall room; a warm cream centre light, a pale lime-gold left light, a sunlit amber right light, one wash on the plate.
+  L = new THREE.PointLight(0xfff0d8, 3.0, 20, 2); L.position.set(-26.4, 2.4, -695.1); scene.add(L);
+  L = new THREE.PointLight(0xd9c49a, 1.5, 10, 2); L.position.set(-31.3, 1.6, -695.1); scene.add(L);
+  L = new THREE.PointLight(0xffe6b8, 1.5, 10, 2); L.position.set(-21.5, 1.6, -695.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e2, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -697.7);
+    S.target.position.set(-26.4, 1.78, -701.4);
     scene.add(S); scene.add(S.target);
   }
   /* ============================================================ LIGHT POOL */
