@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Sixty-seven works in space", 88, 356);
+  ctx.fillText("Sixty-eight works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("예순일곱 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("예순여덟 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -372,6 +372,7 @@ function titleWallTexture() {
     ["65", "Light Inside the Keyhole", "열쇠 구멍 안쪽의 빛"],
     ["66", "Rotation Beneath Still Water", "고요한 수면 아래의 회전"],
     ["67", "Unfolded Pleats of Light", "접히지 않는 빛의 주름"],
+    ["68", "Resonance Between Two Panes", "두 유리판 사이의 공명"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {

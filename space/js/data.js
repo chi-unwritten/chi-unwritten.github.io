@@ -1918,6 +1918,54 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "68",
+    slug: "work-68",
+    en: "Resonance Between Two Panes",
+    ko: "두 유리판 사이의 공명",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_68.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Where work 67, Unfolded Pleats of Light, drew a veil of light gathering like an accordion, work 68 carries that abstract thread onward and turns the eye toward the gap between two faces. It is neither pigment nor a fold: it is the thin layer of air caught between two sheets of glass standing face to face — a layered gap whose thickness differs from place to place, where light reflecting again and again arrives on its own as interference. The deep abstraction Ji-hwan loves meets the physics of light built up through the series (thin-film interference, phase offset, diffraction, standing waves), laid into one geometry of glass and air.",
+        "The picture is 1800 × 2400 px upright. The silhouette of the panes is one pointed window. The outer left edge wavers at xl(Y) = 168 + 17·sin(Y/700 + 0.9) + 4·sin(Y/210 + 0.2) px and the outer right edge at xr(Y) = 1632 + 17·sin(Y/700 + 2.4) + 4·sin(Y/210 + 1.7) px. The two top edges rise straight from the outer corners (168, 332) and (1632, 346) to the apex at (900, 196) (slopes 0.186 · 0.205), and the floor is the level line y = 2170. The window is 1464 px across and 1974 px tall at its highest.",
+        "The seam — the centre line where the two panes meet is xs(Y) = 900 + 20·sin(Y/560 + 0.4) + 9·sin(Y/190 + 1.3) px, standing almost straight (around 900 px, ±27). Along it lies a pearl thread 1.9 px wide (0.40), with a 20 px halo (0.075) and a very wide 130 px breath (0.026). Its brightness follows sway = 0.88 + 0.12·sin(Y/210 + 0.5) plus a slow noise. At ±8.5 px either side of the seam run, parallel, the cut edges of the two panes — a 1.5 px core and a 7 px bloom each — in the blue-green of glass.",
+        "Thickness of the air layer and the interference orders — with u = |X − xs(Y)| the distance from the seam, the phase order of light through the air layer is P = 0.62·(u/100)^1.52·(1 + 0.16·(0.6·sin(Y/310 + 0.7) + 0.3·sin(Y/127 + 2.1))) + 0.46·(2·fbm(520px) − 1) + 0.18·[right]. So the order grows faster and faster away from the seam, breathes with height on two sines, and a 520 px noise bends the contour gently. Measured, the order is about 2.1 at u = 300 px on the left, with the right pane offset 0.18 ahead. The reflectances of the three wavelengths take r_c = 0.5 + 0.5·cos(2π·P·ratio_c) with ratio = (0.800, 1.000, 1.230). Near the seam the low orders spread the first fringe wide; past 700 px the fringes thin out and vanish at the vertical boundary 1 − ss(700, 900, u).",
+        "Colour — the ground of the interference is pearl white (PEARL 1.000 · 0.960 · 0.910), and the colour splits two ways: pale teal (COOL 0.700 · 0.930 · 1.000) on the left pane, rose-amber (WARM 1.000 · 0.800 · 0.560) on the right. Each channel carries its own order (red r_r, green r_g, blue r_b) at 0.92 strength over the white ground, and the vividness fades with coh = exp(−u/640) (higher orders lose coherence). The white ground rises and falls with the green order as (0.46 + 0.54·r_g), alternating bright fringes and dark troughs.",
+        "Two umbrellas around the light — vertically Sy = ss(150, 640, Y)·(1 − ss(1740, 2240, Y)) draws the light in at top and bottom; horizontally Au = (0.80·exp(−u/250) + 0.20·exp(−u/780))·(1 − ss(700, 900, u)) cools it with distance from the seam. Over that, a 280 px mottling mot = 0.62 + 0.38·fbm(280px) gives each place its own brightness.",
+        "The rings of the resonance nodes — every 236 px down the height a node of the standing wave is laid. Its phase is ph_n = ((Yw − 196)/236)·(1 + 0.14·(u/300)^1.25) − 0.26·(u/300)^0.8, where Yw = Y + 30·(2·fbm(300px) − 1) bends the height a little and the bow term lengthens the node spacing away from the seam so the rings bow outward like bows. Brightness Vn = 0.5 + 0.5·cos(2π·ph_n), and each node gets its own life life = 0.45 + 0.55·hash so some rings are deep and some faint. The overall gate is Vn_s = Vn^3.4·life, and the fringes light and dim by (0.60 + 0.40·Vn_s) — so the vertical interference brightens wherever a ring passes and stays quiet between rings.",
+        "The hairline of the nodes — only at each ring's crest, Vn^40·life raises a single pearl thread 11–13 px wide across the glass, at Sy·(0.12 + 0.88·exp(−u/250))·0.082, brightest near the seam and fading outward. The threads meet at the centre and break like arrows, making tiered arches like the ribs of a vaulted window. A soft ring band (Vn^9, Au·Sy·0.040) and a faint mist (Au·Sy·(0.35 + 0.65·Vn_s)·0.040) lie beneath them.",
+        "Beads of light on the seam — at every node exp(−(u/3.2)²)·0.50 + exp(−(u/10)²)·0.08 gathers as Vn^6·life — a handful of very small lamps on the pearl thread, one per node.",
+        "Ghost reflections inside each pane — the inner face of each pane mirrors the seam of the other. Four fine lines recede 120 · 250 · 400 · 560 px inward at widths 2.0 · 2.6 · 3.4 · 4.6 px and strengths 0.30 · 0.16 · 0.085 · 0.045, each with a halo five widths wide (×0.16). They light with the nodes by (0.55 + 0.45·Vn²) and are tinted amber on the right pane and pale teal on the left; at 0.55 of the pane's own brightness they are the mirror tunnel inside the glass that the eye finds when it comes close.",
+        "The body of the glass — inside the panes the dark ground carries a very faint blue glass (0.0050 · 0.0080 · 0.0135) at 1.15×, a little denser toward the outer edges. Across the upper panes a slanted window reflection drifts: on the left pane (X − 168)·0.63 + (Y − 240)·0.78 makes three bands at 640 px (190 wide) · 1010 px (70) · 1180 px (34), strength 0.030; on the right pane (1632 − X)·0.60 + (Y − 250)·0.80 makes two bands at 760 px (210) · 1180 px (80), strength 0.024. 70 px in from the outer edges a straight vertical reflection also stands very faintly (0.016 · 0.013).",
+        "The cut edges — the left and right vertical edges are a 1.7 px core with a 13 px halo, plus a red line displaced 1.9 px outward and a blue line displaced 1.9 px inward (0.20 each), laying the dispersion of a cut glass edge over the blue-green light. The two top edges and the floor work the same way (1.6 px core, 11 px halo), dimmer where the light is weak (0.20–0.26×).",
+        "The ground — the dark outside the window sinks from 0.0038 · 0.0058 · 0.0150 above to 0.0012 · 0.0016 · 0.0048 below, and a very faint pool (420 × 105 px) rests at the foot of the seam (900, 2210). Above the apex and below the foot the seam's light leaks 150 px wide into the dark.",
+        "Drifting motes — 1,262 tiny pearl specks chosen from 5,200 candidates weighted by the brightness beneath them (86% pinpoints of sigma 0.55–1.45 px, 11.5% soft cones of 1.5–3 px, 2.5% large cones of 3.2–7.2 px) float in front of the glass.",
+      ],
+      ko: [
+        "제67번 「접히지 않는 빛의 주름」이 빛의 막이 아코디언처럼 접히고 펼쳐지는 결을 그렸다면, 제68번은 그 추상의 결을 이어받아 시선을 두 면 사이의 틈으로 옮긴다. 물감도 아니고 주름도 아니라, 두 장의 유리판이 마주 선 사이에 낀 공기층 — 그 두께가 장소마다 다른 얇은 층에서 빛이 반사와 반사를 되풀이하며 스스로 간섭으로 다가온다. 지환님이 좋아하시는 깊이 있는 추상과 이 연작에서 다져 온 물리·빛의 언어(박막 간섭, 위상 어긋남, 회절, 정상파)를 그대로 유리와 공기의 기하 하나에 얹었다.",
+        "화면은 1800 × 2400px 세로다. 유리판의 실루엣은 뾰족한 창 하나다. 왼쪽 바깥 가장자리는 xl(Y) = 168 + 17·sin(Y/700 + 0.9) + 4·sin(Y/210 + 0.2)px에서 미세하게 흔들리고, 오른쪽 바깥 가장자리는 xr(Y) = 1632 + 17·sin(Y/700 + 2.4) + 4·sin(Y/210 + 1.7)px다. 위쪽 두 변은 바깥 모서리 (168, 332)와 (1632, 346)에서 가운데 (900, 196)의 꼭짓점으로 곧게 오르고(기울기 0.186 · 0.205), 바닥은 y = 2170의 수평선이다. 창 전체의 폭은 1464px, 높이는 가장 높은 꼭짓점에서 바닥까지 1974px이다.",
+        "맞닿은 선(seam) — 두 판이 입을 맞춘 중심선은 xs(Y) = 900 + 20·sin(Y/560 + 0.4) + 9·sin(Y/190 + 1.3)px로 아주 완만히 서서 흔들린다(900px 언저리 ±27px). 그 선을 따라 폭 1.9px의 진주빛 실이 놓이고(0.40), 그 둘레에 20px 폭의 후광(0.075)과 130px의 아주 넓은 숨결(0.026)이 번진다. 선의 밝기는 0.88 + 0.12·sin(Y/210 + 0.5)에 느린 잡음을 더한 sway로 따라 높낮이를 오간다. 선의 양옆 8.5px에는 두 판의 잘린 모서리가 각각 한 줄씩 — 폭 1.5px의 가는 핵과 7px의 번짐 — 유리의 푸른 초록빛으로 나란히 흐른다(유리 모서리의 비스듬한 면이 드는 빛).",
+        "공기층의 두께와 간섭 차수 — 맞닿은 선에서의 거리를 u = |X − xs(Y)|라 하면, 공기층을 지나는 빛의 위상(간섭 차수)은 P = 0.62·(u/100)^1.52·(1 + 0.16·(0.6·sin(Y/310 + 0.7) + 0.3·sin(Y/127 + 2.1))) + 0.46·(2·fbm(520px) − 1) + 0.18·[오른쪽 판]이다. 즉 맞닿은 선에서 멀어질수록 차수가 가속하며 커지고, 높이에 따라 두 사인으로 조금씩 출렁이며, 520px 잡음이 등고선을 완만하게 비틀어 놓는다. 차수의 실측은 u = 300px에서 약 2.1차, 오른쪽 판은 0.18차만큼 미리 어긋나 있다. 세 파장의 반사율은 차수에 각각 0.800(빨강) · 1.000(초록) · 1.230(파랑)을 곱한 r_c = 0.5 + 0.5·cos(2π·P·ratio_c)로 매긴다. 그래서 맞닿은 선 가까이에서는 차수가 낮아 첫 무늬가 한 격씩 넓게 벌어지고, 700px 바깥에서는 간섭 무늬가 700px의 세로 경계(1 − ss(700, 900, u))에서 옅어지며 사라진다.",
+        "색 — 간섭의 바탕은 진주빛 흰색(PEARL 1.000 · 0.960 · 0.910)이고, 색은 두 갈래로 갈린다. 왼쪽 판의 간섭은 옅은 청록(COOL 0.700 · 0.930 · 1.000), 오른쪽 판은 장밋빛 도는 호박색(WARM 1.000 · 0.800 · 0.560)이다. 채널마다 자기 차수(빨강은 r_r, 초록은 r_g, 파랑은 r_b)를 탄 색이 바탕 흰빛 위에 0.92배의 세기로 얹히고, 간섭의 선명도는 맞닿은 선에서의 거리에 따라 coh = exp(−u/640)로 옅어진다(높은 차수일수록 빛의 결이 흐려진다). 바탕 흰빛의 밝기는 초록 채널의 차수 r_g를 따라 (0.46 + 0.54·r_g)로 오르내려, 밝은 간섭 띠와 어두운 골이 번갈아 흐른다.",
+        "빛을 감싸는 두 겹의 우산 — 세로로는 Sy = ss(150, 640, Y)·(1 − ss(1740, 2240, Y))가 위아래 끝에서 빛을 거두고, 가로로는 Au = (0.80·exp(−u/250) + 0.20·exp(−u/780))·(1 − ss(700, 900, u))가 맞닿은 선에서 멀어질수록 빛을 식힌다. 그 위에 280px 잡음의 얼룩 mot = 0.62 + 0.38·fbm(280px)이 밝고 어두운 결을 조금씩 다르게 빚는다.",
+        "공명의 마디 고리 — 높이를 따라 236px 간격으로 정상파의 마디가 놓인다. 마디의 위상은 ph_n = ((Yw − 196)/236)·(1 + 0.14·(u/300)^1.25) − 0.26·(u/300)^0.8으로, Yw = Y + 30·(2·fbm(300px) − 1)이 높이를 조금 비틀고, 괄호 안의 bow 항이 맞닿은 선에서 멀어질수록 마디 사이의 거리를 늘려 고리를 활처럼 바깥으로 휘게 한다. 그 밝기가 Vn = 0.5 + 0.5·cos(2π·ph_n)이고, 마디마다 느린 해시로 수명 life = 0.45 + 0.55·hash을 달리 주어 어떤 고리는 짙고 어떤 고리는 옅다. 전체 밝기를 가르는 것은 Vn_s = Vn^3.4·life이며, 간섭 띠는 이 값으로 (0.60 + 0.40·Vn_s)만큼 켜지고 꺼진다 — 그래서 고리가 지나는 자리에서 간섭의 세로 무늬가 한 번씩 밝아지고, 고리 사이에서는 조용히 어둡다.",
+        "마디의 가는 실 — 마디의 꼭대기에서만 Vn^40·life로 솟는 11~13px 폭의 진주빛 실 한 줄이 유리를 가로지른다. 세기는 Sy·(0.12 + 0.88·exp(−u/250))·0.082로 맞닿은 선 부근에서 가장 밝고 바깥으로 옅어진다. 이 실들이 한가운데서 만나 화살표처럼 꺾이며, 유리창의 리브(rib) 같은 층층의 아치를 만든다. Vn^9로 그리는 부드러운 고리의 띠(Au·Sy·0.040)와 Au·Sy·(0.35 + 0.65·Vn_s)·0.040의 옅은 안개가 그 밑에 깔린다.",
+        "맞닿은 선 위의 빛알 — 마디가 놓이는 자리마다 선 위에 exp(−(u/3.2)²)·0.50 + exp(−(u/10)²)·0.08의 빛알이 Vn^6·life로 맺힌다. 마디마다 하나씩, 8개 남짓의 아주 작은 등불이 진주빛 실 위에 놓여 있다.",
+        "유리판 속의 잔상 — 판의 안쪽 면이 맞은편 선을 되비춘다. 맞닿은 선에서 안쪽으로 120 · 250 · 400 · 560px 떨어진 네 겹의 가는 선이 각각 폭 2.0 · 2.6 · 3.4 · 4.6px, 세기 0.30 · 0.16 · 0.085 · 0.045로 어리고, 각 선은 폭의 다섯 배짜리 옅은 후광(0.16배)을 데리고 있다. 잔상은 마디에서 (0.55 + 0.45·Vn²)로 함께 켜지고, 오른쪽 판에서는 장밋빛, 왼쪽 판에서는 옅은 청록으로 물든다. 판의 전체 밝기의 0.55배로 놓여, 눈이 조금만 가까이 가면 보이던 유리 안쪽의 거울 터널이다.",
+        "유리의 몸 — 판 안쪽은 바탕 어둠 위에 아주 옅은 푸른 유리빛(0.0050 · 0.0080 · 0.0135)을 1.15배로 얹고, 바깥 가장자리로 갈수록 조금씩 짙어진다. 판 위쪽에는 비스듬한 창의 반사가 두 판에 각각 대칭으로 흐른다 — 왼쪽 판은 (X − 168)·0.63 + (Y − 240)·0.78이 640px(폭 190) · 1010px(70) · 1180px(34)에서 세 줄의 띠를 이루고(세기 0.030), 오른쪽 판은 (1632 − X)·0.60 + (Y − 250)·0.80이 760px(210) · 1180px(80)에서 두 줄을 이룬다(0.024). 가장자리 안쪽 70px에는 방처럼 곧은 세로 반사 한 줄(0.016 · 0.013)도 아주 옅게 서 있다.",
+        "잘린 가장자리 — 왼쪽 세로 가장자리와 오른쪽 세로 가장자리는 폭 1.7px의 가는 핵과 13px의 후광, 그리고 바깥쪽으로 1.9px 어긋난 붉은 선과 안쪽으로 1.9px 어긋난 푸른 선(각 0.20)으로 그려져, 유리 절단면의 분산을 푸른 초록빛 위에 스친다. 위쪽 두 변과 바닥의 가장자리도 같은 방식(폭 1.6px · 후광 11px)으로, 빛이 약한 쪽은 0.20~0.26배로 낮게 놓여 있다.",
+        "무대의 바닥 — 창 바깥 어둠은 위 0.0038 · 0.0058 · 0.0150에서 아래 0.0012 · 0.0016 · 0.0048으로 가라앉고, 맞닿은 선의 발치 (900, 2210)에 아주 옅은 빛 웅덩이(420 × 105px)가 고인다. 창의 꼭짓점 위와 발치 아래로는 맞닿은 선의 빛이 150px 폭으로 새어 나가 어둠을 조금 밝힌다.",
+        "떠도는 미립자 — 화면 전체에 5,200개의 후보를 뿌려 그 자리의 밝기로 가중해 고른 1,262개의 아주 작은 진주빛 티끌(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.2~7.2px의 큰 고깔)이 유리 앞에 떠 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -2001,12 +2049,13 @@ export const ZONES = {
   r65: { en: "LXXI · The Light-Inside-the-Keyhole Room", ko: "LXXI · 열쇠 구멍 안쪽의 빛의 방" },
   r66: { en: "LXXII · The Rotation-Beneath-Still-Water Room", ko: "LXXII · 고요한 수면 아래의 회전의 방" },
   r67: { en: "LXXIII · The Unfolded-Pleats-of-Light Room", ko: "LXXIII · 접히지 않는 빛의 주름의 방" },
+  r68: { en: "LXXIV · The Resonance-Between-Two-Panes Room", ko: "LXXIV · 두 유리판 사이의 공명의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-seven works in space · 2026", ko: "공간 속의 예순일곱 점 · 2026" },
+  veilLine: { en: "Sixty-eight works in space · 2026", ko: "공간 속의 예순여덟 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2114,4 +2163,5 @@ export const VIEWS = {
   work65: { pos: [-26.4, 1.58, -711.0], yaw: 0, pitch: 0.03 },
   work66: { pos: [-26.4, 1.58, -723.6], yaw: 0, pitch: 0.03 },
   work67: { pos: [-26.4, 1.58, -736.2], yaw: 0, pitch: 0.03 },
+  work68: { pos: [-26.4, 1.58, -748.8], yaw: 0, pitch: 0.03 },
 };
