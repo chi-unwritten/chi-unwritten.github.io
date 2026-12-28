@@ -174,6 +174,41 @@ function glowSpotMaterial(color, opacity, power = 1.8) {
   });
 }
 
+// the keyhole-shaped pool of golden light where the shaft lands on the floor (bulb above, slot tapering toward the viewer)
+function keyholePoolMaterial(color, opacity) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+      float kh(vec2 q, float R, float L){
+        float f = 1.0 - length(q) / R;
+        if (q.y < 0.0 && q.y > -L) {
+          float t = clamp(-q.y / L, 0.0, 1.0);
+          float hw = 0.60 * R * pow(max(1.0 - pow(t, 1.15), 0.0), 0.85) + 0.02;
+          f = max(f, (1.0 - abs(q.x) / hw) * ss(-L, -L + 0.12, q.y));
+        }
+        return f;
+      }
+      void main(){
+        vec2 q = (vUv - 0.5) * vec2(1.7, 3.2);
+        q.y -= 0.78;                       // bulb centre sits 0.78 above the plane's centre
+        float f = kh(q, 0.56, 1.76);
+        float body = ss(0.0, 0.16, f);
+        float outHalo = ss(-0.30, 0.02, f) * (1.0 - body) * 0.45;
+        float grain = 0.72 + 0.36 * vn(q * 34.0);
+        vec3 col = uColor * (body * grain + outHalo + 0.06 * body);
+        gl_FragColor = vec4(col * uOpacity, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 function beamMaterial(color, opacity) {
   return new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uTime: { value: 0 } },
@@ -4161,6 +4196,280 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 65 wall painting */
+// The side walls of room LXXI are painted in the shader itself: the dark, weathered oak face of a closed door.
+// Four vertical boards of old oak carry broad banded grain, growth-ring lines, fine fibres, pores and dark seams,
+// worn paler in a round patch where hands have touched it and stained by old water below. Set into the wood is an
+// oval brass escutcheon: a raised bead ring and an incised groove, an inner oval boss, two slotted brass screws above
+// and below, twenty-six dents, straight grazes and arcs swung round the keyhole by old keys, blue-green verdigris
+// settled in the grooves and hollows, and a small teardrop keyhole cover hinged above and swung open 85° to the
+// left, blackened by age and leaving its soft shadow on the plate. In the heart of the plate the keyhole — a round
+// bulb of radius 40 px and a tapering slot — glows with warm cream afternoon light, four nested blooms halo the hole.
+// From the keyhole a narrow shaft takes the keyhole's own outline, round head and slender slot, down and to the right
+// at 33.5° from vertical, swelling to 2.5× its size across the dark door, the union of every copy being the convex
+// hull of the keyhole and its landed copy. Inside the shaft the light weakens as 0.07 + 0.93·exp(−u/430), dust
+// streaks run down it, and 817-odd golden grains glint only inside the light, with seven faint bokeh discs. The shaft
+// lands as a keyhole-shaped pool of golden light on the floorboards at the lower right, haloed, and the cool dark
+// room corners sink into a blue-black.
+
+function keyholeLightWallMaterial() {
+  // room 65 — light inside the keyhole: oak door, brass escutcheon, keyhole glow, shaft, pool, golden dust.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm3(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+
+const float PI = 3.14159265;
+// one world unit ≈ 340 artwork pixels of the 1800 × 2400 plate
+const float PXU = 340.0;
+const vec2 E = vec2(-1.00, 1.40);       // centre of the brass escutcheon
+const vec2 K = vec2(-1.00, 1.412);      // centre of the round bulb of the keyhole
+const vec2 DIR = vec2(0.552, -0.834);   // the shaft's direction: 33.5° from vertical, down-right
+const vec2 NRM = vec2(0.834, 0.552);
+const float SLEN = 3.624;               // 1232 px
+const vec2 POOL = K + DIR * SLEN;       // the keyhole-shaped pool where the shaft lands
+const float BULB = 0.1176;              // 40 px
+const float SLOT = 0.4618;              // 157 px from the bulb centre to the slot tip
+const float S2 = 2.5;                   // the pool is 2.5× the keyhole
+
+// inside-depth of a keyhole (1 at the centre, 0 at the rim; negative outside)
+float kh(vec2 q){
+  float f = 1.0 - length(q) / BULB;
+  if (q.y < 0.0 && q.y > -SLOT) {
+    float t = clamp(-q.y / SLOT, 0.0, 1.0);
+    float hw = (24.0 * pow(max(1.0 - pow(t, 1.15), 0.0), 0.85) + 1.2) / PXU;
+    float fs = 1.0 - abs(q.x) / hw;
+    f = max(f, fs * ss(-SLOT, -SLOT + 0.05, q.y));
+  }
+  return f;
+}
+
+// the shaft: the convex hull of the keyhole and its 2.5× copy landed on the floor (every intermediate outline is an affine blend of the two)
+float hullDist(vec2 p){
+  float dd = 1e3;
+  dd = min(dd, dot(p, vec2(0.99144, 0.13053)) - (-0.92381));
+  dd = min(dd, dot(p, vec2(0.96915, 0.24649)) - (-0.73880));
+  dd = min(dd, dot(p, vec2(0.96427, 0.26494)) - (-0.71598));
+  dd = min(dd, dot(p, vec2(0.88100, 0.47312)) - (-0.43464));
+  dd = min(dd, dot(p, vec2(-0.00000, 1.00000)) - (-2.76467));
+  dd = min(dd, dot(p, vec2(-0.96427, 0.26493)) - (-1.70541));
+  dd = min(dd, dot(p, vec2(-0.96915, 0.24649)) - (-1.66033));
+  dd = min(dd, dot(p, vec2(-0.99144, 0.13053)) - (-1.49341));
+  dd = min(dd, dot(p, vec2(-0.99144, -0.13053)) - (-1.07305));
+  dd = min(dd, dot(p, vec2(-0.92388, -0.38268)) - (-0.59944));
+  dd = min(dd, dot(p, vec2(-0.80620, -0.59164)) - (-0.14601));
+  dd = min(dd, dot(p, vec2(-0.79335, -0.60876)) - (-0.18271));
+  dd = min(dd, dot(p, vec2(-0.60876, -0.79335)) - (-0.62791));
+  dd = min(dd, dot(p, vec2(-0.38268, -0.92388)) - (-1.03826));
+  dd = min(dd, dot(p, vec2(-0.13053, -0.99144)) - (-1.38580));
+  dd = min(dd, dot(p, vec2(0.13053, -0.99144)) - (-1.64686));
+  dd = min(dd, dot(p, vec2(0.38268, -0.92388)) - (-1.80362));
+  dd = min(dd, dot(p, vec2(0.60876, -0.79335)) - (-1.84543));
+  dd = min(dd, dot(p, vec2(0.79335, -0.60876)) - (-1.76942));
+  dd = min(dd, dot(p, vec2(0.92388, -0.38268)) - (-1.58078));
+  dd = min(dd, dot(p, vec2(0.99144, -0.13053)) - (-1.29236));
+  return dd;
+}
+
+// the keyhole cover, swung open 85° to the left from its hinge above the plate
+float coverMask(vec2 q){
+  vec2 H = E + vec2(0.0, 0.182);
+  vec2 dC = vec2(-0.996, -0.087);
+  vec2 nC = vec2(-dC.y, dC.x);
+  vec2 r = q - H;
+  float t = dot(r, dC) / 0.335;
+  float v = dot(r, nC);
+  if (t < 0.0 || t > 1.0) return 0.0;
+  float hw = 0.097 * pow(sin(PI * pow(t, 0.72)), 0.85);
+  return 1.0 - ss(hw - 0.010, hw + 0.010, abs(v));
+}
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  vec2 q = p - E;
+  vec2 k = p - K;          // relative to the keyhole bulb
+
+  // ---------------------------------------------------------------- the oak door: boards, grain, pores, seams
+  float wx = p.x + 0.028 * sin(p.y * 0.9 + 1.0) + 0.012 * sin(p.y * 2.3 + 0.4);
+  float bw = 1.30;
+  float bf = fract(wx / bw);
+  float bi = floor(wx / bw);
+  float bseed = h21(vec2(bi, 3.7));
+  float seamD = min(bf, 1.0 - bf) * bw;
+
+  float broad = fbm3(vec2(bi * 5.1 + wx * 1.1, p.y * 0.55 + bi * 2.3));
+  float band  = 0.5 + 0.5 * sin((p.y * 0.75 + broad * 2.6 + bi * 1.9) * 7.0);
+  float rings = 0.5 + 0.5 * sin(wx * 92.0 + 4.0 * vn(vec2(bi * 2.0, p.y * 0.7)) + broad * 6.0);
+  rings = ss(0.86, 1.0, rings) * ss(0.30, 0.62, vn(vec2(bi * 1.7 + 3.0, p.y * 1.1)));
+  float fibre = vn(vec2(wx * 190.0, p.y * 2.7 + bi * 4.0));
+  float pore  = ss(0.80, 0.93, vn(vec2(wx * 120.0 + bi * 9.0, p.y * 21.0)));
+  float groove = 1.0 - ss(0.004, 0.022, seamD);
+  float lip = gs(seamD - 0.030, 0.012) * step(bf, 0.5) * 0.5;
+
+  vec3 oak = mix(vec3(0.066, 0.040, 0.022), vec3(0.118, 0.074, 0.040), broad);
+  oak *= 0.80 + 0.40 * bseed;
+  oak += vec3(0.045, 0.028, 0.014) * band * (0.5 + 0.5 * broad);
+  oak += vec3(0.055, 0.036, 0.018) * rings;
+  oak *= 0.82 + 0.36 * fibre;
+  oak *= 1.0 - 0.38 * pore;
+  oak *= 1.0 - 0.62 * groove;
+  oak += vec3(0.10, 0.068, 0.036) * lip;
+
+  // hand-wear around the plate: paler and a little greyer (660 × 600 px); a faint water stain below it
+  float wear = 1.0 - ss(0.80, 1.0, length(q / vec2(0.97, 0.88)));
+  oak = mix(oak, oak * 0.75 + vec3(0.105, 0.085, 0.062), wear * 0.45);
+  float stain = ss(0.45, 0.75, vn(vec2(p.x * 9.0, p.y * 0.45 + 3.1))) * (1.0 - ss(0.15, 0.85, p.y)) * (1.0 - wear);
+  oak *= 1.0 - 0.22 * stain;
+
+  // the keyhole's point light on the oak: 1/(1+(d/90px)^2) + 0.20/(1+(d/430px)^2)
+  float dK = length(k);
+  float att = 1.0 / (1.0 + pow(dK / 0.265, 2.0)) + 0.20 / (1.0 + pow(dK / 1.265, 2.0));
+  vec3 keyCol = vec3(1.00, 0.80, 0.52);
+  vec3 col = oak * (vec3(0.50, 0.54, 0.66) * 0.20 + keyCol * (0.82 * att * 2.10));
+
+  // ---------------------------------------------------------------- the brass escutcheon
+  vec2 ea = vec2(0.40, 0.729);
+  float er = pow(pow(abs(q.x) / ea.x, 2.3) + pow(abs(q.y) / ea.y, 2.3), 1.0 / 2.3);
+  float plate = 1.0 - ss(0.975, 1.01, er);
+  float bead = ss(0.835, 0.862, er) * (1.0 - ss(0.930, 0.958, er));      // raised bead ring (0.845–0.948)
+  float grooveR = ss(0.752, 0.775, er) * (1.0 - ss(0.822, 0.846, er));   // incised groove (0.768–0.838)
+
+  vec2 bq = (q - vec2(0.0, -0.129)) / vec2(0.265, 0.429);
+  float br = pow(pow(abs(bq.x), 2.3) + pow(abs(bq.y), 2.3), 1.0 / 2.3);
+  float boss = 1.0 - ss(0.96, 1.03, br);
+  float grooveB = ss(1.00, 1.05, br) * (1.0 - ss(1.10, 1.16, br));
+
+  // two slotted brass screws above and below the keyhole
+  float screw = 0.0; float slot = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float sy = (i == 0) ? 0.606 : -0.606;
+    vec2 sq = q - vec2(0.0, sy);
+    float sr = length(sq) / 0.0456;
+    screw = max(screw, 1.0 - ss(0.94, 1.04, sr));
+    slot = max(slot, (1.0 - ss(0.004, 0.008, abs(sq.y))) * (1.0 - ss(0.032, 0.038, abs(sq.x))) * (1.0 - ss(0.9, 1.0, sr)));
+  }
+
+  // arcs swung round the keyhole and straight grazes, where old keys wore the brass bright
+  float arcs = 0.0;
+  for (int i = 0; i < 11; i++) {
+    float fi = float(i);
+    float ri = 0.14 + 0.38 * h21(vec2(fi, 2.3));
+    float a0 = 6.283 * h21(vec2(fi, 4.1));
+    float aw = 0.5 + 1.3 * h21(vec2(fi, 6.7));
+    float ang = atan(k.y, k.x);
+    float da = abs(mod(ang - a0 + PI, 2.0 * PI) - PI);
+    arcs = max(arcs, gs(length(k) - ri, 0.004) * (1.0 - ss(aw, aw + 0.15, da)));
+  }
+  float scratches = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    float a = h21(vec2(fi, 11.3)) * PI;
+    vec2 d = vec2(cos(a), sin(a));
+    vec2 n2 = vec2(-d.y, d.x);
+    float off = (h21(vec2(fi, 13.7)) - 0.5) * 0.6;
+    float t2 = dot(q, d);
+    float v2 = dot(q, n2) - off;
+    scratches = max(scratches, gs(v2, 0.0035) * (1.0 - ss(0.20, 0.45, abs(t2))) * ss(0.55, 0.75, vn(vec2(t2 * 40.0, fi * 3.0))));
+  }
+
+  // verdigris settles in the grooves and the hollows of the rim
+  float verd = clamp(grooveR * 0.9 + grooveB * 0.8 + ss(0.86, 0.99, er) * 0.5, 0.0, 1.0) * ss(0.42, 0.72, vn(q * 36.0 + vec2(4.0, 1.0)));
+  verd = clamp(verd + ss(0.55, 0.8, vn(q * 55.0 + 7.0)) * grooveR, 0.0, 1.0);
+
+  // brass: brightest toward the keyhole and the lower half, dark tarnish toward the rim
+  float worn = clamp((1.0 - ss(0.10, 0.62, er)) * (0.55 + 0.45 * (1.0 - ss(-0.55, 0.35, q.y))) + 0.40 * bead + 0.30 * boss, 0.0, 1.0);
+  worn = clamp(worn + 0.35 * arcs + 0.45 * scratches, 0.0, 1.0);
+  vec3 brass = mix(vec3(0.125, 0.080, 0.036), vec3(0.86, 0.68, 0.34), worn);
+  float prox = clamp(gs(length(k), 0.42) * 0.65 + att * 0.45, 0.0, 1.3);
+  brass *= 0.50 + 0.85 * prox;
+  brass *= 1.0 + 0.22 * bead - 0.55 * grooveR - 0.45 * grooveB - 0.40 * groove;
+  brass *= 1.0 - 0.55 * slot;
+  brass = mix(brass, vec3(0.12, 0.32, 0.26) * (0.45 + 0.7 * prox), verd * 0.85);
+  brass += vec3(0.35, 0.26, 0.12) * screw * 0.35;
+
+  // the cover: blackened by age, bright on the worn edge; its soft shadow falls (9 px left, 5 px down)
+  float cov = coverMask(q);
+  float covS = coverMask(q + vec2(0.0265, 0.0147));
+  float hinge = 1.0 - ss(0.027, 0.034, length(q - (E + vec2(0.0, 0.182))));
+  vec3 covCol = mix(vec3(0.070, 0.052, 0.028), vec3(0.62, 0.48, 0.24), 0.25 * worn + 0.35 * ss(0.0, 0.3, cov));
+  covCol *= 0.7 + 0.9 * clamp(att, 0.0, 1.0);
+
+  vec3 plateCol = mix(brass, covCol, cov);
+  plateCol = mix(plateCol, mix(vec3(0.16, 0.12, 0.05), vec3(0.55, 0.42, 0.20), hinge), hinge);
+  plateCol *= 1.0 - 0.55 * (covS * (1.0 - cov));
+  col = mix(col, plateCol, plate);
+
+  // the keyhole itself: warm cream light from beyond the door, 0.30 + 1.02·core, with four nested blooms
+  float qk = kh(k);
+  float inK = ss(0.0, 0.035, qk);
+  vec3 holCol = vec3(1.00, 0.93, 0.74) * (0.30 + 1.02 * clamp(qk, 0.0, 1.0));
+  col = mix(col, holCol, inK);
+  col += vec3(0.90, 0.72, 0.38) * gs(qk, 0.075) * 0.45 * plate;   // the bright worn brass lip
+  float bloom = 0.95 * gs(dK, 0.045) + 0.52 * gs(dK, 0.14) + 0.28 * gs(dK, 0.42) + 0.12 * gs(dK, 1.10);
+  col += vec3(1.00, 0.86, 0.60) * bloom * 0.38;
+
+  // ---------------------------------------------------------------- the shaft: the keyhole's outline carried 33.5° down-right to the pool
+  float poolF = kh((p - POOL) / S2);
+  float u = clamp(dot(k, DIR), 0.0, SLEN);
+  float v = dot(k, NRM);
+  float fall = 0.07 + 0.93 * exp(-u / 1.265);
+  float streak = 0.80 + 0.34 * vn(vec2(v * 24.0, u * 0.85));
+  float hd = hullDist(p);
+  float shaftBody = ss(-0.014, 0.020, hd);
+  float shaftEdge = ss(-0.12, -0.010, hd) * (1.0 - shaftBody);
+  col += vec3(1.00, 0.80, 0.46) * shaftBody * fall * streak * 0.44;
+  col += vec3(1.00, 0.76, 0.42) * shaftEdge * fall * 0.10;
+  // the pool where the shaft lands (the floorboards' own grain survives under it)
+  float poolM = ss(0.0, 0.22, poolF);
+  float poolHalo = gs(poolF, 0.12);
+  col = mix(col, col * 1.2 + vec3(1.00, 0.78, 0.40) * 0.62 * (0.72 + 0.28 * streak), poolM);
+  col += vec3(1.00, 0.72, 0.36) * poolHalo * 0.16;
+
+  // ---------------------------------------------------------------- golden dust: only inside the shaft and the pool
+  float lit = max(shaftBody * fall, poolM * 0.9);
+  float dust = 0.0;
+  for (int L = 0; L < 2; L++) {
+    float gg = (L == 0) ? 44.0 : 82.0;
+    vec2 g = p * gg;
+    vec2 ci = floor(g); vec2 cf = fract(g) - 0.5;
+    float hh = h21(ci + float(L) * 31.7);
+    vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.55;
+    float d = length(cf - off);
+    float rad = (L == 0) ? (0.10 + 0.07 * h21(ci + 1.3)) : (0.06 + 0.045 * h21(ci + 5.9));
+    float grain = (1.0 - ss(rad, rad + 0.025, d)) * step((L == 0) ? 0.55 : 0.68, hh);
+    dust += grain * ((L == 0) ? 1.0 : 0.65) * (0.45 + 0.55 * h21(ci + 9.1));
+  }
+  col += vec3(1.00, 0.79, 0.40) * dust * pow(clamp(lit, 0.0, 1.0), 1.35) * 0.95;
+  // seven soft bokeh discs, only where the shaft is dense
+  for (int i = 0; i < 7; i++) {
+    float fi = float(i);
+    vec2 c = K + DIR * (0.55 + 1.9 * h21(vec2(fi, 21.0))) + NRM * (h21(vec2(fi, 23.0)) - 0.5) * 0.5;
+    float rr = 0.035 + 0.065 * h21(vec2(fi, 27.0));
+    col += vec3(1.00, 0.82, 0.48) * gs(length(p - c) - rr, 0.014) * 0.11 * shaftBody;
+  }
+
+  // cool dark room: the corners sink into a blue-black
+  float vg = smoothstep(0.0, 0.55, min(min(vUv.x, 1.0 - vUv.x) * 3.2, min(vUv.y, 1.0 - vUv.y) * 1.6));
+  col *= 0.80 + 0.22 * vg;
+  col = mix(col, col * vec3(0.72, 0.78, 0.95), (1.0 - vg) * 0.35);
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 64 wall painting */
 // The side walls of room LXX are painted in the shader itself: the front of an old lime-plastered brick wall after
 // rain. A deep zigzag crack comes down from the top and stops where the lower wall has fallen away in ragged steps —
@@ -5322,6 +5631,8 @@ export const NAV_CELLS = [
   { id: "r63", zone: "r63", rect: [-32.0, -20.8, -688.8, -676.6] },
   { id: "d_l6364", zone: "r64", rect: [-23.6, -22.0, -689.42, -688.02] },
   { id: "r64", zone: "r64", rect: [-32.0, -20.8, -701.4, -689.2] },
+  { id: "d_l6465", zone: "r65", rect: [-23.6, -22.0, -702.02, -700.62] },
+  { id: "r65", zone: "r65", rect: [-32.0, -20.8, -714.0, -701.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -5447,7 +5758,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -10543,7 +10854,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -688.81, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXX. ROOM 64 — THE FIRST-TENDRIL-OVER-THE-FALLEN-WALL ROOM */
-  // North of the skin on a cooling copper pot, and the last room of the gallery: the front of an old lime-plastered
+  // North of the skin on a cooling copper pot: the front of an old lime-plastered
   // brick wall after rain. A deep zigzag crack comes down from the top and stops where the lower wall has fallen
   // away; where the lime finish has peeled off the wall opens in steps — fine plaster, coarse sandy render, red
   // brick courses, three bricks missing to dark cavities. Pale young moss creeps along the damp joints and the mouth
@@ -10557,7 +10868,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H64, -701.8, -688.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H64, -701.8, -688.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H64, -701.8, -701.4, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -701.8, -701.4, H64, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 65
   // the room-64 side of the shared wall with room 63, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -688.82, -688.80, H64, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H64, H64 + 0.4, -701.8, -688.8, [], M.blackWall);   // ceiling
@@ -10598,6 +10909,112 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -695.1, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -695.1, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -701.41, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXXI. ROOM 65 — THE LIGHT-INSIDE-THE-KEYHOLE ROOM */
+  // North of the first tendril over the fallen wall, and the last room of the gallery: the dark oak face of a
+  // closed door with an old brass escutcheon set into it. In the heart of the plate the keyhole — round bulb and
+  // tapering slot — glows with warm afternoon light, and a narrow shaft takes the keyhole's own outline down and to
+  // the right across the dark door and onto the floor, full of fine golden dust that glints only inside the light,
+  // landing as a keyhole-shaped pool that touches the inner face of the door frame. The floor is the same plate
+  // surface, quietly alive.
+  const R65 = { x0: -32.0, x1: -20.8, z0: -714.0, z1: -701.4, cx: -26.4, cz: -707.7 };
+  const H65 = 5.4;
+
+  // threshold through the doorway from room 64's north wall
+  addFloor(-23.6, -22.0, -701.4, -701.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H65, -714.4, -701.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H65, -714.4, -701.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H65, -714.4, -714.0, M.blackWall);                // north — the plate wall (the last room)
+  // the room-65 side of the shared wall with room 64, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -701.42, -701.40, H65, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H65, H65 + 0.4, -714.4, -701.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 65
+  {
+    const geo = new THREE.PlaneGeometry(R65.x1 - R65.x0, R65.z1 - R65.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture65, toneMapped: false }));
+    m.position.set(R65.cx, 0.006, R65.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the dark oak door, the brass escutcheon, the keyhole's shaft and its golden dust
+  {
+    const wallMat = keyholeLightWallMaterial();
+    wallPanel(R65, H65, -1, wallMat);
+    wallPanel(R65, H65, 1, wallMat);
+  }
+
+  // the warm keyhole light on the floor: a soft amber wash across the room, and the cool dark corner away from it
+  planeMesh(G.decal, 5.4, 5.4, glowRectMaterial(0xffc97a, 0.05, 0.5, 0.5, 2.0), { pos: [R65.cx, 0.02, R65.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.4, 3.4, glowRectMaterial(0x2c3950, 0.09, 0.5, 0.5, 1.8), { pos: [R65.cx - 3.0, 0.021, R65.cz - 3.2], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // the keyhole-shaped pool of light on the floor, where the shaft lands (south-east of the room, as on the plate)
+  planeMesh(G.decal, 1.7, 3.2, keyholePoolMaterial(0xffc46a, 0.62), { pos: [-22.49, 0.028, -703.35], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 3.4, 4.4, glowSpotMaterial(0xffb45a, 0.10, 2.0), { pos: [-22.49, 0.024, -703.55], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+
+  // the shaft in the air: a faint warm veil falling from the keyhole on the plate to the pool on the floor
+  {
+    const A = new THREE.Vector3(-26.45, 1.94, -713.9);
+    const B = new THREE.Vector3(-22.49, 0.05, -704.07);
+    const ax = B.clone().sub(A).normalize();
+    const side = ax.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const mkBeam = (wA, wB, color, op) => {
+      const AL = A.clone().addScaledVector(side, -wA), AR = A.clone().addScaledVector(side, wA);
+      const BL = B.clone().addScaledVector(side, -wB), BR = B.clone().addScaledVector(side, wB);
+      const bm = beamMaterial(color, op);
+      beamMats.push(bm);
+      quad(G.dyn, [[BL.x, BL.y, BL.z], [BR.x, BR.y, BR.z], [AR.x, AR.y, AR.z], [AL.x, AL.y, AL.z]], bm, [1, 1]);
+    };
+    mkBeam(0.26, 0.60, 0xffd08a, 0.075);
+    mkBeam(0.07, 0.22, 0xfff0cc, 0.055);
+  }
+
+  // golden dust motes drifting in the shaft between the keyhole and the pool
+  const dust65 = (() => {
+    const N = 150;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    const A = new THREE.Vector3(-26.45, 1.94, -713.9);
+    const B = new THREE.Vector3(-22.49, 0.06, -704.07);
+    const ax = B.clone().sub(A); const len = ax.length(); ax.normalize();
+    const side = ax.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const upv = side.clone().cross(ax).normalize();
+    let sd = 6565;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const t = rnd();
+      const rad = (0.05 + 0.52 * t) * Math.sqrt(rnd());
+      const ang = rnd() * Math.PI * 2;
+      const p = A.clone().addScaledVector(ax, len * t)
+        .addScaledVector(side, Math.cos(ang) * rad)
+        .addScaledVector(upv, Math.sin(ang) * rad * 0.8);
+      base[i * 3] = p.x; base[i * 3 + 1] = p.y; base[i * 3 + 2] = p.z;
+      pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffc978, size: 0.036, map: tex.glow, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 65 — one focused warm wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff0d8, 0.22, 1.8), { pos: [R65.cx, 2.0, -713.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 65
+  ao(-26.4, -701.43, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -707.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -707.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -714.01, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -10712,7 +11129,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -10777,6 +11194,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w62, { face: "+z", center: [-26.4, 1.62, -676.2], size: [1.8, 2.4], texture: loadTex("62") });
   addArtwork(w63, { face: "+z", center: [-26.4, 1.62, -688.8], size: [1.8, 2.4], texture: loadTex("63") });
   addArtwork(w64, { face: "+z", center: [-26.4, 1.62, -701.4], size: [1.8, 2.4], texture: loadTex("64") });
+  addArtwork(w65, { face: "+z", center: [-26.4, 1.62, -714.0], size: [1.8, 2.4], texture: loadTex("65") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -10849,6 +11267,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w62, "+z", [-28.9, 1.62, -676.188], 1.0, true);
   addMark(w63, "+z", [-28.9, 1.62, -688.788], 1.0, true);
   addMark(w64, "+z", [-28.9, 1.62, -701.388], 1.0, true);
+  addMark(w65, "+z", [-28.9, 1.62, -713.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -11669,6 +12088,17 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -701.4);
     scene.add(S); scene.add(S.target);
   }
+
+  // room 65 — the light-inside-the-keyhole room; a warm keyhole-amber centre light, a cool dark-blue left light, a golden right light, one wash on the plate.
+  L = new THREE.PointLight(0xffd08a, 3.0, 20, 2); L.position.set(-26.4, 2.4, -707.7); scene.add(L);
+  L = new THREE.PointLight(0x3c4c6a, 1.3, 10, 2); L.position.set(-31.3, 1.6, -707.7); scene.add(L);
+  L = new THREE.PointLight(0xffb25e, 1.5, 10, 2); L.position.set(-21.5, 1.6, -707.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff0d8, 42, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -710.3);
+    S.target.position.set(-26.4, 1.78, -714.0);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -11894,6 +12324,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
       arr[i + 2] = bz + Math.cos(time * 0.09 + bx * 1.3) * 0.22;
     }
     dust.pts.geometry.attributes.position.needsUpdate = true;
+
+    // golden dust drifting slowly in the shaft of room 65
+    {
+      const a65 = dust65.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a65.length; i += 3) {
+        const bx = dust65.base[i], by = dust65.base[i + 1], bz = dust65.base[i + 2];
+        a65[i] = bx + Math.sin(time * 0.13 + by * 1.9) * 0.045;
+        a65[i + 1] = by + Math.sin(time * 0.09 + bx * 2.1) * 0.06;
+        a65[i + 2] = bz + Math.cos(time * 0.11 + bx * 1.4) * 0.045;
+      }
+      dust65.pts.geometry.attributes.position.needsUpdate = true;
+    }
 
     updateLightPool(camera, time);
     renderReflection(camera);

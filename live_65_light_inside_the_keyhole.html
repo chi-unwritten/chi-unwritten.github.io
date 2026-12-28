@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>열쇠 구멍 안쪽의 빛 — Light Inside the Keyhole · CHI</title>
+<style>
+  :root {
+    --floor: #080605;
+    --paper: #efe6d6;
+    --dim: rgba(239, 230, 214, .60);
+    --accent: #ecd9ae;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--floor);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .80), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--floor);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(244, 236, 222, .92);
+    text-shadow: 0 0 8px rgba(12, 8, 5, .95), 0 0 16px rgba(12, 8, 5, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(244, 236, 222, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(8, 5, 3, .95), 0 0 14px rgba(8, 5, 3, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 12.8%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(244, 236, 222, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(8, 5, 3, .9), 0 0 12px rgba(8, 5, 3, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(238, 228, 212, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(8, 5, 3, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(236, 217, 174, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(216, 204, 184, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #f8f2e4; }
+  .tool[aria-pressed="true"]::before {
+    background: #e2c35e;
+    box-shadow: 0 0 0 3px rgba(226, 195, 94, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: ew-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(236, 217, 174, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 210, 190, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 210, 190, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6eedd;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(208, 186, 140, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 210, 190, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 210, 190, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Light Inside the Keyhole: the dark old oak door of a closed room with a worn brass escutcheon. Warm afternoon light pours through the keyhole, widening into the outline of the keyhole itself, and falls across the dark floor and onto the inner face of the door frame, full of glinting golden dust. Hold or drag to block the beam with your hand: the shaft of light splits, and the dust swirls in the eddy of your hand, fading into darkness when it leaves the light. Tap to knock lightly on the door: the keyhole cover rattles and the dust puffs up all at once. Move the Angle slider from early afternoon to the late slanting light. Left alone, the sun's angle drifts and the dust breathes in slow convection. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 65</div>
+    <div class="nm">열쇠 구멍 안쪽의 빛 <span>· Light Inside the Keyhole</span></div>
+  </div>
+  <div id="hint">손끝으로 빛기둥을 가로막아 보세요 — 빛줄기가 갈라지고, 손이 만든 소용돌이를 따라 금빛 먼지가 흩날리며 빛을 벗어나면 어둠 속으로 사라져요 · 가볍게 두드리면(탭) 열쇠 구멍 덮개가 흔들리며 먼지가 한꺼번에 부풀어 오릅니다</div>
+  <div id="hint-en">hold or drag to block the beam — the light splits, and golden dust swirls in the eddy of your hand · tap to knock: the keyhole cover rattles and the dust puffs up</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New door</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Angle — from early afternoon to late slanting light"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Angle</div>
+    <div class="axis-ends" id="axis-val">afternoon light</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Light Inside the Keyhole (열쇠 구멍 안쪽의 빛), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A dark old oak door with a worn brass escutcheon. Afternoon light pours
+     through the keyhole, carried along its own outline (bulb and slot) into
+     a shaft that lands on the dark floor in a keyhole-shaped pool and touches
+     the inner face of the door frame. Fine golden dust drifts in the shaft.
+
+     Hold / drag: your fingertip blocks the light — the beam splits around
+     the hand, and the dust is drawn into the eddy the hand makes, glowing
+     while it stays in the light and vanishing when it leaves it.
+     Tap: a light knock on the door — the hinged keyhole cover rattles and
+     the dust puffs up all at once.
+     ANGLE: from early afternoon (steep, short light) to late afternoon (long,
+     slanting, warmer light). Left alone the sun's angle and the convection
+     drift breathe slowly.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, pow = Math.pow, abs = Math.abs, min = Math.min, max = Math.max;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var DOOR_R = 1056, DOOR_B = 1040;
+  var ECX = 565.33, ECY = 570.67;
+  var KX = 565.33, KY = 568.0, BULB_R = 26.7;
+  var PIVX = ECX, PIVY = 529.3, FLAP_LEN = 76.0, FLAP_REST = 1.48;
+
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+  function vn2(x, y) {
+    var gx = Math.floor(x), gy = Math.floor(y), fx = x - gx, fy = y - gy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(gx, gy), b = hash2(gx + 1, gy), c = hash2(gx, gy + 1), d = hash2(gx + 1, gy + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function fbm2(x, y, oct) {
+    var s = 0, am = 1, tt = 0, c = 1;
+    for (var i = 0; i < oct; i++) { s += am * vn2(x * c + i * 17.3, y * c - i * 9.1); tt += am; am *= 0.5; c *= 2; }
+    return s / tt;
+  }
+
+  // ------------------------------------------------------------ the keyhole outline (units)
+  function keyholeMask(va, wa) {
+    var bulb = ss(BULB_R + 0.7, BULB_R - 0.7, sqrt(va * va + wa * wa));
+    var t = (wa - 20.0) / 83.3; if (t < 0) t = 0; else if (t > 1) t = 1;
+    var hw = 16.0 * pow(1.0 - pow(t, 1.15), 0.85) + 0.8;
+    var slot = ss(hw + 0.7, hw - 0.7, abs(va)) * ss(17.3, 24.0, wa) * ss(104.7, 102.0, wa);
+    return bulb > slot ? bulb : slot;
+  }
+  function keyholeCore(va, wa) {
+    var r2 = va * va + wa * wa;
+    var cb = 1.0 - r2 / (BULB_R * BULB_R); if (cb < 0) cb = 0;
+    var t = (wa - 20.0) / 83.3; if (t < 0) t = 0; else if (t > 1) t = 1;
+    var hw = 16.0 * pow(1.0 - pow(t, 1.15), 0.85) + 0.8;
+    var cs = 1.0 - (va * va) / (hw * hw); if (cs < 0) cs = 0;
+    cs *= ss(20.0, 29.0, wa) * ss(104.7, 97.3, wa);
+    return cb > cs ? cb : cs;
+  }
+
+  // ------------------------------------------------------------ beam parameters as a function of tilt (0 early ↔ 1 late)
+  // Gathered into one object, rebuilt whenever the tilt changes meaningfully.
+  var BP = { phi: 0, ax: 0, ay: 1, D: 0, S: 1, Ex: 0, Ey: 0, r: 1, g: 1, b: 1 };
+  function beamParams(tilt) {
+    var phi = (22.0 + 22.0 * tilt) * PI / 180.0;
+    var D = 610.0 + 170.0 * tilt * tilt;
+    var S = 2.2 + 0.6 * tilt;
+    BP.phi = phi; BP.ax = sin(phi); BP.ay = cos(phi); BP.D = D; BP.S = S;
+    BP.Ex = KX + BP.ax * D; BP.Ey = KY + BP.ay * D;
+    // colour: early = whiter gold, late = deeper amber
+    BP.r = 1.0; BP.g = lerp(0.88, 0.66, tilt); BP.b = lerp(0.68, 0.32, tilt);
+    return BP;
+  }
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bgCanvas = document.createElement("canvas");
+  var bgCtx = bgCanvas.getContext("2d", { willReadFrequently: true });
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0, MIN_RES = 0.5;
+
+  // light buffer (low resolution additive field)
+  var BX0 = 428, BY0 = 516, BW = 772, BH = 1078;
+  var CELL = 4.0, BWpx = 0, BHpx = 0, BWW = 0, BHH = 0;
+  var bufCanvas = document.createElement("canvas"), bufCtx = bufCanvas.getContext("2d");
+  var bufImg = null, bufData = null, bufLum = null;
+  var bgLum = null, blockDen = 0, blockNum = 0;
+
+  // simulation scalars
+  var simT = 0;
+  var angleBase = 0.5, angleCur = 0.5, tiltNow = 0.5, breath = 1.0, tiltDriftAbs = 0;
+  var coverAng = 0, coverVel = 0, knockCount = 0, puff = 0, flash = 0;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var handOn = false, charge = 0, occR = 0, occX = 600, occY = 800;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var moteSpeedMean = 0, motesLit = 0, motesOut = 0, moteEnergy = 0, puffCount = 0;
+
+  // motes
+  var MOTES = [], NMOTE0 = 520, NMOTE_NOW = 520;
+  var convCells = [];
+  var moteSprite = null;
+
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,244,214,1)");
+    rg.addColorStop(0.18, "rgba(255,224,150,0.92)");
+    rg.addColorStop(0.42, "rgba(255,190,96,0.42)");
+    rg.addColorStop(0.72, "rgba(250,160,70,0.10)");
+    rg.addColorStop(1.0, "rgba(250,150,60,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ the static painting of the door (drawn once)
+  function paintBackground() {
+    var g = bgCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cw, chh);
+    g.setTransform(cw / UW, 0, 0, chh / UH, 0, 0);
+    var rng = mulberry32(6517);
+
+    // ---------------- the oak door: four vertical boards
+    var seams = [261.3, 537.3, 825.3];
+    var edges = [0, 261.3, 537.3, 825.3, DOOR_R];
+    for (var b = 0; b < 4; b++) {
+      var x0 = edges[b], x1 = edges[b + 1];
+      var gr = g.createLinearGradient(x0, 0, x1, 0);
+      var bt = 0.86 + 0.3 * hash2(b * 3.1, 1.7);
+      gr.addColorStop(0, "rgb(" + Math.round(34 * bt) + "," + Math.round(21 * bt) + "," + Math.round(11 * bt) + ")");
+      gr.addColorStop(0.5, "rgb(" + Math.round(48 * bt) + "," + Math.round(30 * bt) + "," + Math.round(15 * bt) + ")");
+      gr.addColorStop(1, "rgb(" + Math.round(30 * bt) + "," + Math.round(19 * bt) + "," + Math.round(10 * bt) + ")");
+      g.fillStyle = gr; g.fillRect(x0, 0, x1 - x0, DOOR_B);
+      // broad soft bands
+      for (var k = 0; k < 22; k++) {
+        var bx = x0 + rng() * (x1 - x0), amp = 3 + rng() * 9, ph = rng() * 6.28, fr = 0.004 + rng() * 0.006;
+        g.beginPath();
+        for (var y = 0; y <= DOOR_B; y += 26) {
+          var xx = bx + amp * sin(y * fr + ph) + 2.2 * sin(y * 0.021 + ph * 2.0);
+          if (y === 0) g.moveTo(xx, y); else g.lineTo(xx, y);
+        }
+        var lightBand = rng() < 0.42;
+        g.strokeStyle = lightBand ? "rgba(128,84,42," + (0.035 + rng() * 0.05).toFixed(3) + ")" : "rgba(6,3,2," + (0.05 + rng() * 0.08).toFixed(3) + ")";
+        g.lineWidth = 5 + rng() * 16; g.stroke();
+      }
+      // fine grain fibres
+      for (var k2 = 0; k2 < 70; k2++) {
+        var fx = x0 + rng() * (x1 - x0), ampf = 0.8 + rng() * 3.4, phf = rng() * 6.28, frf = 0.006 + rng() * 0.012;
+        g.beginPath();
+        var yStart = rng() * 200 - 100;
+        for (var y2 = yStart; y2 <= DOOR_B; y2 += 30) {
+          var xx2 = fx + ampf * sin(y2 * frf + phf) + 1.4 * sin(y2 * 0.017 + phf);
+          if (y2 <= yStart + 0.1) g.moveTo(xx2, Math.max(0, y2)); else g.lineTo(xx2, y2);
+        }
+        var lt = rng() < 0.5;
+        g.strokeStyle = lt ? "rgba(146,98,50," + (0.05 + rng() * 0.10).toFixed(3) + ")" : "rgba(5,3,2," + (0.08 + rng() * 0.16).toFixed(3) + ")";
+        g.lineWidth = 0.35 + rng() * 1.3; g.stroke();
+      }
+      // short dark pores along the grain
+      for (var k3 = 0; k3 < 120; k3++) {
+        var px = x0 + rng() * (x1 - x0), py = rng() * DOOR_B, pl = 2 + rng() * 7;
+        g.fillStyle = "rgba(5,3,2," + (0.16 + rng() * 0.2).toFixed(3) + ")";
+        g.fillRect(px, py, 0.45 + rng() * 0.5, pl);
+      }
+    }
+    // board seams (dark grooves with a thin worn lip on the right side)
+    for (var s = 0; s < seams.length; s++) {
+      var sx = seams[s];
+      for (var pass = 0; pass < 2; pass++) {
+        g.beginPath();
+        for (var y3 = 0; y3 <= DOOR_B; y3 += 24) {
+          var wob = 2.8 * sin(y3 / 165 + sx) + 2.4 * (fbm2(sx * 0.05, y3 / 52, 2) - 0.5);
+          if (y3 === 0) g.moveTo(sx + wob, y3); else g.lineTo(sx + wob, y3);
+        }
+        g.strokeStyle = pass === 0 ? "rgba(4,2,1,0.88)" : "rgba(120,78,38,0.20)";
+        g.lineWidth = pass === 0 ? 3.4 : 1.1; g.stroke();
+      }
+    }
+    // old varnish blotches & the pale hand-worn patch around the plate
+    var gl = g.createRadialGradient(ECX, ECY + 40, 20, ECX, ECY + 40, 330);
+    gl.addColorStop(0, "rgba(210,150,74,0.26)");
+    gl.addColorStop(0.5, "rgba(150,100,50,0.10)");
+    gl.addColorStop(1, "rgba(120,80,40,0)");
+    g.fillStyle = gl; g.fillRect(0, 0, DOOR_R, DOOR_B);
+    for (var k4 = 0; k4 < 26; k4++) {
+      var gx = rng() * DOOR_R, gy = rng() * DOOR_B, gr0 = 30 + rng() * 90;
+      var gg = g.createRadialGradient(gx, gy, 0, gx, gy, gr0);
+      var dk = rng() < 0.6;
+      gg.addColorStop(0, dk ? "rgba(5,3,2,0.22)" : "rgba(140,92,46,0.10)");
+      gg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gg; g.beginPath(); g.arc(gx, gy, gr0, 0, TAU); g.fill();
+    }
+
+    // ---------------- the floor (perspective boards, seams compress toward the door)
+    g.save(); g.beginPath(); g.rect(0, DOOR_B, DOOR_R, UH - DOOR_B); g.clip();
+    g.fillStyle = "#241a12"; g.fillRect(0, DOOR_B, DOOR_R, UH - DOOR_B);
+    var seamYs = [DOOR_B];
+    for (var kk = 10; kk >= 4; kk--) {
+      var tf = (9.0 / kk - 0.9) / 1.4;
+      var ys = DOOR_B + (UH - DOOR_B) * tf;
+      if (ys > DOOR_B + 2 && ys < UH + 400) seamYs.push(ys);
+    }
+    seamYs.push(UH + 400);
+    for (var fb = 0; fb < seamYs.length - 1; fb++) {
+      var y0f = seamYs[fb], y1f = min(UH, seamYs[fb + 1]);
+      if (y1f <= y0f) continue;
+      var ft = hash2(fb * 5.3, 2.2);
+      var fc = 0.80 + 0.34 * ft;
+      g.fillStyle = "rgb(" + Math.round(44 * fc) + "," + Math.round(30 * fc) + "," + Math.round(19 * fc) + ")";
+      g.fillRect(0, y0f, DOOR_R, y1f - y0f);
+      // horizontal grain strokes, denser near the door (foreshortened)
+      var nStroke = Math.round(16 + 26 * (y1f - y0f) / 90);
+      for (var fk = 0; fk < nStroke; fk++) {
+        var fy = y0f + rng() * (y1f - y0f);
+        var fxp = rng() * DOOR_R * 0.5, flen = 140 + rng() * 520;
+        g.beginPath();
+        for (var fx2 = fxp; fx2 <= fxp + flen; fx2 += 26) {
+          var wy = fy + 1.3 * sin(fx2 * 0.01 + fk) + 0.9 * sin(fx2 * 0.032 + fk * 2.1);
+          if (fx2 === fxp) g.moveTo(fx2, wy); else g.lineTo(fx2, wy);
+        }
+        var flt = rng() < 0.45;
+        g.strokeStyle = flt ? "rgba(150,104,56," + (0.04 + rng() * 0.08).toFixed(3) + ")" : "rgba(5,3,2," + (0.06 + rng() * 0.12).toFixed(3) + ")";
+        g.lineWidth = 0.4 + rng() * 1.4; g.stroke();
+      }
+      // seam shadow at the top edge of each board
+      g.fillStyle = "rgba(3,2,1,0.85)"; g.fillRect(0, y0f - 0.9, DOOR_R, 1.9);
+      g.fillStyle = "rgba(130,90,48,0.14)"; g.fillRect(0, y0f + 1.0, DOOR_R, 0.9);
+    }
+    // dust veil
+    for (var dz = 0; dz < 20; dz++) {
+      var dxx = rng() * DOOR_R, dyy = DOOR_B + rng() * (UH - DOOR_B), dr = 60 + rng() * 140;
+      var gd = g.createRadialGradient(dxx, dyy, 0, dxx, dyy, dr);
+      gd.addColorStop(0, "rgba(120,100,78,0.07)"); gd.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gd; g.beginPath(); g.arc(dxx, dyy, dr, 0, TAU); g.fill();
+    }
+    g.restore();
+
+    // threshold gap under the door
+    g.fillStyle = "rgba(2,1,1,0.95)"; g.fillRect(0, DOOR_B - 7.0, DOOR_R, 4.2);
+    g.fillStyle = "rgba(90,60,30,0.25)"; g.fillRect(0, DOOR_B + 3.0, DOOR_R, 1.4);
+
+    // ---------------- the inner face of the door frame (right jamb)
+    g.save(); g.beginPath(); g.rect(DOOR_R, 0, UW - DOOR_R, UH); g.clip();
+    var jg = g.createLinearGradient(DOOR_R, 0, UW, 0);
+    jg.addColorStop(0, "#2c1c0f"); jg.addColorStop(0.3, "#3a2614"); jg.addColorStop(1, "#22150b");
+    g.fillStyle = jg; g.fillRect(DOOR_R, 0, UW - DOOR_R, UH);
+    for (var jk = 0; jk < 90; jk++) {
+      var jx = DOOR_R + 6 + rng() * (UW - DOOR_R - 10), jamp = 1 + rng() * 3.2, jph = rng() * 6.28;
+      g.beginPath();
+      for (var jy = 0; jy <= UH; jy += 40) {
+        var jxx = jx + jamp * sin(jy * 0.007 + jph) + 1.5 * sin(jy * 0.023 + jph * 1.7);
+        if (jy === 0) g.moveTo(jxx, jy); else g.lineTo(jxx, jy);
+      }
+      g.strokeStyle = rng() < 0.5 ? "rgba(150,102,54," + (0.05 + rng() * 0.09).toFixed(3) + ")" : "rgba(5,3,2," + (0.08 + rng() * 0.15).toFixed(3) + ")";
+      g.lineWidth = 0.4 + rng() * 1.5; g.stroke();
+    }
+    // the bead moulding that runs down the frame's inner edge
+    var bead = g.createLinearGradient(DOOR_R + 2, 0, DOOR_R + 24, 0);
+    bead.addColorStop(0, "rgba(8,5,2,0.95)"); bead.addColorStop(0.22, "rgba(86,58,28,0.85)");
+    bead.addColorStop(0.5, "rgba(150,102,52,0.75)"); bead.addColorStop(0.78, "rgba(70,46,22,0.85)"); bead.addColorStop(1, "rgba(6,4,2,0.95)");
+    g.fillStyle = bead; g.fillRect(DOOR_R + 3, 0, 22, UH);
+    g.fillStyle = "rgba(2,1,1,0.96)"; g.fillRect(DOOR_R, 0, 3.4, UH);
+    g.restore();
+
+    // ---------------- the brass escutcheon
+    drawEscutcheon(g, rng);
+
+    // ---------------- the general light falloff (multiply): the keyhole is the only lamp in the room
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    var kx = cw / UW, ky = chh / UH;
+    var fx0 = (KX - 60) * kx, fy0 = (KY - 30) * ky, fr = 980 * kx;
+    var mg = g.createRadialGradient(fx0, fy0, 0, fx0, fy0, fr);
+    mg.addColorStop(0.00, "rgba(255,242,216,1)");
+    mg.addColorStop(0.10, "rgba(232,188,134,1)");
+    mg.addColorStop(0.20, "rgba(132,100,68,1)");
+    mg.addColorStop(0.34, "rgba(52,42,34,1)");
+    mg.addColorStop(0.55, "rgba(22,21,24,1)");
+    mg.addColorStop(1.00, "rgba(12,13,18,1)");
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = mg; g.fillRect(0, 0, cw, chh);
+    g.restore();
+    // a little cool fill from above so the far wood still has grain
+    g.setTransform(cw / UW, 0, 0, chh / UH, 0, 0);
+    var cg = g.createLinearGradient(0, 0, 0, UH);
+    cg.addColorStop(0, "rgba(40,52,74,0.10)"); cg.addColorStop(0.55, "rgba(30,36,52,0.04)"); cg.addColorStop(1, "rgba(20,24,34,0.0)");
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "lighter";
+    g.fillStyle = cg; g.fillRect(0, 0, cw, chh); g.restore();
+
+    // rim light on the plate's upper-right edge catching the glow
+    g.setTransform(cw / UW, 0, 0, chh / UH, 0, 0);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.shadowColor = "rgba(255,208,120,0.85)"; g.shadowBlur = 10;
+    g.strokeStyle = "rgba(255,214,132,0.30)"; g.lineWidth = 1.5;
+    platePath(g, 0.93, 0); g.stroke();
+    g.restore();
+  }
+
+  // superellipse path of the escutcheon (scale s)
+  function platePath(g, s, off) {
+    var a = 90.7 * s, b = 165.3 * s, e = 2.3;
+    g.beginPath();
+    for (var i = 0; i <= 96; i++) {
+      var th = i / 96 * TAU;
+      var cx = cos(th), sy = sin(th);
+      var px = ECX + a * Math.sign(cx) * pow(abs(cx), 2 / e);
+      var py = ECY + off + b * Math.sign(sy) * pow(abs(sy), 2 / e);
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+  }
+  function keyholePathTo(g, cx, cy, s) {
+    g.beginPath();
+    g.arc(cx, cy, BULB_R * s, 0, TAU);
+    // slot outline (clockwise): right edge down, round tip, left edge up
+    var steps = 22, wa0 = 20, wa1 = 104.7;
+    var i, t, hw, wa;
+    for (i = 0; i <= steps; i++) {
+      t = i / steps; wa = wa0 + (wa1 - wa0) * t;
+      hw = (16.0 * pow(1.0 - pow(clamp((wa - 20.0) / 83.3, 0, 1), 1.15), 0.85) + 0.8) * s;
+      if (i === 0) g.moveTo(cx + hw, cy + wa * s); else g.lineTo(cx + hw, cy + wa * s);
+    }
+    for (i = steps; i >= 0; i--) {
+      t = i / steps; wa = wa0 + (wa1 - wa0) * t;
+      hw = (16.0 * pow(1.0 - pow(clamp((wa - 20.0) / 83.3, 0, 1), 1.15), 0.85) + 0.8) * s;
+      g.lineTo(cx - hw, cy + wa * s);
+    }
+    g.closePath();
+  }
+
+  function drawEscutcheon(g, rng) {
+    g.save();
+    platePath(g, 1.0, 0);
+    g.clip();
+    // base brass, lit from the keyhole
+    var bg = g.createRadialGradient(ECX, KY + 22, 6, ECX, ECY, 190);
+    bg.addColorStop(0.0, "#f0c878");
+    bg.addColorStop(0.22, "#c99a48");
+    bg.addColorStop(0.52, "#8e6429");
+    bg.addColorStop(0.80, "#573a18");
+    bg.addColorStop(1.0, "#2c1c0c");
+    g.fillStyle = bg; g.fillRect(ECX - 100, ECY - 175, 200, 350);
+    // mottled tarnish
+    for (var i = 0; i < 70; i++) {
+      var tx = ECX + (rng() * 2 - 1) * 88, ty = ECY + (rng() * 2 - 1) * 160, tr = 8 + rng() * 34;
+      var tg = g.createRadialGradient(tx, ty, 0, tx, ty, tr);
+      var dark = rng() < 0.62;
+      tg.addColorStop(0, dark ? "rgba(26,15,5," + (0.10 + rng() * 0.16).toFixed(3) + ")" : "rgba(250,206,120," + (0.06 + rng() * 0.10).toFixed(3) + ")");
+      tg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = tg; g.beginPath(); g.arc(tx, ty, tr, 0, TAU); g.fill();
+    }
+    // verdigris where the grooves hold damp
+    for (var v = 0; v < 9; v++) {
+      var ang = rng() * TAU, rr = 126 + rng() * 16;
+      var vx = ECX + cos(ang) * 78 + (rng() - 0.5) * 12, vy = ECY + sin(ang) * 142;
+      var vr = 9 + rng() * 16;
+      var vg = g.createRadialGradient(vx, vy, 0, vx, vy, vr);
+      vg.addColorStop(0, "rgba(66,150,124," + (0.28 + rng() * 0.22).toFixed(3) + ")");
+      vg.addColorStop(1, "rgba(50,110,96,0)");
+      g.fillStyle = vg; g.beginPath(); g.arc(vx, vy, vr, 0, TAU); g.fill();
+    }
+    // inner boss ring around the keyhole
+    g.beginPath(); g.ellipse(ECX, ECY + 29.3, 60, 97.3, 0, 0, TAU);
+    g.strokeStyle = "rgba(24,14,5,0.80)"; g.lineWidth = 3.2; g.stroke();
+    g.beginPath(); g.ellipse(ECX, ECY + 29.3, 62.4, 99.7, 0, -2.4, -0.3);
+    g.strokeStyle = "rgba(255,220,140,0.30)"; g.lineWidth = 1.4; g.stroke();
+    // outer groove and bead
+    platePath(g, 0.905, 0); g.strokeStyle = "rgba(22,13,4,0.85)"; g.lineWidth = 4.2; g.stroke();
+    platePath(g, 0.868, 0); g.strokeStyle = "rgba(255,224,150,0.52)"; g.lineWidth = 2.4; g.stroke();
+    platePath(g, 0.915, 0); g.strokeStyle = "rgba(255,226,156,0.22)"; g.lineWidth = 1.2; g.stroke();
+    platePath(g, 0.800, 0); g.strokeStyle = "rgba(18,10,4,0.75)"; g.lineWidth = 3.0; g.stroke();
+    // scratches
+    for (var s = 0; s < 60; s++) {
+      var sx0 = ECX + (rng() * 2 - 1) * 86, sy0 = ECY + (rng() * 2 - 1) * 158;
+      var sl = 8 + rng() * 56, sa = rng() * TAU, sb = (rng() - 0.5) * 0.5;
+      g.beginPath(); g.moveTo(sx0, sy0);
+      g.quadraticCurveTo(sx0 + cos(sa) * sl * 0.5 + sb * 10, sy0 + sin(sa) * sl * 0.5, sx0 + cos(sa) * sl, sy0 + sin(sa) * sl);
+      g.strokeStyle = "rgba(255,232,168," + (0.10 + rng() * 0.22).toFixed(3) + ")";
+      g.lineWidth = 0.4 + rng() * 0.7; g.stroke();
+    }
+    for (var a2 = 0; a2 < 9; a2++) {
+      var rad = 27 + rng() * 42, a0 = 0.2 + rng() * 1.0, da = 0.4 + rng() * 0.9;
+      g.beginPath(); g.arc(KX, KY, rad, a0, a0 + da);
+      g.strokeStyle = "rgba(255,230,160," + (0.12 + rng() * 0.18).toFixed(3) + ")";
+      g.lineWidth = 0.45 + rng() * 0.5; g.stroke();
+    }
+    // screws
+    var scr = [[ECX, ECY - 130.7, 0.5], [ECX, ECY + 137.3, -0.9]];
+    for (var s2 = 0; s2 < scr.length; s2++) {
+      var cx = scr[s2][0], cy = scr[s2][1], cr = 10.3;
+      var sg = g.createRadialGradient(cx - 3, cy - 3, 0.5, cx, cy, cr);
+      sg.addColorStop(0, "#e8c070"); sg.addColorStop(0.55, "#7a5522"); sg.addColorStop(1, "#22150a");
+      g.fillStyle = sg; g.beginPath(); g.arc(cx, cy, cr, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(10,6,2,0.9)"; g.lineWidth = 2.0;
+      g.beginPath();
+      g.moveTo(cx - cos(scr[s2][2]) * cr * 0.86, cy - sin(scr[s2][2]) * cr * 0.86);
+      g.lineTo(cx + cos(scr[s2][2]) * cr * 0.86, cy + sin(scr[s2][2]) * cr * 0.86);
+      g.stroke();
+    }
+    // the keyhole itself: dark aperture (the light is painted per frame)
+    keyholePathTo(g, KX, KY, 1.0);
+    g.fillStyle = "#0a0704"; g.fill();
+    // polished lip around the keyhole
+    g.save(); g.globalCompositeOperation = "lighter";
+    keyholePathTo(g, KX, KY, 1.06); g.strokeStyle = "rgba(255,224,150,0.28)"; g.lineWidth = 1.6; g.stroke();
+    g.restore();
+    g.restore(); // end clip
+    // crisp dark outer edge of the plate
+    platePath(g, 1.0, 0); g.strokeStyle = "rgba(6,4,2,0.92)"; g.lineWidth = 2.0; g.stroke();
+  }
+
+  // ============================================================ buffer allocation
+  function levelCell() { return [4.0, 5.0, 6.4, 8.2][lvl] || 8.2; }
+  function levelMoteFrac() { return [1.0, 0.80, 0.60, 0.44][lvl] || 0.44; }
+
+  function allocBuffer() {
+    CELL = levelCell();
+    BWpx = Math.ceil(BW / CELL); BHpx = Math.ceil(BH / CELL);
+    BWW = BWpx * CELL; BHH = BHpx * CELL;
+    bufCanvas.width = BWpx; bufCanvas.height = BHpx;
+    bufImg = bufCtx.createImageData(BWpx, BHpx);
+    bufData = bufImg.data;
+    bufLum = new Float32Array(BWpx * BHpx);
+    maskCanvas.width = BWpx; maskCanvas.height = BHpx;
+    maskF = new Float32Array(BWpx * BHpx);
+    maskTmp = new Float32Array(BWpx * BHpx);
+    buildBgLum();
+  }
+  function buildBgLum() {
+    bgLum = new Float32Array(BWpx * BHpx);
+    if (!cw || !chh) return;
+    var kx = cw / UW, ky = chh / UH;
+    var sx = Math.max(0, Math.floor(BX0 * kx)), sy = Math.max(0, Math.floor(BY0 * ky));
+    var sw = Math.min(cw - sx, Math.ceil(BWW * kx)), sh = Math.min(chh - sy, Math.ceil(BHH * ky));
+    if (sw <= 0 || sh <= 0) return;
+    var tmp = bgCtx.getImageData(sx, sy, sw, sh).data;
+    for (var j = 0; j < BHpx; j++) {
+      var py = Math.round((BY0 + (j + 0.5) * CELL) * ky) - sy;
+      if (py < 0) py = 0; if (py >= sh) py = sh - 1;
+      for (var i = 0; i < BWpx; i++) {
+        var px = Math.round((BX0 + (i + 0.5) * CELL) * kx) - sx;
+        if (px < 0) px = 0; if (px >= sw) px = sw - 1;
+        var o = (py * sw + px) * 4;
+        bgLum[j * BWpx + i] = (tmp[o] * 0.35 + tmp[o + 1] * 0.55 + tmp[o + 2] * 0.10) / 255;
+      }
+    }
+  }
+
+  // ============================================================ evaluating the light (shared maths)
+  function evalLightAt(x, y) {
+    var p = beamParams(tiltNow);
+    var ux = x - KX, uy = y - KY;
+    var u = ux * p.ax + uy * p.ay, v = -ux * p.ay + uy * p.ax;
+    var core = 0;
+    if (u > -18 && u < p.D + 106 * p.S + 16 && abs(v) < (BULB_R + 30) * p.S + 16) {
+      for (var t = 0; t < 14; t++) {
+        var tt = t / 13.0, s = 1 + (p.S - 1) * tt;
+        var c = keyholeCore((ux - p.ax * p.D * tt) / s, (uy - p.ay * p.D * tt) / s);
+        if (c > core) { core = c; if (core > 0.997) break; }
+      }
+    }
+    var px = x - p.Ex, py = y - p.Ey;
+    var pm = 0, pc = 0;
+    if (px > -BULB_R * p.S - 4 && px < BULB_R * p.S + 4 && py > -BULB_R * p.S - 4 && py < 106 * p.S + 4) {
+      pm = keyholeMask(px / p.S, py / p.S); pc = keyholeCore(px / p.S, py / p.S);
+    }
+    var occ = 1;
+    if (occR > 0.5) {
+      var cx = occX - KX, cy = occY - KY, l2 = ux * ux + uy * uy;
+      if (l2 > 1) {
+        var tp = (cx * ux + cy * uy) / l2; if (tp < 0) tp = 0; else if (tp > 1) tp = 1;
+        var qx = cx - tp * ux, qy = cy - tp * uy, d2 = qx * qx + qy * qy;
+        if (d2 < occR * occR) occ = ss(occR * 0.62, occR, sqrt(d2));
+      }
+    }
+    var vol = core > 0.002 ? core * (0.15 + 0.85 * exp(-(u > 0 ? u : 0) / 345)) : 0;
+    var pool = pm > 0.002 ? pm * (0.62 + 0.38 * pc) : 0;
+    return { core: core, pool: pm, poolCore: pc, occ: occ, vol: vol, u: u, v: v };
+  }
+
+  // ============================================================ the per-frame light buffer
+  // The beam silhouette is the sweep of the keyhole outline translated along the axis and scaled
+  // up: every intermediate copy is an affine blend of the aperture copy (t = 0) and the pool copy
+  // (t = 1), so the swept union is exactly the convex hull of those two keyholes.
+  var maskCanvas = document.createElement("canvas"), maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+  var maskF = null, maskTmp = null, hullPts = [], hullPoly = [];
+  function hullPoints(out, cx, cy, s) {
+    var i, a, t, wa, hw;
+    for (i = 0; i < 28; i++) { a = i / 28 * TAU; out.push([cx + cos(a) * BULB_R * s, cy + sin(a) * BULB_R * s]); }
+    for (i = 0; i <= 12; i++) {
+      t = i / 12; wa = 20.0 + 84.7 * t;
+      hw = (16.0 * pow(1.0 - pow(clamp((wa - 20.0) / 83.3, 0, 1), 1.15), 0.85) + 0.8) * s;
+      out.push([cx + hw, cy + wa * s]); out.push([cx - hw, cy + wa * s]);
+    }
+  }
+  function cross2(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+  function convexHull(pts) {
+    var ps = pts.slice(), n = ps.length, i;
+    ps.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var lower = [], upper = [];
+    for (i = 0; i < n; i++) {
+      while (lower.length >= 2 && cross2(lower[lower.length - 2], lower[lower.length - 1], ps[i]) <= 0) lower.pop();
+      lower.push(ps[i]);
+    }
+    for (i = n - 1; i >= 0; i--) {
+      while (upper.length >= 2 && cross2(upper[upper.length - 2], upper[upper.length - 1], ps[i]) <= 0) upper.pop();
+      upper.push(ps[i]);
+    }
+    lower.pop(); upper.pop();
+    return lower.concat(upper);
+  }
+  function boxBlur121(src, tmp, dst) {
+    var w = BWpx, h = BHpx, x, y, i;
+    for (y = 0; y < h; y++) {
+      var row = y * w;
+      for (x = 0; x < w; x++) {
+        var a = src[row + (x > 0 ? x - 1 : 0)], b = src[row + x], c = src[row + (x < w - 1 ? x + 1 : w - 1)];
+        tmp[row + x] = a * 0.25 + b * 0.5 + c * 0.25;
+      }
+    }
+    for (y = 0; y < h; y++) {
+      var row2 = y * w, up = (y > 0 ? y - 1 : 0) * w, dn = (y < h - 1 ? y + 1 : h - 1) * w;
+      for (x = 0; x < w; x++) {
+        dst[row2 + x] = tmp[up + x] * 0.25 + tmp[row2 + x] * 0.5 + tmp[dn + x] * 0.25;
+      }
+    }
+  }
+  function updateLight() {
+    var p = beamParams(tiltNow);
+    var ax = p.ax, ay = p.ay, D = p.D, S = p.S;
+    var Ex = p.Ex, Ey = p.Ey;
+    var cr = p.r, cg = p.g, cb = p.b;
+    var data = bufData, lum = bufLum;
+    for (var z = 0; z < data.length; z += 4) { data[z] = 0; data[z + 1] = 0; data[z + 2] = 0; data[z + 3] = 0; }
+    // ---- rasterise the convex hull of the aperture keyhole and the pool keyhole
+    hullPts.length = 0;
+    hullPoints(hullPts, KX, KY, 1.0);
+    hullPoints(hullPts, Ex, Ey, S);
+    hullPoly = convexHull(hullPts);
+    maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+    maskCtx.clearRect(0, 0, BWpx, BHpx);
+    maskCtx.setTransform(1 / CELL, 0, 0, 1 / CELL, -BX0 / CELL, -BY0 / CELL);
+    maskCtx.fillStyle = "#fff";
+    maskCtx.beginPath();
+    for (var hi = 0; hi < hullPoly.length; hi++) {
+      if (hi === 0) maskCtx.moveTo(hullPoly[hi][0], hullPoly[hi][1]); else maskCtx.lineTo(hullPoly[hi][0], hullPoly[hi][1]);
+    }
+    maskCtx.closePath(); maskCtx.fill();
+    var md = maskCtx.getImageData(0, 0, BWpx, BHpx).data;
+    var N = BWpx * BHpx;
+    for (var k = 0; k < N; k++) maskF[k] = md[k * 4 + 3] / 255;
+    boxBlur121(maskF, maskTmp, maskF);
+    boxBlur121(maskF, maskTmp, maskF);
+    // subtle dust streaks along the beam
+    var occ = occR, ox = occX - KX, oy = occY - KY, occ2 = occ * occ;
+    var useOcc = occ > 0.5;
+    var br = breath * (1 + 0.50 * puff);
+    var sx0 = BULB_R * S + 4, sy0 = BULB_R * S + 4, sy1 = 106 * S + 4;
+    blockNum = 0; blockDen = 0;
+    var idx = 0;
+    for (var j = 0; j < BHpx; j++) {
+      var uy = BY0 + (j + 0.5) * CELL - KY;
+      for (var i = 0; i < BWpx; i++, idx++) {
+        var mval = maskF[idx];
+        var ux = BX0 + (i + 0.5) * CELL - KX;
+        var px = ux - (Ex - KX), py = uy - (Ey - KY);
+        var pm = 0, pc = 0;
+        if (px > -sx0 && px < sx0 && py > -sy0 && py < sy1) {
+          pm = keyholeMask(px / S, py / S);
+          if (pm > 0.002) pc = keyholeCore(px / S, py / S);
+        }
+        if (mval < 0.012 && pm < 0.012) { lum[idx] = 0; continue; }
+        var occf = 1;
+        if (useOcc) {
+          var l2 = ux * ux + uy * uy;
+          if (l2 > 1) {
+            var tp = (ox * ux + oy * uy) / l2; if (tp < 0) tp = 0; else if (tp > 1) tp = 1;
+            var qx = ox - tp * ux, qy = oy - tp * uy, d2 = qx * qx + qy * qy;
+            if (d2 < occ2) occf = ss(occ * 0.62, occ, sqrt(d2));
+          } else occf = 0;
+        }
+        var u = ux * ax + uy * ay;
+        var L = 0;
+        if (mval > 0.012) {
+          var att = 0.15 + 0.85 * exp(-(u > 0 ? u : 0) / 345);
+          var strk = 0.84 + 0.30 * fbm2((u + 17) * 0.004, (ux * (-ay) + uy * ax) * 0.055 + 3.7, 2);
+          L += mval * att * strk * 0.66;
+        }
+        if (pm > 0.012) {
+          var grain = 0.60 + 6.4 * bgLum[idx]; if (grain > 1.95) grain = 1.95;
+          L += pm * (0.62 + 0.38 * pc) * 1.02 * grain;
+        }
+        blockDen += (mval > 0.25) ? 1 : 0;
+        if (occf < 0.42) blockNum += (mval > 0.25 || pm > 0.12) ? 1 : 0;
+        L *= occf * br;
+        if (L > 0.0015) {
+          var L255 = L * 255; if (L255 > 255) L255 = 255;
+          var o4 = idx * 4;
+          data[o4] = L255 * cr; data[o4 + 1] = L255 * cg; data[o4 + 2] = L255 * cb; data[o4 + 3] = 255;
+          lum[idx] = L255 / 255;
+        } else lum[idx] = 0;
+      }
+    }
+    bufCtx.putImageData(bufImg, 0, 0);
+  }
+  function bufLumAt(x, y) {
+    var i = Math.floor((x - BX0) / CELL), j = Math.floor((y - BY0) / CELL);
+    if (i < 0 || j < 0 || i >= BWpx || j >= BHpx) return 0;
+    return bufLum[j * BWpx + i];
+  }
+
+  // ============================================================ motes
+  function rngFrom(seed) { var s = (seed * 9301 + 49297) % 233280 / 233280; return function () { s = (s * 9301 + 49297) % 233280 / 233280; return s; }; }
+  function sampleBeamPoint(rnd) {
+    var p = beamParams(tiltNow);
+    for (var tries = 0; tries < 200; tries++) {
+      var tt = rnd();
+      if (tt < 0.62) {
+        // floating in the shaft
+        var u = (20 + rnd() * (p.D - 40));
+        var half = (BULB_R + 6) * (1 + (p.S - 1) * (u / p.D));
+        var v = (rnd() * 2 - 1) * half;
+        var x = KX + p.ax * u - p.ay * v, y = KY + p.ay * u + p.ax * v;
+        if (evalLightAt(x, y).core > 0.10 + 0.35 * rnd()) return [x, y];
+      } else {
+        // hovering just above the pool on the floor
+        var ppx = (rnd() * 2 - 1) * BULB_R * 0.9, ppy = rnd() * 90;
+        var x2 = p.Ex + ppx * p.S, y2 = p.Ey + ppy * p.S;
+        if (evalLightAt(x2, y2).pool > 0.3) return [x2, y2];
+      }
+    }
+    return [KX + p.ax * 200, KY + p.ay * 200];
+  }
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(6523);
+    NMOTE_NOW = Math.round(NMOTE0 * levelMoteFrac());
+    for (var i = 0; i < NMOTE_NOW; i++) {
+      var pos = sampleBeamPoint(rng);
+      var r = rng();
+      var sz;
+      if (r < 0.80) sz = 0.75 + 1.15 * rng();
+      else if (r < 0.96) sz = 2.0 + 1.6 * rng();
+      else sz = 3.9 + 2.6 * rng();
+      MOTES.push({
+        x: pos[0], y: pos[1], vx: 0, vy: 0, sz: sz, b: 0.30 + 0.70 * rng(),
+        ph: rng() * 6.28, tw: 0.7 + 1.6 * rng(), lit: 0, sp: 0
+      });
+    }
+  }
+  function rebuildConvection() {
+    var p = beamParams(tiltNow);
+    convCells.length = 0;
+    var fr = [0.16, 0.34, 0.52, 0.70, 0.86, 1.0];
+    for (var i = 0; i < fr.length; i++) {
+      var u = p.D * fr[i] + 20;
+      var lat = (i % 2 === 0 ? 1 : -1) * BULB_R * p.S * (0.30 + 0.10 * sin(i * 2.1));
+      convCells.push({
+        x: KX + p.ax * u - p.ay * lat, y: KY + p.ay * u + p.ax * lat,
+        r: BULB_R * (0.95 + 0.55 * (1 + (p.S - 1) * fr[i])),
+        dir: (i % 2 === 0 ? 1 : -1), sp: 5.0 + 7.5 * (i / 5.0) + 1.6 * i
+      });
+    }
+  }
+
+  function stepMotes(dt) {
+    var t = simT;
+    var n = MOTES.length;
+    var sumSp = 0, litN = 0, outN = 0, en = 0;
+    var jx = 0, jy = 0;
+    for (var i = 0; i < n; i++) {
+      var m = MOTES[i];
+      // convection: the nearest cell's slow swirl
+      var best = -1, bd = 1e9, bi = 0;
+      for (var c = 0; c < convCells.length; c++) {
+        var ccx = convCells[c].x - m.x, ccy = convCells[c].y - m.y;
+        var dd = ccx * ccx + ccy * ccy;
+        if (dd < bd) { bd = dd; best = c; }
+      }
+      var fvx = 0, fvy = 0;
+      if (best >= 0) {
+        var cell = convCells[best];
+        var dxc = m.x - cell.x, dyc = m.y - cell.y;
+        var dc = sqrt(bd) + 1e-3;
+        var rr = cell.r * (1 + 0.16 * sin(t * 0.27 + cell.dir * 1.3));
+        if (dc < rr) {
+          var kf = 1 - dc / rr;
+          var v = cell.sp * kf * cell.dir * (0.55 + 0.45 * sin(t * 0.33 + best * 1.7));
+          fvx = -dyc / dc * v - dxc / dc * v * 0.22;
+          fvy = dxc / dc * v - dyc / dc * v * 0.22;
+        }
+      }
+      var k = dt * 1.35; if (k > 1) k = 1;
+      m.vx += (fvx - m.vx) * k;
+      m.vy += (fvy - m.vy) * k;
+      // tiny flutter
+      m.ph += dt * m.tw;
+      m.vx += (hash2(i * 1.7, t * 0.9) - 0.5) * 16 * dt;
+      m.vy += (hash2(i * 2.3 + 5.1, t * 0.9) - 0.5) * 16 * dt;
+      // the hand's eddy
+      if (handOn) {
+        var hdx = m.x - handX, hdy = m.y - handY;
+        var hd = sqrt(hdx * hdx + hdy * hdy);
+        if (hd < 150 && hd > 0.4) {
+          var hf = 1 - hd / 150;
+          var spin = (26 + 0.22 * handSpeed) * hf * (0.45 + 0.75 * charge);
+          m.vx += (-hdy / hd) * spin * dt;
+          m.vy += (hdx / hd) * spin * dt;
+          m.vx += handVX * hf * dt * 1.6;
+          m.vy += handVY * hf * dt * 1.6;
+          if (hd < 30) {
+            var push = (30 - hd) * dt * 9;
+            m.vx += hdx / hd * push; m.vy += hdy / hd * push;
+          }
+        }
+      }
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      m.sp = sqrt(m.vx * m.vx + m.vy * m.vy);
+      sumSp += m.sp; en += m.sp * m.sp;
+      // brightness: how much light falls on this mote right now (occlusion & beam included)
+      var L = bufLumAt(m.x, m.y);
+      m.lit = L;
+      if (L > 0.05) litN++; else outN++;
+      // wander back into the light if lost far outside the sheet or the beam
+      if (m.x < 436 || m.x > UW + 30 || m.y < 520 || m.y > UH + 30) {
+        var np = sampleBeamPoint(rngFrom(hash2(i * 3.7, simT * 0.31 + i)));
+        m.x = np[0]; m.y = np[1]; m.vx *= 0.2; m.vy *= 0.2;
+      } else if (L < 0.004 && m.sp < 3.0 && hash2(i, simT * 0.05 + 3.3) < 0.0022 * dt * 60) {
+        var np2 = sampleBeamPoint(rngFrom(hash2(i * 1.3 + 7.0, simT * 0.17)));
+        m.x = np2[0]; m.y = np2[1]; m.vx = 0; m.vy = 0;
+      }
+    }
+    moteSpeedMean = sumSp / Math.max(1, n);
+    moteEnergy = en / Math.max(1, n);
+    motesLit = litN; motesOut = outN;
+  }
+
+  function drawMotes() {
+    var k = cw / UW;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.8 * puff;
+    for (var i = 0; i < MOTES.length; i++) {
+      var m = MOTES[i];
+      var L = m.lit;
+      if (L < 0.01) continue;
+      var vis = min(1, L * 1.65) * m.b * (0.86 + 0.14 * sin(m.ph)) * boost;
+      if (vis <= 0.01) continue;
+      var s = m.sz * (2.15 + 0.35 * sin(m.ph * 0.7 + i));
+      var a = min(1, vis * 1.25);
+      ctx.globalAlpha = a;
+      ctx.drawImage(moteSprite, m.x - s, m.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    // the sun's angle drifts by itself, very slowly, and breathes
+    tiltDriftAbs += dt;
+    var drift = 0.055 * sin(simT * 0.15) + 0.022 * sin(simT * 0.31 + 1.1);
+    tiltNow = clamp(angleCur + drift, 0, 1.02);
+    breath = 1 + 0.055 * sin(simT * 0.061 + 0.4) + 0.02 * sin(simT * 0.17);
+    // slider eases toward its target
+    var ke = dt * 1.6; if (ke > 1) ke = 1;
+    angleCur += (angleBase - angleCur) * ke;
+    // the hand
+    var hvx = (handX - handPX) / Math.max(dt, 1e-3), hvy = (handY - handPY) / Math.max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.2 : 3.2));
+    var targetR = (ptr.down ? 28.0 + 8.0 * charge : 0);
+    occR += (targetR - occR) * min(1, dt * (ptr.down ? 9.0 : 7.0));
+    if (occR < 0.4) occR = ptr.down ? occR : 0;
+    occX = handX; occY = handY;
+    // the cover (damped spring about its hinge)
+    var w0 = 15.0;
+    coverVel += (-w0 * w0 * coverAng - 2 * 0.13 * w0 * coverVel) * dt;
+    coverAng += coverVel * dt;
+    if (abs(coverAng) < 0.0004 && abs(coverVel) < 0.01) { coverAng = 0; coverVel = 0; }
+    // the dust puff and the flash left by a knock
+    puff *= exp(-dt / 0.50); if (puff < 0.002) puff = 0;
+    flash *= exp(-dt / 0.20); if (flash < 0.002) flash = 0;
+    rebuildConvection();
+    stepMotes(dt);
+  }
+
+  // ============================================================ render
+  function render() {
+    var t0 = (window.performance && performance.now) ? performance.now() : 0;
+    updateLight();
+    var kx = cw / UW, ky = chh / UH;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    // the light field (additive)
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(bufCanvas, BX0, BY0, BWW, BHH);
+
+    // the keyhole itself: a small bright aperture, breathing with the sun
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var glow = (0.82 + 0.18 * breath + 0.25 * flash) * (1 + 0.45 * puff);
+    keyholePathTo(ctx, KX, KY, 1.0);
+    ctx.fillStyle = "rgba(255,238,196," + min(1, 0.72 * glow).toFixed(3) + ")";
+    ctx.fill();
+    // bloom around the keyhole
+    var bg2 = ctx.createRadialGradient(KX, KY + 14, 2, KX, KY + 14, 128);
+    bg2.addColorStop(0, "rgba(255,206,122," + (0.30 * glow).toFixed(3) + ")");
+    bg2.addColorStop(0.35, "rgba(255,180,90," + (0.10 * glow).toFixed(3) + ")");
+    bg2.addColorStop(1, "rgba(255,160,80,0)");
+    ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(KX, KY + 14, 128, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    // the hinged keyhole cover, slightly ajar at rest and rocking on its hinge
+    drawFlap();
+
+    // dust motes
+    drawMotes();
+
+    // the hand: a soft silhouette in front of the light
+    if (occR > 1.5) {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      var hr = occR * 1.22;
+      var hg = ctx.createRadialGradient(handX, handY, hr * 0.15, handX, handY, hr);
+      var ha = 0.62 * min(1, occR / 40);
+      hg.addColorStop(0, "rgba(7,4,3," + ha.toFixed(3) + ")");
+      hg.addColorStop(0.62, "rgba(9,5,3," + (ha * 0.82).toFixed(3) + ")");
+      hg.addColorStop(0.86, "rgba(14,8,4," + (ha * 0.32).toFixed(3) + ")");
+      hg.addColorStop(1, "rgba(14,8,4,0)");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      // a faint warm rim on the side that faces the keyhole
+      var ang = Math.atan2(handY - KY, handX - KX);
+      var rgx = handX + cos(ang) * hr * 0.80, rgy = handY + sin(ang) * hr * 0.80;
+      var rim = ctx.createRadialGradient(rgx, rgy, 0, rgx, rgy, hr * 0.55);
+      rim.addColorStop(0, "rgba(255,190,110," + (0.12 * ha / 0.62).toFixed(3) + ")");
+      rim.addColorStop(1, "rgba(255,170,90,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(rgx, rgy, hr * 0.55, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFlap() {
+    ctx.save();
+    ctx.translate(PIVX, PIVY);
+    ctx.rotate(FLAP_REST + coverAng);
+    // soft shadow thrown on the plate (to the lower left of the flap)
+    ctx.save();
+    ctx.rotate(-(FLAP_REST + coverAng));
+    ctx.translate(-5.5, 4.0);
+    ctx.rotate(FLAP_REST + coverAng);
+    ctx.fillStyle = "rgba(10,6,3,0.42)";
+    flapShape(ctx, 1.0); ctx.fill();
+    ctx.restore();
+    // the flap: a small teardrop leaf of old brass
+    var fg = ctx.createLinearGradient(-20, 0, 20, 0);
+    fg.addColorStop(0, "#553a16");
+    fg.addColorStop(0.45, "#94722f");
+    fg.addColorStop(0.75, "#c09545");
+    fg.addColorStop(1, "#63421c");
+    ctx.fillStyle = fg;
+    flapShape(ctx, 1.0); ctx.fill();
+    // worn bright rim
+    ctx.strokeStyle = "rgba(255,224,150,0.55)"; ctx.lineWidth = 1.05; ctx.stroke();
+    // hinge knuckle
+    var kg = ctx.createRadialGradient(-2.2, -2.2, 0.5, 0, 0, 7.5);
+    kg.addColorStop(0, "#f0cc7e"); kg.addColorStop(0.6, "#8a6028"); kg.addColorStop(1, "#2a1a0a");
+    ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(0, 0, 7.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(16,9,3,0.9)"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(0, 0, 7.4, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // local frame: +y runs along the flap from the hinge; half-width follows the teardrop profile
+  function flapShape(g, sc) {
+    var steps = 26, i, t, hw, L = FLAP_LEN * sc;
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (i = 1; i <= steps; i++) {
+      t = i / steps;
+      hw = 21.5 * sc * pow(t, 0.44) * pow(1 - t, 0.56) * 1.62;
+      g.lineTo(hw, L * t);
+    }
+    for (i = steps - 1; i >= 0; i--) {
+      t = i / steps;
+      hw = 21.5 * sc * pow(t, 0.44) * pow(1 - t, 0.56) * 1.62;
+      if (i === 0) hw = 0;
+      g.lineTo(-hw, L * t);
+    }
+    g.closePath();
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var windGain = null, windFilt = null, humGain = null, humOsc = null, whGain = null, whFilt = null;
+    var brushGate = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = Math.floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // wind beyond the door: low band-passed noise, slow swell
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      windFilt = ac.createBiquadFilter(); windFilt.type = "bandpass"; windFilt.frequency.value = 140; windFilt.Q.value = 0.85;
+      windGain = ac.createGain(); windGain.gain.value = 0.08;
+      w.connect(windFilt); windFilt.connect(windGain); windGain.connect(master); w.start();
+      // the low hum of air behind a heavy door
+      humOsc = ac.createOscillator(); humOsc.type = "sine"; humOsc.frequency.value = 56;
+      humGain = ac.createGain(); humGain.gain.value = 0.045;
+      humOsc.connect(humGain); humGain.connect(master); humOsc.start();
+      // the thin whistle of the keyhole
+      var wh = ac.createBufferSource(); wh.buffer = noiseBuf; wh.loop = true;
+      whFilt = ac.createBiquadFilter(); whFilt.type = "bandpass"; whFilt.frequency.value = 1000; whFilt.Q.value = 18;
+      whGain = ac.createGain(); whGain.gain.value = 0.012;
+      wh.connect(whFilt); whFilt.connect(whGain); whGain.connect(master); wh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tickAmbience(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sw = 0.5 + 0.42 * sin(simT * 0.21) + 0.16 * sin(simT * 0.53 + 1.2);
+      windGain.gain.setTargetAtTime(0.045 + 0.085 * sw * (1.15 - 0.4 * tiltNow), t, 0.6);
+      windFilt.frequency.setTargetAtTime(104 + 82 * sw + 70 * (1 - tiltNow), t, 0.8);
+      humGain.gain.setTargetAtTime(0.028 + 0.034 * sw, t, 0.8);
+      var wf = 900 + 520 * tiltNow + 75 * sin(simT * 0.17) + 34 * sin(simT * 0.43 + 0.6);
+      whFilt.frequency.setTargetAtTime(wf, t, 0.5);
+      whGain.gain.setTargetAtTime((0.007 + 0.018 * (0.5 + 0.5 * sin(simT * 0.13 + 1.0))) * (1.25 - 0.55 * tiltNow), t, 0.7);
+      // the dry hiss of dust brushed by the hand
+      if (handOn && handSpeed > 24) {
+        if (t > brushGate) {
+          brushGate = t + 0.06 + Math.random() * 0.09;
+          brush(min(1, handSpeed / 380));
+        }
+      }
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2600 + Math.random() * 2000; f.Q.value = 0.7;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.016 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.30);
+    }
+    function knock() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // the knock on the heavy door
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(118, t);
+      o.frequency.exponentialRampToValueAtTime(52, t + 0.20);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.30, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.46);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.6;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 230; f.Q.value = 1.1;
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.17, t + 0.005);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      s.connect(f); f.connect(g2); g2.connect(master);
+      s.start(t, Math.random() * 1.4, 0.14);
+      // the brass cover rattling
+      for (var i = 0; i < 4; i++) {
+        var tt = t + 0.02 + i * 0.046 + Math.random() * 0.02;
+        var o2 = ac.createOscillator(); o2.type = "triangle"; o2.frequency.setValueAtTime(1500 + Math.random() * 520, tt);
+        var g3 = ac.createGain();
+        g3.gain.setValueAtTime(0.0001, tt);
+        g3.gain.exponentialRampToValueAtTime(0.032 * (1 - i * 0.2), tt + 0.004);
+        g3.gain.exponentialRampToValueAtTime(0.0001, tt + 0.055);
+        o2.connect(g3); g3.connect(master); o2.start(tt); o2.stop(tt + 0.07);
+      }
+    }
+    function newDoor() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(132, t);
+      o.frequency.exponentialRampToValueAtTime(56, t + 0.3);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.15, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.47);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tickAmbience: tickAmbience, knock: knock, newDoor: newDoor };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  function applyLevel() {
+    allocBuffer();
+    initMotes();
+  }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); render(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); render(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tickAmbience(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    paintBackground();
+    buildBgLum();
+    render();
+  }
+
+  function newDoor() {
+    angleBase = 0.5; angleCur = 0.5; tiltNow = 0.5;
+    charge = 0; occR = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    coverAng = 0; coverVel = 0; knockCount = 0; puff = 0; flash = 0; puffCount = 0;
+    simT = 0; tiltDriftAbs = 0;
+    lvl = 0; resScale = 1;
+    allocBuffer();
+    initMotes();
+    syncAxis();
+    render();
+    Sound.newDoor();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-light-inside-the-keyhole.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    hideHint();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += Math.sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    if (wasTap) knock(handX, handY);
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function knock(x, y) {
+    knockCount++;
+    puff = Math.min(1.8, puff + 1.05);
+    if (puff >= 0.95) puffCount++;
+    flash = 1.0;
+    var dirSign = (x > KX) ? 1 : -1;
+    coverVel += dirSign * (2.2 + Math.random() * 1.4);
+    // the dust puffs up all at once
+    for (var i = 0; i < MOTES.length; i++) {
+      var m = MOTES[i];
+      var dx = m.x - x, dy = m.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      var ang = Math.atan2(dy, dx) + (hash2(i * 1.9, knockCount * 3.1) - 0.5) * 1.3;
+      var sp = 30 + 95 * hash2(i * 2.7 + 1.3, knockCount * 1.7);
+      m.vx += cos(ang) * sp;
+      m.vy += sin(ang) * sp - 16;
+    }
+    Sound.knock();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ ANGLE slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function angleLabel(v) {
+    if (v < 0.28) return "early afternoon";
+    if (v < 0.72) return "afternoon light";
+    return "late afternoon";
+  }
+  function syncAxis() {
+    if (!knob) return;
+    knob.style.left = (angleBase * 100).toFixed(1) + "%";
+    axisVal.textContent = angleLabel(angleBase);
+    axis.setAttribute("aria-valuenow", Math.round(angleBase * 100));
+  }
+  function setAngle(v) {
+    angleBase = clamp(v, 0, 1);
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    setAngle((e.clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = angleBase;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setAngle(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newDoor);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ boot
+  makeMoteSprite();
+  beamParams(0.5);
+  rebuildConvection();
+  allocBuffer();
+  initMotes();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simT = 0;
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiKeyhole = {
+    state: function () {
+      var litM = 0, outM = 0, sumSp = 0;
+      for (var i = 0; i < MOTES.length; i++) {
+        if (MOTES[i].lit > 0.05) litM++; else outM++;
+        sumSp += MOTES[i].sp;
+      }
+      return {
+        t: simT, angleBase: angleBase, angleCur: angleCur, tiltNow: tiltNow, phiDeg: BP.phi * 180 / PI,
+        D: BP.D, S: BP.S, Ex: BP.Ex, Ey: BP.Ey, intensity: breath, puff: puff, flash: flash,
+        coverAngle: coverAng, coverVel: coverVel, knockCount: knockCount, puffCount: puffCount,
+        handOn: handOn, occR: occR, occX: occX, occY: occY, handX: handX, handY: handY,
+        handSpeed: handSpeed, charge: charge, ptrDown: ptr.down, dragging: ptr.drag,
+        blockedFrac: (blockDen > 0 ? blockNum / blockDen : 0), beamArea: blockDen,
+        moteCount: MOTES.length, motesLit: litM, motesOut: outM, moteSpeedMean: sumSp / Math.max(1, MOTES.length),
+        lightSum: blockDen,
+        cell: CELL, bufW: BWpx, bufH: BHpx, DPR: DPR, cw: cw, ch: chh, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs, raf: !!raf,
+        sound: Sound.isOn(), audio: Sound.stateText(), lvl: lvl
+      };
+    },
+    probe: function (x, y) {
+      var e = evalLightAt(x, y);
+      var L = bufLumAt(x, y);
+      return { core: e.core, pool: e.pool, poolCore: e.poolCore, occ: e.occ, u: e.u, v: e.v, lum: L };
+    },
+    mote: function (i) {
+      var m = MOTES[i];
+      return m ? { x: m.x, y: m.y, vx: m.vx, vy: m.vy, sp: m.sp, sz: m.sz, b: m.b, lit: m.lit } : null;
+    },
+    reset: newDoor,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setAngle: setAngle,
+    getAngle: function () { return angleBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { knock(x, y); },
+    beamPoint: function () {
+      var p = beamParams(tiltNow);
+      return { ax: p.ax, ay: p.ay, D: p.D, S: p.S, Ex: p.Ex, Ey: p.Ey };
+    }
+  };
+})();
+</script>
+</body>
+</html>

@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Sixty-four works in space", 88, 356);
+  ctx.fillText("Sixty-five works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("예순네 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("예순다섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -369,6 +369,7 @@ function titleWallTexture() {
     ["62", "Soot Along the Plaster Ceiling", "연기가 남긴 천장"],
     ["63", "The Skin on a Cooling Copper Pot", "식어 가는 구리 냄비의 껍질"],
     ["64", "First Tendril Over the Fallen Wall", "무너진 담벼락 위의 첫 덩굴"],
+    ["65", "Light Inside the Keyhole", "열쇠 구멍 안쪽의 빛"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -385,8 +386,8 @@ function titleWallTexture() {
     ctx.textAlign = "left";
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(88, y + 9.35); ctx.lineTo(936, y + 9.35); ctx.stroke();
-    y += 10.97;
+    ctx.beginPath(); ctx.moveTo(88, y + 9.20); ctx.lineTo(936, y + 9.20); ctx.stroke();
+    y += 10.79;
   }
 
   ctx.fillStyle = soft;

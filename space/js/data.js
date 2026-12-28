@@ -1774,6 +1774,54 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "65",
+    slug: "work-65",
+    en: "Light Inside the Keyhole",
+    ko: "열쇠 구멍 안쪽의 빛",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_65.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The last works followed different places where matter handles light: frost branching on a cold glass pane (59), salt water drying into white hoops on a matte black plate (60), iron changing by itself on a rain-wet cast-iron sill (61), an unseen flame whose plume wrote soot on a plaster ceiling (62), a thin skin setting on the surface of a cooling copper pot (63), the first tendril climbing out of a fallen wall (64). This time it is one door. Seen from inside the closed room: the dark oak leaf, the worn brass escutcheon set into it, and the shape of light that a single hole in that plate makes. The light comes from the late afternoon outside, passes through the keyhole into the room, and settles on the floor in the very shape of the hole.",
+        "The picture is 1800 × 2400 px, upright; the door fills the upper two thirds of the frame and the dark floorboards run on below. Along the right edge stands the inner face of the door frame.",
+        "The oak leaf — four vertical planks joined edge to edge, their seams at x = 392 · 806 · 1238 px, each wandering by a slow 4.5 px sine and 6 px noise. Every board has its own grain: broad banded grain (150 · 62 · 24 px noise stretched long down the board by 0.55 · 1.55 · 4.2×), growth-ring lines running the length of the board (wave about 20 px, broken up by two warps of 60 px and 26 px and a 110 px break mask), fine fibres 0.4–1.6 px wide, and oak pores stretched 6 px × 0.13 long. The seams are 4.2 px grooves with a pale lip on the right side. Each board has its own brightness and hue; around the plate a round hand-worn patch (660 × 600 px) is paler and a little greyer, and a faint water stain runs down beneath it. Five fine vertical checks (80–260 px) split the wood along the grain.",
+        "The floor — from the door's lower edge, y = 1560 px, down to the bottom of the frame. The floorboards lie in perspective, compressed with distance: with the perspective coordinate pf = 1 / (0.90 + 1.40 t) (t = 0…1) the board seams fall at y ≈ 1620 · 1695 · 1791 · 1920 · 2100 · 2370 px, and the seam width grows from 1.6 px at the door to 11 px near the viewer. Each board has its own tone, fine grain fibres and pores along its length, and a pale veil of settled dust.",
+        "The inner door frame (right jamb) — 216 px wide, x = 1584–1800 px: a 6 px black gap between leaf and frame, a half-round bead moulding running down the inner corner (centre x ≈ 1604–1616 px), grain running vertically. Where hands have pushed the door (around x ≈ 1679, y ≈ 1010 px) the frame is a little paler and worn.",
+        "The brass escutcheon — an oval (superellipse |dx/136|^2.3 + |dy/248|^2.3 ≤ 1, about 272 × 496 px) centred at (848, 856) px. Its face is brightest toward the keyhole and sinks to a dark brown at the edge.",
+        "On the 5 px slab: a raised bead ring round the outer edge (0.845–0.948 of the plate radius, +2.4 px) and an incised groove inside it (0.768–0.838, −1.3 px); an inner oval boss around the keyhole (half-axes 90 × 146 px, centre (848, 900), +1.8 px) with its own groove (−0.9 px).",
+        "Two round brass screws (radius 15.5 px, centred (848, 660) and (848, 1062)) with slotted heads.",
+        "Twenty-six small dents (radius 5–17 px, 0.5–1.7 px deep), the scoop worn below the slot by ten thousand keys (radius 34 px, +1.4 px) and the wear round the bulb (radius 52 px), sixty-four straight scratches and eleven arcs (radius 48–128 px — a key swung round the hole). Scratched lines show as bright brass.",
+        "Patina and verdigris — blue-green verdigris (0.12 · 0.32 · 0.26) has settled in the rim groove, the boss groove and the hollows of the plate's edge in patches of 19 px and 27 px noise. Around the keyhole and the lower half, fingers have worn the plate to bright brass (0.86 · 0.68 · 0.34); toward the rim sits a dark brown tarnish (0.13 · 0.085 · 0.035). A fine 3.6 px brass grain lives across the surface.",
+        "The keyhole cover — a small teardrop leaf of brass (114 px long, half-width to about 33 px) hinged at (848, 794) above the keyhole, swung open 85° (1.48 rad) to the left. Cover and hinge knuckle (radius 9.8 px) are more blackened than the plate, bright only on the worn edge. It drops a soft shadow on the plate offset (9 px left, 5 px down), and a pale worn patch is left where it swung open.",
+        "The keyhole — the round bulb of radius 40 px centred at (848, 852), and a slot from y ≈ 882 to 1009 px whose half-width tapers as 24·(1 − t^1.15)^0.85 + 1.2 px (t = 0…1). Inside, the hole is filled with the light from beyond the door (brightest at its centre, 0.30 + 1.02·core of a warm cream 1.00 · 0.93 · 0.74), and a bright worn brass lip rises slightly around its edge (+0.95 px). Four nested blooms (3 px · 14 px · 60 px · 240 px Gaussians) halo the hole.",
+        "The shaft — the outline of the keyhole is carried along the direction of the light (down and to the right, (0.552, 0.834), 33.5° from vertical) while swelling gently to 2.5× its size. The union of every one of those copies is the shaft (round head and slender slot drifting out together), and its far end — 1232 px from the door — lands on the floorboards as a keyhole-shaped pool 2.5× the size (bulb radius 100 px, centre (1528, 1880), slot tip at y ≈ 2272 px). The pool's right edge (x ≈ 1628) passes the door-frame boundary (1584) by 44 px, so a warm crescent catches the inner face of the jamb. Along the shaft the light weakens as 0.07 + 0.93·exp(−u/430) (by the door's edge only about 0.2 remains), and fine dust streaks (42 px noise stretched 0.0045× along the beam) run down it. Around the shaft, whose cross-section is bright in the middle and softens to its edge over 7 px, a 38 px halo spreads a paler breath.",
+        "The light — the only lamp in the room is the keyhole itself. A point light at its centre (848, 882) (falloff 1/(1+(d/90)^2) + 0.20/(1+(d/430)^2)) warms the door and the brass plate and touches the inner edge of the frame and the worn patches. The room's ground is a cool dark (0.058 · 0.066 · 0.086); on the floor and the frame the shaft's direct light (soft 2.4 px boundary, letting the floor grain pass through inside the light) is added where the pool falls. Toward the corners the light cools into a dark blue.",
+      ],
+      ko: [
+        "지난 몇 점은 물질이 빛을 다루는 서로 다른 자리를 이어 그렸다. 서리가 수지상 가지를 뻗던 검은 창틀의 유리(59번), 소금물이 마르며 흰 고리를 쌓던 무광 흑유 접시(60번), 비 그친 뒤의 주철 창대 위에서 철이 스스로 변하던 자리(61번), 보이지 않는 불빛의 대류가 회반죽 천장에 그을음을 남긴 자리(62번), 식어 가는 구리 냄비 위에 얇은 껍질이 앉던 자리(63번), 무너진 담벼락에서 첫 덩굴이 오르던 자리(64번). 이번에는 문 하나다. 닫힌 문의 안쪽에서 바라본, 어두운 참나무 문판과 그 위에 박힌 황동 열쇠 구멍 판, 그리고 그 판의 구멍 하나가 만들어 내는 빛의 형태. 빛은 밖의 늦은 오후에서 열쇠 구멍을 지나 안쪽으로 들어와, 구멍의 모양 그대로 바닥에 내려앉는다.",
+        "화면은 1800 × 2400px 세로이며, 문판이 화면 위쪽 3분의 2를 채우고 그 아래로 어두운 마룻바닥이 이어진다. 오른쪽 가장자리에는 문틀 안쪽 면(문받이)이 세로로 놓인다.",
+        "참나무 문판 — 세로로 이어 붙인 네 장의 참나무 판. 판 경계는 x = 392 · 806 · 1238px이며, 4.5px의 느린 사인과 6px의 잡음만큼씩 휘어 있다. 판마다 겉결이 다르다: 넓은 결 띠(150px · 62px · 24px의 잡음 띠를 세로로 길게 늘인 0.55 · 1.55 · 4.2배), 판의 길이를 따라 완만하게 흐르는 나이테 선(파장 약 20px, 60px · 26px의 두 겹 휘어짐과 110px의 끊김으로 드문드문), 결을 따라 뻗은 0.4–1.6px의 미세 섬유, 6px · 0.13배로 길게 늘인 참나무 구멍(porous oak), 판 경계의 4.2px 홈과 오른쪽 입술의 옅은 빛. 판마다 고유의 밝기와 색이 조금씩 다르고, 열쇠 판 둘레에는 손이 수없이 닿았던 둥근 자리(가로 660px · 세로 600px)가 조금 더 밝고 회색기 돌게 닳아 있으며, 판 아래로는 오래 흘러내린 물때 자국이 옅게 난다. 다섯 가닥의 가는 세로 틈(80–260px)이 결을 따라 갈라져 있다.",
+        "마룻바닥 — 문 아래 경계 y = 1560px부터 화면 아래까지. 마룻바닥 판은 멀어질수록 압축되는 원근 위에서 가로로 놓인다: 원근 좌표 pf = 1 / (0.90 + 1.40 t)(t = 0…1)로 판 경계가 y ≈ 1620 · 1695 · 1791 · 1920 · 2100 · 2370px에 걸리고, 판 경계의 폭도 문가에서 1.6px, 가까운 곳에서 11px까지 넓어진다. 판마다 다른 톤 위에 결을 따라 흐르는 가로 섬유와 구멍, 그리고 쌓인 먼지의 옅은 베일이 앉아 있다.",
+        "문틀 안쪽 (오른쪽 문받이) — x = 1584–1800px의 216px 너비. 문판과 문틀 사이의 6px 검은 틈, 문틀 안쪽 모서리를 따라 내려오는 반원통 모양의 문선(문선 중심 x ≈ 1604–1616px), 세로로 흐르는 결. 문을 밀던 손 높이(문틀 안쪽 안쪽면 x ≈ 1679, y ≈ 1010 부근)가 조금 밝게 닳아 있다.",
+        "황동 열쇠 구멍 판 — 중심 (848, 856)px에 박힌 타원형(초타원 |dx/136|^2.3 + |dy/248|^2.3 ≤ 1, 약 272 × 496px)의 황동 판. 판면은 열쇠 구멍 쪽에서 가장 밝게 빛나며 가장자리로 갈수록 어두운 갈색으로 가라앉는다.",
+        "두께 5px의 판 위에, 바깥 둘레를 도는 볼록한 테두리 띠(판 반지름의 0.845–0.948 구간, +2.4px)와 그 안쪽의 음각 홈(0.768–0.838 구간, −1.3px), 열쇠 구멍을 감싸는 안쪽 타원 보스(가로 반지름 90px · 세로 반지름 146px, 중심 (848, 900), +1.8px)와 그 테두리 홈(−0.9px)이 새겨져 있다.",
+        "위아래 두 개의 둥근 황동 나사(반지름 15.5px, 중심 (848, 660)과 (848, 1062))가 일자 홈을 가진 채 박혀 있다.",
+        "26개의 작은 흠집(반지름 5–17px, 깊이 0.5–1.7px), 열쇠를 수없이 밀어 넣으며 파인 홈 아래의 오목한 마모(반지름 34px, 깊이 +1.4px)와 구멍 둘레의 마모(반지름 52px), 64가닥의 직선 긁힘과 11가닥의 호 모양 긁힘(반지름 48–128px, 열쇠가 구멍 둘레를 휘둘러 남긴 자리)이 판면을 가로지른다. 긁힌 자리는 밝은 황동빛으로 드러나 있다.",
+        "녹과 손때 — 테두리 홈과 보스 홈, 판 가장자리의 움푹한 곳에 청록빛 녹(verdigris, 0.12 · 0.32 · 0.26)이 19px · 27px 잡음의 무늬로 앉았다. 열쇠 구멍 둘레와 판 아래쪽은 손때로 닳아 밝은 황동(0.86 · 0.68 · 0.34)이 드러나고, 바깥으로 갈수록 검은 갈색 때(0.13 · 0.085 · 0.035)가 앉는다. 판 표면에는 3.6px의 미세한 황동 결이 살아 있다.",
+        "열쇠 구멍 덮개 — 판 위쪽(848, 794)에 경첩으로 달린 작은 물방울 모양의 황동 덮개(길이 114px, 최대 반폭 약 33px)가 왼쪽으로 85°(1.48라디안) 열려 달려 있다. 덮개와 경첩 꼭지(반지름 9.8px)는 오래되어 판보다 검게 그을렸고, 닳은 가장자리만 밝다. 덮개는 판 위에 (왼쪽 9px, 아래 5px) 밀린 부드러운 그림자를 드리우고, 그 오른쪽 아래에는 덮개가 열리며 지나간 옅은 밝은 자리가 남아 있다.",
+        "열쇠 구멍 — 판 한가운데의 구멍. 위는 반지름 40px의 둥근 머리(중심 (848, 852)), 아래는 y ≈ 882–1009px까지 이어지며 반폭이 24·(1 − t^1.15)^0.85 + 1.2 px(t = 0…1)로 가늘어지는 홈. 구멍 안은 문 너머의 빛으로 가득 차 있으며(가운데가 가장 밝은 식 0.30 + 1.02·core의 따뜻한 크림색 1.00 · 0.93 · 0.74), 구멍 가장자리를 따라 밝게 닳은 황동 입술이 미세하게 솟아 있다(+0.95px). 구멍 둘레에는 네 겹의 번짐(3px · 14px · 60px · 240px 가우스)이 감돈다.",
+        "빛줄기 — 열쇠 구멍의 윤곽이 빛의 진행 방향(화면 아래 오른쪽, 방향 (0.552, 0.834), 수직에서 33.5°)을 따라 옮겨 가면서 1배에서 2.5배까지 옅게 커진다. 그 윤곽 하나하나를 이어 붙인 형태가 빛줄기이며(둥근 머리와 가느다란 홈이 함께 가늘게 번져 나간다), 먼 끝(문에서 1232px 떨어진 곳)은 2.5배로 커진 열쇠 구멍 모양의 빛 웅덩이(반지름 100px의 둥근 머리, 중심 (1528, 1880), 홈 끝은 y ≈ 2272px)가 되어 마룻바닥에 내려앉는다. 웅덩이의 오른쪽 가장자리(x ≈ 1628)는 문틀 경계(1584)를 44px 넘어가, 문틀 안쪽 면의 아래쪽에 초승달 모양의 따뜻한 빛이 걸린다. 빛줄기 속의 빛의 세기는 열쇠 구멍에서 멀어질수록 0.07 + 0.93·exp(−u/430)으로 약해지고(문을 지날 때는 이미 0.2 남짓), 미세한 먼지의 결(42px · 0.0045배로 길게 늘인 잡음 띠)이 세로로 흐른다. 가운데가 밝고 가장자리로 7px 부드럽게 스며드는 빛줄기의 단면을 따라, 그 주위에 38px의 옅은 헤일로가 한 겹 더 번진다.",
+        "빛 — 방 안의 유일한 등불은 열쇠 구멍 그 자체다. 열쇠 구멍의 중심(848, 882)에서 퍼지는 점광원(감쇠 1/(1+(d/90)^2) + 0.20/(1+(d/430)^2))이 문판과 황동 판을 데우고, 문틀의 안쪽 모서리와 손때 자국을 건드린다. 방의 바탕은 차가운 어둠(0.058 · 0.066 · 0.086)이고, 마룻바닥과 문틀에는 빛줄기가 직접 내리쬐는 빛 웅덩이(가장자리 2.4px의 부드러운 경계, 바닥 나뭇결을 그대로 지나는 빛)가 더해진다. 화면 모서리로 갈수록 빛은 식어 검은 푸른빛이 된다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1854,12 +1902,13 @@ export const ZONES = {
   r62: { en: "LXVIII · The Soot-Along-the-Plaster-Ceiling Room", ko: "LXVIII · 연기가 남긴 천장의 방" },
   r63: { en: "LXIX · The Skin-on-a-Cooling-Copper-Pot Room", ko: "LXIX · 식어 가는 구리 냄비의 껍질의 방" },
   r64: { en: "LXX · The First-Tendril-Over-the-Fallen-Wall Room", ko: "LXX · 무너진 담벼락 위의 첫 덩굴의 방" },
+  r65: { en: "LXXI · The Light-Inside-the-Keyhole Room", ko: "LXXI · 열쇠 구멍 안쪽의 빛의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-four works in space · 2026", ko: "공간 속의 예순네 점 · 2026" },
+  veilLine: { en: "Sixty-five works in space · 2026", ko: "공간 속의 예순다섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -1964,4 +2013,5 @@ export const VIEWS = {
   work62: { pos: [-26.4, 1.58, -673.2], yaw: 0, pitch: 0.03 },
   work63: { pos: [-26.4, 1.58, -685.8], yaw: 0, pitch: 0.03 },
   work64: { pos: [-26.4, 1.58, -698.4], yaw: 0, pitch: 0.03 },
+  work65: { pos: [-26.4, 1.58, -711.0], yaw: 0, pitch: 0.03 },
 };
