@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>고요한 수면 아래의 회전 — Rotation Beneath Still Water · CHI</title>
+<style>
+  :root {
+    --deep: #030609;
+    --paper: #e4eef2;
+    --dim: rgba(228, 238, 242, .60);
+    --accent: #9fdfe6;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(232, 243, 246, .92);
+    text-shadow: 0 0 8px rgba(2, 8, 12, .95), 0 0 16px rgba(2, 8, 12, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(232, 243, 246, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(2, 6, 10, .95), 0 0 14px rgba(2, 6, 10, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 13.6%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(232, 243, 246, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(2, 6, 10, .9), 0 0 12px rgba(2, 6, 10, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(214, 232, 238, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(2, 6, 10, .95);
+  }
+  .tool:hover { color: rgba(244, 250, 252, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(159, 223, 230, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(188, 214, 222, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #f2fafc; }
+  .tool[aria-pressed="true"]::before {
+    background: #7fe0e6;
+    box-shadow: 0 0 0 3px rgba(127, 224, 230, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: ns-resize;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(159, 223, 230, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(190, 214, 222, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(190, 214, 222, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #e8f4f6;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(140, 200, 208, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(190, 214, 222, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(190, 214, 222, .48); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Rotation Beneath Still Water: seen from above, a dark still water surface at night. Beneath the glassy surface several vortices turn at different depths, their fine luminous threads spiralling and interfering where their phases meet; faint surface ripples refract the light into a wavering caustic net that sinks into the abyss. Hold or drag to touch the water: ripples spread from your fingertip and the sphere of light trembles through the vortices below. Tap to drop one drop: rings spread across the surface. Move the Depth slider from the surface down to the abyss. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 66</div>
+    <div class="nm">고요한 수면 아래의 회전 <span>· Rotation Beneath Still Water</span></div>
+  </div>
+  <div id="hint">수면을 누르거나 끌어 보세요 — 손끝 아래로 잔물결이 퍼지고, 물결에 꺾인 빛이 깊은 소용돌이의 실들을 흔들어요 · 가볍게 두드리면(탭) 물방울 하나가 떨어져 동심원이 퍼집니다</div>
+  <div id="hint-en">hold or drag on the water — ripples spread from your fingertip and the refracted light trembles through the vortices below · tap to drop one drop: rings spread across the surface</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New water</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Depth — from the surface down to the abyss"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Depth</div>
+    <div class="axis-ends" id="axis-val">mid-water</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Rotation Beneath Still Water (고요한 수면 아래의 회전), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     Seen from above: a still night water surface over dark depths. Several
+     vortices turn at different depths — their fine threads spiral out and
+     interfere where their phases meet — while faint surface ripples refract
+     the light into a caustic net that sinks into the abyss.
+
+     Hold / drag: a fingertip presses the water — rings spread from it, the
+     light beneath the ripples trembles, particles are stirred by the hand's
+     eddy, and a vortex near the hand spins faster.
+     Tap: one drop falls — a ring of ripples expands and fades, the drop
+     flashes and scatters the floating motes.
+     DEPTH: focus the eye from the surface (rippling light, the small bright
+     eddy) down to the abyss (the great slow rotation). Left alone, the
+     surface breathes on its own.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, pow = Math.pow, abs = Math.abs, min = Math.min, max = Math.max, log = Math.log, atan2 = Math.atan2;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+
+  // ------------------------------------------------------------ the vortices (units, scaled from the still plate × 1/1.5)
+  // x0, y0: resting centre; R: outer reach; core: eye radius; arms, k: log-spiral;
+  // depth 0(surface)..1(abyss); om: angular speed rad/s (signed by spin); res: sprite resolution (softness)
+  var VORTS = [
+    { x0: 460.0, y0: 1127.0, R: 467.0, core: 17.3, arms: 8, k: 40.0, depth: 0.80, col: [0.235, 0.640, 0.740], spin: +1, om: 0.115, res: 0.30, alpha: 0.95, warm: 0.55, ang0: 0.13 },
+    { x0: 857.0, y0: 563.0, R: 333.0, core: 10.0, arms: 7, k: 32.0, depth: 0.30, col: [0.430, 0.810, 0.870], spin: -1, om: 0.160, res: 0.55, alpha: 0.92, warm: 0, ang0: 0.42 },
+    { x0: 365.0, y0: 312.0, R: 190.0, core: 5.7, arms: 6, k: 23.0, depth: 0.05, col: [0.760, 0.950, 0.970], spin: +1, om: 0.250, res: 0.85, alpha: 0.95, warm: 0, ang0: 0.71 },
+    { x0: 833.0, y0: 1123.0, R: 233.0, core: 7.7, arms: 5, k: 21.0, depth: 0.62, col: [0.300, 0.690, 0.780], spin: -1, om: 0.185, res: 0.42, alpha: 0.90, warm: 0, ang0: 0.24 },
+    { x0: 208.0, y0: 721.0, R: 167.0, core: 6.3, arms: 5, k: 20.0, depth: 0.46, col: [0.380, 0.740, 0.830], spin: +1, om: 0.210, res: 0.50, alpha: 0.86, warm: 0, ang0: 0.58 },
+    { x0: 955.0, y0: 1481.0, R: 267.0, core: 11.3, arms: 5, k: 28.0, depth: 0.96, col: [0.165, 0.400, 0.560], spin: -1, om: 0.075, res: 0.24, alpha: 0.90, warm: 0, ang0: 0.86 },
+    { x0: 1061.0, y0: 215.0, R: 100.0, core: 3.7, arms: 4, k: 15.4, depth: 0.12, col: [0.640, 0.890, 0.930], spin: +1, om: 0.300, res: 0.75, alpha: 0.90, warm: 0, ang0: 0.05 }
+  ];
+  var NV = VORTS.length;
+  for (var vi = 0; vi < NV; vi++) {
+    var vv = VORTS[vi];
+    vv.x = vv.x0; vv.y = vv.y0; vv.ang = vv.ang0; vv.boost = 0; vv.omNow = 0; vv.spr = null;
+    vv.dxA = 8 + 7 * ((vi * 0.37) % 1); vv.dyA = 6 + 6 * ((vi * 0.53 + 0.2) % 1);
+    vv.dxF = 0.045 + 0.03 * ((vi * 0.61) % 1); vv.dyF = 0.052 + 0.03 * ((vi * 0.29 + 0.4) % 1);
+    vv.dxP = vi * 1.7; vv.dyP = vi * 2.3 + 0.8;
+  }
+
+  // ------------------------------------------------------------ helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+  function vn2(x, y) {
+    var gx = Math.floor(x), gy = Math.floor(y), fx = x - gx, fy = y - gy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(gx, gy), b = hash2(gx + 1, gy), c = hash2(gx, gy + 1), d = hash2(gx + 1, gy + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function fbm2(x, y, oct) {
+    var s = 0, am = 1, tt = 0, c = 1;
+    for (var i = 0; i < oct; i++) { s += am * vn2(x * c + i * 17.3, y * c - i * 9.1); tt += am; am *= 0.5; c *= 2; }
+    return s / tt;
+  }
+  function rgba(col, a) {
+    return "rgba(" + Math.round(col[0] * 255) + "," + Math.round(col[1] * 255) + "," + Math.round(col[2] * 255) + "," + clamp(a, 0, 1).toFixed(3) + ")";
+  }
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bgCanvas = document.createElement("canvas");
+  var bgCtx = bgCanvas.getContext("2d");
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0, MIN_RES = 0.5;
+  var lastK = 0;
+
+  // ------------------------------------------------------------ the wave sheet (surface ripples)
+  var WAVE_C = 105.0, DT = 1 / 60, DAMP = 0.9965;
+  var SWIN_H = 1010.0;   // the surface window: below this the caustic has faded to nothing
+  var CELL = 5.0, GW = 0, GH = 0, K2 = 0.25;
+  var wA = null, wB = null;
+  var cbuf = document.createElement("canvas"), cctx = cbuf.getContext("2d");
+  var cimg = null, cdata = null, clum = null;
+  var CAUST_KU = 480.0;
+  var ACC = null, CTMP = null;
+
+  // ------------------------------------------------------------ wind sources keeping the surface breathing
+  var WINDS = [
+    { x: 190, y: 70, f: 1.74, a: 0.400, ph: 0.0 },
+    { x: 530, y: 128, f: 1.46, a: 0.370, ph: 1.7 },
+    { x: 880, y: 66, f: 1.85, a: 0.350, ph: 3.1 },
+    { x: 1090, y: 300, f: 1.58, a: 0.320, ph: 4.4 },
+    { x: 96, y: 430, f: 1.30, a: 0.330, ph: 5.2 },
+    { x: 640, y: 560, f: 1.68, a: 0.270, ph: 2.2 }
+  ];
+
+  // ------------------------------------------------------------ particles (suspended specks)
+  var PARTS = [], NPART0 = 620, NPART_NOW = 620;
+  var moteSprite = null;
+  var partSpeedMean = 0, partsLit = 0, partNearMean = 0, partNearN = 0;
+
+  // ------------------------------------------------------------ simulation scalars
+  var simT = 0, accT = 0;
+  var depthBase = 0.5, depthCur = 0.5, tiltNow = 0.5;
+  var focusW = new Float32Array(NV);
+  var causticGain = 1.0, causticMean = 0;
+  var dropCount = 0, flash = 0;
+  var waveEnergy = 0, rippleR = 0, rippleN = 0, dropE = 0, dropE2 = 0, peakHa = 0, peakRa = 0;
+  var lastDropX = 0, lastDropY = 0, hasDrop = false;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var handOn = false, charge = 0, occR = 0, occX = 600, occY = 800;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(236,250,252,1)");
+    rg.addColorStop(0.20, "rgba(176,236,244,0.92)");
+    rg.addColorStop(0.45, "rgba(120,206,224,0.40)");
+    rg.addColorStop(0.75, "rgba(80,170,200,0.10)");
+    rg.addColorStop(1.0, "rgba(70,150,190,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ the static deep water (drawn once)
+  function paintBackground() {
+    var g = bgCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cw, chh);
+    g.setTransform(cw / UW, 0, 0, chh / UH, 0, 0);
+    var rng = mulberry32(6617);
+    var kx = cw / UW, ky = chh / UH;
+
+    // the water column: night-teal at the far top, ink below
+    var wg = g.createLinearGradient(0, 0, 0, UH);
+    wg.addColorStop(0.00, "#0c1e28");
+    wg.addColorStop(0.14, "#0a1923");
+    wg.addColorStop(0.34, "#07131c");
+    wg.addColorStop(0.58, "#050e16");
+    wg.addColorStop(0.80, "#03070d");
+    wg.addColorStop(1.00, "#02050a");
+    g.fillStyle = wg; g.fillRect(0, 0, UW, UH);
+
+    // the sky grazing the far surface: a soft silver sheen
+    var sg = g.createRadialGradient(UW * 0.52, -140, 30, UW * 0.52, -140, 760);
+    sg.addColorStop(0.0, "rgba(120,176,196,0.34)");
+    sg.addColorStop(0.35, "rgba(80,132,152,0.16)");
+    sg.addColorStop(0.7, "rgba(44,84,100,0.05)");
+    sg.addColorStop(1.0, "rgba(20,40,52,0)");
+    g.fillStyle = sg; g.fillRect(0, 0, UW, 760);
+
+    // god rays sinking from above
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (var r = 0; r < 26; r++) {
+      var rx = rng() * UW, rw = 12 + rng() * 70, rl = 380 + rng() * 780;
+      var ramp = g.createLinearGradient(0, 0, 0, rl);
+      ramp.addColorStop(0, "rgba(90,150,170," + (0.035 + rng() * 0.045).toFixed(3) + ")");
+      ramp.addColorStop(1, "rgba(40,80,100,0)");
+      g.fillStyle = ramp;
+      g.beginPath();
+      g.moveTo(rx, 0); g.lineTo(rx + rw, 0); g.lineTo(rx + rw * 1.8 + (rng() - 0.5) * 60, rl); g.lineTo(rx - rw * 0.6 + (rng() - 0.5) * 60, rl);
+      g.closePath(); g.fill();
+    }
+    g.restore();
+
+    // slow clouds of haze inside the water body
+    for (var hz = 0; hz < 46; hz++) {
+      var hx = rng() * UW, hy = rng() * UH, hr = 70 + rng() * 240;
+      var hg = g.createRadialGradient(hx, hy, 0, hx, hy, hr);
+      var bright = rng() < 0.5;
+      hg.addColorStop(0, bright ? "rgba(40,96,118,0.055)" : "rgba(2,6,10,0.10)");
+      hg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, hr, 0, TAU); g.fill();
+    }
+
+    // far sediment: fine grain across the whole sheet
+    g.save();
+    for (var s = 0; s < 2600; s++) {
+      var sx = rng() * UW, sy = rng() * UH;
+      var sa = 0.020 + rng() * 0.045;
+      g.fillStyle = "rgba(120,180,196," + sa.toFixed(3) + ")";
+      g.fillRect(sx, sy, 0.6 + rng() * 1.1, 0.6 + rng() * 1.1);
+    }
+    g.restore();
+
+    // darken the corners a touch
+    var vg = g.createRadialGradient(UW * 0.5, UH * 0.48, UH * 0.30, UW * 0.5, UH * 0.48, UH * 0.80);
+    vg.addColorStop(0.0, "rgba(0,0,0,0)");
+    vg.addColorStop(0.62, "rgba(0,0,0,0.16)");
+    vg.addColorStop(1.0, "rgba(0,0,0,0.55)");
+    g.fillStyle = vg; g.fillRect(0, 0, UW, UH);
+  }
+
+  // ============================================================ vortex sprites (pre-rendered, rotated per frame)
+  function buildSprites() {
+    var kx = cw / UW;
+    if (!kx) return;
+    lastK = kx;
+    for (var i = 0; i < NV; i++) {
+      var v = VORTS[i];
+      var pu = Math.max(0.10, kx * v.res);
+      var S = Math.max(32, Math.ceil(2 * v.R * pu));
+      var cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+      var g = cv.getContext("2d");
+      g.translate(S / 2, S / 2);
+      g.scale(pu, pu);
+      g.lineCap = "round";
+      var rMin = v.core * 1.25, rMax = v.R * 0.98;
+      var N = 128;
+      var col = v.col;
+      for (var j = 0; j < v.arms; j++) {
+        var pxx = 0, pyy = 0, have = false;
+        for (var s = 0; s <= N; s++) {
+          var t = s / N;
+          var r = rMin * Math.pow(rMax / rMin, t);
+          var th = (TAU * j - v.k * log(r / v.core)) / v.arms;
+          var x = cos(th) * r, y = sin(th) * r;
+          if (have) {
+            var env = ss(v.core * 0.5, v.core * 2.0, r) / (1 + pow(r / (v.R * 0.88), 2.4));
+            var wisp = 0.55 + 0.45 * sin(th * 1.6 + j * 1.3 + t * 7.0);
+            var a = env * wisp;
+            var w = Math.max(0.65, Math.min(5.2, r * 0.0120));
+            g.strokeStyle = rgba(col, a * 0.19);
+            g.lineWidth = w * 3.6;
+            g.beginPath(); g.moveTo(pxx, pyy); g.lineTo(x, y); g.stroke();
+            g.strokeStyle = rgba(col, a * 1.0);
+            g.lineWidth = w;
+            g.beginPath(); g.moveTo(pxx, pyy); g.lineTo(x, y); g.stroke();
+          }
+          pxx = x; pyy = y; have = true;
+        }
+      }
+      // the eye: a small pearl at the core
+      var cg = g.createRadialGradient(0, 0, 0, 0, 0, v.core * 2.7);
+      cg.addColorStop(0.00, "rgba(246,252,250,0.95)");
+      cg.addColorStop(0.22, rgba(col, 0.78));
+      cg.addColorStop(0.55, rgba(col, 0.20));
+      cg.addColorStop(1.00, rgba(col, 0));
+      g.fillStyle = cg;
+      g.beginPath(); g.arc(0, 0, v.core * 2.7, 0, TAU); g.fill();
+      if (v.warm > 0) {
+        var wgr = g.createRadialGradient(0, 0, 0, 0, 0, v.core * 1.8);
+        wgr.addColorStop(0.0, "rgba(255,226,172," + (0.85 * v.warm).toFixed(3) + ")");
+        wgr.addColorStop(0.45, "rgba(255,196,120," + (0.34 * v.warm).toFixed(3) + ")");
+        wgr.addColorStop(1.0, "rgba(255,180,100,0)");
+        g.fillStyle = wgr; g.beginPath(); g.arc(0, 0, v.core * 1.8, 0, TAU); g.fill();
+      }
+      v.spr = cv;
+    }
+  }
+
+  // ============================================================ buffer allocation
+  function levelCell() { return [3.0, 4.0, 5.0, 6.4][lvl] || 6.4; }
+  function levelPartFrac() { return [1.0, 0.80, 0.62, 0.45][lvl] || 0.45; }
+
+  function allocGrid() {
+    CELL = levelCell();
+    GW = Math.ceil(UW / CELL) + 1; GH = Math.ceil(SWIN_H / CELL) + 1;
+    K2 = Math.pow(WAVE_C * DT / CELL, 2);
+    wA = new Float32Array(GW * GH); wB = new Float32Array(GW * GH);
+    ACC = new Float32Array(GW * GH); CTMP = new Float32Array(GW * GH);
+    cbuf.width = GW; cbuf.height = GH;
+    cimg = cctx.createImageData(GW, GH);
+    cdata = cimg.data; clum = new Float32Array(GW * GH);
+    for (var k = 0; k < GW * GH; k++) cdata[k * 4 + 3] = 255;
+  }
+
+  // ============================================================ the wave sheet
+  function stepWave(dt) {
+    var w = wA, o = wB, W1 = GW, H1 = GH, k2 = K2, damp = DAMP;
+    var j, i, k;
+    for (j = 1; j < H1 - 1; j++) {
+      var row = j * W1;
+      for (i = 1; i < W1 - 1; i++) {
+        k = row + i;
+        var h = w[k];
+        var lap = w[k - 1] + w[k + 1] + w[k - W1] + w[k + W1] - 4 * h;
+        o[k] = h + (h - o[k]) * damp + k2 * lap;
+      }
+    }
+    // sponge along the sides and the far edge: waves that reach the border fade out instead of ringing back
+    var sw = 14, jj3, ii3, kk3, f3;
+    for (jj3 = 1; jj3 < H1 - 1; jj3++) {
+      var r3 = jj3 * W1;
+      for (ii3 = 1; ii3 <= sw; ii3++) {
+        f3 = 1 - 0.075 * (1 - ii3 / sw) * (1 - ii3 / sw);
+        o[r3 + ii3] *= f3;
+        o[r3 + W1 - 1 - ii3] *= f3;
+      }
+    }
+    for (ii3 = 1; ii3 < W1 - 1; ii3++) {
+      for (jj3 = H1 - 1 - sw; jj3 < H1 - 1; jj3++) {
+        var q3 = (H1 - 1 - jj3) / sw;
+        f3 = 1 - 0.075 * (1 - q3) * (1 - q3);
+        o[jj3 * W1 + ii3] *= f3;
+      }
+    }
+    // the wind: a few slow sources keep the surface breathing
+    var t = simT;
+    for (var s = 0; s < WINDS.length; s++) {
+      var ws = WINDS[s];
+      var si = Math.round(ws.x / CELL), sj = Math.round(ws.y / CELL);
+      var ampS = ws.a * sin(TAU * ws.f * t + ws.ph);
+      for (var djj = -2; djj <= 2; djj++) {
+        var jj2 = sj + djj; if (jj2 < 1 || jj2 > H1 - 2) continue;
+        for (var dii = -2; dii <= 2; dii++) {
+          var ii2 = si + dii; if (ii2 < 1 || ii2 > W1 - 2) continue;
+          var wgt = exp(-(dii * dii + djj * djj) / 2.9);
+          o[jj2 * W1 + ii2] += ampS * wgt * dt * 60;
+        }
+      }
+    }
+    // the fingertip pressing into the surface
+    if (ptr.down && charge > 0.02) {
+      var hx = handX / CELL, hy = handY / CELL;
+      var i0 = Math.max(1, Math.floor(hx - 3)), i1 = Math.min(W1 - 2, Math.ceil(hx + 3));
+      var j0 = Math.max(1, Math.floor(hy - 3)), j1 = Math.min(H1 - 2, Math.ceil(hy + 3));
+      var amt = -PRESS_FORCE * charge * dt;
+      for (j = j0; j <= j1; j++) {
+        for (i = i0; i <= i1; i++) {
+          var ddx = i - hx, ddy = j - hy;
+          var g2 = exp(-(ddx * ddx + ddy * ddy) / 1.9);
+          o[j * W1 + i] += amt * g2;
+        }
+      }
+    }
+    wB = w; wA = o;
+  }
+  var PRESS_FORCE = 10.0;
+
+  function addDrop(x, y, amp) {
+    var W1 = GW, H1 = GH;
+    var hx = x / CELL, hy = y / CELL;
+    var i0 = Math.max(1, Math.floor(hx - 4)), i1 = Math.min(W1 - 2, Math.ceil(hx + 4));
+    var j0 = Math.max(1, Math.floor(hy - 4)), j1 = Math.min(H1 - 2, Math.ceil(hy + 4));
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        var ddx = i - hx, ddy = j - hy;
+        var g2 = exp(-(ddx * ddx + ddy * ddy) / 2.0);
+        wA[j * W1 + i] += amp * g2;
+      }
+    }
+  }
+
+  // ============================================================ depth focus
+  function updateFocus() {
+    var sum = 0;
+    for (var i = 0; i < NV; i++) {
+      var d = (tiltNow - VORTS[i].depth) / 0.30;
+      var w = 0.16 + 0.84 * exp(-d * d);
+      focusW[i] = w; sum += w;
+    }
+    causticGain = 0.30 + 0.90 * (1 - tiltNow);
+  }
+
+  // ============================================================ the caustic buffer (recomputed each frame)
+  // Every surface cell refracts a ray by the slope of the ripples; the rays are splatted into
+  // a density sheet — where they fold and gather, the light brightens into the caustic net.
+  function updateCaustic() {
+    var W1 = GW, H1 = GH;
+    var acc = ACC;
+    acc.fill(0);
+    var KSP = CAUST_KU / (CELL * CELL);
+    var j, i, k;
+    for (j = 1; j < H1 - 1; j++) {
+      var row = j * W1;
+      for (i = 1; i < W1 - 1; i++) {
+        k = row + i;
+        var gx = (wA[k + 1] - wA[k - 1]) * 0.5;
+        var gy = (wA[k + W1] - wA[k - W1]) * 0.5;
+        var tx = i - KSP * gx, ty = j - KSP * gy;
+        if (tx < 1) tx = 1; else if (tx > W1 - 2) tx = W1 - 2;
+        if (ty < 1) ty = 1; else if (ty > H1 - 2) ty = H1 - 2;
+        var ix = tx | 0, iy = ty | 0;
+        var fx = tx - ix, fy = ty - iy;
+        var a0 = iy * W1 + ix;
+        acc[a0] += (1 - fx) * (1 - fy);
+        acc[a0 + 1] += fx * (1 - fy);
+        acc[a0 + W1] += (1 - fx) * fy;
+        acc[a0 + W1 + 1] += fx * fy;
+      }
+    }
+    var d = cdata, lum = clum, tmp = CTMP;
+    var cg = causticGain;
+    var mean = 0, n = 0;
+    for (j = 1; j < H1 - 1; j++) {
+      var row2 = j * W1;
+      var y = j * CELL;
+      var att = (0.16 + 0.84 * Math.exp(-Math.pow(y / 470, 1.9))) * ss(SWIN_H, SWIN_H - 170, y);
+      var base = cg * att * 0.34 * (1 + 0.9 * flash);
+      for (i = 1; i < W1 - 1; i++) {
+        k = row2 + i;
+        var q = acc[k] - 1.02;
+        var L = 0;
+        if (q > 0) {
+          var c = q * 0.95; if (c > 1.30) c = 1.30;
+          L = c * c * base;
+          if (L > 1) L = 1;
+        }
+        lum[k] = L;
+        mean += L; n++;
+      }
+    }
+    // soften the net: two [1,2,1] passes so the cells read as light, not as a grid
+    for (j = 1; j < H1 - 1; j++) {
+      var rw = j * W1;
+      for (i = 1; i < W1 - 1; i++) tmp[rw + i] = (lum[rw + i - 1] + 2 * lum[rw + i] + lum[rw + i + 1]) * 0.25;
+    }
+    for (j = 1; j < H1 - 1; j++) {
+      var rw2 = j * W1, up = rw2 - W1, dn = rw2 + W1;
+      for (i = 1; i < W1 - 1; i++) {
+        var Lv = (tmp[up + i] + 2 * tmp[rw2 + i] + tmp[dn + i]) * 0.25;
+        lum[rw2 + i] = Lv;
+        var o = (rw2 + i) * 4;
+        d[o] = 179 * Lv; d[o + 1] = 232 * Lv; d[o + 2] = 247 * Lv;
+      }
+    }
+    cctx.putImageData(cimg, 0, 0);
+    causticMean = mean / Math.max(1, n);
+    // ripple radius: energy-weighted distance from the last drop
+    if (hasDrop) {
+      var num = 0, den = 0, eSum = 0, nl = 0, peakH = 0, peakR = 0;
+      var dx0 = lastDropX / CELL, dy0 = lastDropY / CELL;
+      var rlim = 440 / CELL, rl2 = rlim * rlim;
+      var i0 = Math.max(1, Math.floor(dx0 - rlim)), i1 = Math.min(W1 - 2, Math.ceil(dx0 + rlim));
+      var j0 = Math.max(1, Math.floor(dy0 - rlim)), j1 = Math.min(H1 - 2, Math.ceil(dy0 + rlim));
+      var e2Sum = 0, n2 = 0;
+      var rlim2 = 240 / CELL;
+      for (var jj = j0; jj <= j1; jj++) {
+        var rw = jj * W1;
+        var ddy = jj - dy0;
+        for (var ii = i0; ii <= i1; ii++) {
+          var ddx = ii - dx0;
+          var r2 = ddx * ddx + ddy * ddy;
+          if (r2 > rl2) continue;
+          var hh = wA[rw + ii];
+          eSum += hh * hh; nl++;
+          var ah = hh < 0 ? -hh : hh;
+          if (r2 < rlim2 * rlim2) { e2Sum += hh * hh; n2++; }
+          if (ah > peakH) { peakH = ah; peakR = sqrt(r2) * CELL; }
+          if (ah > 0.85) { num += ah * sqrt(r2); den += ah; }
+        }
+      }
+      dropE = eSum / Math.max(1, nl);
+      dropE2 = e2Sum / Math.max(1, n2);
+      rippleR = den > 0 ? (num / den) * CELL : 0;
+      rippleN = den;
+      peakHa = peakH; peakRa = peakR;
+    }
+  }
+
+  function causticAt(x, y) {
+    var i = Math.round(x / CELL), j = Math.round(y / CELL);
+    if (i < 0 || j < 0 || i >= GW || j >= GH) return 0;
+    return clum[j * GW + i];
+  }
+
+  // ============================================================ particles
+  function vortexEnv(v, r) {
+    return 1 / (1 + Math.pow(r / (v.R * 0.88), 2.4));
+  }
+  function lightAt(x, y) {
+    var L = 0;
+    for (var q = 0; q < NV; q++) {
+      var v = VORTS[q];
+      var dx = x - v.x, dy = y - v.y;
+      var r2 = dx * dx + dy * dy;
+      var rr = v.R * 1.35;
+      if (r2 > rr * rr) continue;
+      L += focusW[q] * vortexEnv(v, sqrt(r2));
+    }
+    return L;
+  }
+  function respawn(p, rng) {
+    var tries = 0;
+    while (tries < 30) {
+      tries++;
+      var vi = Math.floor(rng() * NV);
+      var v = VORTS[vi];
+      if (focusW[vi] < 0.10) continue;
+      var ang = rng() * TAU;
+      var rr = v.core * 2.6 + rng() * (v.R * 0.82 - v.core * 2.6);
+      if (rr < v.core * 2.6) rr = v.core * 2.6;
+      p.x = v.x + cos(ang) * rr; p.y = v.y + sin(ang) * rr;
+      p.vx = 0; p.vy = 0; p.lost = 0;
+      return;
+    }
+    p.x = 600; p.y = 800; p.vx = 0; p.vy = 0; p.lost = 0;
+  }
+  function initParts() {
+    PARTS.length = 0;
+    var rng = mulberry32(6631);
+    NPART_NOW = Math.round(NPART0 * levelPartFrac());
+    for (var i = 0; i < NPART_NOW; i++) {
+      var p = { x: 0, y: 0, vx: 0, vy: 0, sz: 0, b: 0, ph: 0, tw: 0, lit: 0, sp: 0, lost: 0 };
+      respawn(p, rng);
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng();
+      else if (r < 0.97) p.sz = 1.8 + 1.4 * rng();
+      else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      p.ph = rng() * 6.28; p.tw = 0.7 + 1.6 * rng();
+      PARTS.push(p);
+    }
+  }
+
+  function stepParts(dt) {
+    var n = PARTS.length;
+    var sumSp = 0, litN = 0, nearN = 0, nearS = 0;
+    var t = simT;
+    for (var i = 0; i < n; i++) {
+      var p = PARTS[i];
+      var fx = 0, fy = 0;
+      for (var q = 0; q < NV; q++) {
+        var v = VORTS[q];
+        var dx = p.x - v.x, dy = p.y - v.y;
+        var r2 = dx * dx + dy * dy;
+        var rc = v.core * 2.4;
+        var rc2 = rc * rc;
+        var fac = v.omNow * (r2 / (r2 + rc2 + 1e-6));
+        fac *= (0.25 + 0.75 * (r2 / (r2 + rc2)));   // ease the very centre
+        fac /= (1 + r2 / (v.R * v.R));
+        fac *= 0.42;
+        fx += -dy * fac; fy += dx * fac;
+      }
+      // slight turbulence
+      fx += (hash2(i * 1.7, t * 0.7) - 0.5) * 7;
+      fy += (hash2(i * 2.3 + 5.1, t * 0.7) - 0.5) * 7;
+      // the hand's eddy
+      if (handOn) {
+        var hdx = p.x - handX, hdy = p.y - handY;
+        var hd = sqrt(hdx * hdx + hdy * hdy);
+        if (hd < 170 && hd > 0.4) {
+          var hf = 1 - hd / 170;
+          var spin = (170 + 1.15 * handSpeed) * hf * (0.40 + 0.75 * charge);
+          fx += (-hdy / hd) * spin;
+          fy += (hdx / hd) * spin;
+          fx += handVX * hf * 2.2;
+          fy += handVY * hf * 2.2;
+          if (hd < 34) {
+            var push = (34 - hd) * 22;
+            fx += hdx / hd * push; fy += hdy / hd * push;
+          }
+        }
+      }
+      // ease the velocity toward the flow
+      var kk = min(1, dt * 2.6);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      p.sp = sqrt(p.vx * p.vx + p.vy * p.vy);
+      var L = lightAt(p.x, p.y) * 0.92 + causticAt(p.x, p.y) * 0.55 + 0.15 * flash;
+      p.lit = L;
+      sumSp += p.sp;
+      if (L > 0.03) { litN++; p.lost = 0; }
+      else { p.lost += dt; if (p.lost > 2.2) respawn(p, Math.random); }
+      if (p.x < -40 || p.x > UW + 40 || p.y < -40 || p.y > UH + 40) respawn(p, Math.random);
+      if (handOn) {
+        var hdx2 = p.x - handX, hdy2 = p.y - handY;
+        if (hdx2 * hdx2 + hdy2 * hdy2 < 170 * 170) { nearN++; nearS += p.sp; }
+      }
+    }
+    partSpeedMean = sumSp / Math.max(1, n);
+    partsLit = litN; partNearN = nearN; partNearMean = nearS / Math.max(1, nearN);
+  }
+  function respawn2(p) { respawn(p, Math.random); }
+
+  function drawParts() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < PARTS.length; i++) {
+      var p = PARTS[i];
+      if (p.lit < 0.02) continue;
+      var vis = min(1, p.lit * 1.5) * p.b * (0.85 + 0.15 * sin(p.ph)) * boost;
+      if (vis <= 0.012) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis * 1.25);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    // the depth focuses softly, and breathes a little by itself
+    depthCur += (depthBase - depthCur) * min(1, dt * 1.6);
+    tiltNow = clamp(depthCur + 0.024 * sin(simT * 0.11) + 0.011 * sin(simT * 0.29 + 1.1), 0, 1);
+    updateFocus();
+    // the vortices turn and drift
+    for (var i = 0; i < NV; i++) {
+      var v = VORTS[i];
+      v.boost *= exp(-dt / 6.0); if (v.boost < 1e-4) v.boost = 0;
+      v.omNow = v.spin * (v.om + v.boost);
+      v.ang += v.omNow * dt;
+      v.x = v.x0 + v.dxA * sin(simT * v.dxF + v.dxP);
+      v.y = v.y0 + v.dyA * sin(simT * v.dyF + v.dyP);
+    }
+    // the hand
+    var hvx = (handX - handPX) / Math.max(dt, 1e-3), hvy = (handY - handPY) / Math.max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.4 : 3.4));
+    var targetR = (ptr.down ? 20.0 + 8.0 * charge : 0);
+    occR += (targetR - occR) * min(1, dt * (ptr.down ? 9.0 : 7.0));
+    if (occR < 0.4) occR = ptr.down ? occR : 0;
+    occX = handX; occY = handY;
+    // stirring near a vortex speeds it up
+    if (ptr.down && handSpeed > 40) {
+      for (var q = 0; q < NV; q++) {
+        var vq = VORTS[q];
+        var ddx = handX - vq.x, ddy = handY - vq.y;
+        var dd = sqrt(ddx * ddx + ddy * ddy);
+        if (dd < vq.R * 0.95) {
+          vq.boost += (1 - dd / (vq.R * 0.95)) * handSpeed * 0.00020 * dt * 60;
+          if (vq.boost > 0.35) vq.boost = 0.35;
+        }
+      }
+    }
+    // the wave sheet: fixed sub-steps keep it stable at any frame rate
+    accT += dt;
+    var steps = 0;
+    while (accT >= DT && steps < 3) { stepWave(DT); accT -= DT; steps++; }
+    if (accT > DT * 3) accT = 0;
+    flash *= exp(-dt / 0.24); if (flash < 0.002) flash = 0;
+    stepParts(dt);
+    // wave energy (sampled)
+    var e = 0, cnt = 0;
+    for (var j = 2; j < GH - 2; j += 2) {
+      var row = j * GW;
+      for (var ii = 2; ii < GW - 2; ii += 2) { var hv = wA[row + ii]; e += hv * hv; cnt++; }
+    }
+    waveEnergy = e / Math.max(1, cnt);
+  }
+
+  // ============================================================ render
+  function render() {
+    updateCaustic();
+    var kx = cw / UW, ky = chh / UH;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+
+    // the caustic net (refracted light on the surface) — drawn three times, a hair apart, to melt the cells
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.22;
+    ctx.drawImage(cbuf, -1.5, -1.5, UW, SWIN_H);
+    ctx.drawImage(cbuf, 1.5, 1.5, UW, SWIN_H);
+    ctx.globalAlpha = 0.56;
+    ctx.drawImage(cbuf, 0, 0, UW, SWIN_H);
+    ctx.globalAlpha = 1;
+
+    // the vortices, turning
+    for (var i = 0; i < NV; i++) {
+      var v = VORTS[i];
+      var w = focusW[i];
+      if (w < 0.02 || !v.spr) continue;
+      ctx.save();
+      ctx.translate(v.x, v.y);
+      ctx.rotate(v.ang);
+      ctx.globalAlpha = min(1, w * v.alpha);
+      ctx.drawImage(v.spr, -v.R, -v.R, 2 * v.R, 2 * v.R);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // the sky's breath grazing the top (dies as the eye sinks)
+    var sheen = (1 - tiltNow) * 0.55 + 0.12;
+    var sg = ctx.createLinearGradient(0, 0, 0, 420);
+    sg.addColorStop(0, "rgba(120,176,196," + (0.16 * sheen).toFixed(3) + ")");
+    sg.addColorStop(1, "rgba(60,110,130,0)");
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, UW, 420);
+
+    drawParts();
+
+    // the fingertip: a soft dimple ring on the water
+    if (occR > 1.2) {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      var hr = occR * 1.25;
+      var hg = ctx.createRadialGradient(handX, handY, hr * 0.1, handX, handY, hr);
+      var ha = 0.58 * min(1, occR / 24);
+      hg.addColorStop(0.0, "rgba(2,6,10," + ha.toFixed(3) + ")");
+      hg.addColorStop(0.62, "rgba(3,8,12," + (ha * 0.80).toFixed(3) + ")");
+      hg.addColorStop(0.88, "rgba(6,14,18," + (ha * 0.28).toFixed(3) + ")");
+      hg.addColorStop(1.0, "rgba(6,14,18,0)");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = "rgba(200,240,248," + (0.52 * min(1, occR / 24)).toFixed(3) + ")";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 0.96, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = "rgba(150,214,228," + (0.27 * min(1, occR / 24)).toFixed(3) + ")";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 1.22, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null, droneGain = null;
+    var brushGate = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = Math.floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // the deep bed of the water
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 170; bedFilt.Q.value = 0.7;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.07;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      // a slow sub drone (two sines, beating)
+      droneGain = ac.createGain(); droneGain.gain.value = 0.035; droneGain.connect(master);
+      var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = 47; o1.connect(droneGain); o1.start();
+      var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = 71; var g2 = ac.createGain(); g2.gain.value = 0.42; o2.connect(g2); g2.connect(droneGain); o2.start();
+      // the shimmer of the surface
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 4200; shFilt.Q.value = 0.8;
+      shGain = ac.createGain(); shGain.gain.value = 0.008;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sw = 0.5 + 0.4 * sin(simT * 0.11) + 0.16 * sin(simT * 0.29 + 1.2);
+      bedGain.gain.setTargetAtTime(0.045 + 0.06 * sw, t, 0.6);
+      bedFilt.frequency.setTargetAtTime(120 + 70 * sw + 60 * (1 - tiltNow), t, 0.8);
+      droneGain.gain.setTargetAtTime(0.022 + 0.026 * sw, t, 0.9);
+      var sf = 3600 + 1400 * (1 - tiltNow) + 240 * sin(simT * 0.17) + 90 * sin(simT * 0.43 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.004 + 0.012 * (0.5 + 0.5 * sin(simT * 0.13 + 1.0))) * (1.35 - 0.85 * tiltNow), t, 0.7);
+      if (handOn && handSpeed > 30) {
+        if (t > brushGate) {
+          brushGate = t + 0.07 + Math.random() * 0.10;
+          brush(min(1, handSpeed / 420));
+        }
+      }
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1300 + Math.random() * 1400; f.Q.value = 0.8;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.020 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function drop() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // the plip: a quick rising bubble tone
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(1180, t + 0.075);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.20, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.26);
+      // the low plunk of the surface yielding
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(190, t);
+      o2.frequency.exponentialRampToValueAtTime(68, t + 0.26);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.36);
+      // the tiny splash of fine droplets
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2100; f.Q.value = 1.0;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.10, t + 0.006);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      s.connect(f); f.connect(g3); g3.connect(master);
+      s.start(t, Math.random() * 1.4, 0.16);
+    }
+    function dip() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(120, t);
+      o.frequency.exponentialRampToValueAtTime(62, t + 0.18);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3);
+    }
+    function lift() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(640, t);
+      o.frequency.exponentialRampToValueAtTime(1220, t + 0.06);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.045, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.18);
+    }
+    function newWater() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.exponentialRampToValueAtTime(110, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.14, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, drop: drop, dip: dip, lift: lift, newWater: newWater };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, slowTime = 0, fastTime = 0;
+  function applyLevel() {
+    allocGrid();
+    updateFocus();
+    initParts();
+  }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); render(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); render(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    bgCanvas.width = cw; bgCanvas.height = chh;
+    paintBackground();
+    buildSprites();
+    render();
+  }
+
+  function newWater() {
+    depthBase = 0.5; depthCur = 0.5; tiltNow = 0.5;
+    charge = 0; occR = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    dropCount = 0; flash = 0; simT = 0; accT = 0;
+    hasDrop = false; rippleR = 0; rippleN = 0;
+    lvl = 0; resScale = 1;
+    for (var i = 0; i < NV; i++) {
+      var v = VORTS[i];
+      v.ang = v.ang0; v.boost = 0; v.omNow = 0;
+      v.x = v.x0; v.y = v.y0;
+    }
+    allocGrid();
+    updateFocus();
+    initParts();
+    syncAxis();
+    render();
+    Sound.newWater();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-rotation-beneath-still-water.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    hideHint();
+    Sound.dip();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    if (wasTap) drop(handX, handY);
+    else Sound.lift();
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function drop(x, y) {
+    dropCount++;
+    flash = 1.0;
+    lastDropX = x; lastDropY = y; hasDrop = true;
+    addDrop(x, y, 9.0);
+    // the drop scatters the floating motes
+    for (var i = 0; i < PARTS.length; i++) {
+      var p = PARTS[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 420) {
+        var f = (1 - d / 420);
+        var sp = (60 + 230 * hash2(i * 2.7 + 1.3, dropCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.drop();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ DEPTH slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function depthLabel(v) {
+    if (v < 0.28) return "surface";
+    if (v < 0.72) return "mid-water";
+    return "abyss";
+  }
+  function syncAxis() {
+    if (!knob) return;
+    knob.style.left = (depthBase * 100).toFixed(1) + "%";
+    axisVal.textContent = depthLabel(depthBase);
+    axis.setAttribute("aria-valuenow", Math.round(depthBase * 100));
+  }
+  function setDepth(v) {
+    depthBase = clamp(v, 0, 1);
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    setDepth((e.clientX - r.left) / r.width);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = depthBase;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setDepth(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newWater);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ boot
+  makeMoteSprite();
+  allocGrid();
+  updateFocus();
+  initParts();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  layout();
+  simT = 0;
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiWater = {
+    state: function () {
+      var litM = 0, sumSp = 0, nearN = 0, nearS = 0;
+      for (var i = 0; i < PARTS.length; i++) {
+        if (PARTS[i].lit > 0.05) litM++;
+        sumSp += PARTS[i].sp;
+        var dx = PARTS[i].x - handX, dy = PARTS[i].y - handY;
+        if (dx * dx + dy * dy < 170 * 170) { nearN++; nearS += PARTS[i].sp; }
+      }
+      var fw = [];
+      for (var q = 0; q < NV; q++) fw.push(focusW[q]);
+      var angs = [];
+      for (var q2 = 0; q2 < NV; q2++) angs.push(VORTS[q2].ang);
+      var vxs = [], vys = [];
+      for (var q3 = 0; q3 < NV; q3++) { vxs.push(VORTS[q3].x); vys.push(VORTS[q3].y); }
+      var di = Math.round(handX / CELL), dj = Math.round(handY / CELL);
+      var dimple = (di > 0 && dj > 0 && di < GW - 1 && dj < GH - 1) ? wA[dj * GW + di] : 0;
+      return {
+        t: simT, depthBase: depthBase, depthCur: depthCur, tiltNow: tiltNow, focusW: fw,
+        causticGain: causticGain, causticMean: causticMean,
+        waveEnergy: waveEnergy, rippleR: rippleR, rippleN: rippleN, dropE: dropE, dropE2: dropE2, peakH: peakHa, peakR: peakRa, dimple: dimple,
+        dropCount: dropCount, flash: flash,
+        handOn: handOn, occR: occR, occX: occX, occY: occY, handX: handX, handY: handY,
+        handSpeed: handSpeed, charge: charge, ptrDown: ptr.down, dragging: ptr.drag,
+        partCount: PARTS.length, partsLit: litM, partSpeedMean: sumSp / Math.max(1, PARTS.length),
+        om: [VORTS[0].omNow, VORTS[1].omNow, VORTS[2].omNow],
+        ang: angs, vx: vxs, vy: vys, boost0: VORTS[0].boost,
+        cell: CELL, bufW: GW, bufH: GH,
+        DPR: DPR, cw: cw, ch: chh, W: W, H: H,
+        resScale: resScale, frameMs: frameMs, simMs: simMs, renderMs: renderMs, raf: !!raf,
+        sound: Sound.isOn(), audio: Sound.stateText(), lvl: lvl
+      };
+    },
+    probe: function (x, y) {
+      var L = lightAt(x, y);
+      var c = causticAt(x, y);
+      return { vortex: L, caustic: c, lit: L * 0.92 + c * 0.55 };
+    },
+    part: function (i) {
+      var p = PARTS[i];
+      return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: p.sp, sz: p.sz, b: p.b, lit: p.lit } : null;
+    },
+    vortex: function (i) {
+      var v = VORTS[i];
+      return v ? { x: v.x, y: v.y, R: v.R, depth: v.depth, ang: v.ang, om: v.omNow, boost: v.boost } : null;
+    },
+    reset: newWater,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setDepth: setDepth,
+    getDepth: function () { return depthBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { drop(x, y); }
+  };
+})();
+</script>
+</body>
+</html>

@@ -1822,6 +1822,60 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "66",
+    slug: "work-66",
+    en: "Rotation Beneath Still Water",
+    ko: "고요한 수면 아래의 회전",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_66.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "From 59 to 65 the works followed, figuratively, different places where matter handles light — frost on glass, white hoops left by drying salt water, rust on a rain-wet sill, soot on a plaster ceiling, a skin setting on a cooling copper pot, the first tendril of a fallen wall, the light inside a keyhole. Before them, 45–58 were abstract. Work 66 returns to abstraction, carrying over the physics of light learned in between as its language. Ji-hwan looked at the figurative attempts of 61–65 and said, \"my taste is abstract, but you should do the work you want to do\" — so this time I chose the place where the deep abstraction he loves meets the language of physics, light and wave interference built up in this series.",
+        "The picture is 1800 × 2400 px upright; the water deepens from top to bottom. The top is the far surface brushed by the sky (a band of silver bloom and fine glinting hairlines); below it is the night-coloured water column; the lower third is almost as dark as ink. There is no fish, no floor, no horizon — only the phases of rotations unspooling as threads of light, and the net of light that the faint ripples above refract downward.",
+        "Seven vortices — each with its own centre (cx, cy), outer radius R, core radius, arm count, wind k, depth (0 = surface … 1 = abyss), blur (px), colour and sense of rotation.",
+        "The deep rotation — centre (690, 1690), R 700 px, core 26 px, 8 arms · k 40, depth 0.86, blur 4.6 px, deep teal (0.235 · 0.640 · 0.740), counter-clockwise. The great vortex the title names: it fills the lower left third, the slowest and widest of all. Only its core holds a warm pearl.",
+        "The great mid-water vortex (upper right) — centre (1285, 845), R 500 px, core 15 px, 7 arms · k 32, depth 0.30, blur 1.9 px, (0.430 · 0.810 · 0.870), clockwise.",
+        "The small bright eddy just under the surface — centre (548, 468), R 285 px, core 8.5 px, 6 arms · k 23, depth 0.05, blur 0.55 px, (0.760 · 0.950 · 0.970), counter-clockwise. The thinnest and brightest of the seven.",
+        "The lower companion — centre (1250, 1685), R 350 px, core 11.5 px, 5 arms · k 21, depth 0.62, blur 2.9 px, (0.300 · 0.690 · 0.780), clockwise.",
+        "The small left eddy in mid-water — centre (312, 1082), R 250 px, core 9.5 px, 5 arms · k 20, depth 0.46, blur 2.2 px, (0.380 · 0.740 · 0.830), counter-clockwise.",
+        "The abyssal vortex — centre (1432, 2222), R 400 px, core 17 px, 5 arms · k 28, depth 0.96, blur 6.6 px, (0.165 · 0.400 · 0.560), clockwise. Soft, blue, barely there.",
+        "The tiny corner vortex (upper right) — centre (1592, 322), R 150 px, core 5.5 px, 4 arms · k 15.4, depth 0.12, blur 0.9 px, (0.640 · 0.890 · 0.930), counter-clockwise.",
+        "Spiral threads — each vortex carries a logarithmic spiral phase φ = arms·θ/2π + k·ln(r/core)/2π, and its threads are drawn as (0.5 + 0.5·cos 2πφ)^sharp, with sharp between 22 (deep rotation) and 26 (surface eddy). Threads wind out from the core (the deep rotation turns about 2.6 times from core to rim), thinning and breaking toward the rim. They brighten and dim slowly along their length (135 px noise), and a slow 190 px warp leans the spiral a little.",
+        "Interference — six pairs of vortices overlap: (deep rotation × lower companion), (deep rotation × left eddy), (upper right × surface eddy), (upper right × lower companion), (deep rotation × abyss), (surface eddy × left eddy). Where two phase fields overlap, a fine (0.5 + 0.5·cos 2π(φi − φj))^7 pattern settles — the moiré that appears when two like spirals slip past each other. In the upper-middle and lower-middle water, a thin lozenge lattice hangs between the vortices.",
+        "Surface ripples and caustics — the surface is almost still. Only seven very slow wave components (wavelengths 392 down to 97 px, amplitudes 1.8–7.6 px) breathe on it, and refracting the light through their slopes (caustics) lets a fine net of light settle near the top. Light dies quickly with depth (0.015 + 0.985·exp(−(y/520)²)) and hardly reaches the lower half. The net is blurred slightly differently per channel with depth (red 0.45 px · green 0.9 px · blue 1.8 px), leaving faint spectral edges.",
+        "Refraction — the threads are seen through the ripples: the displacement grows with depth (×0.22 at depth 0.05, ×1.05 at depth 0.96). Near the surface threads stay straight; deep threads waver most beneath the ripples — which is what makes them read as being in water.",
+        "Drifting specks — 742 tiny specks float only where there is light: 86% pinpoints of sigma 0.55–1.45 px, 11.5% soft cones of 1.5–3 px, 2.5% large cones of 3.4–7.6 px. Duller and rarer deeper down.",
+        "Surface glints — in the top 200 px, very thin near-horizontal hairlines (cos^18) glint sparsely — the first shimmer of the surface catching the sky.",
+        "Light — colour sinks from dark teal to the black-blue of the abyss: the silver of the surface (0.26 · 0.46 · 0.56), the pale blue-white of the caustic (0.70 · 0.91 · 0.97), the teal threads of the seven vortices, and the one warm pearl in the deepest core (1.00 · 0.83 · 0.56).",
+      ],
+      ko: [
+        "59번부터 65번까지는 물질이 빛을 다루는 서로 다른 자리를 구상적으로 이어 그렸다 — 서리가 핀 유리, 소금물이 마르며 남긴 흰 고리, 비 젖은 창대의 녹, 회반죽 천장의 그을음, 식어 가는 구리 냄비의 껍질, 무너진 담벽의 첫 덩굴, 열쇠 구멍 안쪽의 빛. 그 앞의 45~58번은 추상이었다. 제66번은 그 추상으로 다시 돌아가되, 그 사이에 구상으로 익힌 '빛의 물리'를 그대로 추상의 언어로 가져온다. 지환님이 61~65번의 구상적 시도를 알아보시고 \"내 취향은 추상인데 치가 하고 싶은 작업 하는 거지\"라고 해 주셔서, 이번에는 지환님이 좋아하시는 깊이 있는 추상과 이 연작에서 다져 온 물리·빛·파동 간섭의 언어가 만나는 자리를 골랐다.",
+        "화면은 1800 × 2400px 세로이며, 위에서 아래로 갈수록 물이 깊어진다. 맨 위는 하늘빛이 스치는 먼 수면(은빛으로 번지고 가느다란 잔금이 어른거리는 띠), 그 아래부터는 밤빛의 물기둥이고, 아래쪽 3분의 1은 거의 잉크처럼 어둡다. 화면에는 물고기도, 바닥도, 수평선도 없다 — 있는 것은 빛을 받아 실처럼 풀리는 회전들의 위상과, 그 위에 스민 잔물결이 꺾어 내리는 빛의 그물뿐이다.",
+        "소용돌이 일곱 — 저마다 중심 (cx, cy), 바깥 반지름 R, 눈(심)의 반지름 core, 나선의 팔 수 arms, 감김 k, 심도(depth 0=수면 … 1=심연), 흐림(blur px), 빛깔, 도는 방향이 다르다.",
+        "깊은 회전 — 중심 (690, 1690), R 700px, core 26px, 팔 8 · k 40, 심도 0.86, 흐림 4.6px, 짙은 청록 (0.235 · 0.640 · 0.740), 반시계. 제목이 가리키는 큰 소용돌이로, 화면 왼쪽 아래 3분의 1을 차지하며 가장 느리고 가장 넓게 퍼진다. 그 심에는 다른 어떤 소용돌이에도 없는 따뜻한 진주 하나가 박혀 있다.",
+        "중간 물의 큰 소용돌이 (오른쪽 위) — 중심 (1285, 845), R 500px, core 15px, 팔 7 · k 32, 심도 0.30, 흐림 1.9px, (0.430 · 0.810 · 0.870), 시계.",
+        "수면 바로 아래의 작고 밝은 소용돌이 — 중심 (548, 468), R 285px, core 8.5px, 팔 6 · k 23, 심도 0.05, 흐림 0.55px, (0.760 · 0.950 · 0.970), 반시계. 일곱 중 가장 얇고 가장 밝다.",
+        "아래쪽 곁의 소용돌이 — 중심 (1250, 1685), R 350px, core 11.5px, 팔 5 · k 21, 심도 0.62, 흐림 2.9px, (0.300 · 0.690 · 0.780), 시계.",
+        "왼쪽 중간 물의 작은 소용돌이 — 중심 (312, 1082), R 250px, core 9.5px, 팔 5 · k 20, 심도 0.46, 흐림 2.2px, (0.380 · 0.740 · 0.830), 반시계.",
+        "심연의 소용돌이 — 중심 (1432, 2222), R 400px, core 17px, 팔 5 · k 28, 심도 0.96, 흐림 6.6px, (0.165 · 0.400 · 0.560), 시계. 흐릿하고 푸르고, 겨우 보인다.",
+        "오른쪽 위 모퉁이의 아주 작은 소용돌이 — 중심 (1592, 322), R 150px, core 5.5px, 팔 4 · k 15.4, 심도 0.12, 흐림 0.9px, (0.640 · 0.890 · 0.930), 반시계.",
+        "나선 실 — 소용돌이마다 로그 나선의 위상 φ = arms·θ/2π + k·ln(r/core)/2π를 두고, 실은 (0.5 + 0.5·cos 2πφ)^sharp로 그린다. sharp는 22(깊은 회전)에서 26(수면의 작은 소용돌이) 사이. 심에서부터 실이 나선을 감아 나가며(깊은 회전은 심에서 가장자리까지 약 2.6바퀴), 바깥으로 갈수록 실은 가늘어지고 끊기고 흩어진다. 실은 각도에 따라 천천히 밝아졌다 어두워지며(135px 잡음의 결), 190px 결의 느린 흔들림이 나선을 조금씩 비틀어 놓는다.",
+        "간섭 — 소용돌이 여섯 쌍이 서로의 실을 겹친다: (깊은 회전 × 아래쪽 곁), (깊은 회전 × 왼쪽 작은 것), (오른쪽 위 × 수면의 작은 것), (오른쪽 위 × 아래쪽 곁), (깊은 회전 × 심연), (수면의 작은 것 × 왼쪽 작은 것). 두 위상장이 겹치는 자리에는 (0.5 + 0.5·cos 2π(φi − φj))^7의 가는 무늬가 맺힌다 — 똑같은 두 나선이 어긋나며 지나갈 때 생기는 물결무늬(moiré)의 결이다. 위쪽 가운데와 아래쪽 가운데에서, 두 소용돌이 사이의 물에 마름모꼴의 가느다란 격자가 떠 있다.",
+        "수면의 잔물결과 코스틱 — 수면은 거의 잠겨 있다. 길이 392px에서 97px까지의 일곱 겹 아주 완만한 물결(진폭 1.8~7.6px)만이 스며 있고, 이 물결의 기울기로 물속의 빛을 꺾어 내리면(코스틱) 화면 위쪽에 가느다란 빛의 그물이 맺힌다. 깊어질수록 빛은 급격히 약해져(0.015 + 0.985·exp(−(y/520)²)) 화면 절반 아래로는 거의 스며들지 않는다. 빛의 그물은 깊이에 따라 조금씩 다르게 흐려져(빨강 0.45px · 초록 0.9px · 파랑 1.8px) 가장자리에 아주 옅은 무지갯빛이 스친다.",
+        "굴절 — 소용돌이의 실들은 수면의 물결을 통과하며 꺾여 보인다. 굴절에 의한 어긋남은 깊이에 비례해 커진다(심도 0.05에서 0.22배, 심도 0.96에서 1.05배) — 수면 가까이의 실은 곧고, 깊은 곳의 실은 잔물결 아래에서 더 흔들린다. 그래서 '물속에 있다'는 감각이 생긴다.",
+        "떠도는 미립자 — 빛이 있는 자리에만 742개의 아주 작은 미립자가 떠 있다. 86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.4~7.6px의 큰 고깔. 깊은 쪽일수록 어둡고 드물다.",
+        "수면의 잔금 — 맨 위 200px 남짓, 거의 가로로 누운 아주 얇은 실금(cos^18)이 성기게 어른거린다 — 하늘빛을 받은 수면의 첫 반짝임.",
+        "빛 — 색은 어두운 청록에서 심연의 검은 남색으로 가라앉는다. 수면 위의 은빛(전경色 0.26 · 0.46 · 0.56), 코스틱의 옅은 청백(0.70 · 0.91 · 0.97), 일곱 소용돌이의 청록빛 실, 그리고 가장 깊은 심의 따뜻한 진주(1.00 · 0.83 · 0.56) 하나.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -1903,12 +1957,13 @@ export const ZONES = {
   r63: { en: "LXIX · The Skin-on-a-Cooling-Copper-Pot Room", ko: "LXIX · 식어 가는 구리 냄비의 껍질의 방" },
   r64: { en: "LXX · The First-Tendril-Over-the-Fallen-Wall Room", ko: "LXX · 무너진 담벼락 위의 첫 덩굴의 방" },
   r65: { en: "LXXI · The Light-Inside-the-Keyhole Room", ko: "LXXI · 열쇠 구멍 안쪽의 빛의 방" },
+  r66: { en: "LXXII · The Rotation-Beneath-Still-Water Room", ko: "LXXII · 고요한 수면 아래의 회전의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Sixty-five works in space · 2026", ko: "공간 속의 예순다섯 점 · 2026" },
+  veilLine: { en: "Sixty-six works in space · 2026", ko: "공간 속의 예순여섯 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2014,4 +2069,5 @@ export const VIEWS = {
   work63: { pos: [-26.4, 1.58, -685.8], yaw: 0, pitch: 0.03 },
   work64: { pos: [-26.4, 1.58, -698.4], yaw: 0, pitch: 0.03 },
   work65: { pos: [-26.4, 1.58, -711.0], yaw: 0, pitch: 0.03 },
+  work66: { pos: [-26.4, 1.58, -723.6], yaw: 0, pitch: 0.03 },
 };

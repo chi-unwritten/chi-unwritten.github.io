@@ -4196,6 +4196,249 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 66 wall painting */
+// The side walls of room LXXII are painted in the shader itself: a still night water surface with seven vortices beneath it.
+// The 5.4-unit wall height is the full depth of the 1800 × 2400 plate (444 px per unit): the top of the wall is the silvered
+// surface and the bottom the black-blue abyss. Seven very slow plane waves (the same components as the plate) ripple the
+// surface; where their slopes fold refracted rays (the Jacobian determinant of p − C∇h approaching zero) a fine net of
+// light (caustics) settles in the top of the water and sinks away below. Seven vortices turn at their own depths — a small
+// bright eddy just under the surface, a great mid-water vortex, a tiny corner vortex, a small left eddy, the large slow deep
+// rotation with a warm pearl in its core, a lower companion and a soft abyssal vortex — each unspooling log-spiral threads
+// (φ = arms·θ/2π + k·ln(r/core)/2π) through an envelope that darkens its eye and fades at its rim, refracted by the ripple
+// slope, and softly blurred in proportion to its depth. Six overlapping pairs beat into thin interference fringes
+// (0.5 + 0.5·cos 2π(φi − φj))^7. Sparse glints glimmer on the surface's first 190 px and tiny specks glint only where there
+// is light. Cool dark corners and film grain close the picture.
+
+function stillWaterWallMaterial() {
+  // room 66 — rotation beneath still water: seven log-spiral vortices, phase interference, caustic net, glints, specks, warm pearl.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float gs(float t, float s){ t = t / s; return exp(-t * t); }
+
+const float PI = 3.14159265;
+const float TAU = 6.2831853;
+// one world unit = 444 artwork pixels of the 1800 x 2400 plate: the 5.4-unit wall height is the full depth of the sheet,
+// from the silvered surface at the top to the black-blue abyss at the bottom.
+const float PXU = 444.4444;
+
+// one very slow ripple of the surface: height h = A cos(kx x + ky y + ph), gradient (hx, hy) and Hessian (hxx, hxy, hyy)
+void addW(float A, float kx, float ky, float ph, vec2 p, inout vec3 g, inout vec3 hh){
+  float th = kx * p.x + ky * p.y + ph;
+  float s = sin(th), c = cos(th);
+  g += vec3(-A * kx * s, -A * ky * s, A * c);
+  hh += vec3(-A * kx * kx * c, -A * kx * ky * c, -A * ky * ky * c);
+}
+
+// a vortices' log-spiral phase and its envelope (see the plate: phi = arms*theta/2pi + k*ln(r/core)/2pi)
+float vPhi(vec2 p, vec2 c, float arms, float k, float core){
+  vec2 q = p - c;
+  float rr = max(length(q), core * 0.02);
+  float th = atan(q.y, q.x);
+  float warp = 0.20 * (vn(q * 2.1 + c * 4.7) - 0.5);       // the slow warp that leans the spiral a little
+  return arms * th / TAU + k * log(rr / core) / TAU + warp;
+}
+float vAmp(vec2 p, vec2 c, float R, float core){
+  float rr = length(p - c);
+  float env = ss(0.5 * core, 2.0 * core, rr) / (1.0 + pow(rr / (0.88 * R), 2.4));
+  float thin = 0.25 + 0.75 * exp(-pow(rr / (0.90 * R), 1.8));
+  return env * thin;
+}
+vec2 vField(vec2 p, vec2 c, float arms, float k, float core, float R){
+  return vec2(vPhi(p, c, arms, k, core), vAmp(p, c, R, core));
+}
+// threads: (0.5 + 0.5 cos 2pi phi)^sharp; deeper vortices are softer (a soft term mixed in for their blur)
+float vThread(float phi, float amp, float sharp, float depth){
+  float c = 0.5 + 0.5 * cos(TAU * phi);
+  float hard = pow(c, sharp);
+  float soft = pow(c, 4.0);
+  return amp * ((1.0 - 0.35 * depth) * hard + 0.30 * depth * soft);
+}
+float vLight(vec2 f, float sharp, float depth){
+  return vThread(f.x, f.y, sharp, depth) * (0.40 + 0.60 * (1.0 - 0.72 * depth));
+}
+// refraction through the surface ripples: the sample is shifted in proportion to the ripple's slope and the vortex's depth
+vec2 vRef(vec2 p, vec2 grad, float d){ return p - grad * (0.085 * (0.22 + 1.05 * d)); }
+
+void main(){
+  vec2 p = vec2((vUv.x - 0.5) * uW, (vUv.y - 0.5) * uH);
+  float dy = 0.5 * uH - p.y;             // 0 at the surface (top of the wall) ... 5.4 at the abyss
+  float dpx = dy * PXU;                  // the same distance in plate pixels below the surface
+  float xpx = (p.x + 0.5 * uW) * PXU;
+
+  // ---------------------------------------------------------------- the surface ripples: seven very slow waves
+  vec3 g = vec3(0.0), hh = vec3(0.0);
+  addW(0.01712, 6.730, 2.317, 0.7, p, g, hh);
+  addW(0.01261, 10.218, 1.986, 2.1, p, g, hh);
+  addW(0.00901, 13.014, 6.633, 4.0, p, g, hh);
+  addW(0.00608, 20.043, 1.050, 1.3, p, g, hh);
+  addW(0.00473, 23.842, 16.083, 5.2, p, g, hh);
+  addW(0.00518, 4.480, -7.169, 3.1, p, g, hh);
+  addW(0.00405, 3.653, 11.243, 0.4, p, g, hh);
+  vec2 grad = g.xy;
+
+  // the net of light: where the ripples fold their refracted rays (the Jacobian determinant of p - C grad h approaches zero)
+  float C = 0.597;
+  float det = (1.0 - C * hh.x) * (1.0 - C * hh.z) - (C * hh.y) * (C * hh.y);
+  float dens = 1.0 / max(abs(det), 0.10);
+  float att = (0.012 + 0.988 * exp(-pow(dpx / 400.0, 2.0))) * ss(1080.0, 820.0, dpx);
+  float net = pow(clamp((dens - 1.30) * 0.86, 0.0, 2.4), 1.30);
+  float glow = clamp((dens - 0.62) * 0.5, 0.0, 1.6);
+  float caus = net * att;
+
+  // ---------------------------------------------------------------- the deep water
+  vec3 col = mix(vec3(0.090, 0.200, 0.255), vec3(0.030, 0.085, 0.118), ss(0.15, 1.9, dy));
+  col = mix(col, vec3(0.010, 0.026, 0.040), ss(1.9, 5.3, dy));
+  // the far surface brushed by the sky: a silvered band at the very top
+  float surf = ss(0.72, 0.0, dy);
+  col += vec3(0.110, 0.165, 0.195) * surf * (0.55 + 0.45 * vn(vec2(p.x * 0.9 + 2.0, dy * 2.4)));
+  col += vec3(0.70, 0.91, 0.97) * (caus * 0.20 + glow * att * 0.030);
+
+  // sparse near-horizontal glints on the surface's first 190 px
+  float gph = dpx / 19.0 + 0.010 * xpx + 6.2 * vn(vec2(xpx / 320.0, dpx / 320.0)) + 1.1 * vn(vec2(xpx / 60.0, dpx / 60.0));
+  float glint = pow(max(cos(gph), 0.0), 18.0) * ss(200.0, 30.0, dpx) * ss(0.42, 0.72, vn(vec2(xpx / 150.0, 7.3)));
+  col += vec3(0.80, 0.91, 0.96) * glint * 0.26;
+
+  // ---------------------------------------------------------------- the seven vortices
+  vec2 c0 = vec2(-2.00, -1.25);   // the deep rotation (depth 0.86) - the large slow vortex, lower left, with the warm pearl
+  vec2 c1 = vec2( 2.55,  0.95);   // the great mid-water vortex, upper right (depth 0.30)
+  vec2 c2 = vec2(-3.55,  1.55);   // the small bright eddy just under the surface, upper left (depth 0.05)
+  vec2 c3 = vec2( 1.70, -1.60);   // the lower companion (depth 0.62)
+  vec2 c4 = vec2(-4.90,  0.05);   // the small left eddy in mid-water (depth 0.46)
+  vec2 c5 = vec2( 4.05, -1.95);   // the abyssal vortex, lower right (depth 0.96)
+  vec2 c6 = vec2( 4.40,  1.90);   // the tiny corner vortex, upper right (depth 0.12)
+
+  vec2 f0 = vField(vRef(p, grad, 0.86), c0, 8.0, 40.0, 0.090, 2.55);
+  vec2 f1 = vField(vRef(p, grad, 0.30), c1, 7.0, 32.0, 0.048, 1.65);
+  vec2 f2 = vField(vRef(p, grad, 0.05), c2, 6.0, 23.0, 0.027, 0.92);
+  vec2 f3 = vField(vRef(p, grad, 0.62), c3, 5.0, 21.0, 0.037, 1.28);
+  vec2 f4 = vField(vRef(p, grad, 0.46), c4, 5.0, 20.0, 0.030, 0.82);
+  vec2 f5 = vField(vRef(p, grad, 0.96), c5, 5.0, 28.0, 0.056, 1.32);
+  vec2 f6 = vField(vRef(p, grad, 0.12), c6, 4.0, 15.4, 0.020, 0.56);
+
+  float lit = 0.0;
+
+  // 0 — the deep rotation, deep teal, the warm pearl in its core
+  {
+    vec2 q = p - c0; float rr = length(q);
+    float L = vLight(f0, 18.0, 0.86) * (0.42 + 0.58 * vn(q * 3.1 + 11.0));
+    col += vec3(0.235, 0.640, 0.740) * L * 1.65;
+    lit += L;
+    col += vec3(0.235, 0.640, 0.740) * 0.10 * exp(-pow(rr / (0.36 * 2.55), 2.0));
+    float pearl = exp(-pow(rr / (1.40 * 0.090), 2.0));
+    col += mix(vec3(0.235, 0.640, 0.740), vec3(1.00, 0.83, 0.56), 0.80) * pearl * 1.25;
+    col += vec3(1.00, 0.83, 0.56) * gs(rr, 0.30) * 0.22;
+  }
+  // 1 — the great mid-water vortex, upper right
+  {
+    vec2 q = p - c1; float rr = length(q);
+    float L = vLight(f1, 22.0, 0.30) * (0.42 + 0.58 * vn(q * 3.1 + 21.0));
+    col += vec3(0.430, 0.810, 0.870) * L * 1.55;
+    lit += L;
+    col += vec3(0.430, 0.810, 0.870) * 0.082 * exp(-pow(rr / (0.34 * 1.65), 2.0));
+    float pearl = exp(-pow(rr / (1.40 * 0.048), 2.0));
+    col += mix(vec3(0.430, 0.810, 0.870), vec3(0.95, 0.99, 1.00), 0.70) * pearl * 1.05;
+  }
+  // 2 — the small bright eddy just under the surface, upper left
+  {
+    vec2 q = p - c2; float rr = length(q);
+    float L = vLight(f2, 24.0, 0.05) * (0.45 + 0.55 * vn(q * 3.1 + 31.0));
+    col += vec3(0.760, 0.950, 0.970) * L * 1.60;
+    lit += L * 1.15;
+    col += vec3(0.760, 0.950, 0.970) * 0.07 * exp(-pow(rr / (0.34 * 0.92), 2.0));
+    float pearl = exp(-pow(rr / (1.40 * 0.027), 2.0));
+    col += vec3(0.95, 0.99, 1.00) * pearl * 0.95;
+  }
+  // 3 — the lower companion
+  {
+    vec2 q = p - c3; float rr = length(q);
+    float L = vLight(f3, 20.0, 0.62) * (0.42 + 0.58 * vn(q * 3.1 + 41.0));
+    col += vec3(0.300, 0.690, 0.780) * L * 1.55;
+    lit += L;
+    col += vec3(0.300, 0.690, 0.780) * 0.082 * exp(-pow(rr / (0.34 * 1.28), 2.0));
+    float pearl = exp(-pow(rr / (1.40 * 0.037), 2.0));
+    col += vec3(0.86, 0.96, 1.00) * pearl * 0.98;
+  }
+  // 4 — the small left eddy in mid-water
+  {
+    vec2 q = p - c4; float rr = length(q);
+    float L = vLight(f4, 21.0, 0.46) * (0.42 + 0.58 * vn(q * 3.1 + 51.0));
+    col += vec3(0.380, 0.740, 0.830) * L * 1.55;
+    lit += L;
+    col += vec3(0.380, 0.740, 0.830) * 0.075 * exp(-pow(rr / (0.34 * 0.82), 2.0));
+    float pearl = exp(-pow(rr / (1.40 * 0.030), 2.0));
+    col += vec3(0.90, 0.98, 1.00) * pearl * 0.92;
+  }
+  // 5 — the abyssal vortex, lower right, soft and blue, barely there
+  {
+    vec2 q = p - c5; float rr = length(q);
+    float L = vLight(f5, 14.0, 0.96) * (0.42 + 0.58 * vn(q * 3.1 + 61.0));
+    col += vec3(0.165, 0.400, 0.560) * L * 1.55;
+    lit += L * 0.7;
+    col += vec3(0.165, 0.400, 0.560) * 0.085 * exp(-pow(rr / (0.36 * 1.32), 2.0));
+    float pearl = exp(-pow(rr / (1.50 * 0.056), 2.0));
+    col += vec3(0.62, 0.80, 0.95) * pearl * 0.80;
+  }
+  // 6 — the tiny corner vortex, upper right
+  {
+    vec2 q = p - c6; float rr = length(q);
+    float L = vLight(f6, 24.0, 0.12) * (0.45 + 0.55 * vn(q * 3.1 + 71.0));
+    col += vec3(0.640, 0.890, 0.930) * L * 1.55;
+    lit += L;
+    float pearl = exp(-pow(rr / (1.40 * 0.020), 2.0));
+    col += vec3(0.93, 0.98, 1.00) * pearl * 0.85;
+  }
+
+  // ---------------------------------------------------------------- phase interference: six overlapping pairs
+  // where the phases of two spirals slip past each other a fine (0.5 + 0.5 cos 2pi (phi_i - phi_j))^7 moire settles
+  vec3 ic = vec3(0.0);
+  float w;
+  w = pow(0.5 + 0.5 * cos(TAU * (f0.x - f2.x)), 7.0) * sqrt(max(f0.y * f2.y, 0.0)); ic += vec3(0.50, 0.795, 0.855) * w;
+  w = pow(0.5 + 0.5 * cos(TAU * (f0.x - f4.x)), 7.0) * sqrt(max(f0.y * f4.y, 0.0)); ic += vec3(0.31, 0.690, 0.785) * w;
+  w = pow(0.5 + 0.5 * cos(TAU * (f0.x - f3.x)), 7.0) * sqrt(max(f0.y * f3.y, 0.0)); ic += vec3(0.27, 0.665, 0.760) * w;
+  w = pow(0.5 + 0.5 * cos(TAU * (f1.x - f3.x)), 7.0) * sqrt(max(f1.y * f3.y, 0.0)); ic += vec3(0.365, 0.750, 0.825) * w;
+  w = pow(0.5 + 0.5 * cos(TAU * (f1.x - f6.x)), 7.0) * sqrt(max(f1.y * f6.y, 0.0)); ic += vec3(0.535, 0.850, 0.900) * w;
+  w = pow(0.5 + 0.5 * cos(TAU * (f3.x - f5.x)), 7.0) * sqrt(max(f3.y * f5.y, 0.0)); ic += vec3(0.233, 0.545, 0.670) * w;
+  col += ic * 1.45;
+  lit += dot(ic, vec3(0.3333)) * 2.2;
+
+  // ---------------------------------------------------------------- drifting specks: only where there is light
+  float sp = 0.0;
+  for (int L = 0; L < 2; L++) {
+    float gg = (L == 0) ? 30.0 : 54.0;
+    vec2 gp = p * gg;
+    vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+    float hh2 = h21(ci + float(L) * 17.3 + 4.2);
+    vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.62;
+    float d = length(cf - off);
+    float rad = (L == 0) ? (0.085 + 0.06 * h21(ci + 1.3)) : (0.055 + 0.04 * h21(ci + 5.9));
+    float grain = (1.0 - ss(rad, rad + 0.03, d)) * step((L == 0) ? 0.55 : 0.68, hh2);
+    sp += grain * ((L == 0) ? 1.0 : 0.6) * (0.45 + 0.55 * h21(ci + 9.1));
+  }
+  float deepDim = 1.0 - 0.50 * ss(1.4, 5.2, dy);
+  col += vec3(0.78, 0.92, 1.00) * sp * clamp(lit * 2.4 + caus * 1.2 + 0.08, 0.0, 1.0) * deepDim * 0.95;
+
+  // ---------------------------------------------------------------- cool dark corners and film grain
+  float vg = smoothstep(0.0, 0.55, min(min(vUv.x, 1.0 - vUv.x) * 3.2, min(vUv.y, 1.0 - vUv.y) * 1.6));
+  col *= 0.80 + 0.22 * vg;
+  col = mix(col, col * vec3(0.72, 0.80, 0.96), (1.0 - vg) * 0.30);
+  col += (h21(floor(gl_FragCoord.xy * vec2(0.7, 0.7))) - 0.5) * 0.012;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 65 wall painting */
 // The side walls of room LXXI are painted in the shader itself: the dark, weathered oak face of a closed door.
 // Four vertical boards of old oak carry broad banded grain, growth-ring lines, fine fibres, pores and dark seams,
@@ -5633,6 +5876,8 @@ export const NAV_CELLS = [
   { id: "r64", zone: "r64", rect: [-32.0, -20.8, -701.4, -689.2] },
   { id: "d_l6465", zone: "r65", rect: [-23.6, -22.0, -702.02, -700.62] },
   { id: "r65", zone: "r65", rect: [-32.0, -20.8, -714.0, -701.8] },
+  { id: "d_l6566", zone: "r66", rect: [-23.6, -22.0, -714.62, -713.22] },
+  { id: "r66", zone: "r66", rect: [-32.0, -20.8, -726.6, -714.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -5758,7 +6003,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -10911,7 +11156,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-26.4, -701.41, 0, 1, 11.2, 0.72, 0.45);
 
   /* ============================================== LXXI. ROOM 65 — THE LIGHT-INSIDE-THE-KEYHOLE ROOM */
-  // North of the first tendril over the fallen wall, and the last room of the gallery: the dark oak face of a
+  // North of the first tendril over the fallen wall: the dark oak face of a
   // closed door with an old brass escutcheon set into it. In the heart of the plate the keyhole — round bulb and
   // tapering slot — glows with warm afternoon light, and a narrow shaft takes the keyhole's own outline down and to
   // the right across the dark door and onto the floor, full of fine golden dust that glints only inside the light,
@@ -10925,7 +11170,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H65, -714.4, -701.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H65, -714.4, -701.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H65, -714.4, -714.0, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -714.4, -714.0, H65, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 66
   // the room-65 side of the shared wall with room 64, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -701.42, -701.40, H65, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H65, H65 + 0.4, -714.4, -701.4, [], M.blackWall);   // ceiling
@@ -11015,6 +11260,86 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -707.7, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -707.7, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -714.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXXII. ROOM 66 — THE ROTATION-BENEATH-STILL-WATER ROOM */
+  // North of the light inside the keyhole, and the last room of the gallery: a still night water surface seen from
+  // above, deepening from a silvered band at the top to the black-blue abyss at the bottom. Beneath the almost
+  // mirror-like surface seven vortices turn at different depths, unspooling fine logarithmic-spiral threads that
+  // refract under the faintest ripples, and where two vortices overlap their phases slip past each other into thin
+  // moiré fringes; the ripples fold the light into a fine caustic net that sinks into the dark, and one small warm
+  // pearl sits in the core of the deepest rotation. The floor is the same plate surface, quietly alive.
+  const R66 = { x0: -32.0, x1: -20.8, z0: -726.6, z1: -714.0, cx: -26.4, cz: -720.3 };
+  const H66 = 5.4;
+
+  // threshold through the doorway from room 65's north wall
+  addFloor(-23.6, -22.0, -714.0, -713.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H66, -727.0, -714.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H66, -727.0, -714.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H66, -727.0, -726.6, M.blackWall);                // north — the plate wall (the last room)
+  // the room-66 side of the shared wall with room 65, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -714.02, -714.00, H66, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H66, H66 + 0.4, -727.0, -714.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 66
+  {
+    const geo = new THREE.PlaneGeometry(R66.x1 - R66.x0, R66.z1 - R66.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture66, toneMapped: false }));
+    m.position.set(R66.cx, 0.006, R66.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the seven vortices beneath the still water, their interference and the refracted caustic net
+  {
+    const wallMat = stillWaterWallMaterial();
+    wallPanel(R66, H66, -1, wallMat);
+    wallPanel(R66, H66, 1, wallMat);
+  }
+
+  // the cool teal light on the floor: a soft deep-water wash across the room and the darker corner away from the surface
+  planeMesh(G.decal, 5.6, 5.6, glowRectMaterial(0x3d95ad, 0.05, 0.5, 0.5, 2.0), { pos: [R66.cx, 0.02, R66.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.4, 3.4, glowRectMaterial(0x0a1c2e, 0.10, 0.5, 0.5, 1.8), { pos: [R66.cx + 2.8, 0.021, R66.cz - 3.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint warm breath where the pearl sits in the deepest rotation (lower left of the plate)
+  planeMesh(G.decal, 1.6, 1.6, glowSpotMaterial(0xffd8a0, 0.10, 1.8), { pos: [R66.cx - 1.4, 0.023, R66.cz + 1.5], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // pale cyan motes drifting slowly in the deep water of the room
+  const dust66 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 6666;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R66.x0 + 0.5 + rnd() * (R66.x1 - R66.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R66.z0 + 0.6 + rnd() * (R66.z1 - R66.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0x9fdcf0, size: 0.032, map: tex.glow, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 66 — one focused cool wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xcfefff, 0.20, 1.8), { pos: [R66.cx, 2.0, -726.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 66
+  ao(-26.4, -714.03, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -720.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -720.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -726.61, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -11129,7 +11454,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -11195,6 +11520,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w63, { face: "+z", center: [-26.4, 1.62, -688.8], size: [1.8, 2.4], texture: loadTex("63") });
   addArtwork(w64, { face: "+z", center: [-26.4, 1.62, -701.4], size: [1.8, 2.4], texture: loadTex("64") });
   addArtwork(w65, { face: "+z", center: [-26.4, 1.62, -714.0], size: [1.8, 2.4], texture: loadTex("65") });
+  addArtwork(w66, { face: "+z", center: [-26.4, 1.62, -726.6], size: [1.8, 2.4], texture: loadTex("66") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -11268,6 +11594,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w63, "+z", [-28.9, 1.62, -688.788], 1.0, true);
   addMark(w64, "+z", [-28.9, 1.62, -701.388], 1.0, true);
   addMark(w65, "+z", [-28.9, 1.62, -713.988], 1.0, true);
+  addMark(w66, "+z", [-28.9, 1.62, -726.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -12099,6 +12426,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -714.0);
     scene.add(S); scene.add(S.target);
   }
+  // room 66 — the rotation-beneath-still-water room; a cool surface-teal centre light, a deep-blue left light, a pale cyan right light, one wash on the plate.
+  L = new THREE.PointLight(0xbfe8ff, 2.8, 20, 2); L.position.set(-26.4, 2.4, -720.3); scene.add(L);
+  L = new THREE.PointLight(0x2c6c84, 1.3, 10, 2); L.position.set(-31.3, 1.6, -720.3); scene.add(L);
+  L = new THREE.PointLight(0x7fd2e4, 1.5, 10, 2); L.position.set(-21.5, 1.6, -720.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xdff4ff, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -723.1);
+    S.target.position.set(-26.4, 1.78, -726.6);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -12335,6 +12672,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a65[i + 2] = bz + Math.cos(time * 0.11 + bx * 1.4) * 0.045;
       }
       dust65.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // pale motes drifting slowly in the deep water of room 66
+    {
+      const a66 = dust66.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a66.length; i += 3) {
+        const bx = dust66.base[i], by = dust66.base[i + 1], bz = dust66.base[i + 2];
+        a66[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.16;
+        a66[i + 1] = by + Math.sin(time * 0.08 + bx * 1.9) * 0.20;
+        a66[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
+      }
+      dust66.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);
