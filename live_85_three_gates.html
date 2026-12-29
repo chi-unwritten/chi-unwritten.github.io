@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>세 개의 문을 지나는 화살 — An Arrow That Passes Three Gates · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #panelL, #panelR {
+    position: absolute; top: 8.8%; z-index: 2;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+    text-align: left; pointer-events: none;
+  }
+  #panelL { left: 3.4%; }
+  #panelR { left: 58.6%; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.2px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 11.6px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #v-t { color: rgba(198, 157, 107, .95); font-size: 12.4px; }
+  #v-om { color: rgba(243, 236, 221, .98); }
+  #note {
+    position: absolute; left: 0; right: 0; bottom: 13.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 11.5px; letter-spacing: .05em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 9.8%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #hint {
+    position: absolute; left: 50%; bottom: 12.0%; transform: translateX(-50%);
+    width: 86%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #ctl {
+    position: absolute; left: 2.0%; right: 2.0%; bottom: 1.3%; z-index: 3;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .crow { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.4px; line-height: 1;
+    letter-spacing: .13em; text-transform: uppercase;
+    padding: 6px 6px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 2px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .val {
+    font-size: 9.2px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 30px; text-align: center;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 210px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  select {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(243, 236, 221, .95); font: inherit; font-size: 9.4px; letter-spacing: .06em;
+    padding: 5px 4px 5px 4px; cursor: pointer;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+    box-shadow: inset 0 -1px 0 rgba(198, 157, 107, .35);
+  }
+  select:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  select option { color: #14110e; background: #ECE7DB; }
+  .sp { flex: 1 1 auto; }
+  @media (max-width: 520px) {
+    #title .num { font-size: 7.2px; letter-spacing: .30em; }
+    #title .nm { font-size: 10.5px; }
+    #title .nm span { font-size: 8.8px; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #panelL { left: 3.2%; right: 3.2%; top: 11.4%; flex-direction: row; align-items: flex-start; gap: 12px; }
+    #panelR { left: 3.2%; right: 3.2%; top: 16.0%; flex-direction: row; align-items: flex-start; gap: 12px; }
+    .stat .k { font-size: 5.6px; letter-spacing: .14em; }
+    .stat .v { font-size: 8.8px; margin-top: 0; }
+    #v-t { font-size: 9.4px; }
+    #note { font-size: 9px; }
+    #motto { font-size: 6.4px; letter-spacing: .17em; }
+    #hint { font-size: 8.2px; }
+    .b { font-size: 7.1px; letter-spacing: .08em; padding: 5px 3.5px; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; margin: 0 1px 0 1px; }
+    .val { font-size: 7.4px; min-width: 22px; }
+    select { font-size: 7.4px; padding: 4px 2px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">85 · SERIES XIII · ARROW</div>
+    <div class="nm">세 개의 문을 지나는 화살<span>An Arrow That Passes Three Gates</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="panelL">
+    <div class="stat"><div class="k">T · MIDDLE GATE</div><div class="v" id="v-t">0.2500</div></div>
+    <div class="stat"><div class="k">T · UNPOLARIZED</div><div class="v" id="v-tu">0.12500</div></div>
+    <div class="stat"><div class="k">N-STEP T</div><div class="v" id="v-tn">0.4219</div></div>
+  </div>
+  <div id="panelR">
+    <div class="stat"><div class="k">STOKES · S₁ S₂ S₃</div><div class="v" id="v-s">0.000 · 1.000 · 0.000</div></div>
+    <div class="stat"><div class="k">Ω · SOLID ANGLE</div><div class="v" id="v-om">1.8403 sr</div></div>
+    <div class="stat"><div class="k">γ = Ω / 2</div><div class="v" id="v-ga">52.72°</div></div>
+  </div>
+  <div id="note"></div>
+  <div id="motto">BRIGHTNESS REMEMBERS THE ANGLE, DIRECTION REMEMBERS THE AREA</div>
+  <div id="hint">판을 눌러 닫힌 길을 훑고 · GATE로 가운데 문을 · LOOP로 둘레를 돌린다</div>
+  <div id="ctl">
+    <div class="crow">
+      <span class="lbl" id="l-gate">GATE θ₂</span>
+      <input id="sl-gate" type="range" min="0" max="90" step="1" value="45" aria-label="gate angle">
+      <span class="val" id="v-gate">45°</span>
+      <span class="lbl">GATES N</span>
+      <select id="sel-n" aria-label="gate steps N">
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="8">8</option>
+        <option value="10">10</option>
+        <option value="20">20</option>
+      </select>
+      <span class="sp"></span>
+      <button class="b" id="btn-qwp" aria-pressed="false">QWP</button>
+    </div>
+    <div class="crow">
+      <span class="lbl">LOOP Θ</span>
+      <input id="sl-loop" type="range" min="0" max="90" step="1" value="45" aria-label="loop theta">
+      <span class="val" id="v-loop">45°</span>
+      <span class="sp"></span>
+      <button class="b" id="btn-sweep">SWEEP</button>
+      <button class="b" id="btn-reset">RESET</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2, DEG = Math.PI / 180;
+  var LW = 900, LH = 1200;                      // logical stage
+  var GN = 16;                                  // 16 × 16 arrows
+  var GX0 = 150, GY0 = 400, GSTEP = 40;         // cell centres: x 150…750, y 400…1000
+  var ALEN = 26, AHALF = 13, AHEAD = 6.2, ACORE = 2.4, AHALO = 5.2, AHALO_A = 0.16;
+  var RBY = 352, RH = 84, RW = 26, RRAD = 1.5;  // ribbon: baseline 352, max height 84, bar width 26
+  var RAMP = [[0.00, 53, 41, 31], [0.35, 106, 75, 46], [0.65, 165, 124, 80], [0.85, 198, 157, 107], [1.00, 243, 236, 221]];
+  var N_LIST = [2, 3, 4, 5, 6, 8, 10, 20];
+  var SWEEP_MS = 2600;
+  var DEF_GATE = 45, DEF_N = 3, DEF_THETA = 45;
+
+  // ---------------------------------------------------------------- the two laws
+  // rows r = 0…15: θ_r = 90°·r/15, brightness b_r = sin²(2θ_r)
+  var ROW_TH = [], ROW_B = [];
+  for (var r = 0; r < GN; r++) {
+    var th = 90 * r / (GN - 1);
+    ROW_TH.push(th);
+    ROW_B.push(Math.pow(Math.sin(2 * th * DEG), 2));
+  }
+  // columns c = 0…15: Θ_c = 90°·c/15, direction φ_c = 180°·(1 − cosΘ_c)
+  var COL_TH = [], COL_PHI = [];
+  for (var c = 0; c < GN; c++) {
+    var Th = 90 * c / (GN - 1);
+    COL_TH.push(Th);
+    COL_PHI.push(180 * (1 - Math.cos(Th * DEG)));
+  }
+
+  function rampDisp(b) {
+    if (b < 0) b = 0; else if (b > 1) b = 1;
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], cc = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (cc[0] - a[0])));
+    return [Math.round(a[1] + (cc[1] - a[1]) * f), Math.round(a[2] + (cc[2] - a[2]) * f), Math.round(a[3] + (cc[3] - a[3]) * f)];
+  }
+
+  // ---------------------------------------------------------------- state
+  var st = { gate: DEF_GATE, qwp: false, N: DEF_N, theta: DEF_THETA, sweep: false, sweepT0: 0, note: "" };
+
+  function derive() {
+    var a = st.gate;
+    var s2 = Math.sin(2 * a * DEG);
+    var T = (st.qwp ? 0.5 : 0.25) * s2 * s2;
+    var stokes;
+    if (st.qwp) {
+      var c2 = Math.cos(2 * a * DEG);
+      stokes = [c2 * c2, 0.5 * Math.sin(4 * a * DEG), s2];
+    } else {
+      stokes = [Math.cos(2 * a * DEG), Math.sin(2 * a * DEG), 0];
+    }
+    var tn = Math.pow(Math.cos((Math.PI / 2) / st.N), 2 * st.N);
+    var om = TAU * (1 - Math.cos(st.theta * DEG));
+    var ga = 180 * (1 - Math.cos(st.theta * DEG));
+    return {
+      T: T, Tunpol: T / 2, stokes: stokes, tn: tn, om: om, gammaDeg: ga, omegaDeg: om / DEG,
+      rStar: Math.max(0, Math.min(GN - 1, Math.round(a / 90 * (GN - 1)))),
+      cStar: Math.max(0, Math.min(GN - 1, Math.round(st.theta / 90 * (GN - 1))))
+    };
+  }
+  var cur = derive();
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var statCanvas = document.createElement("canvas"), sctx = statCanvas.getContext("2d");
+  var bloomCanvas = document.createElement("canvas"), bctx = bloomCanvas.getContext("2d");
+  var bw = 0, bh = 0;
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    statCanvas.width = cw; statCanvas.height = ch;
+    bw = Math.max(8, Math.round(cw / 4)); bh = Math.max(8, Math.round(ch / 4));
+    bloomCanvas.width = bw; bloomCanvas.height = bh;
+    paintBg();
+    paintStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 85041230;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  function rrect(ctx, x, y, w, h, r) {
+    if (r > w / 2) r = w / 2;
+    if (r > h / 2) r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  function strokeArrow(ctx, cx, cy, phiDeg) {
+    var ph = phiDeg * DEG;
+    var ux = Math.sin(ph), uy = -Math.cos(ph);     // φ = 0 → 위, 90 → 오른쪽, 180 → 아래
+    var nx = -uy, ny = ux;
+    var tx = cx - ux * AHALF, ty = cy - uy * AHALF;
+    var hx = cx + ux * AHALF, hy = cy + uy * AHALF;
+    var ca = Math.cos(150 * DEG), sa = Math.sin(150 * DEG);
+    var e1x = hx + AHEAD * (ca * ux + sa * nx), e1y = hy + AHEAD * (ca * uy + sa * ny);
+    var e2x = hx + AHEAD * (ca * ux - sa * nx), e2y = hy + AHEAD * (ca * uy - sa * ny);
+    ctx.beginPath();
+    ctx.moveTo(tx, ty); ctx.lineTo(hx, hy);
+    ctx.moveTo(hx, hy); ctx.lineTo(e1x, e1y);
+    ctx.moveTo(hx, hy); ctx.lineTo(e2x, e2y);
+  }
+
+  // the static layer: dark ground + the ribbon of gates + the 16 × 16 arrows + bloom
+  function paintStatic() {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.filter = "none";
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.drawImage(bgCanvas, 0, 0);
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    var c, r, b, col, cx, hgt, top;
+    sctx.globalCompositeOperation = "lighter";
+    // (1) the ribbon — 16 bars, height RH·b_r
+    for (c = 0; c < GN; c++) {
+      b = ROW_B[c];
+      hgt = RH * b;
+      if (hgt < 0.3) continue;
+      col = rampDisp(b);
+      cx = GX0 + GSTEP * c;
+      top = RBY - hgt;
+      sctx.fillStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+      rrect(sctx, cx - RW / 2, top, RW, hgt, RRAD);
+      sctx.fill();
+    }
+    // (2) the arrows — column c sets the direction φ_c, row r the brightness b_r
+    sctx.lineCap = "round";
+    sctx.lineJoin = "round";
+    for (r = 0; r < GN; r++) {
+      b = ROW_B[r];
+      col = rampDisp(b);
+      var cy = GY0 + GSTEP * r;
+      for (c = 0; c < GN; c++) {
+        cx = GX0 + GSTEP * c;
+        strokeArrow(sctx, cx, cy, COL_PHI[c]);
+        sctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + AHALO_A + ")";
+        sctx.lineWidth = AHALO;
+        sctx.stroke();
+        sctx.strokeStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+        sctx.lineWidth = ACORE;
+        sctx.stroke();
+      }
+    }
+    sctx.globalCompositeOperation = "source-over";
+
+    // bloom: quarter-size copy blurred back in
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.drawImage(statCanvas, 0, 0, bw, bh);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "lighter";
+    sctx.filter = "blur(3px)";
+    sctx.globalAlpha = 0.40;
+    sctx.drawImage(bloomCanvas, 0, 0, cw, ch);
+    sctx.filter = "none";
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = "source-over";
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.filter = "none";
+    vctx.drawImage(statCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    var rS = cur.rStar, cS = cur.cStar;
+    var xr = GX0 + GSTEP * (st.gate / 90 * (GN - 1));          // gate cursor on the ribbon
+    var yr = GY0 + GSTEP * rS;
+    var xc = GX0 + GSTEP * cS;
+    var gx = GX0 + GSTEP * (st.theta / 90 * (GN - 1));         // loop cursor across the grid
+    var GW = GSTEP * (GN - 1);                                 // 600
+    var GH = GSTEP * (GN - 1);
+
+    // sweep band: a soft vertical light where the loop cursor stands
+    if (st.sweep) {
+      var grd = vctx.createLinearGradient(gx - 26, 0, gx + 26, 0);
+      grd.addColorStop(0, "rgba(243,236,221,0)");
+      grd.addColorStop(0.5, "rgba(243,236,221,0.075)");
+      grd.addColorStop(1, "rgba(243,236,221,0)");
+      vctx.fillStyle = grd;
+      vctx.fillRect(gx - 26, GY0 - AHALF - 14, 52, GH + 2 * AHALF + 28);
+    }
+
+    // gate cursor: a hairline on the ribbon at θ₂ (or φ)
+    vctx.globalCompositeOperation = "lighter";
+    vctx.strokeStyle = "rgba(243,236,221,0.55)";
+    vctx.lineWidth = 1.1;
+    vctx.beginPath();
+    vctx.moveTo(xr, RBY - RH - 8); vctx.lineTo(xr, RBY + 5);
+    vctx.stroke();
+    vctx.fillStyle = "rgba(243,236,221,0.8)";
+    vctx.beginPath(); vctx.moveTo(xr - 3.2, RBY - RH - 12); vctx.lineTo(xr + 3.2, RBY - RH - 12); vctx.lineTo(xr, RBY - RH - 6); vctx.closePath(); vctx.fill();
+
+    // loop cursor: a hairline down the plate at Θ
+    vctx.strokeStyle = "rgba(198,157,107,0.42)";
+    vctx.lineWidth = 1.0;
+    vctx.beginPath();
+    vctx.moveTo(gx, GY0 - AHALF - 12); vctx.lineTo(gx, GY0 + GH + AHALF + 12);
+    vctx.stroke();
+
+    // the row and the column meet at one arrow: brackets + a ring
+    vctx.strokeStyle = "rgba(198,157,107,0.75)";
+    vctx.lineWidth = 1.2;
+    vctx.beginPath();
+    vctx.moveTo(GX0 - 22, yr); vctx.lineTo(GX0 - 10, yr);
+    vctx.moveTo(GX0 + GW + 10, yr); vctx.lineTo(GX0 + GW + 22, yr);
+    vctx.stroke();
+    vctx.strokeStyle = "rgba(198,157,107,0.55)";
+    vctx.beginPath();
+    vctx.moveTo(xc, GY0 - 22); vctx.lineTo(xc, GY0 - 10);
+    vctx.moveTo(xc, GY0 + GH + 10); vctx.lineTo(xc, GY0 + GH + 22);
+    vctx.stroke();
+
+    var ph = (now % 2400) / 2400;
+    var pulse = 0.5 + 0.5 * Math.cos(ph * TAU);
+    var ringR = 12.5 + 1.6 * pulse;
+    vctx.strokeStyle = "rgba(243,236,221," + (0.42 + 0.24 * pulse).toFixed(3) + ")";
+    vctx.lineWidth = 1.1;
+    vctx.beginPath(); vctx.arc(xc, yr, ringR, 0, TAU); vctx.stroke();
+    var rg = vctx.createRadialGradient(xc, yr, 0, xc, yr, 26);
+    rg.addColorStop(0, "rgba(243,236,221," + (0.10 + 0.06 * pulse).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(243,236,221,0)");
+    vctx.fillStyle = rg;
+    vctx.beginPath(); vctx.arc(xc, yr, 26, 0, TAU); vctx.fill();
+
+    vctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- controls
+  var elNote = document.getElementById("note");
+  var slGate = document.getElementById("sl-gate"), slLoop = document.getElementById("sl-loop");
+  var selN = document.getElementById("sel-n");
+  var btnQwp = document.getElementById("btn-qwp");
+  var elGateLbl = document.getElementById("l-gate");
+  var elT = document.getElementById("v-t"), elTU = document.getElementById("v-tu"), elTN = document.getElementById("v-tn");
+  var elS = document.getElementById("v-s"), elOm = document.getElementById("v-om"), elGa = document.getElementById("v-ga");
+  var elGateV = document.getElementById("v-gate"), elLoopV = document.getElementById("v-loop");
+  var elHint = document.getElementById("hint");
+
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+  }
+  function nz(x, d) { return Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; }
+  function degStr(x) { return (Math.round(x * 10) / 10 === Math.round(x)) ? String(Math.round(x)) + "°" : (Math.round(x * 10) / 10).toFixed(1) + "°"; }
+
+  function updateUI() {
+    cur = derive();
+    elT.textContent = nz(cur.T, 4).toFixed(4);
+    elTU.textContent = nz(cur.Tunpol, 5).toFixed(5);
+    elTN.textContent = nz(cur.tn, 4).toFixed(4);
+    elS.textContent = nz(cur.stokes[0], 3).toFixed(3) + " · " + nz(cur.stokes[1], 3).toFixed(3) + " · " + nz(cur.stokes[2], 3).toFixed(3);
+    elOm.textContent = nz(cur.om, 4).toFixed(4) + " sr";
+    elGa.textContent = nz(cur.gammaDeg, 2).toFixed(2) + "°";
+    elGateV.textContent = degStr(st.gate);
+    elLoopV.textContent = degStr(st.theta);
+    btnQwp.setAttribute("aria-pressed", st.qwp ? "true" : "false");
+    elGateLbl.textContent = st.qwp ? "QWP φ" : "GATE θ₂";
+    slGate.step = st.qwp ? "0.5" : "1";
+  }
+
+  var hintTimer = setTimeout(function () { elHint.classList.add("gone"); }, 7000);
+  function hideHint() { clearTimeout(hintTimer); elHint.classList.add("gone"); }
+
+  function setGate(x) {
+    x = Number(x);
+    if (!isFinite(x)) return;
+    x = Math.max(0, Math.min(90, x));
+    st.gate = x;
+    slGate.value = String(x);
+    hideHint();
+    updateUI();
+  }
+  function setN(n) {
+    n = Number(n);
+    if (N_LIST.indexOf(n) < 0) return;
+    st.N = n;
+    selN.value = String(n);
+    hideHint();
+    updateUI();
+  }
+  function setQwp(on) {
+    st.qwp = !!on;
+    if (!st.qwp && st.gate % 1 !== 0) { st.gate = Math.round(st.gate); slGate.value = String(st.gate); }
+    hideHint();
+    updateUI();
+  }
+  function setTheta(x) {
+    x = Number(x);
+    if (!isFinite(x)) return;
+    st.theta = Math.max(0, Math.min(90, x));
+    st.sweep = false;
+    slLoop.value = String(st.theta);
+    hideHint();
+    updateUI();
+  }
+  function startSweep() {
+    st.sweep = true;
+    st.sweepT0 = performance.now();
+    st.theta = 0;
+    slLoop.value = "0";
+    setNote("");
+    hideHint();
+    updateUI();
+  }
+  function reset() {
+    st.sweep = false;
+    st.gate = DEF_GATE; st.N = DEF_N; st.theta = DEF_THETA; st.qwp = false;
+    slGate.value = String(DEF_GATE); slLoop.value = String(DEF_THETA); selN.value = String(DEF_N);
+    setNote("");
+    updateUI();
+  }
+
+  slGate.addEventListener("input", function () { setGate(Number(slGate.value)); });
+  slLoop.addEventListener("input", function () { setTheta(Number(slLoop.value)); });
+  selN.addEventListener("change", function () { setN(Number(selN.value)); });
+  btnQwp.addEventListener("click", function () { setQwp(!st.qwp); });
+  document.getElementById("btn-sweep").addEventListener("click", function () { startSweep(); });
+  document.getElementById("btn-reset").addEventListener("click", function () { reset(); });
+
+  canvas.addEventListener("pointerdown", function () {
+    if (st.sweep) { st.sweep = false; return; }
+    startSweep();
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-an-arrow-that-passes-three-gates.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  function frame(now) {
+    if (st.sweep) {
+      var u = (now - st.sweepT0) / SWEEP_MS;
+      if (u >= 1) {
+        st.theta = 90; st.sweep = false;
+        slLoop.value = "90";
+        setNote("THE LOOP CLOSES · γ 180.00°");
+      } else {
+        st.theta = 90 * u;
+        slLoop.value = String(Math.round(st.theta));
+      }
+      updateUI();
+    }
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateUI();
+  window.addEventListener("resize", function () { resize(); });
+
+  window.ChiS = {
+    state: function () {
+      cur = derive();
+      return {
+        gate: st.gate, qwp: st.qwp, N: st.N, theta: st.theta, sweep: st.sweep, note: st.note,
+        T: cur.T, Tunpol: cur.Tunpol, stokes: cur.stokes, tn: cur.tn, om: cur.om,
+        gammaDeg: cur.gammaDeg, omegaDeg: cur.omegaDeg, rStar: cur.rStar, cStar: cur.cStar,
+        grid: { cols: GN, rows: GN, step: GSTEP, x0: GX0, y0: GY0, x15: GX0 + GSTEP * (GN - 1), y15: GY0 + GSTEP * (GN - 1), len: ALEN },
+        ribbon: { n: GN, x0: GX0, pitch: GSTEP, w: RW, base: RBY, hmax: RH, topMin: RBY - RH * Math.max.apply(null, ROW_B) },
+        rowTheta: ROW_TH, rowB: ROW_B, colTheta: COL_TH, colPhi: COL_PHI,
+        note: st.note, cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH
+      };
+    },
+    setGate: setGate, setN: setN, setQwp: setQwp, setTheta: setTheta, sweep: startSweep, reset: reset,
+    bRow: function (r) { return ROW_B[r]; }, phiCol: function (c) { return COL_PHI[c]; }
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
