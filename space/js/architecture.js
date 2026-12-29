@@ -4689,6 +4689,260 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 74 wall painting */
+// The side walls of room LXXX are painted by a shader from the field of work 74. Re-laid for the wide wall
+// (1807 x 800 working pixels), the still plate (1800 x 2400 plate px) is laid by the union's bounding box —
+// plate x 60..1740, y 330..2080 (1680 x 1750 plate px) — as a 748.8 x 780 px box at (529.1, 10) .. (1277.9, 790),
+// so 1 wall px = 2.2436 plate px — with the night ground on either side. Two circular rings of radius 660 plate px:
+// ring A centre (720, 990), Bessel mode (3, 2), zeta 9.7610231, N 0.43439; ring B centre (1080, 1420), mode (5, 2),
+// zeta 12.3386042, N 0.37409; W = c1 psi_A + c2 psi_B, c1 = c2 = 1/sqrt 2 = 0.70711. psi = J_m(zeta r/R) cos(m theta)/N
+// about each ring's own centre (theta from the line joining the centres, 50.06 deg) and J_m by its power series in the
+// shader. The analytic gradient (in plate px) gives the distance to the nodal line d = |W| / |grad W| in plate px:
+//   sand — core 1.15 exp(-(d/1.8)^2) capped 1.25 (35.7 grains per px of nodal line, half of work 73's 75.8, so the
+//   line is narrower), halo 0.05 exp(-(d/6)^2) + 0.04 exp(-(d/16)^2), grain hash (0.55 + 0.9 h), 1.5 % sparkle, x0.85;
+//   contour — nearest |W| = k * 0.115 (k = 1..8), exp(-(d_k/2.8)^2) * (0.46 + 0.07 (8 - k)) x0.42, gold on crests,
+//   azure in troughs; glow 0.37 |W|^2.2; pearl peak 0.19 |W|^7; light powder: measured still-plate law
+//   pf x 0.36 ~ 0.55 |W|^3.6, sparse specks with probability min(1, 4 x 0.55 |W|^3.6) x (0.5 + h), x0.36;
+//   plate surface 0.0130 0.0170 0.0270 x tone (each ring its own edge 280 px and sheen at (-0.20, -0.20)R; in the
+//   lens max + 0.45 min), 116 px fbm; two full circular rims lit from the upper left, 2 px x0.42 and inner 26 px x0.14;
+//   outside — night ground 0.0038 0.0062 0.0155 -> 0.0012 0.0020 0.0055, 341 px cloud, spill x0.08 over 18 plate px;
+//   pearl motes only where there is light; ACES x0.88, saturation 1.14, gamma 2.2, S-curve (0.46 . 0.54),
+//   vignette 0.55, film grain +-0.010.
+// Preview: plate area (union) mean luminance 0.241 (still plate union 0.241; mean RGB 0.223 0.244 0.274 against
+// 0.220 0.244 0.287); whole wall 0.087.
+
+function twoRingsWallMaterial() {
+  // room 74 — where two resonant rings meet: two overlapping Bessel standing-wave plates, nodal sand lines, gold
+  // crests and azure troughs, eight contours.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float fb3(vec2 q, float c){ return (vn(q / c) + 0.5 * vn((q + vec2(37.7, 21.3)) / (c * 0.5)) + 0.25 * vn((q + vec2(75.4, 42.6)) / (c * 0.25))) / 1.75; }
+vec3 aces3(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+// Bessel J_m(x), integer order m (2..6), by its power series: sum_k (-1)^k (x/2)^(2k+m) / (k! (k+m)!)
+float bes(float m, float x){
+  float h = 0.5 * x;
+  float term = 1.0;
+  for (int i = 1; i <= 6; i++) { if (float(i) <= m) term *= h / float(i); }
+  float s = term;
+  for (int k = 1; k < 30; k++) {
+    term = -term * h * h / (float(k) * (float(k) + m));
+    s += term;
+  }
+  return s;
+}
+
+const vec3 GOLD = vec3(1.000, 0.680, 0.320);
+const vec3 AZURE = vec3(0.240, 0.620, 1.000);
+const vec3 PEARL = vec3(1.000, 0.950, 0.860);
+const vec3 SANDC = vec3(1.000, 0.930, 0.780);
+const vec3 HALOC = vec3(1.000, 0.860, 0.620);
+const vec3 CONTW = vec3(1.000, 0.740, 0.440);
+const vec3 CONTC = vec3(0.440, 0.740, 1.000);
+const vec3 PLATEC = vec3(0.0130, 0.0170, 0.0270);
+const vec3 GTOP = vec3(0.0038, 0.0062, 0.0155);
+const vec3 GBOT = vec3(0.0012, 0.0020, 0.0055);
+
+void main(){
+  // Room LXXX — where two resonant rings meet, on its 1807 x 800 working pixels (left .. right, top .. bottom).
+  // The still plate (1800 x 2400 plate px) is laid on the wall by the union's bounding box — plate x 60..1740,
+  // y 330..2080 (1680 x 1750 plate px) — as a 748.8 x 780 px box at (529.1, 10)..(1277.9, 790):
+  // 1 wall px = 2.2436 plate px (k = 0.44571 wall px per plate px). Ring A: centre (720, 990), radius 660 plate px,
+  // Bessel mode (3, 2); ring B: centre (1080, 1420), radius 660, mode (5, 2). W = c1 psi_A + c2 psi_B with
+  // c1 = c2 = 1/sqrt 2 = 0.70711. psi = J_m(zeta r/R) cos(m theta) / N about each ring's own centre, theta measured
+  // from the line joining the centres (axis 50.06 deg); graded analytically: dpsi/dr = J_m'(zeta r/R) zeta/R cos/N,
+  // dpsi/dtheta = -m J_m sin(m theta)/N. The gradient (in plate px) gives the distance to the nodal line
+  // d = |W| / |grad W| in plate px, and the shader draws the plate's light law directly (no field maps are traced):
+  //   sand — core 1.15 exp(-(d/1.8)^2) capped 1.25 (35.7 grains per px of nodal line, half of work 73's 75.8, so
+  //   the line is narrower), halo 0.05 exp(-(d/6)^2) + 0.04 exp(-(d/16)^2), grain hash (0.55 + 0.9 h), 1.5 %
+  //   sparkle, x0.85 in sand pearl (1.000, 0.930, 0.780);
+  //   contour — nearest |W| = k * 0.115 (k = 1..8), exp(-(d_k/2.8)^2) * (0.46 + 0.07 (8 - k)) x0.42, gold
+  //   (1.000, 0.740, 0.440) on crests, azure (0.440, 0.740, 1.000) in troughs;
+  //   glow 0.37 |W|^2.2 (gold 1.000 0.680 0.320 / azure 0.240 0.620 1.000), pearl peak 0.19 |W|^7
+  //   (1.000, 0.950, 0.860), light powder: measured still-plate law pf x 0.36 ~ 0.55 |W|^3.6, here per wall px as
+  //   sparse specks with probability min(1, 4 x 0.55 |W|^3.6), brightness (0.55 |W|^3.6 / p) x (0.5 + h), x0.36;
+  //   plate surface 0.0130 0.0170 0.0270 x tone (each ring its own edge 280 px and sheen at (-0.20, -0.20)R;
+  //   in the lens max + 0.45 min), 116 px fbm; rims: two full circles, each lit from the upper left
+  //   0.30 + 0.70 ((1 + cos(phi - 225 deg))/2)^1.5, 2 px line x0.42 and inner line at 26 px (1.4 px, x0.14);
+  //   outside — night ground 0.0038 0.0062 0.0155 -> 0.0012 0.0020 0.0055, 341 px cloud, spill x0.08 over 18
+  //   plate px; pearl motes only where there is light; ACES x0.88, saturation 1.14, gamma 2.2, S-curve
+  //   (0.46 . 0.54), vignette 0.55, film grain +-0.010.
+  // Preview: plate area (union) mean luminance 0.241 (still plate's union 0.241; mean RGB 0.223 0.244 0.274 against
+  // 0.220 0.244 0.287); whole wall 0.087.
+  float X = vUv.x * 1807.0;          // 0 .. 1807 wall px (left .. right)
+  float Y = (1.0 - vUv.y) * 800.0;   // 0 .. 800 wall px (top .. bottom)
+  float px = 60.0 + (X - 529.1) * 2.24358974;
+  float py = 330.0 + (Y - 10.0) * 2.24358974;
+
+  const float CAA = 0.64193666, SAA = 0.76675767;
+  const float C1 = 0.70710678;
+
+  // ---- ring A — (3, 2), zeta 9.7610231, N 0.43439
+  float dxa = px - 720.0, dya = py - 990.0;
+  float ra = sqrt(dxa * dxa + dya * dya);
+  float psiA = 0.0, gxA = 0.0, gyA = 0.0;
+  float mA = step(ra, 660.0);
+  if (ra < 660.0) {
+    float xa = 9.7610231 * (ra / 660.0);
+    float fA = bes(3.0, xa) / 0.43439;
+    float fpA = 0.5 * (bes(2.0, xa) - bes(4.0, xa)) * 0.01478943 / 0.43439;
+    float dua = dxa * CAA + dya * SAA;
+    float dva = -dxa * SAA + dya * CAA;
+    float thA = atan(dva, dua);
+    float csA = cos(3.0 * thA), snA = sin(3.0 * thA);
+    psiA = fA * csA;
+    float ddrA = fpA * csA;
+    float ddtA = -3.0 * fA * snA;
+    float rrA = max(ra, 1e-4);
+    float cuA = dua / rrA, suA = dva / rrA;
+    float guA = ddrA * cuA - ddtA * suA / rrA;
+    float gvA = ddrA * suA + ddtA * cuA / rrA;
+    gxA = guA * CAA - gvA * SAA;
+    gyA = guA * SAA + gvA * CAA;
+  }
+
+  // ---- ring B — (5, 2), zeta 12.3386042, N 0.37409
+  float dxb = px - 1080.0, dyb = py - 1420.0;
+  float rb = sqrt(dxb * dxb + dyb * dyb);
+  float psiB = 0.0, gxB = 0.0, gyB = 0.0;
+  float mB = step(rb, 660.0);
+  if (rb < 660.0) {
+    float xb = 12.3386042 * (rb / 660.0);
+    float fB = bes(5.0, xb) / 0.37409;
+    float fpB = 0.5 * (bes(4.0, xb) - bes(6.0, xb)) * 0.01869485 / 0.37409;
+    float dub = dxb * CAA + dyb * SAA;
+    float dvb = -dxb * SAA + dyb * CAA;
+    float thB = atan(dvb, dub);
+    float csB = cos(5.0 * thB), snB = sin(5.0 * thB);
+    psiB = fB * csB;
+    float ddrB = fpB * csB;
+    float ddtB = -5.0 * fB * snB;
+    float rrB = max(rb, 1e-4);
+    float cuB = dub / rrB, suB = dvb / rrB;
+    float guB = ddrB * cuB - ddtB * suB / rrB;
+    float gvB = ddrB * suB + ddtB * cuB / rrB;
+    gxB = guB * CAA - gvB * SAA;
+    gyB = guB * SAA + gvB * CAA;
+  }
+
+  float Wf = C1 * psiA + C1 * psiB;
+  float gx = C1 * gxA + C1 * gxB;
+  float gy = C1 * gyA + C1 * gyB;
+  float gg = sqrt(gx * gx + gy * gy) + 1e-7;
+  float A = abs(Wf);
+  float pm = max(mA, mB);
+  float dp = A / gg;                 // distance to the nodal line, plate px
+
+  float fx = floor(X), fy = floor(Y);
+  float rn1 = h12(vec2(fx, fy));
+  float rn2 = h12(vec2(fx + 3.1, fy + 7.7));
+  float rn3 = h12(vec2(fx + 17.3, fy + 5.9));
+  float rn4 = h12(vec2(fx + 9.4, fy + 1.3));
+
+  // sand settled on the nodal lines
+  float sc = min(1.25, 1.15 * exp(-(dp / 1.8) * (dp / 1.8)));
+  float shl = 0.05 * exp(-(dp / 6.0) * (dp / 6.0)) + 0.04 * exp(-(dp / 16.0) * (dp / 16.0));
+  float sc_ = sc * (0.55 + 0.9 * rn1);
+  if (rn3 > 0.985) sc_ += 0.10 * min(1.6, sc * 1.6);
+
+  // amplitude contour hairline (nearest of the eight levels)
+  float kk = floor(A / 0.115 + 0.5);
+  float ctc = 0.0;
+  if (kk >= 1.0 && kk <= 8.0) {
+    float dl = abs(A - kk * 0.115) / gg;
+    ctc = exp(-(dl / 2.8) * (dl / 2.8)) * (0.46 + 0.07 * (8.0 - kk));
+  }
+
+  // glow at crests and troughs, the pearl peak, the light powder
+  float ag = max(min(A, 1.3), 1e-4);
+  float warm = clamp(Wf, 0.0, 1.0);
+  float cold = clamp(-Wf, 0.0, 1.0);
+  float pw_ = 0.55 * pow(ag, 3.6);
+  float pr_ = clamp(pw_ * 4.0, 0.0, 1.0);
+  float pw = 0.0;
+  if (rn2 < pr_) pw = (pw_ / max(pr_, 1e-6)) * (0.5 + rn4);
+
+  // the two plates' own dark surfaces: each ring its edge falloff and its sheen from its own upper left, 116 px fbm
+  float edA = 660.0 - ra, edB = 660.0 - rb;
+  float snA = exp(-((dxa / 660.0 + 0.20) / 0.60) * ((dxa / 660.0 + 0.20) / 0.60) - ((dya / 660.0 + 0.20) / 0.45) * ((dya / 660.0 + 0.20) / 0.45));
+  float snB = exp(-((dxb / 660.0 + 0.20) / 0.60) * ((dxb / 660.0 + 0.20) / 0.60) - ((dyb / 660.0 + 0.20) / 0.45) * ((dyb / 660.0 + 0.20) / 0.45));
+  float toneA = mA * (0.42 + 0.58 * clamp(edA / 280.0, 0.0, 1.0)) * (0.55 + 1.0 * snA);
+  float toneB = mB * (0.42 + 0.58 * clamp(edB / 280.0, 0.0, 1.0)) * (0.55 + 1.0 * snB);
+  float tone = max(toneA, toneB) + 0.45 * min(toneA, toneB);
+  float ptex = 0.78 + 0.44 * fb3(vec2(X, Y), 115.8857);
+
+  vec3 plate = PLATEC * (tone * ptex);
+  plate += GOLD * (pow(warm, 2.2) * 0.37) + AZURE * (pow(cold, 2.2) * 0.37);
+  plate += PEARL * ((pow(warm, 7.0) + pow(cold, 7.0)) * 0.19);
+  plate += (Wf >= 0.0) ? GOLD * (pw * 0.36) + CONTW * (ctc * warm * 0.42) : AZURE * (pw * 0.36) + CONTC * (ctc * cold * 0.42);
+  plate += SANDC * (0.85 * sc_) + HALOC * shl;
+  plate *= pm;
+
+  // the rims — two full circles, each lit from the upper left (225 deg)
+  float phiA = atan(dya, dxa), phiB = atan(dyb, dxb);
+  float lwA = 0.30 + 0.70 * pow((1.0 + cos(phiA - 3.9269908)) / 2.0, 1.5);
+  float lwB = 0.30 + 0.70 * pow((1.0 + cos(phiB - 3.9269908)) / 2.0, 1.5);
+  float rimA = lwA * exp(-((ra - 660.0) / 2.0) * ((ra - 660.0) / 2.0)) * step(ra, 663.0);
+  float rimB = lwB * exp(-((rb - 660.0) / 2.0) * ((rb - 660.0) / 2.0)) * step(rb, 663.0);
+  float rim2A = lwA * exp(-((ra - 634.0) / 1.4) * ((ra - 634.0) / 1.4)) * step(ra, 660.0);
+  float rim2B = lwB * exp(-((rb - 634.0) / 1.4) * ((rb - 634.0) / 1.4)) * step(rb, 660.0);
+  plate += vec3(0.95, 0.97, 1.00) * (max(rimA, rimB) * 0.42) + vec3(0.75, 0.80, 0.92) * (max(rim2A, rim2B) * 0.14);
+
+  // the dark outside the discs: night ground, a 341 px cloud
+  float dcy = clamp(Y / 800.0, 0.0, 1.0);
+  vec3 img = mix(GTOP, GBOT, dcy) * (0.70 + 0.60 * fb3(vec2(X, Y), 341.0));
+
+  // the rings' spill onto the dark wall: sand + rim at the nearest rim, fading over 18 plate px
+  float dmin = min(ra, rb);
+  float dout = max(dmin - 660.0, 0.0);
+  float lwNear = (ra < rb) ? lwA : lwB;
+  vec3 spillCol = SANDC * (0.85 * 1.15 * 0.8) + vec3(0.95, 0.97, 1.00) * 0.42;
+  float spf = 0.36 * 0.08 * exp(-dout / 18.0);
+  img += plate + spillCol * (spf * (1.0 - pm));
+
+  // motes of pearl, gathered only where there is light (two grid scales)
+  float litm = clamp(dot(img, vec3(0.30, 0.59, 0.11)) * 1.4, 0.0, 1.0);
+  float s2m = 0.0;
+  for (int L = 0; L < 2; L++) {
+    float cs = (L == 0) ? 46.0 : 67.0;
+    vec2 gp = vec2(X, Y) / cs + float(L) * 17.3;
+    vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+    float hh = h21(ci + float(L) * 17.3 + 4.2);
+    vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.62;
+    float dd = length(cf - off);
+    float rad = (L == 0) ? (0.034 + 0.022 * h21(ci + 1.3)) : (0.024 + 0.016 * h21(ci + 5.9));
+    float grain = (1.0 - ss(rad, rad + 0.02, dd)) * step((L == 0) ? 0.58 : 0.72, hh);
+    s2m += grain * ((L == 0) ? 1.0 : 0.6) * (0.45 + 0.55 * h21(ci + 9.1));
+  }
+  img += PEARL * (s2m * litm * 0.42);
+
+  // finish: ACES (x0.88), saturation 1.14, gamma, S-curve, vignette 0.55, grain
+  img = aces3(img * 0.88);
+  float lum = dot(img, vec3(0.30, 0.59, 0.11));
+  img = max(lum + (img - lum) * 1.14, 0.0);
+  img = pow(clamp(img, 0.0, 1.0), vec3(1.0 / 2.2));
+  img = img * img * (3.0 - 2.0 * img) * 0.46 + img * 0.54;
+  float rv = sqrt(pow((X - 903.5) / (1807.0 * 0.72), 2.0) + pow((Y - 400.0) / (800.0 * 0.72), 2.0));
+  img *= 1.0 - 0.55 * ss(0.50, 1.30, rv);
+  img += (h12(floor(gl_FragCoord.xy * 0.7)) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(img, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 73 wall painting */
 // The side walls of room LXXIX are painted by a shader from the field of work 73. Re-laid for the wide wall
 // (1807 x 800 working pixels), the square resonance plate (1600 x 1600 plate px) is laid centred as a 780 x 780
@@ -7487,6 +7741,8 @@ export const NAV_CELLS = [
   { id: "r72", zone: "r72", rect: [-32.0, -20.8, -802.2, -789.6] },
   { id: "d_l7273", zone: "r73", rect: [-23.6, -22.0, -802.82, -801.42] },
   { id: "r73", zone: "r73", rect: [-32.0, -20.8, -814.8, -802.2] },
+  { id: "d_l7374", zone: "r74", rect: [-23.6, -22.0, -815.42, -814.02] },
+  { id: "r74", zone: "r74", rect: [-32.0, -20.8, -827.4, -814.8] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -7612,7 +7868,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, liveTexture72, liveTexture73, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, liveTexture72, liveTexture73, liveTexture74, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -13447,7 +13703,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H73, -815.2, -802.2, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H73, -815.2, -802.2, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H73, -815.2, -814.8, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -815.2, -814.8, H73, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 74
   // the room-73 side of the shared wall with room 72, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -802.22, -802.20, H73, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H73, H73 + 0.4, -815.2, -802.2, [], M.blackWall);   // ceiling
@@ -13512,6 +13768,89 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -808.5, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -808.5, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -814.81, 0, 1, 11.2, 0.72, 0.45);
+  /* ============================================== LXXX. ROOM 74 — THE WHERE-TWO-RESONANT-RINGS-MEET ROOM */
+  // North of the standing-waves-on-a-breathing-plate room, and the second point of the ninth series: the square
+  // plate is rounded and doubled. Two circular resonance plates of equal size (radius 660 px) lie with different
+  // centres — ring A upper left, ring B lower right — each holding the other's centre, and ring in the Bessel
+  // modes (3, 2) and (5, 2): frequencies in the ratio 1.59787, weights equal, 0.7071 each. Where their sum is zero
+  // 560,000 grains of sand have settled; gold powder rises over the crests to +0.7490, azure sinks into the troughs
+  // to −1.0314; eight hairline contours at steps of 0.115 read the amplitude; in the lens the two waves weave a
+  // nodal web that belongs to neither alone, and the whole sheet mirrors about the line joining the two centres.
+  // The floor is the same field, quietly alive; either side wall is painted by it.
+  const R74 = { x0: -32.0, x1: -20.8, z0: -827.4, z1: -814.8, cx: -26.4, cz: -821.1 };
+  const H74 = 5.4;
+
+  // threshold through the doorway from room 73's north wall
+  addFloor(-23.6, -22.0, -815.2, -814.8, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H74, -827.8, -814.8, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H74, -827.8, -814.8, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H74, -827.8, -827.4, M.blackWall);                // north — the plate wall (the last room)
+  // the room-74 side of the shared wall with room 73, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -814.82, -814.80, H74, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H74, H74 + 0.4, -827.8, -814.8, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 74
+  {
+    const geo = new THREE.PlaneGeometry(R74.x1 - R74.x0, R74.z1 - R74.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture74, toneMapped: false }));
+    m.position.set(R74.cx, 0.006, R74.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: two overlapping Bessel standing-wave plates — nodal sand lines, gold crests, azure troughs,
+  // eight contours
+  {
+    const wallMat = twoRingsWallMaterial();
+    wallPanel(R74, H74, -1, wallMat);
+    wallPanel(R74, H74, 1, wallMat);
+  }
+
+  // the gold and azure light on the floor: a soft pearl wash across the room, an azure corner on the left and a gold one on the right
+  planeMesh(G.decal, 5.6, 5.6, glowRectMaterial(0xe8c988, 0.05, 0.5, 0.5, 2.0), { pos: [R74.cx, 0.02, R74.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 3.6, glowRectMaterial(0x2a5a8c, 0.09, 0.5, 0.5, 1.8), { pos: [R74.cx - 3.0, 0.021, R74.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 2.6, 3.6, glowRectMaterial(0x8a6a2e, 0.09, 0.5, 0.5, 1.8), { pos: [R74.cx + 3.0, 0.021, R74.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint pool of pearl where the light of the plate rests on the floor
+  planeMesh(G.decal, 2.4, 1.4, glowSpotMaterial(0xfff0d4, 0.09, 1.6), { pos: [R74.cx, 0.023, R74.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // pearl motes drifting slowly in the light of the plate
+  const dust74 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 7474;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R74.x0 + 0.5 + rnd() * (R74.x1 - R74.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R74.z0 + 0.6 + rnd() * (R74.z1 - R74.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xfff0d8, size: 0.032, map: tex.glow, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 74 — one focused warm pearl wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff4e2, 0.20, 1.8), { pos: [R74.cx, 2.0, -827.385], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 74
+  ao(-26.4, -814.83, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -821.1, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -821.1, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -827.41, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -13626,7 +13965,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71, w72, w73] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71, w72, w73, w74] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -13700,6 +14039,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w71, { face: "+z", center: [-26.4, 1.62, -789.6], size: [1.8, 2.4], texture: loadTex("71") });
   addArtwork(w72, { face: "+z", center: [-26.4, 1.62, -802.2], size: [1.8, 2.4], texture: loadTex("72") });
   addArtwork(w73, { face: "+z", center: [-26.4, 1.62, -814.8], size: [1.8, 2.4], texture: loadTex("73") });
+  addArtwork(w74, { face: "+z", center: [-26.4, 1.62, -827.4], size: [1.8, 2.4], texture: loadTex("74") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -13781,6 +14121,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w71, "+z", [-28.9, 1.62, -789.588], 1.0, true);
   addMark(w72, "+z", [-28.9, 1.62, -802.188], 1.0, true);
   addMark(w73, "+z", [-28.9, 1.62, -814.788], 1.0, true);
+  addMark(w74, "+z", [-28.9, 1.62, -827.388], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -14692,6 +15033,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -814.8);
     scene.add(S); scene.add(S.target);
   }
+  // room 74 — the where-two-resonant-rings-meet room; a warm pearl centre light, an azure left light, a gold right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe9cc, 2.8, 20, 2); L.position.set(-26.4, 2.4, -821.1); scene.add(L);
+  L = new THREE.PointLight(0x6aa8e0, 1.5, 10, 2); L.position.set(-31.3, 1.6, -821.1); scene.add(L);
+  L = new THREE.PointLight(0xffd58a, 1.5, 10, 2); L.position.set(-21.5, 1.6, -821.1); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -823.9);
+    S.target.position.set(-26.4, 1.78, -827.4);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -15024,6 +15375,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a73[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
       }
       dust73.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // pearl motes drifting slowly in the light of room 74
+    {
+      const a74 = dust74.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a74.length; i += 3) {
+        const bx = dust74.base[i], by = dust74.base[i + 1], bz = dust74.base[i + 2];
+        a74[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.16;
+        a74[i + 1] = by + Math.sin(time * 0.08 + bx * 1.9) * 0.20;
+        a74[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
+      }
+      dust74.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);
