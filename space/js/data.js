@@ -2150,6 +2150,62 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "73",
+    slug: "work-73",
+    en: "Standing Waves on a Breathing Plate",
+    ko: "숨 쉬는 판 위의 정상파",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_73.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "The two standing waves — Mode A: (m, n) = (4, 2), ψ₁ = sin(4πu)·sin(2πv) — three vertical nodes (u = 1/4, 1/2, 3/4) and one horizontal (v = 1/2); m² + n² = 20. Mode B: (m, n) = (2, 3), ψ₂ = sin(2πu)·sin(3πv) — one vertical node (u = 1/2) and two horizontal (v = 1/3, 2/3); m² + n² = 13. ω_A : ω_B = 20 : 13 = 1.5385. In the living plate the slow breathing shows f_A = 0.16 Hz (period 6.25 s) and f_B = 0.104 Hz (9.615 s); their beat is 0.056 Hz — once in 17.86 s.",
+        "The weights at this instant — c₁ = cos 36° = 0.80902, c₂ = sin 36° = cos 54° = 0.58779. (In the living plate the MODE slider w divides the weights as cos θ : sin θ with θ = w × 90°; w = 0.40 gives θ = 36° — exactly the still plate.)",
+        "The plate's height — W(u, v) = c₁ sin(4πu) sin(2πv) + c₂ sin(2πu) sin(3πv). The centre line u = 1/2 is a node of both modes (W(0.5, v) = 0 to 1.8×10⁻¹⁶) and the four edges are always zero.",
+        "Troughs and crests — eight extrema, four equal pairs of opposite sign: crests +1.1875 at (328, 724) (u 0.1428, v 0.2028) and (672, 1676) (u 0.3572, v 0.7972); crests +0.7376 at (1120, 1014) (u 0.6378, v 0.3841) and (1480, 1386) (u 0.8622, v 0.6159); troughs −1.1875 at (1132, 1678) and (1468, 722); troughs −0.7376 at (324, 1380) and (676, 1020). Both modes are odd in u, so W(1−u, v) = −W(u, v) — the left half mirrors the right with its sign reversed; the plate is not symmetric top-to-bottom (ψ₁ is odd in v, ψ₂ even). Area W > 0 : W < 0 = 0.5000 : 0.5000; mean |W| = 0.3981, rms = 0.5000.",
+        "Amplitude contours — seven levels at |W| = 0.115 … 0.805; the area above them is 77.8 · 62.9 · 50.4 · 39.2 · 28.2 · 17.1 · 11.0 %. Crest contours gold (1.000 · 0.740 · 0.440), trough contours azure (0.440 · 0.740 · 1.000), weight 0.46 + 0.07(7 − k).",
+        "Nodal lines — interior 6,184 px in three pieces: the big web 4,157 px (from the top edge u = 0.3419 through the centre line ∩ at (898, 1282) to the bottom edge u = 0.1581 and 0.8419); the left arc 1,013 px from the top edge u = 0.3419 to the left edge v = 0.4481; its mirror from u = 0.6581 to the right edge v = 0.4481. The rim (6,400 px) is nodal too. Boundary contacts: top u = 0.3419 · 0.5 · 0.6581; bottom u = 0.1581 · 0.5 · 0.8419; left and right v = 0.4481.",
+        "Sand — 560,000 grains released; 22 Newton steps of ≤ 20 px down |W|²; settle jitter σ = 0.80 px; 468,876 stayed on the plate; median residual |W| 0.00000, max 0.1699 (grains stranded on the flat crests — the loose dust on the plate). Density D0 = 24.69 grains/px² (90th pct), light 1 − exp(−(D/D0)^0.85 × 1.35), grain hash ×(0.55 + 0.9h), 1.5 % sparkle (+0.10), relief ±0.30 from the sand's slope, glow halo 2.2 px × 0.30 · 9 px × 0.16.",
+        "Light powder — 260,000 candidates kept with probability |W|^2.6 → 50,672 specks, weight |W|^1.5 (0.35 + 0.65 r²), blurred 1.1 px, pn = 0.187 (99.5 pct), × 0.36; gold on crests, azure in troughs.",
+        "Glow — |W|^2.2 × 0.30 in gold / azure, and the hottest crest/trough centres |W|^7 × 0.18 in pearl (1.000 · 0.950 · 0.860).",
+        "Plate, rim, ground — plate linear (0.0130 · 0.0170 · 0.0270), sheen centred (u 0.30, v 0.20), edge falloff 280 px, 260 px fbm, rim 2 px line × 0.42 with side weights top 1.00 · left 0.68 · right 0.40 · bottom 0.32, inner line at 26 px × 0.14; ground 0.0038·0.0062·0.0155 → 0.0012·0.0020·0.0055 with 700 px fbm; 60 px spill (× 0.10) onto the wall; 2,805 dust motes chosen from 5,200 candidates (86 % dots σ 0.55–1.45 px, 11.5 % 1.5–3 px, 2.5 % 3.2–7.2 px).",
+      ],
+      ko: [
+        "시리즈 VIII의 네 점은 모두 빛이 지나가는 길(광선, 파면, 거울)의 그림이었다. 제73번은 시선을 울리는 판의 표면으로 옮긴다. 북을 울린 판 위에 모래를 뿌리면 모래는 판이 떨지 않는 선 — 마디 — 을 따라 제자리를 찾는다. 45번 「소리가 남긴 종이」가 한지 위에 남은 소리의 자국을 그렸다면, 73번은 그 이전의 판 자체 — 어떤 선 위에서 판이 멈춰 서는지를 수식으로 짓는다. 지환님이 좋아하시는 직선적이고 단단한 비례가 여기서는 판의 정사각형과 정수 (4,2)·(2,3), 그리고 0.115씩 오르는 일곱 겹 등고선의 눈금이 된다.",
+        "화면은 1800 × 2400px 세로다. 판은 한가운데 (100, 400)에서 (1700, 2000)까지의 정사각형 1600 × 1600px이고, 판 위의 모든 자리에 높이 W(u, v)가 있다. 판 안의 단위 좌표 u, v는 판의 왼쪽 위를 (0, 0), 오른쪽 아래를 (1, 1)로 재는 좌표다.",
+        "두 정상파",
+        "모드 A — (m, n) = (4, 2). ψ₁(u, v) = sin(4πu)·sin(2πv). 판 안에 세로 마디선 세 개(u = 1/4, 1/2, 3/4)와 가로 마디선 하나(v = 1/2)를 가진다. 판의 굽힘 파동에서 진동수는 m² + n² = 20에 비례한다.",
+        "모드 B — (m, n) = (2, 3). ψ₂(u, v) = sin(2πu)·sin(3πv). 세로 마디선 하나(u = 1/2)와 가로 마디선 두 개(v = 1/3, 2/3)를 가진다. 진동수는 m² + n² = 13에 비례한다.",
+        "두 진동수의 비 ω_A : ω_B = 20 : 13 = 1.5385. 살아 있는 판에서 느리게 보여 주는 숨의 진동수는 f_A = 0.16Hz(주기 6.25초)와 f_B = 0.104Hz(주기 9.615초)이고, 두 파가 서로 어긋나는 박(beat)은 0.056Hz — 17.86초에 한 번이다.",
+        "이 순간의 두 무게 — 정지 도판은 두 파가 모두 자기 크레스트에 올라선 순간(t = 0)에, 모드 A가 0.8090, 모드 B가 0.5878의 무게를 가진 때를 잡았다. c₁ = cos 36° = 0.80902, c₂ = sin 36° = cos 54° = 0.58779. (살아 있는 판의 MODE 슬라이더 w는 θ = w × 90°로 두 파의 무게를 cos θ : sin θ로 나누고, w = 0.40에서 θ = 36° — 정지 도판과 꼭 같아진다.)",
+        "판의 높이 — W(u, v) = c₁·sin(4πu)·sin(2πv) + c₂·sin(2πu)·sin(3πv). 판 한가운데를 세로로 지나는 직선 u = 1/2은 두 모드가 모두 영이 되는 공통 마디선이다(따라서 W(0.5, v) = 0이 판 높이 끝까지, 최대 |W| = 1.8×10⁻¹⁶). 판의 네 변(u = 0, 1 · v = 0, 1)도 언제나 영인 경계다.",
+        "골과 마루 — W의 극값은 여덟 개다. 부호가 서로 반대이고 크기가 같은 네 쌍:",
+        "마루(+), 큰 것 둘: +1.1875 — 판 좌표 (328, 724) (u = 0.1428, v = 0.2028)와 (672, 1676) (u = 0.3572, v = 0.7972).",
+        "마루(+), 작은 것 둘: +0.7376 — (1120, 1014) (u = 0.6378, v = 0.3841)와 (1480, 1386) (u = 0.8622, v = 0.6159).",
+        "골(−), 큰 것 둘: −1.1875 — (1132, 1678) (u = 0.6447, v = 0.7991)와 (1468, 722) (u = 0.8553, v = 0.2009).",
+        "골(−), 작은 것 둘: −0.7376 — (324, 1380) (u = 0.1397, v = 0.6128)와 (676, 1020) (u = 0.3603, v = 0.3872).",
+        "판의 왼쪽 절반과 오른쪽 절반은 부호만 뒤집힌 거울이다 — 두 모드 모두 u에 대해 홀함수이므로 W(1 − u, v) = −W(u, v). 그래서 왼쪽 위의 큰 마루(328, 724)는 오른쪽 위의 큰 골(1468, 722)과 짝을 이루고, 왼쪽 아래의 큰 마루(672, 1676)는 오른쪽 아래의 큰 골(1132, 1678)과 짝을 이룬다. 위아래로는 대칭이 아니다(ψ₁은 v에 대해 홀, ψ₂는 짝).",
+        "W > 0인 넓이와 W < 0인 넓이는 정확히 반반(0.5000 : 0.5000)이다. 평균 |W| = 0.3981, 제곱평균 √⟨W²⟩ = 0.5000.",
+        "진폭의 등고선 — |W|가 0.115의 정수배가 되는 자리(0.115 · 0.230 · 0.345 · 0.460 · 0.575 · 0.690 · 0.805)마다 가느다란 등고선이 놓인다. 그 높이를 넘는 판의 넓이는 차례로 77.8% · 62.9% · 50.4% · 39.2% · 28.2% · 17.1% · 11.0%다. 마루 쪽 등고선은 금빛(1.000 · 0.740 · 0.440), 골 쪽은 푸른빛(0.440 · 0.740 · 1.000)이고, 높은 겹일수록 조금씩 옅어진다(가중 0.46 + 0.07 × (7 − k)).",
+        "마디선 — W = 0인 자리. 판 안쪽의 마디선은 모두 6,184px이고 세 조각이다.",
+        "큰 그물 하나 — 4,157px. 판 위쪽 가장자리 u = 0.3419에서 시작해 아래로 흐르며 가운데의 공통 마디선 u = 0.5와 만나고(안쪽 교차점 (898, 1282) = u 0.499, v 0.551), 좌우로 부풀며 판 아래 가장자리 u = 0.1581과 0.8419까지 이어진다. 판 한가운데 u = 0.5의 세로선도 이 그물에 속한다.",
+        "왼쪽 호 하나(1,013px) — 위 가장자리 u = 0.3419에서 왼쪽 가장자리 v = 0.4481까지 활처럼 휘어 내려온다(판 좌표 x 103–647, y 403–1117).",
+        "오른쪽 호 하나(1,013px) — 그 거울상. 위 가장자리 u = 0.6581에서 오른쪽 가장자리 v = 0.4481까지.",
+        "판의 네 변(6,400px)도 모두 마디선이다(경계 조건). 전체 마디선은 판의 둘레까지 이어져 하나의 그물이고, 마디선이 판의 가장자리에 닿는 곳은 위 가장자리 u = 0.3419 · 0.5 · 0.6581, 아래 가장자리 u = 0.1581 · 0.5 · 0.8419, 왼쪽·오른쪽 가장자리 v = 0.4481이다.",
+        "모래 — 56만 개의 알갱이 — 판 위에 560,000개의 모래알을 고르게 뿌린 뒤, 알갱이 하나하나를 |W|²의 골짜기를 따라 굴려 내려 보냈다(뉴턴 걸음 22번, 한 걸음 20px까지: Δ = −W·∇W/|∇W|²). 알갱이는 가장 가까운 마디선에 내려앉고, 마지막에 σ = 0.80px만큼 흔들려 그 자리에 굳는다. 판 안에 남은 알갱이는 468,876개이고, 남은 높이 |W|의 중앙값은 0.00000, 가장 큰 값은 0.1699였다 — 마루나 안장처럼 판이 평평한 자리에서는 걸음이 길어 알갱이가 그 언덕에 그대로 머물러 있기도 한다. 이 \"길 잃은 알갱이\"들이 정지 도판의 마루 위에 뿌옇게 흩뿌려진 밝은 티끌이 된다. 알갱이 밀도는 한 픽셀에 평균 24.69개(양의 밀도의 90백분위를 D0로)이고, 빛은 1 − exp(−(D/D0)^0.85 × 1.35)로 읽는다. 밀도가 높은 알갱이마다 흰 티끌을 번쩍이게하고(픽셀 해시로 0.55 + 0.9h의 결), 모래층의 기울기를 위 왼쪽 빛으로 얕게 부조한다(±0.30). 진주빛 모래(1.000 · 0.930 · 0.780)는 마디선 위에서만 빛나고, 그 둘레에 번지는 두 겹의 후광(2.2px × 0.30 · 9px × 0.16, 색 1.000 · 0.860 · 0.620)이 선을 공기 중에 띄운다. 마디선이 교차하거나 안장이 되는 자리(|∇W|가 작은 곳)일수록 알갱이가 더 많이 모여 밝다.",
+        "빛가루 — 마루와 골에는 또 다른 알갱이가 앉아 있다. 260,000개의 후보점을 판에 고르게 뿌리고 |W|^2.6의 확률로 골라 남긴 50,672개가 빛가루다. 무게는 |W|^1.5 × (0.35 + 0.65·hash²)이고, 1.1px만큼 번지게 한 뒤 99.5백분위(pn = 0.187)로 정규화한 밀도를 0.36배로 얹는다. 마루 쪽 빛가루는 금빛(1.000 · 0.680 · 0.320), 골 쪽은 푸른빛(0.240 · 0.620 · 1.000).",
+        "판의 빛 — 부드러운 발광은 |W|^2.2 × 0.30(금빛 · 푸른빛), 가장 높은 마루·골의 중심은 |W|^7 × 0.18의 진주빛(1.000 · 0.950 · 0.860)로 하얗게 달아오른다 — 마치 판이 가장 세게 떠는 자리에서만 공기가 하얗게 빛나는 것처럼.",
+        "판의 표면 — 판은 거의 검은 남청색(선형 0.0130 · 0.0170 · 0.0270)이다. 왼쪽 위 (u 0.30, v 0.20)에서 번지는 부드러운 윤(0.55 + 1.0·sheen), 가장자리 280px에 걸친 어둠, 260px 크기의 결(fbm 3옥타브), 그리고 위 왼쪽에서 비스듬히 드는 빛에 따라 네 변의 밝기를 달리한 테두리(위 1.00 · 왼쪽 0.68 · 오른쪽 0.40 · 아래 0.32)가 판을 하나의 물체로 만든다. 테두리 안쪽 26px에 한 겹의 가는 선이 더 있다.",
+        "바탕과 공기 — 판 바깥은 위 0.0038 · 0.0062 · 0.0155에서 아래 0.0012 · 0.0020 · 0.0055로 가라앉는 밤이고, 700px 구름이 밝고 어두운 자리를 만든다. 판은 그 어둠 위로 제 빛을 60px의 번짐으로 조금 흘려보낸다(0.10배). 판 앞에는 5,200개의 후보 가운데 밝은 자리를 골라 뽑은 2,805개의 작은 티끌이 떠 있다(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.2~7.2px의 큰 고깔).",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -2238,12 +2294,13 @@ export const ZONES = {
   r70: { en: "LXXVI · The Bands-of-Light-Turned-by-Curvature Room", ko: "LXXVI · 곡률이 돌려놓은 빛의 띠의 방" },
   r71: { en: "LXXVII · The Bundle-of-Light-Bent-by-Time Room", ko: "LXXVII · 시간이 굽힌 빛의 다발의 방" },
   r72: { en: "LXXVIII · The Light-Between-Two-Warped-Mirrors Room", ko: "LXXVIII · 뒤틀린 두 거울 사이의 빛의 방" },
+  r73: { en: "LXXIX · The Standing-Waves-on-a-Breathing-Plate Room", ko: "LXXIX · 숨 쉬는 판 위의 정상파의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Seventy-two works in space · 2026", ko: "공간 속의 일흔두 점 · 2026" },
+  veilLine: { en: "Seventy-three works in space · 2026", ko: "공간 속의 일흔세 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2356,4 +2413,5 @@ export const VIEWS = {
   work70: { pos: [-26.4, 1.58, -774.0], yaw: 0, pitch: 0.03 },
   work71: { pos: [-26.4, 1.58, -786.3], yaw: 0, pitch: 0.03 },
   work72: { pos: [-26.4, 1.58, -798.6], yaw: 0, pitch: 0.03 },
+  work73: { pos: [-26.4, 1.58, -811.2], yaw: 0, pitch: 0.03 },
 };

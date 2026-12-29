@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>숨 쉬는 판 위의 정상파 — Standing Waves on a Breathing Plate · CHI</title>
+<style>
+  :root {
+    --deep: #04060d;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #e9c58a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 6, 13, .74) 0%, rgba(4, 6, 13, .46) 7%, rgba(4, 6, 13, .12) 17%,
+      rgba(4, 6, 13, 0) 24%, rgba(4, 6, 13, 0) 79%,
+      rgba(4, 6, 13, .42) 91%, rgba(4, 6, 13, .70) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 6, 13, .95), 0 0 16px rgba(4, 6, 13, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .95), 0 0 14px rgba(4, 6, 13, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 13.6%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .9), 0 0 12px rgba(4, 6, 13, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 6, 13, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(233, 197, 138, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(233, 197, 138, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 40%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(233, 197, 138, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .55); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Standing Waves on a Breathing Plate: a square resonance plate 1600 pixels on a side lies in the dark. Two standing waves with different frequencies and phases overlap on it — mode A (4, 2) and mode B (2, 3), whose frequencies stand in the ratio 20 to 13. The combined height W = cos(36 degrees) sin(4 pi u) sin(2 pi v) + sin(36 degrees) sin(2 pi u) sin(3 pi v) is zero along the nodal lines, where fine sand has settled into Chladni lines; the crests (W above zero) gather warm gold light powder and the troughs (W below zero) gather cold blue powder, and hairline contours mark the amplitude at even heights. Hold or drag: your fingertip pins a node at its place and the nodal lines gather toward it. Tap: the plate rings — six higher modes wake for a moment and settle back. The Mode slider moves the plate from mode A alone to mode B alone. Left alone, the two waves breathe against each other at 0.16 and 0.104 hertz. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 73</div>
+    <div class="nm">숨 쉬는 판 위의 정상파 <span>· Standing Waves on a Breathing Plate</span></div>
+  </div>
+  <div id="hint">화면을 누르거나 끌어 보세요 — 손끝 자리에 마디가 고정되고 마디선이 그리로 모여듭니다 · 가볍게 두드리면 판이 울려 높은 모드들이 잠깐 깨어납니다</div>
+  <div id="hint-en">hold or drag — your fingertip pins a node there and the nodal lines gather toward it · tap to strike the plate: higher modes wake for a moment and settle back</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New plate</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Mode — from mode (4,2) alone to mode (2,3) alone"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="40">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Mode · 4·2 → 2·3</div>
+    <div class="axis-ends" id="axis-val">0.40</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Standing Waves on a Breathing Plate (숨 쉬는 판 위의 정상파), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A square resonance plate, 1600 px on a side, lies in the dark.  On it
+     two standing waves with different frequencies and phases overlap:
+
+        mode A:  psi1(u, v) = sin(4 pi u) sin(2 pi v)      (m, n) = (4, 2), m2+n2 = 20
+        mode B:  psi2(u, v) = sin(2 pi u) sin(3 pi v)      (m, n) = (2, 3), m2+n2 = 13
+
+     The plate's bending wave has frequency proportional to m2 + n2, so the
+     frequencies stand in the ratio 20 : 13 (fA = 0.16 Hz and fB = 0.104 Hz of
+     the slow breathing shown here).  At the Mode slider w the balance is
+     theta = w * 90 deg:  W(u, v, t) = cos(theta) cos(wA t) psi1 + sin(theta) cos(wB t) psi2.
+     At w = 0.40 (theta = 36 deg) and t = 0 this is the still plate:
+         c1 = cos 36 = 0.8090,  c2 = sin 36 = 0.5878.
+
+     W = 0 is the nodal set: Chladni nodal lines, where sand settles.  W > 0
+     crests gather warm gold light powder, W < 0 troughs gather cold azure
+     powder; amplitude contours mark |W| at even steps.
+
+     Hold / drag: the fingertip pins a node — W is pulled to zero under the
+     finger by subtracting W(hand) times a gaussian, so the nodal lines bend
+     to pass through it.
+     Tap: the strike wakes six higher modes (3,4) (4,3) (5,2) (2,5) (5,3)
+     (3,5), each weighted by its own value at the tap; they ring, decay and
+     the plate settles back to its two-wave breathing.
+     MODE: from mode A alone (0) to mode B alone (1); the still plate is 0.40.
+     Sound stays off until you turn it on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor, pow = Math.pow;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4) & plate px space
+  var UW = 1200, UH = 1600;
+  var SW = 1800, SH = 2400;
+  var PS = 1.5;
+  var PX0 = 100.0, PY0 = 400.0, PL = 1600.0;         // the square plate, plate px
+  var UX0 = PX0 / PS, UY0 = PY0 / PS, UPL = PL / PS;  // plate in units: 66.667 .. 1133.333
+
+  // ------------------------------------------------------------ the two standing waves
+  var A1 = 4 * PI, B1 = 2 * PI;
+  var A2 = 2 * PI, B2 = 3 * PI;
+  var WA = TAU * 0.16, WB = TAU * 0.104;              // 20 : 13 breathing
+  var MODE_DEF = 0.40;                                // theta = 36 deg → cos 36 / sin 36
+  var CONT_STEP = 0.115, CONT_N = 7;                  // amplitude contour spacing & count
+
+  // ------------------------------------------------------------ the strike: six higher modes
+  var TM = [[3, 4], [4, 3], [5, 2], [2, 5], [5, 3], [3, 5]];
+  var TQ = [25, 25, 29, 29, 34, 34];                  // m2 + n2
+  var TW = [];
+  var TMA = [], TMB = [];
+  for (var q0 = 0; q0 < 6; q0++) {
+    TW.push(TAU * 0.16 * TQ[q0] / 20.0);              // 0.200, 0.232, 0.272 Hz
+    TMA.push(TM[q0][0] * PI);
+    TMB.push(TM[q0][1] * PI);
+  }
+  var TAU_D = 1.5, STRIKE_MAX = 3, STRIKE_LIFE = 5.0, STRIKE_STR = 0.95;
+
+  // ------------------------------------------------------------ the fingertip's pin
+  var SIG = 130.0;                                     // px sigma of the pinned node
+
+  // ------------------------------------------------------------ palette (linear)
+  var GOLD = [1.000, 0.680, 0.320];
+  var AZURE = [0.240, 0.620, 1.000];
+  var PEARL = [1.000, 0.950, 0.860];
+  var SANDC = [1.000, 0.930, 0.780];
+  var HALOC = [1.000, 0.860, 0.620];
+  var CONTW = [1.000, 0.740, 0.440];
+  var CONTC = [0.440, 0.740, 1.000];
+  var PLATEC = [0.0130, 0.0170, 0.0270];
+
+  // ------------------------------------------------------------ tuning (calibrated against the still plate)
+  var GLOW_K = 0.30, GLOW_P = 2.2;
+  var PEAK_K = 0.18, PEAK_P = 7.0;
+  var POWDER_K = 0.30, POWDER_P = 2.6;
+  var CONT_K = 0.20;
+  var SAND_K = 0.85;
+  var BLOOM_A = 0.05;
+  var BREATH_K = 0.06;
+
+  // ------------------------------------------------------------ level ladder
+  var LW_GW = [300, 240, 192, 150];
+  var LW_FR = [1.0, 0.82, 0.66, 0.52];
+  var MIN_RES = 0.5;
+
+  // ------------------------------------------------------------ small helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+  function aces(x) { return Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))); }
+
+  // ============================================================ look-up tables
+  var NA = 400, AKMAX = 1.3, AKA = NA / AKMAX;
+  var LUT_G = new Float32Array(NA + 1), LUT_P = new Float32Array(NA + 1), LUT_PW = new Float32Array(NA + 1);
+  for (var q1 = 0; q1 <= NA; q1++) {
+    var a0 = q1 / AKA;
+    LUT_G[q1] = GLOW_K * pow(a0, GLOW_P);
+    LUT_P[q1] = PEAK_K * pow(a0, PEAK_P);
+    LUT_PW[q1] = 0.60 * pow(a0, POWDER_P);
+  }
+  var NSD = 1024, SDMAX = 64.0, SDL = NSD / SDMAX;
+  var LUT_SC = new Float32Array(NSD + 1), LUT_SH = new Float32Array(NSD + 1);
+  for (q1 = 0; q1 <= NSD; q1++) {
+    var d0 = q1 / SDL;
+    LUT_SC[q1] = min(1.25, 1.15 * exp(-(d0 / 6.2) * (d0 / 6.2)));
+    LUT_SH[q1] = 0.15 * exp(-(d0 / 8.0) * (d0 / 8.0)) + 0.08 * exp(-(d0 / 22.0) * (d0 / 22.0));
+  }
+  var NCT = 256, CTMAX = 8.0, CTK = NCT / CTMAX;
+  var LUT_CT = new Float32Array(NCT + 1);
+  for (q1 = 0; q1 <= NCT; q1++) { var cl0 = q1 / CTK; LUT_CT[q1] = exp(-(cl0 / 2.8) * (cl0 / 2.8)); }
+  var NEX = 512, EXMAX = 8.0, EXK = NEX / EXMAX;
+  var LUT_EX = new Float32Array(NEX + 1);
+  for (q1 = 0; q1 <= NEX; q1++) LUT_EX[q1] = exp(-q1 / EXK);
+
+  var TONE_N = 2048, TONE_MAXV = 3.0, TONE_G = TONE_N / TONE_MAXV;
+  var LUT_TONE = new Uint8Array(TONE_N + 1);
+  for (q1 = 0; q1 <= TONE_N; q1++) {
+    var tv0 = q1 / TONE_G;
+    var ac0 = aces(tv0);
+    var gm0 = pow(ac0, 1 / 2.2);
+    var sc0 = gm0 * gm0 * (3 - 2 * gm0) * 0.46 + gm0 * 0.54;
+    LUT_TONE[q1] = Math.round(clamp(sc0, 0, 1) * 255);
+  }
+  var GR_ = GOLD[0], GG_ = GOLD[1], GB_ = GOLD[2];
+  var AR_ = AZURE[0], AG_ = AZURE[1], AB_ = AZURE[2];
+  var PR_ = PEARL[0], PG_ = PEARL[1], PB_ = PEARL[2];
+  var SR_ = SANDC[0], SG_ = SANDC[1], SB_ = SANDC[2];
+  var HR_ = HALOC[0], HG_ = HALOC[1], HB_ = HALOC[2];
+  var CWR_ = CONTW[0], CWG_ = CONTW[1], CWB_ = CONTW[2];
+  var CCR_ = CONTC[0], CCG_ = CONTC[1], CCB_ = CONTC[2];
+  var PLR_ = PLATEC[0], PLG_ = PLATEC[1], PLB_ = PLATEC[2];
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bg = document.createElement("canvas"), bgctx = bg.getContext("2d");
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0;
+
+  var fbuf = document.createElement("canvas"), fctx = fbuf.getContext("2d");
+  var fimg = null, fdata = null;
+  var bb1 = document.createElement("canvas"), bb2 = document.createElement("canvas");
+  var bb1ctx = bb1.getContext("2d"), bb2ctx = bb2.getContext("2d");
+
+  // ---- the plate grid (square, GW × GW cells over 1600 × 1600 px)
+  var GW = 0, GH = 0, N = 0, cell = 1, inv2c = 1, invc = 1;
+  var S1, S2, T0, T1, T2, T3, T4, T5, RN1, RN2, RN3, B0R, B0G, B0B, fW, lumK, FX, FY;
+  var fbufW = 0;
+
+  // ---- interaction state
+  var simT = 0, modeW = MODE_DEF, breathNow = 1, c1now = 1, c2now = 0, thetaNow = 0;
+  var charge = 0, handOn = false, pinW = 0;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var strikes = [], tapCount = 0, flash = 0;
+  var bAmp = [0, 0, 0, 0, 0, 0];
+  var meanLum = 0, contrast = 0;
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 300, moteSprite = null;
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,250,240,1)");
+    rg.addColorStop(0.20, "rgba(250,232,204,0.90)");
+    rg.addColorStop(0.45, "rgba(220,200,170,0.36)");
+    rg.addColorStop(0.75, "rgba(180,170,150,0.09)");
+    rg.addColorStop(1.0, "rgba(160,150,130,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ the field grid (once per level)
+  function buildStatic() {
+    GW = LW_GW[lvl]; GH = GW; N = GW * GH; cell = PL / GW; invc = 1 / cell; inv2c = 1 / (2 * cell);
+    S1 = new Float32Array(N); S2 = new Float32Array(N);
+    T0 = new Float32Array(N); T1 = new Float32Array(N); T2 = new Float32Array(N);
+    T3 = new Float32Array(N); T4 = new Float32Array(N); T5 = new Float32Array(N);
+    RN1 = new Float32Array(N); RN2 = new Float32Array(N); RN3 = new Float32Array(N);
+    B0R = new Float32Array(N); B0G = new Float32Array(N); B0B = new Float32Array(N);
+    fW = new Float32Array(N); lumK = new Float32Array(N);
+    FX = new Float32Array(GW); FY = new Float32Array(GW);
+    var rng = mulberry32(7301);
+    for (var i = 0; i < GW; i++) { FX[i] = (i + 0.5) * cell; FY[i] = (i + 0.5) * cell; }
+    var TS = [T0, T1, T2, T3, T4, T5];
+    for (var j = 0; j < GH; j++) {
+      var v = (j + 0.5) / GH;
+      for (i = 0; i < GW; i++) {
+        var u = (i + 0.5) / GW;
+        var k = j * GW + i;
+        S1[k] = sin(A1 * u) * sin(B1 * v);
+        S2[k] = sin(A2 * u) * sin(B2 * v);
+        for (var m = 0; m < 6; m++) TS[m][k] = sin(TMA[m] * u) * sin(TMB[m] * v);
+        RN1[k] = rng(); RN2[k] = rng(); RN3[k] = rng();
+        // the plate's own dark surface: edge falloff, a soft sheen from the upper left, texture
+        var ed = min(min(u, 1 - u), min(v, 1 - v)) * PL;
+        var shn = exp(-((u - 0.30) / 0.60) * ((u - 0.30) / 0.60) - ((v - 0.20) / 0.45) * ((v - 0.20) / 0.45));
+        var tex = 0.78 + 0.44 * (0.6 * RN1[k] + 0.4 * hash2(i * 0.37, j * 0.53));
+        var tone = (0.42 + 0.58 * clamp(ed / 280.0, 0, 1)) * (0.55 + 1.0 * shn) * tex;
+        B0R[k] = PLR_ * tone; B0G[k] = PLG_ * tone; B0B[k] = PLB_ * tone;
+      }
+    }
+    fbuf.width = GW; fbuf.height = GH; fbufW = GW;
+    fimg = fctx.createImageData(GW, GH);
+    fdata = fimg.data;
+    for (var kk = 0; kk < N; kk++) fdata[kk * 4 + 3] = 255;
+    bb1.width = max(2, cw >> 2); bb1.height = max(2, chh >> 2);
+    bb2.width = max(2, cw >> 1); bb2.height = max(2, chh >> 1);
+    initMotes();
+  }
+
+  // ============================================================ motes
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(7317);
+    var frac = LW_FR[lvl]; if (frac === undefined) frac = 0.52;
+    var n = Math.round(NMOTE * frac);
+    for (var i = 0; i < n; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng(), lit: 0 };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function lumSample(ux, uy) {
+    var i = floor((ux - UX0) / UPL * GW), j = floor((uy - UY0) / UPL * GW);
+    if (i < 0 || j < 0 || i >= GW || j >= GH) return 0;
+    return lumK[j * GW + i];
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      var fx = (hash2(i * 1.7, t * 0.35) - 0.5) * 4 - 1.1;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.35) - 0.5) * 4 - 2.0;
+      if (handOn) {
+        var dx = p.x - handX, dy = p.y - handY;
+        var d = sqrt(dx * dx + dy * dy);
+        if (d < 190 && d > 0.5) {
+          var hf = 1 - d / 190;
+          var sh = (36 + 0.5 * handSpeed) * hf * charge;
+          fx += (-dy / d) * sh; fy += (dx / d) * sh;
+          fx += handVX * hf * 1.5; fy += handVY * hf * 1.5;
+        }
+      }
+      var kk = min(1, dt * 2.0);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+      p.lit = lumSample(p.x, p.y) * 1.6 + 0.04;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = min(1, p.lit) * p.b * (0.85 + 0.15 * sin(p.ph)) * boost;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis * 0.9);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ simulation step
+  function modeTheta() { return modeW * PI / 2; }
+  function stepSim(dt) {
+    simT += dt;
+    var hvx = (handX - handPX) / max(dt, 1e-3), hvy = (handY - handPY) / max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.4 : 3.2));
+    if (!ptr.down && charge < 0.004) charge = 0;
+
+    thetaNow = modeTheta();
+    var am1 = cos(thetaNow), am2 = sin(thetaNow);
+    c1now = am1 * cos(WA * simT);
+    c2now = am2 * cos(WB * simT);
+    breathNow = 1 + BREATH_K * sin(simT * 0.55) + 0.03 * sin(simT * 0.23 + 1.0);
+
+    // ---- the strike: six higher modes ring and decay
+    for (var i = 0; i < 6; i++) bAmp[i] = 0;
+    for (var q = strikes.length - 1; q >= 0; q--) {
+      var st = strikes[q];
+      var age = simT - st.t0;
+      if (age > STRIKE_LIFE) { strikes.splice(q, 1); continue; }
+      var dec = exp(-age / TAU_D);
+      for (i = 0; i < 6; i++) bAmp[i] += st.amps[i] * dec * cos(TW[i] * age);
+    }
+
+    // ---- the fingertip pins a node: the field is pulled to zero under the hand
+    pinW = 0;
+    if (charge > 0.002) {
+      var uh = clamp((handX - UX0) / UPL, 0, 1), vh = clamp((handY - UY0) / UPL, 0, 1);
+      var wh = c1now * sin(A1 * uh) * sin(B1 * vh) + c2now * sin(A2 * uh) * sin(B2 * vh);
+      for (i = 0; i < 6; i++) wh += bAmp[i] * sin(TMA[i] * uh) * sin(TMB[i] * vh);
+      pinW = charge * wh;
+    }
+
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+  }
+
+  // ============================================================ render
+  var tLoop = 0, tDraw = 0, simMs = 0, renderMs = 0;
+
+  function render() {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+
+    // ---- pass A: the height W of the plate in every cell
+    var i, j, k, idx;
+    var c1 = c1now, c2 = c2now, b0 = bAmp[0], b1 = bAmp[1], b2 = bAmp[2], b3 = bAmp[3], b4 = bAmp[4], b5 = bAmp[5];
+    var breakOn = b0 !== 0 || b1 !== 0 || b2 !== 0 || b3 !== 0 || b4 !== 0 || b5 !== 0;
+    var pinOn = pinW !== 0 && charge > 0.002;
+    var hpx = (handX - UX0) * PS, hpy = (handY - UY0) * PS;
+    var inv2s2 = 1 / (2 * SIG * SIG);
+    var s1 = S1, s2 = S2, t0 = T0, t1 = T1, t2 = T2, t3 = T3, t4 = T4, t5 = T5, Wf = fW;
+    for (j = 0; j < GH; j++) {
+      k = j * GW;
+      var ypx = FY[j];
+      for (i = 0; i < GW; i++, k++) {
+        var w = c1 * s1[k] + c2 * s2[k];
+        if (breakOn) w += b0 * t0[k] + b1 * t1[k] + b2 * t2[k] + b3 * t3[k] + b4 * t4[k] + b5 * t5[k];
+        if (pinOn) {
+          var ddx = FX[i] - hpx, ddy = ypx - hpy;
+          var qq = (ddx * ddx + ddy * ddy) * inv2s2;
+          if (qq < EXMAX) { var e0 = (qq * EXK) | 0; w -= pinW * LUT_EX[e0]; }
+        }
+        Wf[k] = w;
+      }
+    }
+
+    // ---- pass B: from W to the picture
+    var d_ = fdata, wwidth = GW;
+    var sumL = 0, sumL2 = 0;
+    var fl = 1 + 0.06 * flash;
+    var bN = breathNow;
+    var NSDm = NSD, NCTm = NCT, NAm = NA;
+    var r_, g_, b_, lum, lumv, A, gx, gy, gg, dpx, idxS, sc, shl, sc_, ttt, kk2, dl, ctc, ia, gw_, pk_, pw, pv;
+    for (j = 0; j < GH; j++) {
+      k = j * GW;
+      var jm = j > 0 ? -GW : 0, jp = j < GH - 1 ? GW : 0;
+      for (i = 0; i < GW; i++, k++) {
+        var wv = Wf[k];
+        var wl = i > 0 ? Wf[k - 1] : 0, wr = i < GW - 1 ? Wf[k + 1] : 0;
+        var wu = Wf[k + jm], wd = Wf[k + jp];
+        gx = (wr - wl) * inv2c;
+        gy = (wd - wu) * inv2c;
+        // one-sided at the very edge (W = 0 on the rim)
+        if (i === 0) gx = (Wf[k + 1]) * invc;
+        if (i === GW - 1) gx = (-Wf[k - 1]) * invc;
+        if (j === 0) gy = (Wf[k + GW]) * invc;
+        if (j === GH - 1) gy = (-Wf[k - GW]) * invc;
+        gg = sqrt(gx * gx + gy * gy + 1e-12);
+        A = wv < 0 ? -wv : wv;
+
+        // ---- sand settled on the nodal line (distance d = |W|/|grad W| in px)
+        dpx = A / gg;
+        idxS = (dpx * SDL) | 0; if (idxS > NSDm) idxS = NSDm;
+        sc = LUT_SC[idxS]; shl = LUT_SH[idxS];
+        sc_ = sc * (0.55 + 0.9 * RN1[k]);
+        if (RN3[k] > 0.985) sc_ += 0.10 * min(1.6, sc * 1.6);
+
+        // ---- amplitude contour hairline (nearest even level of |W|)
+        ttt = A / CONT_STEP;
+        kk2 = (ttt + 0.5) | 0;
+        ctc = 0;
+        if (kk2 >= 1) {
+          if (kk2 > CONT_N) kk2 = CONT_N;
+          dl = abs(A - kk2 * CONT_STEP) / gg;
+          if (dl < CTMAX) ctc = LUT_CT[(dl * CTK) | 0] * (0.46 + 0.07 * (CONT_N - kk2));
+        }
+
+        // ---- glow at crests and troughs, a hot pearl peak, and the light powder
+        ia = (A * AKA) | 0; if (ia > NAm) ia = NAm;
+        gw_ = LUT_G[ia] * bN; pk_ = LUT_P[ia] * bN;
+        pw = 0;
+        if (RN2[k] < LUT_PW[ia] * min(1.2, bN)) pw = (0.55 + 0.45 * RN3[k]) * POWDER_K;
+
+        r_ = B0R[k] + SR_ * SAND_K * sc_ + HR_ * shl;
+        g_ = B0G[k] + SG_ * SAND_K * sc_ + HG_ * shl;
+        b_ = B0B[k] + SB_ * SAND_K * sc_ + HB_ * shl;
+        if (wv >= 0) {
+          r_ += GR_ * gw_ + PR_ * pk_ + GR_ * pw + CWR_ * ctc * CONT_K;
+          g_ += GG_ * gw_ + PG_ * pk_ + GG_ * pw + CWG_ * ctc * CONT_K;
+          b_ += GB_ * gw_ + PB_ * pk_ + GB_ * pw + CWB_ * ctc * CONT_K;
+        } else {
+          r_ += AR_ * gw_ + PR_ * pk_ + AR_ * pw + CCR_ * ctc * CONT_K;
+          g_ += AG_ * gw_ + PG_ * pk_ + AG_ * pw + CCG_ * ctc * CONT_K;
+          b_ += AB_ * gw_ + PB_ * pk_ + AB_ * pw + CCB_ * ctc * CONT_K;
+        }
+        r_ *= fl; g_ *= fl; b_ *= fl;
+        var ir = (r_ * TONE_G) | 0; if (ir > TONE_N) ir = TONE_N; else if (ir < 0) ir = 0;
+        var ig = (g_ * TONE_G) | 0; if (ig > TONE_N) ig = TONE_N; else if (ig < 0) ig = 0;
+        var ib = (b_ * TONE_G) | 0; if (ib > TONE_N) ib = TONE_N; else if (ib < 0) ib = 0;
+        var R8 = LUT_TONE[ir], G8 = LUT_TONE[ig], B8 = LUT_TONE[ib];
+        lum = R8 * 0.30 + G8 * 0.59 + B8 * 0.11;
+        R8 = lum + (R8 - lum) * 1.14; G8 = lum + (G8 - lum) * 1.14; B8 = lum + (B8 - lum) * 1.14;
+        if (R8 > 255) R8 = 255; else if (R8 < 0) R8 = 0;
+        if (G8 > 255) G8 = 255; else if (G8 < 0) G8 = 0;
+        if (B8 > 255) B8 = 255; else if (B8 < 0) B8 = 0;
+        idx = k * 4;
+        d_[idx] = R8; d_[idx + 1] = G8; d_[idx + 2] = B8;
+        lumv = (R8 * 0.30 + G8 * 0.59 + B8 * 0.11) / 255;
+        lumK[k] = lumv;
+        sumL += lumv; sumL2 += lumv * lumv;
+      }
+    }
+    meanLum = sumL / N;
+    var varL = sumL2 / N - meanLum * meanLum;
+    contrast = sqrt(varL > 0 ? varL : 0);
+
+    // ---- draw: backdrop, the plate, bloom
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    fctx.putImageData(fimg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(bg, 0, 0);
+    var px0 = UX0 / UW * cw, py0 = UY0 / UH * chh, pwid = UPL / UW * cw, phei = UPL / UH * chh;
+    ctx.drawImage(fbuf, px0, py0, pwid, phei);
+
+    bb1ctx.imageSmoothingEnabled = true; bb1ctx.globalCompositeOperation = "source-over"; bb1ctx.globalAlpha = 1;
+    bb1ctx.drawImage(canvas, 0, 0, bb1.width, bb1.height);
+    bb2ctx.imageSmoothingEnabled = true; bb2ctx.globalCompositeOperation = "source-over"; bb2ctx.globalAlpha = 1;
+    bb2ctx.clearRect(0, 0, bb2.width, bb2.height);
+    bb2ctx.drawImage(bb1, 0, 0, bb2.width, bb2.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = BLOOM_A;
+    ctx.drawImage(bb2, 0, 0, cw, chh);
+
+    // ---- vignette over the whole sheet
+    var vg = ctx.createRadialGradient(cw * 0.5, chh * 0.5, chh * 0.28, cw * 0.5, chh * 0.5, chh * 0.80);
+    vg.addColorStop(0.0, "rgba(0,0,0,0)");
+    vg.addColorStop(0.45, "rgba(0,0,0,0)");
+    vg.addColorStop(1.0, "rgba(0,0,0,0.55)");
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, cw, chh);
+
+    // ---- overlay in unit space: the rim of the plate, motes, the fingertip
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    drawRim();
+    drawMotes();
+
+    if (charge > 0.02) {
+      var hr = 46.0 * (0.5 + 0.5 * charge);
+      var hg2 = ctx.createRadialGradient(handX, handY, hr * 0.10, handX, handY, hr);
+      var ha2 = 0.22 * charge;
+      hg2.addColorStop(0.0, "rgba(246,244,236," + (ha2 * 0.55).toFixed(3) + ")");
+      hg2.addColorStop(0.55, "rgba(232,226,214," + (ha2 * 0.20).toFixed(3) + ")");
+      hg2.addColorStop(0.85, "rgba(224,220,210," + (ha2 * 0.09).toFixed(3) + ")");
+      hg2.addColorStop(1.0, "rgba(214,210,200,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg2; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(238,240,246," + (0.26 * charge).toFixed(3) + ")";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 0.9, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (_p0) { tLoop += (_p1 - _p0 - tLoop) * 0.08; tDraw += (performance.now() - _p1 - tDraw) * 0.08; }
+  }
+
+  // the rim of the plate: lit from the upper left — top edge bright, bottom edge dim
+  function drawRim() {
+    var x0 = UX0, y0 = UY0, x1 = UX0 + UPL, y1 = UY0 + UPL, inset = 26.0 / PS;
+    var shim = 0.92 + 0.08 * sin(simT * 0.7);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "butt";
+    var sides = [
+      [x0, y0, x1, y0, 1.00], [x0, y0, x0, y1, 0.68],
+      [x1, y0, x1, y1, 0.40], [x0, y1, x1, y1, 0.32]
+    ];
+    for (var q = 0; q < 4; q++) {
+      var s = sides[q];
+      ctx.strokeStyle = "rgba(242,247,255," + min(1, 0.42 * s[4] * shim).toFixed(3) + ")";
+      ctx.lineWidth = 1.35;
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+    }
+    var i2 = [x0 + inset, y0 + inset, x1 - inset, y1 - inset];
+    var sides2 = [
+      [i2[0], i2[1], i2[2], i2[1], 1.00], [i2[0], i2[1], i2[0], i2[3], 0.68],
+      [i2[2], i2[1], i2[2], i2[3], 0.40], [i2[0], i2[3], i2[2], i2[3], 0.32]
+    ];
+    for (q = 0; q < 4; q++) {
+      s = sides2[q];
+      ctx.strokeStyle = "rgba(192,204,235," + min(1, 0.14 * s[4] * shim).toFixed(3) + ")";
+      ctx.lineWidth = 0.66;
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null;
+    var vA = null, vAG = null, vA2 = null, vA2G = null, vB = null, vBG = null, vB2 = null, vB2G = null;
+    var brushGate = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // the air above the plate: a low breath of filtered noise
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 260; bedFilt.Q.value = 0.6;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.040;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      // the two standing waves as voices: mode A on G3 196 Hz, mode B on its 13/20 (127.4 Hz), with octaves
+      vA = ac.createOscillator(); vA.type = "sine"; vA.frequency.value = 196.0;
+      vAG = ac.createGain(); vAG.gain.value = 0.030; vA.connect(vAG); vAG.connect(master); vA.start();
+      vA2 = ac.createOscillator(); vA2.type = "sine"; vA2.frequency.value = 392.0;
+      vA2G = ac.createGain(); vA2G.gain.value = 0.008; vA2.connect(vA2G); vA2G.connect(master); vA2.start();
+      vB = ac.createOscillator(); vB.type = "sine"; vB.frequency.value = 127.4;
+      vBG = ac.createGain(); vBG.gain.value = 0.026; vB.connect(vBG); vBG.connect(master); vB.start();
+      vB2 = ac.createOscillator(); vB2.type = "sine"; vB2.frequency.value = 254.8;
+      vB2G = ac.createGain(); vB2G.gain.value = 0.006; vB2.connect(vB2G); vB2G.connect(master); vB2.start();
+      // the shimmer of powder over the plate
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 5200; shFilt.Q.value = 1.2;
+      shGain = ac.createGain(); shGain.gain.value = 0.004;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sw = 0.5 + 0.4 * sin(simT * 0.08) + 0.16 * sin(simT * 0.25 + 1.2);
+      bedGain.gain.setTargetAtTime(0.022 + 0.030 * sw, t, 0.7);
+      bedFilt.frequency.setTargetAtTime(200 + 120 * sw, t, 0.8);
+      // the two voices breathe at their own slow rates — 0.16 and 0.104 Hz — and move with the Mode slider
+      var th = modeTheta();
+      var bA = 0.5 + 0.5 * cos(WA * simT), bB = 0.5 + 0.5 * cos(WB * simT);
+      var bend = 1.0 + 0.20 * charge;
+      vA.frequency.setTargetAtTime(196.0 * bend, t, 0.25);
+      vA2.frequency.setTargetAtTime(392.0 * bend, t, 0.25);
+      vB.frequency.setTargetAtTime(127.4 * bend, t, 0.25);
+      vB2.frequency.setTargetAtTime(254.8 * bend, t, 0.25);
+      vAG.gain.setTargetAtTime(0.030 * cos(th) * (0.35 + 0.65 * bA) + 0.008 * charge, t, 0.3);
+      vA2G.gain.setTargetAtTime(0.008 * cos(th) * (0.35 + 0.65 * bA), t, 0.3);
+      vBG.gain.setTargetAtTime(0.026 * sin(th) * (0.35 + 0.65 * bB) + 0.008 * charge, t, 0.3);
+      vB2G.gain.setTargetAtTime(0.006 * sin(th) * (0.35 + 0.65 * bB), t, 0.3);
+      var sf = 4700 + 900 * sin(simT * 0.15) + 260 * sin(simT * 0.41 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.0025 + 0.0040 * sw) * (0.6 + 0.4 * sin(simT * 0.11 + 1.0)), t, 0.7);
+      if (handOn && handSpeed > 26) {
+        if (t > brushGate) {
+          brushGate = t + 0.07 + Math.random() * 0.10;
+          brush(min(1, handSpeed / 420));
+        }
+      }
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500 + Math.random() * 1500; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.016 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function pingAt(tt, freqs, amps, durs) {
+      for (var i = 0; i < freqs.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(freqs[i], tt);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(amps[i], tt + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + durs[i]);
+        o.connect(g); g.connect(master); o.start(tt); o.stop(tt + durs[i] + 0.02);
+      }
+    }
+    function pressTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // the plate is pinned: the voices tighten a little upward
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(196.0, t);
+      o.frequency.exponentialRampToValueAtTime(246.9, t + 0.40);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.060, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.78);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(127.4, t);
+      o2.frequency.exponentialRampToValueAtTime(160.4, t + 0.40);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.030, t + 0.08);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.68);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(280, t);
+      f.frequency.exponentialRampToValueAtTime(520, t + 0.5); f.Q.value = 0.7;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.034, t + 0.08);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.60);
+      s.connect(f); f.connect(g3); g3.connect(master); s.start(t, Math.random() * 1.2, 0.64);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(246.9, t);
+      o.frequency.exponentialRampToValueAtTime(196.0, t + 0.30);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.026, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.40);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.42);
+    }
+    function tapTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // the plate struck: an inharmonic ring of partials, a low boom, a breath of noise
+      pingAt(t, [392.0, 623.3, 838.9, 1062.3, 1309.4, 1575.9],
+        [0.060, 0.040, 0.028, 0.020, 0.014, 0.010], [1.8, 1.4, 1.1, 0.9, 0.7, 0.5]);
+      var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(73.4, t);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.050, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.90);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.92);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(3000, t);
+      f.frequency.exponentialRampToValueAtTime(900, t + 0.4); f.Q.value = 0.8;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.042, t + 0.02);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.52);
+      // echoes returning from the rim, alternating the two modes' chords, each quieter
+      var fa = [196.0, 294.0, 392.0, 509.6], fb = [127.4, 191.1, 254.8, 345.8];
+      for (var k = 1; k <= 6; k++) {
+        var te = t + k * 0.55;
+        var base = (k % 2 === 1) ? fa : fb;
+        var a = 0.038 * pow(0.66, k);
+        pingAt(te, base, [a, a * 0.6, a * 0.35, a * 0.2], [0.70, 0.55, 0.45, 0.35]);
+      }
+    }
+    function newPlate() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(120, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.10, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, brush: brush, pressTone: pressTone, liftTone: liftTone, tapTone: tapTone, newPlate: newPlate };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, slowTime = 0, fastTime = 0;
+  function applyLevel() { buildStatic(); render(); }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function drawBackdrop() {
+    bg.width = cw; bg.height = chh;
+    var g = bgctx.createLinearGradient(0, 0, 0, chh);
+    g.addColorStop(0.0, "rgb(5,7,14)");
+    g.addColorStop(0.55, "rgb(4,6,11)");
+    g.addColorStop(1.0, "rgb(3,4,7)");
+    bgctx.fillStyle = g; bgctx.fillRect(0, 0, cw, chh);
+  }
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    drawBackdrop();
+    bb1.width = max(2, cw >> 2); bb1.height = max(2, chh >> 2);
+    bb2.width = max(2, cw >> 1); bb2.height = max(2, chh >> 1);
+    render();
+  }
+
+  function newPlate() {
+    modeW = MODE_DEF;
+    charge = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    strikes.length = 0; tapCount = 0; flash = 0; simT = 0; pinW = 0;
+    lvl = 0; resScale = 1;
+    buildStatic(); syncAxis(); layout();
+    Sound.newPlate();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-standing-waves-on-a-breathing-plate.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    hideHint();
+    Sound.pressTone();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    if (wasTap) tapAt(handX, handY);
+    else Sound.liftTone();
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function tapAt(x, y) {
+    tapCount++;
+    flash = 0.8;
+    var u = clamp((x - UX0) / UPL, 0, 1), v = clamp((y - UY0) / UPL, 0, 1);
+    var amps = [];
+    for (var i = 0; i < 6; i++) amps.push(STRIKE_STR * sin(TMA[i] * u) * sin(TMB[i] * v));
+    strikes.push({ t0: simT, amps: amps, u: u, v: v });
+    if (strikes.length > STRIKE_MAX) strikes.shift();
+    for (i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 330) {
+        var f = (1 - d / 330);
+        var sp = (60 + 220 * hash2(i * 2.7 + 1.3, tapCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.tapTone();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ MODE slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function modeFrac() { return clamp(modeW, 0, 1); }
+  function modeLabel(v) {
+    if (v < 0.02) return "4·2";
+    if (v > 0.98) return "2·3";
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+  function syncAxis() {
+    if (!knob) return;
+    var f = modeFrac();
+    knob.style.left = (f * 100).toFixed(1) + "%";
+    axisVal.textContent = modeLabel(modeW);
+    axis.setAttribute("aria-valuenow", Math.round(f * 100));
+  }
+  function setMode(v) {
+    v = clamp(v, 0, 1);
+    if (Math.abs(v - modeW) < 1e-6) return;
+    modeW = v;
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = clamp((e.clientX - r.left) / r.width, 0, 1);
+    setMode(f);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("lostpointercapture", function () { axisDrag = false; });
+  window.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = modeW;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setMode(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPlate);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe (reads the last frame's fields)
+  function probeAt(ux, uy) {
+    var u = (ux - UX0) / UPL, v = (uy - UY0) / UPL;
+    var i = clamp(floor(u * GW), 0, GW - 1), j = clamp(floor(v * GH), 0, GH - 1);
+    var k = j * GW + i;
+    var wv = fW[k], A = abs(wv);
+    var wl = i > 0 ? fW[k - 1] : 0, wr = i < GW - 1 ? fW[k + 1] : 0;
+    var wu = j > 0 ? fW[k - GW] : 0, wd = j < GH - 1 ? fW[k + GW] : 0;
+    var gx = (wr - wl) * inv2c, gy = (wd - wu) * inv2c;
+    var gg = sqrt(gx * gx + gy * gy + 1e-12);
+    return { x: ux, y: uy, u: u, v: v, i: i, j: j, W: wv, A: A, g: gg, d: A / gg, lum: lumK[k] };
+  }
+  function psiAt(m, u, v) { return sin(m[0] * PI * u) * sin(m[1] * PI * v); }
+
+  // ============================================================ boot
+  makeMoteSprite();
+  buildStatic();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  simT = 0;
+  layout();
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiS = {
+    state: function () {
+      var mx = 0;
+      for (var i = 0; i < 6; i++) mx = max(mx, abs(bAmp[i]));
+      return {
+        t: simT, mode: modeW, theta: thetaNow, c1: c1now, c2: c2now, breath: breathNow,
+        handOn: handOn, charge: charge, handX: handX, handY: handY, handSpeed: handSpeed,
+        ptrDown: ptr.down, dragging: ptr.drag, pinW: pinW,
+        taps: tapCount, strikes: strikes.length, bAmp: bAmp.slice(), bMax: mx, flash: flash,
+        contrast: contrast, meanLum: meanLum,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        lvl: lvl, resScale: resScale, GW: GW, GH: GH, cw: cw, ch: chh, W: W, H: H,
+        DPR: DPR, frameMs: frameMs, simMs: simMs, renderMs: renderMs, tLoop: tLoop, tDraw: tDraw, raf: !!raf,
+        moteCount: MOTES.length, cell: cell
+      };
+    },
+    probe: function (x, y) { return probeAt(x, y); },
+    psi: function (m, u, v) { return psiAt(m, u, v); },
+    mote: function (i) {
+      var p = MOTES[i];
+      return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy), lit: p.lit, sz: p.sz } : null;
+    },
+    stats: function () {
+      function pct(a, p) {
+        var n = a.length, big = [];
+        var step = Math.max(1, (n / 4000) | 0);
+        for (var i = 0; i < n; i += step) big.push(a[i]);
+        big.sort(function (x, y) { return x - y; });
+        return big[min(big.length - 1, (p * big.length) | 0)];
+      }
+      return {
+        W_50: pct(fW, 0.5), W_90: pct(fW, 0.9), W_99: pct(fW, 0.99), W_max: pct(fW, 1),
+        W_absmax: (function () { var m = 0; for (var i = 0; i < N; i++) { var a = abs(fW[i]); if (a > m) m = a; } return m; })(),
+        lum_p50: pct(lumK, 0.5), lum_p99: pct(lumK, 0.99), lum_max: pct(lumK, 1)
+      };
+    },
+    tune: function (o) {
+      if (!o) return;
+      if (o.GLOW_K !== undefined) { GLOW_K = o.GLOW_K; for (var q = 0; q <= NA; q++) LUT_G[q] = GLOW_K * pow(q / AKA, GLOW_P); }
+      if (o.PEAK_K !== undefined) { PEAK_K = o.PEAK_K; for (q = 0; q <= NA; q++) LUT_P[q] = PEAK_K * pow(q / AKA, PEAK_P); }
+      if (o.POWDER_K !== undefined) POWDER_K = o.POWDER_K;
+      if (o.CONT_K !== undefined) CONT_K = o.CONT_K;
+      if (o.SAND_K !== undefined) SAND_K = o.SAND_K;
+      if (o.BLOOM_A !== undefined) BLOOM_A = o.BLOOM_A;
+      if (o.SIG !== undefined) SIG = o.SIG;
+    },
+    reset: newPlate,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setMode: setMode,
+    getMode: function () { return modeW; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { tapAt(x, y); }
+  };
+})();
+</script>
+</body>
+</html>
