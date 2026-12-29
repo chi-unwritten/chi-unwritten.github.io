@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>같은 들보에 매달린 두 추 — Two Pendulums on a Shared Beam · CHI</title>
+<style>
+  :root {
+    --deep: #04060d;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #e9c58a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 6, 13, .70) 0%, rgba(4, 6, 13, .42) 7%, rgba(4, 6, 13, .10) 17%,
+      rgba(4, 6, 13, 0) 24%, rgba(4, 6, 13, 0) 79%,
+      rgba(4, 6, 13, .42) 91%, rgba(4, 6, 13, .70) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 6, 13, .95), 0 0 16px rgba(4, 6, 13, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 6.0%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .95), 0 0 14px rgba(4, 6, 13, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 10.4%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .9), 0 0 12px rgba(4, 6, 13, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 6, 13, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(233, 197, 138, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(233, 197, 138, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 16.667%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(233, 197, 138, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .55); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 9px; letter-spacing: 0; }
+    #hint { font-size: 8.6px; letter-spacing: 0; top: 9.2%; white-space: normal; width: 94%; line-height: 1.45; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Two Pendulums on a Shared Beam: two pendulums A and B hang side by side from one elastic horizontal beam — pivots at x = −0.70 and +0.70, strings of length 4.8, bobs of radius 0.16. Their angles thA and thB (from vertical) are coupled through the beam: thA'' + w0² thA + kappa (thA − thB) = 0 and thB'' + w0² thB + kappa (thB − thA) = 0, with w0 = 2π/6 rad/s (the in-phase mode) and the beam's twist raising the anti-phase mode to wa = w0 + 2π/T (T is the beat period chosen with the Beam slider; 14 s at the centre stop). Released from th0 = 0.38 rad at rest, A swings widely at first and by about 7 s nearly stops while B swings instead: thA = th0 cos(πt/T) cos(mean t), thB = th0 sin(πt/T) sin(mean t). The long-exposure light of one beat is gathered as two fans — gold for A, azure for B — that overlap beneath the bobs, while the beam bows and twists with the instantaneous bending and twist shares of the two angles. Hold or drag a bob to pull it aside: while held it stays under the finger and the other pendulum answers through the beam; let go and the energy starts crossing again from that amplitude. Tap the beam or a bob: both pendulums receive an impulse with a quadrature phase — dvA = S cos φ, dvB = S sin φ with φ set by where along the beam you struck — and a new beat unfolds. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 77</div>
+    <div class="nm">같은 들보에 매달린 두 추 <span>· Two Pendulums on a Shared Beam</span></div>
+  </div>
+  <div id="hint">추를 붙잡아 끌어당겼다 놓아 보세요 — 그 진폭에서 다시 에너지가 건너가기 시작합니다 · 들보나 추를 두드리면 두 진자에 위상차 충격이 실립니다</div>
+  <div id="hint-en">hold or drag a bob to pull it aside and let go — energy starts crossing again from that amplitude · tap the beam or a bob to send a phase-shifted impulse to both pendulums</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New plate</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Beam — beat period from 48 s (stiff beam, slow exchange) to 4 s (flexible beam, fast exchange), centre stop 14 s"
+       aria-valuemin="0" aria-valuemax="6" aria-valuenow="3">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Beam</div>
+    <div class="axis-ends" id="axis-val">T 14.0 s</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Two Pendulums on a Shared Beam (같은 들보에 매달린 두 추), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     One elastic beam (x ∈ [−1.90, 1.90], height y = 2.00) carries two
+     pendulums side by side:
+       pivots at x = −0.70 (A) and x = +0.70 (B), string length L = 4.8,
+       bobs of radius 0.16.  Angles thA, thB are measured from vertical
+       toward +x.  The beam's twist couples them (Huygens coupled pendulums):
+
+         thA'' + w0² thA + kappa (thA − thB) = 0
+         thB'' + w0² thB + kappa (thB − thA) = 0
+
+       w0 = 2π / 6.0 = 1.0471975512 rad/s   (in-phase mode, the beam untwisted)
+       wa = w0 + 2π / T                     (anti-phase mode, the beam twisted)
+       kappa = (wa² − w0²) / 2
+
+     T is the beat period (the Beam slider: 48 · 32 · 22 · 14 · 9 · 6 · 4 s).
+     Released from thA = AMP = 0.38 rad at rest at t = 0:
+
+       thA(t) = AMP cos(πt/T) cos(mean t),  thB(t) = AMP sin(πt/T) sin(mean t)
+       mean = (w0 + wa) / 2
+
+     The plate opens at the still instant t* = 1.75 s (= T/8): thA = −0.21372,
+     thB = +0.11537 rad, and the long exposure of the beat behind it is
+     gathered as two fans (gold for A, azure for B).
+
+     Hold / drag: a bob is caught under the fingertip and stays at that angle;
+     the other pendulum answers through the beam.  Release: the freed bob
+     starts from rest at that amplitude and energy crosses again.
+     Tap: a quadrature impulse — dvA = S cos φ, dvB = S sin φ,
+     φ = (π/4)(1 + s), s = x/X_P ∈ [−1, 1] — S = AMP·w0 = 0.3979351 rad/s.
+     Beam slider: beat period T (stiff beam ↔ flexible beam).
+     Sound stays off until you turn it on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor, pow = Math.pow, atan2 = Math.atan2, hypot = Math.hypot;
+
+  // ------------------------------------------------------------ stage units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var FOCAL = 3215 / 1.5;                 // 2143.3333 — px at 1800-wide → units
+  var YOFF = 0.0;
+
+  // ------------------------------------------------------------ the camera (same as the still plate)
+  var EYE = [0.00, 2.60, 8.60];
+  var TGT = [0.00, -0.22, 0.00];
+  function norm(v) { var l = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  var FWD = norm([TGT[0] - EYE[0], TGT[1] - EYE[1], TGT[2] - EYE[2]]);
+  var RGT = norm(cross(FWD, [0, 1, 0]));
+  var UPV = cross(RGT, FWD);
+
+  function projX(x, y, z) {
+    var dx = x - EYE[0], dy = y - EYE[1], dz = z - EYE[2];
+    var zc = FWD[0] * dx + FWD[1] * dy + FWD[2] * dz;
+    return UW * 0.5 + FOCAL * (RGT[0] * dx + RGT[1] * dy + RGT[2] * dz) / zc;
+  }
+  function projY(x, y, z) {
+    var dx = x - EYE[0], dy = y - EYE[1], dz = z - EYE[2];
+    var zc = FWD[0] * dx + FWD[1] * dy + FWD[2] * dz;
+    return UH * 0.5 - FOCAL * (UPV[0] * dx + UPV[1] * dy + UPV[2] * dz) / zc - YOFF;
+  }
+  function projD(x, y, z) {
+    var dx = x - EYE[0], dy = y - EYE[1], dz = z - EYE[2];
+    return FWD[0] * dx + FWD[1] * dy + FWD[2] * dz;
+  }
+
+  // ------------------------------------------------------------ the model
+  var AMP = 0.38;                         // θ₀ — release amplitude (rad) = 21.77°
+  var LP = 4.80;                          // pendulum length to the bob centre
+  var XP = 0.70;                          // pivots at x = ±XP
+  var YB = 2.00;                          // undeflected beam height
+  var BH = 1.90;                          // beam half-length
+  var RBOB = 0.16;                        // bob radius
+  var W0 = TAU / 6.0;                     // 1.0471975512 rad/s — in-phase mode (6.0 s)
+  var T_STOPS = [48, 32, 22, 14, 9, 6, 4];// beat period stops (s): stiff → flexible
+  var STOP_DEF = 3;                       // 14 s
+  var T_STILL = 1.75;                     // the still plate's instant (= T/8)
+  var DEFL_S = 0.130, DEFL_A = 0.115, BEAM_H = 0.030;
+  var MAX_PULL = 0.42;                    // how far a bob may be dragged (rad)
+  var TAP_S = AMP * W0;                   // 0.3979350695 rad/s — the tap impulse
+
+  function omegaOf(T) { return W0 + TAU / T; }
+  function kappaOf(T) { var O = omegaOf(T); return (O * O - W0 * W0) / 2; }
+
+  var stopIdx = STOP_DEF, WA = omegaOf(T_STOPS[STOP_DEF]), KAPPA = kappaOf(T_STOPS[STOP_DEF]), WBAR = (W0 + WA) / 2;
+  var E0 = 0.5 * (W0 * W0 + KAPPA) * AMP * AMP;     // 0.120380 — the release energy
+  var E_CAP = 3.0 * E0;                             // ceiling for repeated strikes
+
+  function beamDefl(x, ss, sa) {
+    var u = x / BH; if (u < -1) u = -1; else if (u > 1) u = 1;
+    var ps = cos(0.5 * PI * u); ps = ps * ps;
+    var pa = (u * (1 - u * u) * (1 - u * u)) / 0.2566;
+    return DEFL_S * ss * ps + DEFL_A * sa * pa;
+  }
+  function beamTwistAt(x, sa) {
+    var u = x / BH; if (u < -1) u = -1; else if (u > 1) u = 1;
+    return sa * (u * (1 - u * u) * (1 - u * u)) / 0.2566;
+  }
+  function beamWin(x) {
+    var u = abs(x) / BH; if (u < 0.62) return 1.0;
+    var tt = (u - 0.62) / 0.38; if (tt > 1) tt = 1;
+    return 1.0 - tt * tt * (3 - 2 * tt);
+  }
+
+  // ------------------------------------------------------------ state
+  var simT = 0;                           // seconds since the still instant
+  var thA = 0, vA = 0, thB = 0, vB = 0;
+  var prevA = 0, prevB = 0;               // angles at the end of the previous frame (for the swept exposure)
+  var held = -1, holdTh = 0;              // which bob is held under the finger (−1 none)
+  var taps = 0, flash = 0, lastStrike = null;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downT: 0, x: 600, y: 800, onBob: -1 };
+  var handX = 600, handY = 800;
+
+  function analyticAt(tAbs, T) {
+    var wa = omegaOf(T === undefined ? T_STOPS[stopIdx] : T);
+    var wb = (W0 + wa) / 2;
+    var d = PI * tAbs / T;
+    var tha = AMP * cos(d) * cos(wb * tAbs);
+    var thb = AMP * sin(d) * sin(wb * tAbs);
+    var va = -AMP * ((PI / T) * sin(d) * cos(wb * tAbs) + wb * cos(d) * sin(wb * tAbs));
+    var vb = AMP * ((PI / T) * cos(d) * sin(wb * tAbs) + wb * sin(d) * cos(wb * tAbs));
+    return { thA: tha, thB: thb, vA: va, vB: vb };
+  }
+  function bootState() {
+    var s = analyticAt(T_STILL, T_STOPS[stopIdx]);
+    thA = s.thA; vA = s.vA; thB = s.thB; vB = s.vB;
+    simT = 0; taps = 0; flash = 0; lastStrike = null; held = -1; holdTh = 0;
+    prevA = thA; prevB = thB;
+    ptr.down = false; ptr.drag = false; ptr.id = -1; ptr.moved = 0; ptr.onBob = -1;
+  }
+  function energy() {
+    return 0.5 * (vA * vA + vB * vB) + 0.5 * W0 * W0 * (thA * thA + thB * thB) + 0.5 * KAPPA * (thA - thB) * (thA - thB);
+  }
+  function capEnergy() {
+    for (var it = 0; it < 4; it++) {
+      var V = 0.5 * W0 * W0 * (thA * thA + thB * thB) + 0.5 * KAPPA * (thA - thB) * (thA - thB);
+      var T = 0.5 * (vA * vA + vB * vB);
+      if (V + T <= E_CAP + 1e-9) break;
+      var Tt = max(0.0, E_CAP - V);
+      var s = sqrt(Tt / max(T, 1e-12));
+      vA *= s; vB *= s;
+    }
+  }
+  function modals() {
+    var s0 = (thA + thB) / 2, a0 = (thA - thB) / 2;
+    var sd = (vA + vB) / 2, ad = (vA - vB) / 2;
+    return { s0: s0, a0: a0, sd: sd, ad: ad, S: hypot(s0, sd / W0), A: hypot(a0, ad / WA) };
+  }
+
+  // ------------------------------------------------------------ canvases
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bgCv = document.createElement("canvas"), bgCtx = bgCv.getContext("2d");
+  var W = 0, Hh = 0, cw = 0, chh = 0, DPR = 1;
+
+  // ------------------------------------------------------------ the long-exposure trail buffer (float, 450 × 600)
+  var TW = 450, TH = 600;
+  var CELL = UW / TW;                      // 2.6667 stage units per trail cell
+  var trailA = new Float32Array(TW * TH), trailB = new Float32Array(TW * TH);   // gold (A) and azure (B) exposure
+  var TRAIL_TAU = 12.0;                    // exposure memory (s)
+  var TRAIL_PEAK = 1.0;                    // normalised peak of each pre-filled fan
+  var gainA = 1.0, gainB = 1.0;            // per-pendulum scale of the live accumulation (set by prefill)
+  var trailCv = document.createElement("canvas");
+  trailCv.width = TW; trailCv.height = TH;
+  var tctx = trailCv.getContext("2d");
+  var glowCv = document.createElement("canvas");
+  glowCv.width = 113; glowCv.height = 150;
+  var glctx = glowCv.getContext("2d");
+  var trailImg = tctx.createImageData(TW, TH);
+  var NTL = 2048, TL_MAX = 4.0, TL_S = (NTL - 1) / TL_MAX;
+  var LUT_T = new Uint8Array(NTL + 1);
+  (function () {
+    for (var i = 0; i <= NTL; i++) {
+      var v = i / TL_S;
+      LUT_T[i] = Math.round(255 * (1 - Math.exp(-2.3 * v)));
+    }
+  })();
+  var GC = [1.000, 0.680, 0.320];          // gold — pendulum A
+  var AC = [0.240, 0.620, 1.000];          // azure — pendulum B
+  var NS_STR = 300;                        // string samples per exposure
+  var R_MIN = 0.14 * LP;
+  var STR_W = 20.0;                        // wedge weight per sample second
+  var BOB_W = 1.0;                         // bob disc weight per second
+
+  function addString(a, b, w) {
+    for (var m = 0; m < 2; m++) {
+      var th = (m === 0) ? a : b;
+      var xp = (m === 0) ? -XP : XP;
+      var arr = (m === 0) ? trailA : trailB;
+      var gn = (m === 0) ? gainA : gainB;
+      var st = sin(th), ct = cos(th);
+      for (var i = 0; i < NS_STR; i++) {
+        var rr = R_MIN + (LP - R_MIN) * (i + 0.5) / NS_STR;
+        var fa = (rr - R_MIN) / (0.32 * LP); if (fa > 1) fa = 1;
+        var prof = pow(rr / LP, 1.25) * pow(fa, 1.4);
+        var wx = xp + rr * st, wy = YB - rr * ct;
+        var px = projX(wx, wy, 0) / UW * TW - 0.5;
+        var py = projY(wx, wy, 0) / UH * TH - 0.5;
+        var ix = floor(px), iy = floor(py);
+        if (ix < 0 || ix >= TW - 1 || iy < 0 || iy >= TH - 1) continue;
+        var tx = px - ix, ty = py - iy;
+        var ww = w * gn * STR_W * prof;
+        var k = iy * TW + ix;
+        arr[k] += ww * (1 - tx) * (1 - ty);
+        arr[k + 1] += ww * tx * (1 - ty);
+        arr[k + TW] += ww * (1 - tx) * ty;
+        arr[k + TW + 1] += ww * tx * ty;
+      }
+    }
+  }
+  function addBlob(a, b, w) {
+    for (var m = 0; m < 2; m++) {
+      var th = (m === 0) ? a : b;
+      var xp = (m === 0) ? -XP : XP;
+      var arr = (m === 0) ? trailA : trailB;
+      var gn = (m === 0) ? gainA : gainB;
+      var st = sin(th), ct = cos(th);
+      var bx = xp + LP * st, by = YB - LP * ct;
+      var sx2 = projX(bx, by, 0) / UW * TW - 0.5;
+      var sy2 = projY(bx, by, 0) / UH * TH - 0.5;
+      var zc = projD(bx, by, 0);
+      var Rc = RBOB * (FOCAL / zc) / CELL;
+      var x0 = max(0, floor(sx2 - Rc - 2)), x1 = min(TW - 1, floor(sx2 + Rc + 2));
+      var y0 = max(0, floor(sy2 - Rc - 2)), y1 = min(TH - 1, floor(sy2 + Rc + 2));
+      var wb = w * gn * BOB_W;
+      for (var yy = y0; yy <= y1; yy++) {
+        for (var xx = x0; xx <= x1; xx++) {
+          var dd = hypot(xx - sx2, yy - sy2);
+          var wv = wb * max(0, min(1, (Rc + 1.2 - dd) / 2.4));
+          if (wv <= 0) continue;
+          arr[yy * TW + xx] += wv;
+        }
+      }
+    }
+  }
+  function addExposurePair(a0, b0, a1, b1, w) {
+    var da = abs(a1 - a0), db = abs(b1 - b0);
+    var na = max(1, Math.ceil(da / 0.0016)), nb = max(1, Math.ceil(db / 0.0016));
+    var n = max(na, nb);
+    for (var k = 0; k < n; k++) {
+      var f = (k + 0.5) / n;
+      addString(a0 + (a1 - a0) * f, b0 + (b1 - b0) * f, w / n);
+    }
+    addBlob(a1, b1, w);
+  }
+
+  function toneTrail(fadeF) {
+    var d = trailImg.data;
+    var n = TW * TH;
+    for (var i = 0, j = 0; i < n; i++, j += 4) {
+      var a = trailA[i] * fadeF, b = trailB[i] * fadeF;
+      trailA[i] = a; trailB[i] = b;
+      var ia = (a * TL_S) | 0, ib = (b * TL_S) | 0;
+      if (ia > NTL) ia = NTL; if (ib > NTL) ib = NTL;
+      var va = LUT_T[ia], vb = LUT_T[ib];
+      var rr = va * GC[0] + vb * AC[0];
+      var gg = va * GC[1] + vb * AC[1];
+      var bb = va * GC[2] + vb * AC[2];
+      d[j] = rr > 255 ? 255 : rr; d[j + 1] = gg > 255 ? 255 : gg; d[j + 2] = bb > 255 ? 255 : bb; d[j + 3] = 255;
+    }
+  }
+  function pushTrail() { tctx.putImageData(trailImg, 0, 0); }
+
+  var trailPeakNow = 0;
+  function prefillTrails() {
+    trailA.fill(0); trailB.fill(0);
+    gainA = 1.0; gainB = 1.0;
+    var T = T_STOPS[stopIdx];
+    var ds = 0.02, S = 2100;             // 42 s (three beats) into the past, exponentially weighted
+    var s0 = analyticAt(T_STILL, T);
+    for (var k = 0; k < S; k++) {
+      var s = (k + 0.5) * ds;
+      var s1 = analyticAt(T_STILL - (k + 1) * ds, T);
+      addExposurePair(s0.thA, s0.thB, s1.thA, s1.thB, exp(-s / TRAIL_TAU) * ds);
+      s0 = s1;
+    }
+    var mxA = 1e-9, mxB = 1e-9, n = TW * TH, i;
+    for (i = 0; i < n; i++) {
+      if (trailA[i] > mxA) mxA = trailA[i];
+      if (trailB[i] > mxB) mxB = trailB[i];
+    }
+    gainA = TRAIL_PEAK / mxA; gainB = TRAIL_PEAK / mxB;
+    for (i = 0; i < n; i++) { trailA[i] *= gainA; trailB[i] *= gainB; }
+    trailPeakNow = TRAIL_PEAK;
+    toneTrail(1.0);
+    pushTrail();
+  }
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 300, moteSprite = null, powSprite = null;
+  function makeSprites() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,250,240,1)");
+    rg.addColorStop(0.20, "rgba(250,232,204,0.90)");
+    rg.addColorStop(0.45, "rgba(220,200,170,0.36)");
+    rg.addColorStop(0.75, "rgba(180,170,150,0.09)");
+    rg.addColorStop(1.0, "rgba(160,150,130,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+    var c2 = document.createElement("canvas"); c2.width = 32; c2.height = 32;
+    var g2 = c2.getContext("2d");
+    var rg2 = g2.createRadialGradient(16, 16, 0, 16, 16, 16);
+    rg2.addColorStop(0.0, "rgba(255,240,214,1)");
+    rg2.addColorStop(0.30, "rgba(255,226,186,0.70)");
+    rg2.addColorStop(0.70, "rgba(220,190,150,0.16)");
+    rg2.addColorStop(1.0, "rgba(200,170,130,0)");
+    g2.fillStyle = rg2; g2.fillRect(0, 0, 32, 32);
+    powSprite = c2;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(7717);
+    for (var i = 0; i < NMOTE; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng() };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      var fx = (hash2(i * 1.7, t * 0.35) - 0.5) * 4 - 1.1;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.35) - 0.5) * 4 - 2.0;
+      var kk = min(1, dt * 2.0);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = p.b * (0.85 + 0.15 * sin(p.ph)) * boost * 0.55;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------ resonant powder on the beam
+  var POWDER = [], NPOW = 780;
+  (function () {
+    var rng = mulberry32(7729);
+    for (var i = 0; i < NPOW; i++) {
+      var u;
+      for (var tries = 0; tries < 40; tries++) {
+        u = rng() * 2 - 1;
+        var ps = cos(0.5 * PI * u); ps = ps * ps;
+        if (rng() < 0.22 + 0.78 * pow(ps, 1.1)) break;
+      }
+      var cls = rng();
+      var sig = cls < 0.70 ? 0.022 : (cls < 0.90 ? 0.060 : 0.150);
+      // Box–Muller
+      var g1 = (rng() + rng() + rng() + rng() - 2.0) * 1.732;
+      POWDER.push({ x: u * BH, off: g1 * sig, b: 0.25 + 0.75 * pow(rng(), 1.4), ph: rng() * TAU, sp: 0.8 + 1.8 * rng(), sz: 0.8 + 1.8 * rng() });
+    }
+  })();
+  function drawPowder(ss, sa) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var ss2 = ss * ss, sa2 = sa * sa;
+    for (var i = 0; i < NPOW; i++) {
+      var p = POWDER[i];
+      var u = p.x / BH;
+      var ps = cos(0.5 * PI * u); ps = ps * ps;
+      var pa = (u * (1 - u * u) * (1 - u * u)) / 0.2566;
+      var y = YB + beamDefl(p.x, ss, sa) + p.off + 0.010 * sin(simT * p.sp + p.ph);
+      var sx = projX(p.x, y, 0), sy = projY(p.x, y, 0);
+      var strain = 1.0 + 1.2 * (ss2 * ps * ps + sa2 * pa * pa);
+      var a = p.b * strain * (0.72 + 0.28 * sin(simT * p.sp * 1.3 + p.ph)) * 0.62 * beamWin(p.x);
+      if (a < 0.02) continue;
+      var s = p.sz * 1.7;
+      ctx.globalAlpha = min(1, a);
+      ctx.drawImage(powSprite, sx - s, sy - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------ the beam, strings, bobs
+  function beamPath(off, ss, sa, n) {
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+      var x = -BH + (2 * BH) * i / (n - 1);
+      var y = YB + beamDefl(x, ss, sa) + off;
+      pts.push([projX(x, y, 0), projY(x, y, 0)]);
+    }
+    return pts;
+  }
+  function strokePts(pts, style, lw) {
+    ctx.strokeStyle = style; ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+  }
+  function winGrad(x0, x1, col, alpha) {
+    var g = ctx.createLinearGradient(x0, 0, x1, 0);
+    var ks = [0, 0.10, 0.20, 0.5, 0.80, 0.90, 1.0];
+    var ws = [0, 0.45, 0.88, 1.0, 0.88, 0.45, 0];
+    for (var i = 0; i < ks.length; i++) {
+      g.addColorStop(ks[i], "rgba(" + col + "," + (alpha * ws[i]).toFixed(3) + ")");
+    }
+    return g;
+  }
+  function drawBeam(ss, sa) {
+    var N = 96;
+    var xs0 = -BH, xs1 = BH;
+    var sxL = projX(xs0, YB, 0), sxR = projX(xs1, YB, 0);
+    var ptsC = beamPath(0, ss, sa, N);
+    ctx.globalCompositeOperation = "lighter";
+    // glow passes (the ribbon is ±BEAM_H = ±0.030 world ≈ ±7.7 stage units)
+    strokePts(ptsC, winGrad(sxL, sxR, "150,172,230", 0.050), 46);
+    strokePts(ptsC, winGrad(sxL, sxR, "176,196,244", 0.11), 17);
+    strokePts(ptsC, winGrad(sxL, sxR, "200,214,250", 0.30), 11.0);
+    strokePts(ptsC, winGrad(sxL, sxR, "238,244,255", 0.62), 4.2);
+    strokePts(ptsC, winGrad(sxL, sxR, "255,246,232", 0.95), 1.6);
+    // the two ribbon edges, lit by the twist field (9-stop gradients)
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      var ptsE = beamPath(sgn * BEAM_H, ss, sa, N);
+      var g = ctx.createLinearGradient(sxL, 0, sxR, 0);
+      for (var i = 0; i <= 10; i++) {
+        var f = i / 10;
+        var x = -BH + 2 * BH * f;
+        var tw = beamTwistAt(x, sa);
+        var lit = 0.72 + 0.55 * sgn * tw; if (lit < 0.12) lit = 0.12; if (lit > 1.5) lit = 1.5;
+        var a = 0.42 * lit * beamWin(x);
+        g.addColorStop(f, "rgba(190,208,248," + a.toFixed(3) + ")");
+      }
+      strokePts(ptsE, g, 1.35);
+    }
+  }
+
+  function bobPos(m, th) {
+    var xp = (m === 0) ? -XP : XP;
+    var ypiv = YB + beamDefl(xp, (thA + thB) / (2 * AMP), (thA - thB) / (2 * AMP));
+    return { xp: xp, ypiv: ypiv, xb: xp + LP * sin(th), yb: ypiv - LP * cos(th) };
+  }
+
+  function drawStringsAndBobs(ss) {
+    ctx.globalCompositeOperation = "lighter";
+    for (var m = 0; m < 2; m++) {
+      var th = (m === 0) ? thA : thB;
+      var bp = bobPos(m, th);
+      var sx0 = projX(bp.xp, bp.ypiv, 0), sy0 = projY(bp.xp, bp.ypiv, 0);
+      var sx1 = projX(bp.xb, bp.yb, 0), sy1 = projY(bp.xb, bp.yb, 0);
+      var zc = projD(bp.xb, bp.yb, 0);
+      var rpx = RBOB * (FOCAL / zc);
+      // string
+      strokePts([[sx0, sy0], [sx1, sy1]], "rgba(214,224,250,0.09)", 5.0);
+      strokePts([[sx0, sy0], [sx1, sy1]], "rgba(244,241,234,0.78)", 1.05);
+      // anchor knot on the beam
+      var kg = ctx.createRadialGradient(sx0, sy0, 0, sx0, sy0, 9);
+      kg.addColorStop(0, "rgba(255,246,230,0.85)"); kg.addColorStop(0.4, "rgba(220,226,246,0.30)"); kg.addColorStop(1, "rgba(180,200,240,0)");
+      ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(sx0, sy0, 9, 0, TAU); ctx.fill();
+      // the bob
+      var col = (m === 0) ? GC : AC;
+      var cstr = function (f, a) { return "rgba(" + Math.round(255 * min(1, col[0] * f)) + "," + Math.round(255 * min(1, col[1] * f)) + "," + Math.round(255 * min(1, col[2] * f)) + "," + a.toFixed(3) + ")"; };
+      // outer glow
+      var g0 = ctx.createRadialGradient(sx1, sy1, rpx * 0.85, sx1, sy1, rpx * 2.6);
+      g0.addColorStop(0, cstr(1.0, 0.34)); g0.addColorStop(0.35, cstr(0.9, 0.12)); g0.addColorStop(1, cstr(0.8, 0));
+      ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(sx1, sy1, rpx * 2.6, 0, TAU); ctx.fill();
+      // sphere body
+      var gb = ctx.createRadialGradient(sx1 - 0.34 * rpx, sy1 - 0.38 * rpx, rpx * 0.05, sx1, sy1, rpx * 1.02);
+      gb.addColorStop(0.0, cstr(1.55, 0.95));
+      gb.addColorStop(0.22, cstr(1.05, 0.92));
+      gb.addColorStop(0.58, cstr(0.55, 0.92));
+      gb.addColorStop(0.88, cstr(0.24, 0.95));
+      gb.addColorStop(1.0, cstr(0.42, 0.95));
+      ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(sx1, sy1, rpx, 0, TAU); ctx.fill();
+      // rim
+      ctx.strokeStyle = cstr(1.05, 0.55); ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(sx1, sy1, rpx * 0.985, 0, TAU); ctx.stroke();
+      // highlight
+      var gh = ctx.createRadialGradient(sx1 - 0.34 * rpx, sy1 - 0.38 * rpx, 0, sx1 - 0.34 * rpx, sy1 - 0.38 * rpx, rpx * 0.30);
+      gh.addColorStop(0, "rgba(255,252,244,0.95)"); gh.addColorStop(0.5, "rgba(255,250,238,0.35)"); gh.addColorStop(1, "rgba(255,250,238,0)");
+      ctx.fillStyle = gh; ctx.beginPath(); ctx.arc(sx1 - 0.34 * rpx, sy1 - 0.38 * rpx, rpx * 0.30, 0, TAU); ctx.fill();
+    }
+  }
+
+  // ------------------------------------------------------------ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    if (held === 0) { thA = holdTh; vA = 0; }
+    else if (held === 1) { thB = holdTh; vB = 0; }
+    var w02 = W0 * W0, kap = KAPPA;
+    var nst = max(1, Math.ceil(dt / 0.004)), h = dt / nst;
+    for (var s = 0; s < nst; s++) {
+      var fA = (held === 0) ? 0 : (-w02 * thA - kap * (thA - thB));
+      var fB = (held === 1) ? 0 : (-w02 * thB - kap * (thB - thA));
+      vA += 0.5 * h * fA; vB += 0.5 * h * fB;
+      if (held === 0) vA = 0; if (held === 1) vB = 0;
+      thA += h * vA; thB += h * vB;
+      if (held === 0) thA = holdTh; else if (held === 1) thB = holdTh;
+      fA = (held === 0) ? 0 : (-w02 * thA - kap * (thA - thB));
+      fB = (held === 1) ? 0 : (-w02 * thB - kap * (thB - thA));
+      vA += 0.5 * h * fA; vB += 0.5 * h * fB;
+      if (held === 0) vA = 0; if (held === 1) vB = 0;
+    }
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+  }
+
+  // ------------------------------------------------------------ render
+  var simMs = 0, renderMs = 0;
+  function render() {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bgCv, 0, 0);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(trailCv, 0, 0, cw, chh);
+    // a soft aura: the same exposure down-sampled to a tiny canvas and spread back over the sheet
+    glctx.globalCompositeOperation = "source-over";
+    glctx.clearRect(0, 0, 113, 150);
+    glctx.drawImage(trailCv, 0, 0, 113, 150);
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(glowCv, 0, 0, cw, chh);
+    ctx.globalAlpha = 1;
+
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+
+    var ss = (thA + thB) / (2 * AMP), sa = (thA - thB) / (2 * AMP);
+    drawBeam(ss, sa);
+    drawPowder(ss, sa);
+    drawStringsAndBobs(ss);
+
+    if (ptr.down && held >= 0) {
+      var hr = 46.0;
+      var hx = handX, hy = handY;
+      var hg = ctx.createRadialGradient(hx, hy, hr * 0.10, hx, hy, hr);
+      hg.addColorStop(0.0, "rgba(246,244,236,0.120)");
+      hg.addColorStop(0.55, "rgba(232,226,214,0.045)");
+      hg.addColorStop(0.85, "rgba(224,220,210,0.018)");
+      hg.addColorStop(1.0, "rgba(214,210,200,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(238,240,246,0.20)"; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(hx, hy, hr * 0.9, 0, TAU); ctx.stroke();
+    }
+    if (flash > 0.01) {
+      ctx.fillStyle = "rgba(230,236,255," + (0.14 * flash).toFixed(3) + ")";
+      ctx.fillRect(0, 0, UW, UH);
+    }
+    drawMotes();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_p0) renderMs += (_p1 - _p0 - renderMs) * 0.08;
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var panA = null, panB = null;
+    var vA1 = null, vA2 = null, gA1 = null, gA2 = null;
+    var vB1 = null, vB2 = null, gB1 = null, gB2 = null;
+    var beamOsc = null, beamGain = null, twistSrc = null, twistFilt = null, twistGain = null;
+    var FV = 220.0;
+
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+      function mkPan(x) {
+        if (ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = x; p.connect(master); return p; }
+        return master;
+      }
+      panA = mkPan(-0.42); panB = mkPan(0.42);
+
+      vA1 = ac.createOscillator(); vA1.type = "sine"; vA1.frequency.value = FV;
+      gA1 = ac.createGain(); gA1.gain.value = 0.0; vA1.connect(gA1); gA1.connect(panA); vA1.start();
+      vA2 = ac.createOscillator(); vA2.type = "sine"; vA2.frequency.value = FV * 2;
+      gA2 = ac.createGain(); gA2.gain.value = 0.0; vA2.connect(gA2); gA2.connect(panA); vA2.start();
+
+      vB1 = ac.createOscillator(); vB1.type = "sine"; vB1.frequency.value = FV;
+      gB1 = ac.createGain(); gB1.gain.value = 0.0; vB1.connect(gB1); gB1.connect(panB); vB1.start();
+      vB2 = ac.createOscillator(); vB2.type = "sine"; vB2.frequency.value = FV * 2;
+      gB2 = ac.createGain(); gB2.gain.value = 0.0; vB2.connect(gB2); gB2.connect(panB); vB2.start();
+
+      // the beam: a low hum for the bend, a breath of noise for the twist
+      beamOsc = ac.createOscillator(); beamOsc.type = "sine"; beamOsc.frequency.value = FV / 4;
+      beamGain = ac.createGain(); beamGain.gain.value = 0.0; beamOsc.connect(beamGain); beamGain.connect(master); beamOsc.start();
+      twistSrc = ac.createBufferSource(); twistSrc.buffer = noiseBuf; twistSrc.loop = true;
+      twistFilt = ac.createBiquadFilter(); twistFilt.type = "bandpass"; twistFilt.frequency.value = 420; twistFilt.Q.value = 1.1;
+      twistGain = ac.createGain(); twistGain.gain.value = 0.0;
+      twistSrc.connect(twistFilt); twistFilt.connect(twistGain); twistGain.connect(master); twistSrc.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var ax = min(1.4, abs(thA) / AMP), bx = min(1.4, abs(thB) / AMP);
+      var ss = (thA + thB) / (2 * AMP), sa = (thA - thB) / (2 * AMP);
+      gA1.gain.setTargetAtTime(0.030 + 0.13 * ax, t, 0.12);
+      gA2.gain.setTargetAtTime(0.006 + 0.020 * ax, t, 0.12);
+      gB1.gain.setTargetAtTime(0.030 + 0.13 * bx, t, 0.12);
+      gB2.gain.setTargetAtTime(0.006 + 0.020 * bx, t, 0.12);
+      // a held bob is silent and still; the voice follows the angle
+      beamGain.gain.setTargetAtTime(0.010 + 0.060 * min(1.5, abs(ss)), t, 0.10);
+      twistFilt.frequency.setTargetAtTime(360 + 220 * (0.5 + 0.5 * sin(simT * 0.11)), t, 0.5);
+      twistGain.gain.setTargetAtTime(0.004 + 0.050 * min(1.5, abs(sa)), t, 0.10);
+    }
+    function ping(freqs, amps, durs, tt) {
+      if (!on || !ac) return;
+      var t0 = tt === undefined ? ac.currentTime : tt;
+      for (var i = 0; i < freqs.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(freqs[i], t0);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(amps[i], t0 + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + durs[i]);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + durs[i] + 0.02);
+      }
+    }
+    function noiseBurst(f0, f1, amp, dur) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.3;
+      var f = ac.createBiquadFilter(); f.type = "bandpass";
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, dur + 0.1);
+    }
+    function strikeTone(strength) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var f0 = FV;
+      var amp = 0.05 + 0.11 * min(1, strength);
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(f0 * 1.5, t);
+      o.frequency.exponentialRampToValueAtTime(f0, t + 0.10);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.9);
+      ping([f0 * 2, f0 * 3], [amp * 0.40, amp * 0.22], [0.55, 0.40]);
+      noiseBurst(1400, 500, 0.035 + 0.03 * min(1, strength), 0.16);
+    }
+    function pressTone() {
+      if (!on || !ac) return;
+      ping([FV, FV * 2], [0.022, 0.008], [0.30, 0.22]);
+      noiseBurst(700, 1100, 0.015, 0.12);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      ping([FV * 0.75], [0.014], [0.25]);
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1200 + Math.random() * 1400; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.012 * amount + 0.003, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function newPlate() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(120, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.10, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, pressTone: pressTone, liftTone: liftTone, brush: brush, strikeTone: strikeTone, newPlate: newPlate };
+  })();
+
+  // ============================================================ layout & loop
+  function buildBackground() {
+    bgCv.width = cw; bgCv.height = chh;
+    var g = bgCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    var lg = g.createLinearGradient(0, 0, 0, chh);
+    lg.addColorStop(0, "rgb(7,10,20)");
+    lg.addColorStop(0.55, "rgb(5,7,14)");
+    lg.addColorStop(1, "rgb(3,4,9)");
+    g.fillStyle = lg; g.fillRect(0, 0, cw, chh);
+    var rg = g.createRadialGradient(cw * 0.5, chh * 0.56, 0, cw * 0.5, chh * 0.56, max(cw, chh) * 0.62);
+    rg.addColorStop(0, "rgba(16,22,38,0.22)");
+    rg.addColorStop(0.55, "rgba(8,11,20,0.08)");
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, cw, chh);
+    var vg = g.createRadialGradient(cw * 0.5, chh * 0.5, min(cw, chh) * 0.30, cw * 0.5, chh * 0.5, max(cw, chh) * 0.80);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(0.60, "rgba(0,0,0,0.20)");
+    vg.addColorStop(1, "rgba(0,0,0,0.55)");
+    g.fillStyle = vg; g.fillRect(0, 0, cw, chh);
+  }
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; Hh = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(20, Math.round(W * DPR)); chh = Math.max(20, Math.round(Hh * DPR));
+    canvas.width = cw; canvas.height = chh;
+    buildBackground();
+    render();
+  }
+
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16;
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) simMs += (_t1 - _t0 - simMs) * 0.08;
+    // the long exposure: add this frame's light (swept from the last angle), fade the old
+    addExposurePair(prevA, prevB, thA, thB, dt);
+    prevA = thA; prevB = thB;
+    toneTrail(exp(-dt / TRAIL_TAU));
+    pushTrail();
+    render();
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function rayDir(ux, uy) {
+    var xs = (ux - UW * 0.5) / FOCAL;
+    var ys = (UH * 0.5 - YOFF - uy) / FOCAL;
+    return [FWD[0] + xs * RGT[0] + ys * UPV[0], FWD[1] + xs * RGT[1] + ys * UPV[1], FWD[2] + xs * RGT[2] + ys * UPV[2]];
+  }
+  function worldOnZ0(ux, uy) {
+    var d = rayDir(ux, uy);
+    var t = (0 - EYE[2]) / d[2];
+    return { x: EYE[0] + t * d[0], y: EYE[1] + t * d[1], t: t };
+  }
+  function bobStage(m) {
+    var th = (m === 0) ? thA : thB;
+    var bp = bobPos(m, th);
+    return { x: projX(bp.xb, bp.yb, 0), y: projY(bp.xb, bp.yb, 0), zc: projD(bp.xb, bp.yb, 0), bp: bp };
+  }
+  function hitBob(ux, uy) {
+    var best = -1, bd = 1e18;
+    for (var m = 0; m < 2; m++) {
+      var bs = bobStage(m);
+      var rr = RBOB * (FOCAL / bs.zc);
+      var d = hypot(ux - bs.x, uy - bs.y);
+      if (d < rr + 30 && d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0; ptr.downT = simT; ptr.x = x; ptr.y = y;
+    handX = x; handY = y;
+    var m = hitBob(x, y);
+    ptr.onBob = m;
+    if (m >= 0) {
+      held = m; holdTh = (m === 0) ? thA : thB;
+      if (m === 0) vA = 0; else vB = 0;
+      Sound.pressTone();
+    }
+    hideHint();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    ptr.x = x; ptr.y = y;
+    handX = x; handY = y;
+    if (ptr.moved > 10) ptr.drag = true;
+    if (held >= 0) {
+      var bp = bobPos(held, 0);
+      var wp = worldOnZ0(x, y);
+      var ang = atan2(wp.x - bp.xp, bp.ypiv - wp.y);
+      if (ang > MAX_PULL) ang = MAX_PULL; if (ang < -MAX_PULL) ang = -MAX_PULL;
+      holdTh = ang;
+      Sound.brush(min(1, sqrt(dx * dx + dy * dy) / 12));
+    }
+  }
+  function doStrike(s, xw) {
+    if (s < -1) s = -1; if (s > 1) s = 1;
+    var phi = (PI / 4) * (s + 1);
+    var dvA = TAP_S * cos(phi), dvB = TAP_S * sin(phi);
+    vA += dvA; vB += dvB;
+    taps++;
+    lastStrike = { s: s, phi: phi, dvA: dvA, dvB: dvB, xw: xw };
+    flash = max(flash, 0.8);
+    for (var i = 0; i < MOTES.length; i++) {
+      var pt = MOTES[i];
+      var dx = pt.x - handX, dy = pt.y - handY;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 330) {
+        var f = (1 - d / 330);
+        var sp = (60 + 220 * hash2(i * 2.7 + 1.3, taps * 1.7)) * f;
+        pt.vx += dx / d * sp; pt.vy += dy / d * sp;
+      }
+    }
+    capEnergy();
+    Sound.strikeTone(1.0);
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 12) && (simT - ptr.downT < 0.45);
+    var m = ptr.onBob;
+    ptr.down = false; ptr.drag = false;
+    if (held >= 0) {
+      // let go: the bob stays at that angle and starts from rest
+      if (held === 0) { thA = holdTh; vA = 0; } else { thB = holdTh; vB = 0; }
+      held = -1;
+    }
+    if (wasTap) {
+      var s;
+      if (m >= 0) s = (m === 0) ? -1 : +1;
+      else {
+        var wp = worldOnZ0(ptr.x, ptr.y);
+        s = wp.x / XP;
+        if (s < -1) s = -1; if (s > 1) s = 1;
+      }
+      doStrike(s, (m >= 0) ? ((m === 0) ? -XP : XP) : s * XP);
+    } else {
+      Sound.liftTone();
+    }
+    ptr.onBob = -1;
+  }
+
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("lostpointercapture", function () { if (ptr.down) { ptr.id = -1; pointerUpAt(); } });
+  window.addEventListener("pointerup", function () { if (ptr.down) { ptr.id = -1; pointerUpAt(); } });
+
+  // ============================================================ BEAM slider (beat period T)
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function stopLabel() { return "T " + T_STOPS[stopIdx].toFixed(1) + " s"; }
+  function syncAxis() {
+    if (!knob) return;
+    var f = stopIdx / (T_STOPS.length - 1);
+    knob.style.left = (f * 100).toFixed(1) + "%";
+    axisVal.textContent = stopLabel();
+    axis.setAttribute("aria-valuenow", String(stopIdx));
+  }
+  function setStop(i) {
+    i = max(0, min(T_STOPS.length - 1, Math.round(i)));
+    if (i === stopIdx) return;
+    stopIdx = i;
+    WA = omegaOf(T_STOPS[stopIdx]);
+    KAPPA = kappaOf(T_STOPS[stopIdx]);
+    WBAR = (W0 + WA) / 2;
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = max(0, min(1, (e.clientX - r.left) / r.width));
+    setStop(Math.round(f * (T_STOPS.length - 1)));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("lostpointercapture", function () { axisDrag = false; });
+  window.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = stopIdx;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 1;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 1;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = T_STOPS.length - 1;
+    else return;
+    e.preventDefault();
+    setStop(v);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPlate);
+  btnSave.addEventListener("click", saveImage);
+
+  function newPlate() {
+    stopIdx = STOP_DEF;
+    WA = omegaOf(T_STOPS[stopIdx]); KAPPA = kappaOf(T_STOPS[stopIdx]); WBAR = (W0 + WA) / 2;
+    syncAxis();
+    bootState();
+    prefillTrails();
+    render();
+    Sound.newPlate();
+  }
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-two-pendulums-on-a-shared-beam.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  window.addEventListener("resize", function () { layout(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe / state for checks
+  function lookahead(seconds) {
+    var a = thA, va = vA, b = thB, vb = vB;
+    var kap = KAPPA, w02 = W0 * W0;
+    var h = 0.004, n = Math.round(seconds / h);
+    var mA = 0, mB = 0, tA = 0, tB = 0;
+    for (var s = 0; s < n; s++) {
+      var fA = -w02 * a - kap * (a - b), fB = -w02 * b - kap * (b - a);
+      va += 0.5 * h * fA; vb += 0.5 * h * fB;
+      a += h * va; b += h * vb;
+      fA = -w02 * a - kap * (a - b); fB = -w02 * b - kap * (b - a);
+      va += 0.5 * h * fA; vb += 0.5 * h * fB;
+      if (abs(a) > mA) { mA = abs(a); tA = (s + 1) * h; }
+      if (abs(b) > mB) { mB = abs(b); tB = (s + 1) * h; }
+    }
+    return { maxAbsA: mA, maxAbsB: mB, tMaxA: tA, tMaxB: tB };
+  }
+  function trailMax() {
+    var mx = 0, n = TW * TH;
+    for (var i = 0; i < n; i++) {
+      if (trailA[i] > mx) mx = trailA[i];
+      if (trailB[i] > mx) mx = trailB[i];
+    }
+    return mx;
+  }
+  function trailSum() {
+    var s = 0, n = TW * TH;
+    for (var i = 0; i < n; i++) s += trailA[i] + trailB[i];
+    return s;
+  }
+
+  window.ChiS = {
+    state: function () {
+      return {
+        t: simT, tAbs: T_STILL + simT,
+        thA: thA, vA: vA, thB: thB, vB: vB,
+        kappa: KAPPA, wa: WA, wbar: WBAR,
+        stopIdx: stopIdx, stopT: T_STOPS[stopIdx], stopLabel: stopLabel(),
+        ss: (thA + thB) / (2 * AMP), sa: (thA - thB) / (2 * AMP),
+        held: held, holdTh: holdTh,
+        ptrDown: ptr.down, dragging: ptr.drag, onBob: ptr.onBob,
+        taps: taps, flash: flash, lastStrike: lastStrike,
+        energy: energy(), modals: modals(),
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        frameMs: frameMs, simMs: simMs, renderMs: renderMs, raf: !!raf,
+        moteCount: MOTES.length, cw: cw, ch: chh, DPR: DPR, W: W, H: Hh,
+        trailPeak: trailPeakNow, trailMax: trailMax(), gainA: gainA, gainB: gainB
+      };
+    },
+    analytic: function (tAbs, T) { return analyticAt(tAbs === undefined ? T_STILL : tAbs, T); },
+    normalFreqs: function () {
+      return { lo: W0, hi: sqrt(W0 * W0 + 2 * KAPPA), beat: TAU / (sqrt(W0 * W0 + 2 * KAPPA) - W0) };
+    },
+    screen: function (x, y, z) { return { x: projX(x, y, z), y: projY(x, y, z), d: projD(x, y, z) }; },
+    bobScreen: function (m) { var b = bobStage(m); return { x: b.x, y: b.y, r: RBOB * (FOCAL / b.zc), zc: b.zc }; },
+    rayDir: function (ux, uy) { return rayDir(ux, uy); },
+    worldOnZ0: function (ux, uy) { return worldOnZ0(ux, uy); },
+    geom: function () {
+      return { UW: UW, UH: UH, FOCAL: FOCAL, YOFF: YOFF, EYE: EYE, TGT: TGT, FWD: FWD, RGT: RGT, UPV: UPV,
+        AMP: AMP, LP: LP, XP: XP, YB: YB, BH: BH, RBOB: RBOB, W0: W0, T_STOPS: T_STOPS, STOP_DEF: STOP_DEF,
+        T_STILL: T_STILL, DEFL_S: DEFL_S, DEFL_A: DEFL_A, BEAM_H: BEAM_H, MAX_PULL: MAX_PULL, TAP_S: TAP_S, E0: E0, E_CAP: E_CAP,
+        TW: TW, TH: TH, TRAIL_TAU: TRAIL_TAU, TRAIL_PEAK: TRAIL_PEAK, STR_W: STR_W, BOB_W: BOB_W, NS_STR: NS_STR };
+    },
+    mote: function (i) { var p = MOTES[i]; return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy) } : null; },
+    lookahead: lookahead,
+    reset: newPlate,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setStop: setStop,
+    getStop: function () { return stopIdx; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    strike: function (s) { doStrike(s, s * XP); },
+    trailMax: trailMax,
+    trailSum: trailSum,
+    ringProbe: function (m, rFrac, n) {
+      var xp = (m === 0) ? -XP : XP, out = [];
+      for (var k = 0; k < n; k++) {
+        var th = -AMP + 2 * AMP * (k + 0.5) / n;
+        var wx = xp + rFrac * LP * sin(th), wy = YB - rFrac * LP * cos(th);
+        var px = projX(wx, wy, 0) / UW * TW - 0.5, py = projY(wx, wy, 0) / UH * TH - 0.5;
+        var ix = floor(px), iy = floor(py), fx = px - ix, fy = py - iy;
+        var v = 0;
+        if (ix >= 0 && ix < TW - 1 && iy >= 0 && iy < TH - 1) {
+          var kk = iy * TW + ix, arr = (m === 0) ? trailA : trailB;
+          v = arr[kk] * (1 - fx) * (1 - fy) + arr[kk + 1] * fx * (1 - fy) + arr[kk + TW] * (1 - fx) * fy + arr[kk + TW + 1] * fx * fy;
+        }
+        out.push(v);
+      }
+      return out;
+    },
+    prefill: function () { prefillTrails(); pushTrail(); }
+  };
+
+  // ============================================================ boot
+  bootState();
+  makeSprites();
+  initMotes();
+  syncAxis();
+  layout();
+  prefillTrails();
+  render();
+  start();
+})();
+</script>
+</body>
+</html>

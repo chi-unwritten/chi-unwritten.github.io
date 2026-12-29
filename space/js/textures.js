@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Seventy-six works in space", 88, 356);
+  ctx.fillText("Seventy-seven works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("일흔여섯 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("일흔일곱 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -381,6 +381,7 @@ function titleWallTexture() {
     ["74", "Where Two Resonant Rings Meet", "두 겹의 울림테가 만나는 자리"],
     ["75", "Knots of Three Strings", "세 현의 매듭"],
     ["76", "Across the Column of Air", "공기 기둥을 건너는 울림"],
+    ["77", "Two Pendulums on a Shared Beam", "같은 들보에 매달린 두 추"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
