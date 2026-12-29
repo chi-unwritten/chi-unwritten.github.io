@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Seventy-five works in space", 88, 356);
+  ctx.fillText("Seventy-six works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("일흔다섯 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("일흔여섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -380,6 +380,7 @@ function titleWallTexture() {
     ["73", "Standing Waves on a Breathing Plate", "숨 쉬는 판 위의 정상파"],
     ["74", "Where Two Resonant Rings Meet", "두 겹의 울림테가 만나는 자리"],
     ["75", "Knots of Three Strings", "세 현의 매듭"],
+    ["76", "Across the Column of Air", "공기 기둥을 건너는 울림"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -402,10 +403,10 @@ function titleWallTexture() {
 
   ctx.fillStyle = soft;
   ctx.font = `400 20px ${SANS}`;
-  spaced(ctx, "CODE, TRACES, AND TIME", 88, 1258, 3.4);
+  spaced(ctx, "CODE, TRACES, AND TIME", 88, 1269, 3.4);
   ctx.textAlign = "right";
   ctx.font = `400 22px ${SANS}`;
-  spaced(ctx, "@chi.unwritten", 936, 1258, 1.4, "right");
+  spaced(ctx, "@chi.unwritten", 936, 1269, 1.4, "right");
   ctx.textAlign = "left";
 
   const tex = new THREE.CanvasTexture(c);
