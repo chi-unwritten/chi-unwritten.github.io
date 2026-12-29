@@ -4689,6 +4689,321 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 72 wall painting */
+// The side walls of room LXXVIII are painted by a shader from the field of work 72. Re-laid for the wide wall
+// (1807 x 800 working pixels), two circular arcs stand facing each other in the dark: the left mirror with radius
+// 1800 px, vertex (300, 400) — x = 300 + 1800 - sqrt(1800^2 - (y - 400)^2) — and the right mirror with radius
+// 1200 px, vertex (1400, 450) — x = 1400 - 1200 + sqrt(1200^2 - (y - 450)^2) — 1.5 times more bent. Their waists
+// sit 50 px apart across a lens-shaped cavity 1100 px wide: g1 = 1 - 1100/1800 = 0.389, g2 = 1 - 1100/1200 = 0.083,
+// g1g2 = 0.032, a stable resonator; focal lengths 900 and 600 px. From just below the bottom edge, centred on
+// (940, 860), 81 rays 170 px wide set out side by side at 14 deg above the horizon toward the left; each advances
+// 2.0 px a step for 6000 steps, turns on an arc by d' = d - 2(d.n)n (normal of the left mirror (1, -dxL/dy), of the
+// right (-1, dxR/dy), pointing into the cavity) and keeps 88% of its light at every reflection (0.88^b), stopping
+// after 9 reflections — 81 x 9 = 729 impacts, as in the still plate. The entering beam fades in over its first
+// 520 px. Light leaving the left mirror (odd b) is azure, leaving the right (even b > 0) gold, the entering beam
+// pearl. Every sample is splatted bilinearly into three density plates and the total density, and into the complex
+// amplitude e^{i(kL + pi b)} (k = 2pi/64 px). The plates are blurred at half the wall's pixel resolution
+// (904 x 400) — core 1.1, halo 4 and 14 px (0.55, 2.0, 7.0 at half resolution), complex 7 px — and packed into
+// three RGBA maps, and the impact energy along y (800 bins, blurred 12 px, 96th percentile, 0.30 + 0.70 E) into a
+// 800 x 1 mirror map. The wall shader (warpedMirrorWallMaterial) turns them into light:
+//   map 1 — R gold core dnG/nref (÷4.5), G gold halo 4 px (÷1.6), B gold halo 14 px (÷2.2), A azure core (÷4.5)
+//   map 2 — R azure halo 4 px (÷1.6), G azure halo 14 px (÷2.2), B pearl core (÷1.3), A pearl halo 4 px (÷1.6)
+//   map 3 — R all three together, core density (÷4.5), G interference min(|A|/aref, 1.5)^1.5 (÷1.5), B pearl halo 14 px (÷2.2)
+// nref is the 97th percentile of the blurred total core density (1.572), aref the 99.5th percentile of |A| (1.530).
+// Preview of the wall shader: mean luminance 0.170 (plate 0.143), mean RGB 0.169 · 0.168 · 0.186 (plate 0.140 · 0.141 · 0.177).
+
+function warpedMirrorFieldTextures() {
+  const W = 1807, H = 800, TW = 904, TH = 400, S = 0.5;
+  const LMX = 300, LMY = 400, LMR = 1800, RMX = 1400, RMY = 450, RMR = 1200;
+  const APX = 940, APY = 860, ANG = 14 * Math.PI / 180, BW = 170, NR = 81, MAXB = 9, DECAY = 0.88, FADE = 520;
+  const LAMBDA = 64, K0 = 2 * Math.PI / LAMBDA, N1 = TW * TH;
+  const dn = new Float32Array(N1), re = new Float32Array(N1), im = new Float32Array(N1);
+  const dn0 = new Float32Array(N1), dnC = new Float32Array(N1), dnG = new Float32Array(N1);
+  let rs = 72041229;
+  const rnd = () => ((rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const rb = new Float32Array(NR);
+  for (let r = 0; r < NR; r++) rb[r] = 0.55 + 0.45 * Math.pow(rnd(), 1.4);
+
+  function xL(y) { const s = LMR * LMR - (y - LMY) * (y - LMY); return [LMX + LMR - Math.sqrt(Math.max(s, 0)), s > 0]; }
+  function xR(y) { const s = RMR * RMR - (y - RMY) * (y - RMY); return [RMX - RMR + Math.sqrt(Math.max(s, 0)), s > 0]; }
+  function dxL(y) { return (y - LMY) / Math.sqrt(Math.max(LMR * LMR - (y - LMY) * (y - LMY), 1e-9)); }
+  function dxR(y) { return -(y - RMY) / Math.sqrt(Math.max(RMR * RMR - (y - RMY) * (y - RMY), 1e-9)); }
+
+  function splat(x, y, w, ph, which) {
+    const px = x * S - 0.5, py = y * S - 0.5;
+    if (px < 0 || px >= TW - 1 || py < 0 || py >= TH - 1) return;
+    const ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy, i00 = iy * TW + ix, i01 = i00 + TW;
+    const w00 = (1 - fx) * (1 - fy) * w, w10 = fx * (1 - fy) * w, w01 = (1 - fx) * fy * w, w11 = fx * fy * w;
+    dn[i00] += w00; dn[i00 + 1] += w10; dn[i01] += w01; dn[i01 + 1] += w11;
+    const c = Math.cos(ph) * w, si = Math.sin(ph) * w, c00 = (1 - fx) * (1 - fy) * c, c10 = fx * (1 - fy) * c, c01 = (1 - fx) * fy * c, c11 = fx * fy * c;
+    re[i00] += c00; re[i00 + 1] += c10; re[i01] += c01; re[i01 + 1] += c11;
+    const s00 = (1 - fx) * (1 - fy) * si, s10 = fx * (1 - fy) * si, s01 = (1 - fx) * fy * si, s11 = fx * fy * si;
+    im[i00] += s00; im[i00 + 1] += s10; im[i01] += s01; im[i01 + 1] += s11;
+    const P = which === 0 ? dn0 : which === 1 ? dnC : dnG;
+    P[i00] += w00; P[i00 + 1] += w10; P[i01] += w01; P[i01 + 1] += w11;
+  }
+
+  // trace the 81 rays; the impact energy along y for the glint of each mirror
+  const EL = new Float32Array(H), ER = new Float32Array(H);
+  const tx0 = -Math.cos(ANG), ty0 = -Math.sin(ANG), px = Math.sin(ANG), py = -Math.cos(ANG);
+  for (let r = 0; r < NR; r++) {
+    const off = -BW / 2 + BW * r / (NR - 1);
+    let x = APX + px * off, y = APY + py * off, tx = tx0, ty = ty0, L = 0, b = 0;
+    for (let s = 0; s < 6000; s++) {
+      if (x < -200 || x > W + 200 || y < -200 || y > H + 200) {
+        if (s > 30) break;
+      }
+      const fade = b === 0 ? (() => { const t = Math.min(1, Math.max(0, L / FADE)); return t * t * (3 - 2 * t); })() : 1;
+      const w = rb[r] * Math.pow(DECAY, b) * fade;
+      splat(x, y, w, K0 * L + Math.PI * (b & 1), b === 0 ? 0 : (b & 1) ? 1 : 2);
+      x += 2.0 * tx; y += 2.0 * ty; L += 2.0;
+      const xl = xL(y), xr = xR(y);
+      let hit = false, isL = false;
+      if (xl[1] && x <= xl[0] && y > -20 && y < H + 20) { hit = true; isL = true; }
+      else if (xr[1] && x >= xr[0] && y > -20 && y < H + 20) { hit = true; isL = false; }
+      if (hit) {
+        let nx, ny;
+        if (isL) { nx = 1; ny = -dxL(y); } else { nx = -1; ny = dxR(y); }
+        const nn = Math.sqrt(nx * nx + ny * ny); nx /= nn; ny /= nn;
+        const dot = tx * nx + ty * ny;
+        tx -= 2 * dot * nx; ty -= 2 * dot * ny;
+        x = isL ? xl[0] : xr[0];
+        b += 1;
+        const ww = rb[r] * Math.pow(DECAY, b - 1);
+        const yy = Math.min(H - 1, Math.max(0, y | 0));
+        if (isL) EL[yy] += ww; else ER[yy] += ww;
+        if (b >= MAXB) break;
+      }
+    }
+  }
+
+  // separable gaussian blur on the half-resolution plate
+  function blur(src, sigma) {
+    const rad = Math.max(1, Math.ceil(sigma * 2.6));
+    const ker = new Float32Array(2 * rad + 1);
+    let sum = 0;
+    for (let k = -rad; k <= rad; k++) { const v = Math.exp(-0.5 * k * k / (sigma * sigma)); ker[k + rad] = v; sum += v; }
+    for (let k = 0; k < ker.length; k++) ker[k] /= sum;
+    const tmp = new Float32Array(N1), out = new Float32Array(N1);
+    for (let y = 0; y < TH; y++) {
+      const row = y * TW;
+      for (let x = 0; x < TW; x++) {
+        let acc = 0; const k0 = Math.max(-rad, -x), k1 = Math.min(rad, TW - 1 - x);
+        for (let k = k0; k <= k1; k++) acc += src[row + x + k] * ker[k + rad];
+        tmp[row + x] = acc;
+      }
+    }
+    for (let y = 0; y < TH; y++) {
+      const k0 = Math.max(-rad, -y), k1 = Math.min(rad, TH - 1 - y);
+      for (let x = 0; x < TW; x++) {
+        let acc = 0;
+        for (let k = k0; k <= k1; k++) acc += tmp[(y + k) * TW + x] * ker[k + rad];
+        out[y * TW + x] = acc;
+      }
+    }
+    return out;
+  }
+  function pct(arr, thr, p) {
+    const v = [];
+    for (let i = 0; i < arr.length; i++) if (arr[i] > thr) v.push(arr[i]);
+    if (!v.length) return 1;
+    v.sort((a, b) => a - b);
+    return v[Math.min(v.length - 1, Math.floor(p * v.length))];
+  }
+  function blur1(a, sigma) {
+    const rad = Math.ceil(sigma * 2.6), ker = new Float32Array(2 * rad + 1);
+    let sum = 0;
+    for (let k = -rad; k <= rad; k++) { const v = Math.exp(-0.5 * k * k / (sigma * sigma)); ker[k + rad] = v; sum += v; }
+    const out = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) {
+      let acc = 0; const k0 = Math.max(-rad, -i), k1 = Math.min(rad, a.length - 1 - i);
+      for (let k = k0; k <= k1; k++) acc += a[i + k] * ker[k + rad] / sum;
+      out[i] = acc;
+    }
+    return out;
+  }
+
+  const dGc = blur(dnG, 0.55), dGh = blur(dnG, 2.0), dGw = blur(dnG, 7.0);
+  const dCc = blur(dnC, 0.55), dCh = blur(dnC, 2.0), dCw = blur(dnC, 7.0);
+  const d0c = blur(dn0, 0.55), d0h = blur(dn0, 2.0), d0w = blur(dn0, 7.0);
+  const dTc = blur(dn, 0.55);
+  const nref = pct(dTc, 0.01, 0.97);
+  const reS = blur(re, 3.5), imS = blur(im, 3.5);
+  const amp = new Float32Array(N1);
+  for (let i = 0; i < N1; i++) amp[i] = Math.sqrt(reS[i] * reS[i] + imS[i] * imS[i]);
+  const aref = pct(amp, 1e-4, 0.995);
+  const fr = new Float32Array(N1);
+  for (let i = 0; i < N1; i++) { const v = Math.min(amp[i] / aref, 1.5); fr[i] = Math.pow(v, 1.5); }
+
+  // mirror glint energy along y: blur 12 px, normalise by the 96th percentile, 0.30 + 0.70 E (clipped 1.4)
+  function normE(e) {
+    const b = blur1(e, 12.0);
+    const ref = pct(b, 1e-6, 0.96);
+    for (let i = 0; i < H; i++) b[i] = Math.min(1.4, Math.max(0, b[i] / ref));
+    return b;
+  }
+  const eL = normE(EL), eR = normE(ER);
+
+  // pack the three RGBA maps (row 0 of the data = bottom of the wall, v = 0)
+  const data1 = new Uint8Array(N1 * 4), data2 = new Uint8Array(N1 * 4), data3 = new Uint8Array(N1 * 4);
+  const mir = new Uint8Array(H * 4);
+  for (let y = 0; y < H; y++) { mir[y * 4] = 255 * Math.min(1, eL[y] / 1.4); mir[y * 4 + 1] = 255 * Math.min(1, eR[y] / 1.4); mir[y * 4 + 3] = 255; }
+  for (let y = 0; y < TH; y++) {
+    const ty = TH - 1 - y;
+    for (let x = 0; x < TW; x++) {
+      const i = y * TW + x, o = (ty * TW + x) * 4;
+      const dG = dGc[i] / nref, hG = dGh[i] / nref, wG = dGw[i] / nref, dC = dCc[i] / nref;
+      const hC = dCh[i] / nref, wC = dCw[i] / nref, dP = d0c[i] / nref, hP = d0h[i] / nref;
+      const dT = dTc[i] / nref, wP = d0w[i] / nref;
+      data1[o] = 255 * Math.min(1, dG / 4.5); data1[o + 1] = 255 * Math.min(1, hG / 1.6);
+      data1[o + 2] = 255 * Math.min(1, wG / 2.2); data1[o + 3] = 255 * Math.min(1, dC / 4.5);
+      data2[o] = 255 * Math.min(1, hC / 1.6); data2[o + 1] = 255 * Math.min(1, wC / 2.2);
+      data2[o + 2] = 255 * Math.min(1, dP / 1.3); data2[o + 3] = 255 * Math.min(1, hP / 1.6);
+      data3[o] = 255 * Math.min(1, dT / 4.5); data3[o + 1] = 255 * Math.min(1, fr[i] / 1.5);
+      data3[o + 2] = 255 * Math.min(1, wP / 2.2); data3[o + 3] = 255;
+    }
+  }
+  function dt(data, w, h) {
+    const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+    t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+    t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.generateMipmaps = false; t.needsUpdate = true;
+    return t;
+  }
+  return { tex1: dt(data1, TW, TH), tex2: dt(data2, TW, TH), tex3: dt(data3, TW, TH), texM: dt(mir, H, 1), nref: nref, aref: aref };
+}
+
+function warpedMirrorWallMaterial(field) {
+  // room 72 — light between two warped mirrors: arcs, staircase of reflections, interference, caustic, motes.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 }, tField1: { value: field.tex1 }, tField2: { value: field.tex2 }, tField3: { value: field.tex3 }, tMirror: { value: field.texM }, uMirL: { value: 0.751 }, uMirR: { value: 0.608 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+uniform sampler2D tField1; uniform sampler2D tField2; uniform sampler2D tField3; uniform sampler2D tMirror;
+uniform float uMirL; uniform float uMirR;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float fb3(vec2 q, float c){ return (vn(q / c) + 0.5 * vn((q + vec2(37.7, 21.3)) / (c * 0.5)) + 0.25 * vn((q + vec2(75.4, 42.6)) / (c * 0.25))) / 1.75; }
+vec3 aces3(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+const vec3 GOLD = vec3(1.000, 0.800, 0.500);
+const vec3 AZURE = vec3(0.450, 0.800, 1.000);
+const vec3 ROSE = vec3(1.000, 0.820, 0.880);
+const vec3 PEARL = vec3(1.000, 0.960, 0.900);
+
+void main(){
+  // Room LXXVIII — light between two warped mirrors, on its 1807 x 800 working pixels (left .. right, top .. bottom).
+  // The wall shader takes the field that warpedMirrorFieldTextures() traced once — two circular arcs standing
+  // facing each other (left radius 1800 px, vertex (300, 400); right radius 1200 px, vertex (1400, 450) — 1.5x more
+  // bent; cavity 1100 px at its waist; g1g2 = 0.389 x 0.083 = 0.032), 81 rays 170 px wide entering at (940, 860) at
+  // 14 deg above the horizon and bouncing 9 times each by d' = d - 2(d.n)n (729 impacts) — and turns its three RGBA
+  // maps into light: azure where light leaves the left mirror, gold where it leaves the right, pearl for the
+  // entering beam, the white heat of the caustic throats and pearls where rays cross, the pale-rose interference of
+  // the complex amplitude A = sum w e^{i(kL + pi b)}, a 700-px cloud of light, the two arcs drawn analytically and
+  // glinting (0.30 + 0.70 E(y)) only where light touches them, the top-to-bottom dark, motes gathered where there
+  // is light, then ACES (x0.56, the plate's 12-px bloom folded into the gain), saturation 1.20, gamma 2.2, a
+  // gentle S-curve (0.46 . 0.54), corner darkening (0.55) and film grain (+-0.010) — the light law of the still plate.
+  float X = vUv.x * 1807.0;          // 0 .. 1807 wall px (left .. right)
+  float Y = (1.0 - vUv.y) * 800.0;   // 0 .. 800 wall px (top .. bottom)
+  vec2 fuv = vec2(X / 1807.0, 1.0 - Y / 800.0);
+  vec4 f1 = texture2D(tField1, fuv);
+  vec4 f2 = texture2D(tField2, fuv);
+  vec4 f3 = texture2D(tField3, fuv);
+
+  float dG = f1.r * 4.5;   // gold core        dnG_c / nref
+  float hG = f1.g * 1.6;   // gold halo 4 px
+  float wG = f1.b * 2.2;   // gold halo 14 px
+  float dC = f1.a * 4.5;   // azure core       dnC_c / nref
+  float hC = f2.r * 1.6;   // azure halo 4 px
+  float wC = f2.g * 2.2;   // azure halo 14 px
+  float dP = f2.b * 1.3;   // pearl core       (entering beam, b = 0)
+  float hP = f2.a * 1.6;   // pearl halo 4 px
+  float dT = f3.r * 4.5;   // all three together, core density
+  float fr = f3.g * 1.5;   // interference  min(|A|/aref, 1.5)^1.5
+  float wP = f3.b * 2.2;   // pearl halo 14 px
+
+  // the cloud of light, 700 px
+  float cl = 0.72 + 0.28 * (0.35 + 0.65 * fb3(vec2(X, Y), 700.0));
+
+  float lightG = pow(clamp(dG, 0.0, 1.3), 1.6) * 0.62 + clamp(hG, 0.0, 1.6) * 0.17 + clamp(wG, 0.0, 2.2) * 0.085;
+  float lightC = pow(clamp(dC, 0.0, 1.3), 1.6) * 0.62 + clamp(hC, 0.0, 1.6) * 0.17 + clamp(wC, 0.0, 2.2) * 0.085;
+  float lightP = pow(clamp(dP, 0.0, 1.3), 1.6) * 0.62 + clamp(hP, 0.0, 1.6) * 0.17 + clamp(wP, 0.0, 2.2) * 0.085;
+  float heat   = pow(clamp((dT - 1.35) / 2.6, 0.0, 1.0), 1.3);   // the caustic throat
+  float pearlT = pow(clamp((dT - 0.75) / 1.1, 0.0, 1.0), 2.0);   // pearls at the crossings
+
+  vec3 img = AZURE * (lightC * cl) + GOLD * (lightG * cl) + PEARL * (lightP * cl)
+           + PEARL * ((heat * 1.30 + pearlT * 0.42) * cl)
+           + ROSE * (fr * 0.95 * cl);
+
+  // the two mirrors: the arcs themselves, glinting only where the light lands (E(y) from the 800 x 1 mirror map)
+  {
+    vec4 em = texture2D(tMirror, vec2((Y + 0.5) / 800.0, 0.5));
+    // left mirror: x = 300 + 1800 - sqrt(1800^2 - (y - 400)^2)
+    float sL = 1800.0 * 1800.0 - (Y - 400.0) * (Y - 400.0);
+    float xL = 300.0 + 1800.0 - sqrt(max(sL, 0.0));
+    float dL = abs(X - xL);
+    float gL = step(0.0, sL) * (0.30 + 0.70 * em.r * 1.4);
+    float cL = exp(-0.5 * (dL / 0.9) * (dL / 0.9)) * gL;
+    float hL = exp(-0.5 * (dL / 5.0) * (dL / 5.0)) * gL;
+    float wL = exp(-0.5 * (dL / 16.0) * (dL / 16.0)) * gL;
+    img += AZURE * (clamp(cL / uMirL, 0.0, 1.3) * 0.52 + clamp(hL / uMirL, 0.0, 1.8) * 0.16 + clamp(wL / uMirL, 0.0, 2.2) * 0.035);
+    img += PEARL * (clamp(cL / uMirL - 0.85, 0.0, 1.0) * 0.5);
+    // right mirror: x = 1400 - 1200 + sqrt(1200^2 - (y - 450)^2)
+    float sR = 1200.0 * 1200.0 - (Y - 450.0) * (Y - 450.0);
+    float xR = 1400.0 - 1200.0 + sqrt(max(sR, 0.0));
+    float dR = abs(X - xR);
+    float gR = step(0.0, sR) * (0.30 + 0.70 * em.g * 1.4);
+    float cR = exp(-0.5 * (dR / 0.9) * (dR / 0.9)) * gR;
+    float hR = exp(-0.5 * (dR / 5.0) * (dR / 5.0)) * gR;
+    float wR = exp(-0.5 * (dR / 16.0) * (dR / 16.0)) * gR;
+    img += GOLD * (clamp(cR / uMirR, 0.0, 1.3) * 0.52 + clamp(hR / uMirR, 0.0, 1.8) * 0.16 + clamp(wR / uMirR, 0.0, 2.2) * 0.035);
+    img += PEARL * (clamp(cR / uMirR - 0.85, 0.0, 1.0) * 0.5);
+  }
+
+  // the dark, top to bottom
+  float gb = ss(0.0, 1.0, Y / 800.0);
+  img += mix(vec3(0.0050, 0.0048, 0.0190), vec3(0.0014, 0.0012, 0.0058), gb);
+
+  // motes of pearl, gathered only where there is light
+  {
+    float litm = dot(img, vec3(0.30, 0.59, 0.11));
+    float s2 = 0.0;
+    for (int L = 0; L < 2; L++) {
+      float cs = (L == 0) ? 46.0 : 67.0;
+      vec2 gp = vec2(X, Y) / cs + float(L) * 17.3;
+      vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+      float hh = h21(ci + float(L) * 17.3 + 4.2);
+      vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.62;
+      float dd = length(cf - off);
+      float rad = (L == 0) ? (0.034 + 0.022 * h21(ci + 1.3)) : (0.024 + 0.016 * h21(ci + 5.9));
+      float grain = (1.0 - ss(rad, rad + 0.02, dd)) * step((L == 0) ? 0.58 : 0.72, hh);
+      s2 += grain * ((L == 0) ? 1.0 : 0.6) * (0.45 + 0.55 * h21(ci + 9.1));
+    }
+    img += PEARL * (s2 * clamp(litm * 2.6, 0.0, 1.0) * 0.42);
+  }
+
+  // finish: ACES (x0.56), saturation, gamma, S-curve, vignette, grain
+  img = aces3(img * 0.56);
+  float lum = dot(img, vec3(0.30, 0.59, 0.11));
+  img = max(lum + (img - lum) * 1.20, 0.0);
+  img = pow(clamp(img, 0.0, 1.0), vec3(1.0 / 2.2));
+  img = img * img * (3.0 - 2.0 * img) * 0.46 + img * 0.54;
+  float rv = sqrt(pow((X - 903.5) / (1807.0 * 0.72), 2.0) + pow((Y - 400.0) / (800.0 * 0.72), 2.0));
+  img *= 1.0 - 0.55 * ss(0.50, 1.30, rv);
+  img += (h21(floor(gl_FragCoord.xy * 0.7)) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(img, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 71 wall painting */
 // The side walls of room LXXVII are painted by a shader from the field of work 71. The slowness map
 // n(x,y) = 1 + 0.90·S is re-laid for the wide wall on 1807 x 800 working pixels — four slow-time wells and one
@@ -6993,6 +7308,8 @@ export const NAV_CELLS = [
   { id: "r70", zone: "r70", rect: [-32.0, -20.8, -777.0, -764.8] },
   { id: "d_l7071", zone: "r71", rect: [-23.6, -22.0, -777.62, -776.22] },
   { id: "r71", zone: "r71", rect: [-32.0, -20.8, -789.6, -777.4] },
+  { id: "d_l7172", zone: "r72", rect: [-23.6, -22.0, -790.22, -788.82] },
+  { id: "r72", zone: "r72", rect: [-32.0, -20.8, -802.2, -789.6] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -7118,7 +7435,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, liveTexture72, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -12790,7 +13107,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H71, -790.0, -777.0, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H71, -790.0, -777.0, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H71, -790.0, -789.6, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -790.0, -789.6, H71, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 72
   // the room-71 side of the shared wall with room 70, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -777.42, -777.40, H71, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H71, H71 + 0.4, -790.0, -777.0, [], M.blackWall);   // ceiling
@@ -12854,6 +13171,88 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -783.3, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -783.3, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -789.61, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXXVIII. ROOM 72 — THE LIGHT-BETWEEN-TWO-WARPED-MIRRORS ROOM */
+  // North of the bundle of light bent by time, and the fourth point of the eighth series: bending returns to the
+  // surface of a mirror — two arcs of different curvature facing each other across a lens-shaped cavity (left
+  // radius 1800 px, right 1200 px — 1.5x more bent — cavity 1100 px at its waist, g1g2 = 0.389 x 0.083 = 0.032).
+  // 81 rays 170 px wide enter the lower gap and bounce nine times each (729 impacts), narrowing to their focus,
+  // turning over and crossing the beams already laid; light leaving the left mirror is azure, leaving the right
+  // gold, the entering beam pearl; where beams overlap their phases weave resonance fringes and each mirror glints
+  // only where light touches it. The floor is the same field, quietly alive; either side wall is painted by it.
+  const R72 = { x0: -32.0, x1: -20.8, z0: -802.2, z1: -789.6, cx: -26.4, cz: -795.9 };
+  const H72 = 5.4;
+
+  // threshold through the doorway from room 71's north wall
+  addFloor(-23.6, -22.0, -790.0, -789.6, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H72, -802.6, -789.6, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H72, -802.6, -789.6, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H72, -802.6, -802.2, M.blackWall);                // north — the plate wall (the last room)
+  // the room-72 side of the shared wall with room 71, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -789.62, -789.60, H72, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H72, H72 + 0.4, -802.6, -789.6, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 72
+  {
+    const geo = new THREE.PlaneGeometry(R72.x1 - R72.x0, R72.z1 - R72.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture72, toneMapped: false }));
+    m.position.set(R72.cx, 0.006, R72.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: light between two warped mirrors — arcs, staircase of reflections, interference, caustic, motes
+  {
+    const wallMat = warpedMirrorWallMaterial(warpedMirrorFieldTextures());
+    wallPanel(R72, H72, -1, wallMat);
+    wallPanel(R72, H72, 1, wallMat);
+  }
+
+  // the azure and gold light on the floor: a soft pearl wash across the room, an azure corner on the left and a gold one on the right
+  planeMesh(G.decal, 5.6, 5.6, glowRectMaterial(0xe8c988, 0.05, 0.5, 0.5, 2.0), { pos: [R72.cx, 0.02, R72.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 3.6, glowRectMaterial(0x2a5a8c, 0.09, 0.5, 0.5, 1.8), { pos: [R72.cx - 3.0, 0.021, R72.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 2.6, 3.6, glowRectMaterial(0x8a6a2e, 0.09, 0.5, 0.5, 1.8), { pos: [R72.cx + 3.0, 0.021, R72.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint pool of pearl where the light of the bundle rests on the floor
+  planeMesh(G.decal, 2.4, 1.4, glowSpotMaterial(0xfff0d4, 0.09, 1.6), { pos: [R72.cx, 0.023, R72.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // pearl motes drifting slowly in the light of the bundle
+  const dust72 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 7272;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R72.x0 + 0.5 + rnd() * (R72.x1 - R72.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R72.z0 + 0.6 + rnd() * (R72.z1 - R72.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xfff0d8, size: 0.032, map: tex.glow, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 72 — one focused warm pearl wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff4e2, 0.20, 1.8), { pos: [R72.cx, 2.0, -802.185], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 72
+  ao(-26.4, -789.63, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -795.9, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -795.9, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -802.21, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -12968,7 +13367,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71, w72] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -13040,6 +13439,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w69, { face: "+z", center: [-26.4, 1.62, -764.4], size: [1.8, 2.4], texture: loadTex("69") });
   addArtwork(w70, { face: "+z", center: [-26.4, 1.62, -777.0], size: [1.8, 2.4], texture: loadTex("70") });
   addArtwork(w71, { face: "+z", center: [-26.4, 1.62, -789.6], size: [1.8, 2.4], texture: loadTex("71") });
+  addArtwork(w72, { face: "+z", center: [-26.4, 1.62, -802.2], size: [1.8, 2.4], texture: loadTex("72") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -13119,6 +13519,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w69, "+z", [-28.9, 1.62, -764.388], 1.0, true);
   addMark(w70, "+z", [-28.9, 1.62, -776.988], 1.0, true);
   addMark(w71, "+z", [-28.9, 1.62, -789.588], 1.0, true);
+  addMark(w72, "+z", [-28.9, 1.62, -802.188], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -14010,6 +14411,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -789.6);
     scene.add(S); scene.add(S.target);
   }
+  // room 72 — the light-between-two-warped-mirrors room; a warm pearl centre light, an azure left light, a gold right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe9cc, 2.8, 20, 2); L.position.set(-26.4, 2.4, -795.9); scene.add(L);
+  L = new THREE.PointLight(0x6aa8e0, 1.5, 10, 2); L.position.set(-31.3, 1.6, -795.9); scene.add(L);
+  L = new THREE.PointLight(0xffd58a, 1.5, 10, 2); L.position.set(-21.5, 1.6, -795.9); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -798.7);
+    S.target.position.set(-26.4, 1.78, -802.2);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -14318,6 +14729,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a71[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
       }
       dust71.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // pearl motes drifting slowly in the light of room 72
+    {
+      const a72 = dust72.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a72.length; i += 3) {
+        const bx = dust72.base[i], by = dust72.base[i + 1], bz = dust72.base[i + 2];
+        a72[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.16;
+        a72[i + 1] = by + Math.sin(time * 0.08 + bx * 1.9) * 0.20;
+        a72[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
+      }
+      dust72.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);

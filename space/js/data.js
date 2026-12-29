@@ -2100,6 +2100,56 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "72",
+    slug: "work-72",
+    en: "Light Between Two Warped Mirrors",
+    ko: "뒤틀린 두 거울 사이의 빛",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_72.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Where work 71 moved bending into the slowness field of a medium, work 72 returns it to the surface of a mirror. Because the two curvatures differ, light does not settle into one curvature: at every reflection it narrows toward a different focus, fans out, and climbs the cavity as a staircase.",
+        "The two mirrors — Left: radius 2400 px, curvature 4.167×10⁻⁴ px⁻¹, vertex (300, 1170), centre (2700, 1170); x = 300 + 2400 − √(2400² − (y − 1170)²); concave toward the right; glints azure (0.450 · 0.800 · 1.000) where the light touches it. Right: radius 1600 px, curvature 6.250×10⁻⁴ px⁻¹ (1.5× the left), vertex (1500, 1330), centre (−100, 1330); x = 1500 − 1600 + √(1600² − (y − 1330)²); concave toward the left; glints gold (1.000 · 0.800 · 0.500).",
+        "Waist and resonator — waists at y = 1170 and y = 1330 (80 px apart); cavity width d = 1192 px; focal lengths f₁ = 1200 px, f₂ = 800 px; g₁g₂ = 0.128 (stable). The cavity is lens-shaped: 372 px wide at y = 100, 955 px at y = 600, 1197 px at y = 1250, 1045 px at y = 1800, 450 px at y = 2400.",
+        "The entering bundle — 81 parallel rays, 170 px wide (2.13 px apart), centred on (808, 2400), heading 20° above the horizon toward the left. Each ray has its own brightness (0.55 + 0.45·hash^1.4) and keeps 88% of it at every reflection (0.88^b). The bundle fades in over its first 520 px (pearl 1.000 · 0.960 · 0.900).",
+        "Reflections — 81 rays × up to 9 reflections = 729 impacts. The central ray (no. 40) touches: b1 left (594.8, 2322.4) · b2 right (1062.0, 230.1) · b3 left (451.0, 332.1) · b4 right (1481.1, 1575.3) · b5 left (526.8, 2188.5) · b6 right (1388.7, 1916.3) · b7 left (468.1, 287.6) · b8 right (961.7, 133.0) · b9 left (565.7, 2267.5); total path 11,202 px (longest in the bundle 11,346 px). The spread of the impact cluster (std of y) alternates: b1 66.1 px · b2 74.1 · b3 50.3 · b4 179.3 · b5 9.4 · b6 139.2 · b7 24.6 · b8 23.1 · b9 147.9 — at b5 all 81 rays land inside 18 × 40 px.",
+        "Narrowing and turning over — bundle width (perpendicular std; 49.7 px at launch = 170 px wide): leg 2 narrows 45.8 → 2.4 px at (759, 1581), f = 0.35, then opens to 81.8; leg 4 41.1 → 3.9 px at (714, 655), f = 0.26 → 136.8; leg 6 6.6 → 3.2 px at (581, 2169), f = 0.06 → 115.3; the mirror kisses: leg 3 47.6 px at (471, 324), leg 5 13.9 px at (555, 2171), leg 7 21.8 px at (490, 350), leg 8 15.0 px at (645, 248). At the in-flight waists the order of the rays reverses (correlation of ray index with perpendicular offset −1.0 → +1.0 on leg 2; +1.0 → −0.98 on leg 4).",
+        "Resonance interference — A = Σ w·e^{i(kL + πb)}, k = 2π/64 (λ = 64 px), every reflection flips the phase by π; smoothed by 7 px; |A| normalized to its 99.5th percentile (1.261) and laid as pale rose (1.000 · 0.820 · 0.880) × 0.95. Measured fringe period in the largest lattice: 62.1 px; the theoretical value λ/(2 sin(θ/2)) ranges 51–159 px since the crossing beams meet at 23°–78° from place to place. |A| reaches 1.84× the reference at the knots.",
+        "The glint — impact weight is summed in 240 bins of y (10 px), blurred by 26 px and normalized by its 96th percentile; the mirror line brightness is 0.30 + 0.70 × E(y) — only where light lands does the arc flash white.",
+        "Uneven light, dust — 700 px fbm cloud (0.72 + 0.28·…), ground from 0.0050·0.0048·0.0190 (top) to 0.0014·0.0012·0.0058 (bottom); 1,959 pearl motes chosen from 5,200 candidates by local brightness.",
+      ],
+      ko: [
+        "69번 「무게가 굽힌 빛의 천」이 점질량 주위를 지나는 빛을 그렸고, 70번 「곡률이 돌려놓은 빛의 띠」가 세계 전체의 같은 곡률 위에서 빛이 흐르는 것을 그렸다면, 71번은 굽힘을 매질의 슬로니스 장으로 옮겼다. 제72번은 굽힘을 거울의 표면으로 되돌린다. 두 곡률이 서로 다르기 때문에 빛은 같은 곡률에서 멈추지 않고, 반사할 때마다 다른 초점으로 좁아졌다 퍼지며 계단처럼 올라간다. 지환님이 좋아하시는 직선적이고 단단한 비례 — 하단 틈의 170px 다발, 20°의 입사각, 두 거울의 2400 : 1600 — 가 이번에는 두 호(弧) 사이의 공명기 안에서 되풀이되어 사다리가 된다.",
+        "화면은 1800 × 2400px 세로다. 화면의 모든 자리에 두 거울의 호가 있다.",
+        "왼쪽 거울 — 반지름 R = 2400px, 곡률 1/2400 = 4.167×10⁻⁴ px⁻¹. 꼭짓점 (300, 1170), 원의 중심 (2700, 1170). x = 300 + 2400 − √(2400² − (y − 1170)²). 오른쪽을 향해 오목하고, 화면 위아래 끝까지 이어진다(호의 정의역 −400 ≤ y ≤ 2800). 빛이 낱낱이 닿은 자리는 푸른빛(0.450 · 0.800 · 1.000)으로 번쩍이고, 닿지 않은 자리는 어둡다.",
+        "오른쪽 거울 — 반지름 R = 1600px, 곡률 1/1600 = 6.250×10⁻⁴ px⁻¹ (왼쪽의 1.5배). 꼭짓점 (1500, 1330), 중심 (−100, 1330). x = 1500 − 1600 + √(1600² − (y − 1330)²). 왼쪽을 향해 오목하고, 빛이 닿은 자리는 금빛(1.000 · 0.800 · 0.500)으로 번쩍인다.",
+        "허리와 공명기 — 왼쪽 거울의 허리(y = 1170)와 오른쪽 거울의 허리(y = 1330)는 80px 어긋나 있다. 허리 사이의 폭 d = 1192px. 초점 거리는 각각 f₁ = R₁/2 = 1200px, f₂ = R₂/2 = 800px. 안정도의 곱 g₁g₂ = (1 − 1193/2400)(1 − 1193/1600) = 0.503 × 0.254 = 0.128 — 안정 공명기. 우물(the well)의 폭은 y = 100에서 372px, y = 600에서 955px, y = 1250에서 1197px(가장 넓다), y = 1800에서 1045px, y = 2400에서 450px — 위아래로 좁아지는 렌즈 모양이다.",
+        "들어오는 다발 — 아래 틈 가운데, 정확히는 (808, 2400)을 중심으로 빛의 진행 방향에 수직인 선 위에 170px폭으로 나란히 선 81개의 광선(2.13px 간격). 이들은 수평선 위 20°로 왼쪽을 향해 출발한다(방향 (−cos20°, −sin20°) = (−0.940, −0.342)). 1.0px씩 16000보를 나아가며, 다발은 처음 520px에 걸쳐 어둠 속에서 옅어지며 나타난다(들어오는 빛은 진주빛 1.000 · 0.960 · 0.900).",
+        "한 다발의 밝기 — 광선마다 저마다의 밝기를 가진다(0.55 + 0.45·hash^1.4). 거울에 한 번 반사될 때마다 그 빛의 88%만 남는다(0.88^b). 그래서 가장 아래의 첫 반사가 가장 밝고, 위쪽 반사로 갈수록 조금씩 옅어진다.",
+        "반사 — 거울 위 미소 면의 법선 n(공명기 안쪽을 향한다)에 대해 d′ = d − 2(d·n)n. 왼쪽 거울의 법선은 (1, −dx_L/dy), 오른쪽 거울은 (−1, dx_R/dy)를 정규화한 것이다. 거울은 반사할 때마다 위상을 π만큼 뒤집는다(더 조밀한 매질에서의 반사).",
+        "반사 계단 — 81개 광선이 최대 9번의 반사를 거쳐 모두 729번 거울에 닿는다. 중앙의 광선(40번)이 밟는 반사의 순서는 이렇다.",
+        "b1 왼쪽 (594.8, 2322.4) ← 226.9px · b2 오른쪽 (1062.0, 230.1) ← 2143.8px · b3 왼쪽 (451.0, 332.1) ← 619.4px · b4 오른쪽 (1481.1, 1575.3) ← 1614.5px · b5 왼쪽 (526.8, 2188.5) ← 1134.3px · b6 오른쪽 (1388.7, 1916.3) ← 903.8px · b7 왼쪽 (468.1, 287.6) ← 1870.8px · b8 오른쪽 (961.7, 133.0) ← 517.3px · b9 왼쪽 (565.7, 2267.5) ← 2171.0px.",
+        "이 광선이 9번째 반사까지 지나온 길은 모두 11,202px. 다발 전체에서 가장 긴 길은 11,346px이다.",
+        "반사점 무리의 폭(y의 표준편차)은 반사마다 다르다 — b1 66.1px · b2 74.1px · b3 50.3px · b4 179.3px · b5 9.4px · b6 139.2px · b7 24.6px · b8 23.1px · b9 147.9px. b5의 반사점 무리는 x 519~537px, y 2171~2211px — 18px×40px 안에 81개 광선이 모두 모여든다. b7(24.6px)과 b8(23.1px)도 거의 한 점이다.",
+        "좁아짐과 뒤집힘 — 다발의 폭(진행 방향에 수직인 표준편차, 출발할 때 49.7px = 폭 170px)이 반사 사이에서 어떻게 변하는지 재면 이렇다.",
+        "leg 2 (왼쪽 거울을 떠난 뒤): 45.8 → 2.4px (f = 0.35, (759, 1581)에서) → 81.8px. 초점이 허공에서 다발을 한 점으로 모으고 — 광선의 순서가 뒤집힌다(광선 번호와 수직 오프셋의 상관 −1.0 → +1.0) — 다시 부챗살처럼 벌린다.",
+        "leg 4: 41.1 → 3.9px (f = 0.26, (714, 655)) → 136.8px. 여기서도 순서가 뒤집힌다(+1.0 → −0.98).",
+        "leg 3: 83.6 → 47.6px (f = 0.97, (471, 324) — 거울 위에서). leg 5: 127.8 → 13.9px (f = 0.97, (555, 2171)). leg 6: 6.6 → 3.2px (f = 0.06, (581, 2169)) → 115.3px. leg 7: 105.0 → 21.8px (490, 350). leg 8: 19.9 → 15.0px (f = 0.35, (645, 248)) → 28.3px.",
+        "요컨대 좁아지는 곳은 두 종류다 — 허공에서 다발이 완전히 교차하는 목(leg 2·4·6)과, 반사점 자체가 한 점으로 모이는 입맞춤(leg 5·7·8). 두 곡률이 다르기 때문에 그 목들의 높이도 자리도 다르고, 다발이 넘어가는 쪽도 매번 달라서 화면을 가로지르는 X자 다발들이 기울어진 사다리를 이룬다.",
+        "공명 간섭 — 광선마다 지나온 길 L과 반사 횟수 b를 안다. 복소 진폭 A = Σ w·e^{i(kL + πb)} (k = 2π/64, λ = 64px, 반사마다 π가 더해진다)을 쌓아 7px으로 매끄럽게 만든 뒤 그 크기 |A|를 읽는다. 다발이 겹치는 자리마다 무늬가 선다. 가장 큰 격자에서 잰 무늬 간격은 62.1px이고, 이론값은 λ/(2 sin(θ/2)) — 화면에서 엇갈리는 두 다발의 각도가 23°에서 78°까지 제각각이라 무늬 간격도 51~159px 사이에서 자리마다 다르다. 연분홍빛(1.000 · 0.820 · 0.880)으로 0.95배 얹고, 초점이 모인 목에서는 |A|가 기준의 1.84배까지 오른다.",
+        "거울의 번쩍임 — 거울에 닿은 반사들을 높이(y) 방향 240칸(10px)에 모아 26px으로 번지게 하고 96백분위로 정규화한다. 거울선의 밝기는 0.30 + 0.70 × (그 자리의 반사 에너지) — 빛이 닿은 자리만 희게 번쩍이고, 아무도 닿지 않은 호는 가늘고 어둡게 남는다.",
+        "빛이 고르지 않다 — 700px 크기의 구름(fbm 3옥타브)이 화면을 덮어 밝은 곳과 어두운 곳을 만든다(0.72 + 0.28·(0.35 + 0.65·fbm)). 바탕의 어둠은 위 0.0050·0.0048·0.0190에서 아래 0.0014·0.0012·0.0058로 가라앉는다 — 71번의 남보라보다 조금 더 보랏빛이다.",
+        "떠 있는 먼지 — 화면 전체에 5,200개의 후보를 뿌려 그 자리의 밝기로 가중해 고른 1,959개의 아주 작은 진주빛 티끌(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.2~7.2px의 큰 고깔)이 빛 앞에 떠 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -2187,12 +2237,13 @@ export const ZONES = {
   r69: { en: "LXXV · The Cloth-of-Light-Bent-by-Weight Room", ko: "LXXV · 무게가 굽힌 빛의 천의 방" },
   r70: { en: "LXXVI · The Bands-of-Light-Turned-by-Curvature Room", ko: "LXXVI · 곡률이 돌려놓은 빛의 띠의 방" },
   r71: { en: "LXXVII · The Bundle-of-Light-Bent-by-Time Room", ko: "LXXVII · 시간이 굽힌 빛의 다발의 방" },
+  r72: { en: "LXXVIII · The Light-Between-Two-Warped-Mirrors Room", ko: "LXXVIII · 뒤틀린 두 거울 사이의 빛의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Seventy-one works in space · 2026", ko: "공간 속의 일흔한 점 · 2026" },
+  veilLine: { en: "Seventy-two works in space · 2026", ko: "공간 속의 일흔두 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2304,4 +2355,5 @@ export const VIEWS = {
   work69: { pos: [-26.4, 1.58, -761.4], yaw: 0, pitch: 0.03 },
   work70: { pos: [-26.4, 1.58, -774.0], yaw: 0, pitch: 0.03 },
   work71: { pos: [-26.4, 1.58, -786.3], yaw: 0, pitch: 0.03 },
+  work72: { pos: [-26.4, 1.58, -798.6], yaw: 0, pitch: 0.03 },
 };

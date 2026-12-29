@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>뒤틀린 두 거울 사이의 빛 — Light Between Two Warped Mirrors · CHI</title>
+<style>
+  :root {
+    --deep: #04040e;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #b8d6ee;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 4, 14, .74) 0%, rgba(4, 4, 14, .46) 7%, rgba(4, 4, 14, .12) 17%,
+      rgba(4, 4, 14, 0) 24%, rgba(4, 4, 14, 0) 79%,
+      rgba(4, 4, 14, .42) 91%, rgba(4, 4, 14, .70) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 4, 14, .95), 0 0 16px rgba(4, 4, 14, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 4, 14, .95), 0 0 14px rgba(4, 4, 14, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 13.6%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 4, 14, .9), 0 0 12px rgba(4, 4, 14, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 4, 14, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(184, 214, 238, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(184, 214, 238, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(184, 214, 238, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .55); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Light Between Two Warped Mirrors: two curved mirrors face each other across a lens-shaped cavity, the left arc of radius 2400 px and the right arc of radius 1600 px — the right one 1.5 times more bent. A bundle of light 170 px wide enters from the lower gap at 20 degrees above the horizon and bounces between them. At every reflection the bundle narrows toward its focus, passes through it and turns over, crossing the beams it has laid before — a staircase of reflections climbing the cavity. Where beams overlap their phases draw fringes, resonance interference; the mirrors glint only where light touches them. Hold or drag: your finger bends the two mirrors toward each other at its height and tilts them when you drag sideways. Tap: a ring pulse of 96 spokes leaves the tap, reflects off both mirrors on its round trip and fades. The Warp slider changes how different the two curvatures are, from even to twisted. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 72</div>
+    <div class="nm">뒤틀린 두 거울 사이의 빛 <span>· Light Between Two Warped Mirrors</span></div>
+  </div>
+  <div id="hint">화면을 누르거나 끌어 보세요 — 손끝 높이의 두 거울이 안쪽으로 휘고, 좌우로 끌면 기울어집니다 · 가볍게 두드리면 96개의 바늘이 이룬 펄스가 두 거울 사이를 왕복 반사하며 번집니다</div>
+  <div id="hint-en">hold or drag — the two mirrors bend inward at your fingertip's height, and lean as you drag sideways · tap to send a spoke-ring pulse that reflects back and forth between the mirrors</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New light</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Warp — the curvature asymmetry between the two mirrors, from even to twisted"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Warp</div>
+    <div class="axis-ends" id="axis-val">0.50</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Light Between Two Warped Mirrors (뒤틀린 두 거울 사이의 빛), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     Two circular mirrors face each other across a lens-shaped cavity.
+     Left arc: radius R_L, curvature 1/R_L (default 2400 px) — concave to the right.
+     Right arc: radius R_R, curvature 1/R_R (default 1600 px) — concave to the left.
+     At 0.50 the right mirror is 1.5 times more bent; the two waists sit 80 px
+     apart in height (the cavity is twisted).  A parallel bundle, 170 px wide,
+     enters from the lower gap at 20° above the horizon toward the left.
+     Every ray obeys specular reflection on the arc: d' = d − 2 (d·n) n, with
+     n the arc normal pointing into the cavity.  At every reflection the bundle
+     narrows toward its focus, crosses it and turns over; the alternating
+     curvatures put the waists at different heights, so the reflections climb
+     as a slanted staircase.  Light leaving the left mirror is azure, light
+     leaving the right mirror is gold; the entering beam is pearl.  Along every
+     ray the phase k·L advances with the path L, and every reflection flips it
+     by π; where beams overlap the complex sum weaves resonance fringes.
+     Each mirror glints only where the light touches it.
+
+     Hold / drag: the fingertip bends both mirrors inward at its height and
+     tilts them according to its sideways position.
+     Tap: a ring of 96 spokes is emitted and reflects specularly off the mirrors.
+     WARP: how different the two curvatures are — from even (0) to twisted (1).
+     Sound stays off until you turn it on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor, pow = Math.pow, atan2 = Math.atan2;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4) & still-plate px space
+  var UW = 1200, UH = 1600;
+  var SW = 1800, SH = 2400;
+  var PS = 1.5;
+
+  // ------------------------------------------------------------ the two mirrors (plate px)
+  var LVX = 300.0, LVY = 1170.0, RVX = 1500.0, RVY = 1330.0;
+  var MIR_YT = -400.0, MIR_YB = 2800.0;
+  var RL = 2400.0, RR = 1600.0;                    // radii, set by applyWarp()
+  var WARP_DEF = 0.5;
+
+  // ------------------------------------------------------------ the bundle
+  var APX = 808.0, APY = 2400.0, ANG = 20.0 * PI / 180.0;
+  var BW = 170.0, MAXB = 9, DECAY = 0.88, FADE_L = 520.0, PATH_MAX = 12000.0;
+  var LAMBDA = 64.0, WAVE_V = 70.0;                 // wavelength (px of path) & how fast the phase flows
+  var LK = 1024 / LAMBDA;
+
+  // ------------------------------------------------------------ fingertip deformations (plate px)
+  var BEND = 100.0, TILT = 80.0, SB = 180.0;       // gaussian dent & tilt, sigma, amplitude
+
+  // ------------------------------------------------------------ the tap pulse
+  var PULSE_N = 96, PULSE_V = 650.0, PULSE_T = 4.6, PULSE_DIST = PULSE_V * PULSE_T;
+
+  // ------------------------------------------------------------ palette (linear)
+  var GOLD = [1.000, 0.800, 0.500];
+  var AZURE = [0.450, 0.800, 1.000];
+  var ROSE = [1.000, 0.820, 0.880];
+  var PEARL = [1.000, 0.960, 0.900];
+  var BG_TOP = [0.0050, 0.0048, 0.0190], BG_BOT = [0.0014, 0.0012, 0.0058];
+
+  // ------------------------------------------------------------ tuning (calibrated against the still plate)
+  var K1 = 0.26, KW = 1.20, KP = 3.2;
+  var AMP_CORE = 0.62, HEAT = 1.30, PEARL_ = 0.42;
+  var FR_ALPHA = 0.70, KPK = 0.020, BLOOM_A = 0.055;
+
+  // ------------------------------------------------------------ level ladder
+  var LW_GW = [300, 240, 192, 150];
+  var LW_DS = [5, 6, 7, 8];
+  var LW_R = [81, 65, 49, 37];
+  var NSMAX = Math.ceil(PATH_MAX / 5.0) + 2;
+  var RMAX = 81;
+
+  // ------------------------------------------------------------ small helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+  function aces(x) { return Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))); }
+
+  // ============================================================ look-up tables
+  var COSL = new Float32Array(1024), SINL = new Float32Array(1024);
+  for (var q0 = 0; q0 < 1024; q0++) { COSL[q0] = cos(q0 * TAU / 1024); SINL[q0] = sin(q0 * TAU / 1024); }
+
+  var NLUT = 1024, DLMAX = 3.0, DLK = NLUT / DLMAX;
+  var LUT_CORE = new Float32Array(NLUT + 1), LUT_HEAT = new Float32Array(NLUT + 1), LUT_PEARL = new Float32Array(NLUT + 1);
+  for (q0 = 0; q0 <= NLUT; q0++) {
+    var d0 = q0 / DLK;
+    LUT_CORE[q0] = pow(min(d0, 1.3), 1.6) * AMP_CORE;
+    LUT_HEAT[q0] = pow(clamp((d0 - 1.35) / 2.6, 0, 1), 1.3) * HEAT;
+    LUT_PEARL[q0] = pow(clamp((d0 - 0.75) / 1.1, 0, 1), 2.0) * PEARL_;
+  }
+  var TONE_N = 2048, TONE_MAXV = 3.0, TONE_G = TONE_N / TONE_MAXV;
+  var LUT_TONE = new Uint8Array(TONE_N + 1);
+  for (q0 = 0; q0 <= TONE_N; q0++) {
+    var tv0 = q0 / TONE_G;
+    var ac0 = aces(tv0 * 1.0);
+    var gm0 = pow(ac0, 1 / 2.2);
+    var sc0 = gm0 * gm0 * (3 - 2 * gm0) * 0.46 + gm0 * 0.54;
+    LUT_TONE[q0] = Math.round(clamp(sc0, 0, 1) * 255);
+  }
+  var PR = PEARL[0], PG = PEARL[1], PB = PEARL[2];
+  var CR = AZURE[0], CG = AZURE[1], CB = AZURE[2];
+  var GR = GOLD[0], GG = GOLD[1], GB = GOLD[2];
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0, MIN_RES = 0.5;
+
+  var fbuf = document.createElement("canvas"), fctx = fbuf.getContext("2d");
+  var fimg = null, fdata = null;
+  var bb1 = document.createElement("canvas"), bb2 = document.createElement("canvas");
+  var bb1ctx = bb1.getContext("2d"), bb2ctx = bb2.getContext("2d");
+  var ican = document.createElement("canvas"), ictx = ican.getContext("2d");
+  var iimg = null, idata = null;
+
+  // ---- the field grid (render)
+  var GW = 0, GH = 0, cellX = 1, cellY = 1, N = 0;
+  var fP, fC, fG, fw, BGR, BGG, BGB, VIG, lumK, FX, FY;
+  // ---- coarse complex grid for the resonance fringes (cell 24 px)
+  var GCI = 75, GCJ = 100, invCX = GCI / SW, invCY = GCJ / SH;
+  var cre = new Float32Array(GCI * GCJ), cim = new Float32Array(GCI * GCJ);
+
+  // ---- the traced rays
+  var RX = new Float32Array(RMAX * NSMAX), RY = new Float32Array(RMAX * NSMAX), RLp = new Float32Array(RMAX * NSMAX);
+  var RBn = new Uint8Array(RMAX * NSMAX), RWt = new Float32Array(RMAX * NSMAX), REND = new Int32Array(RMAX);
+  var RBW = new Float32Array(RMAX), DECP = new Float32Array(MAXB + 2);
+  var nR = 81, DSR = 5.0, NS = 2402;
+  var rayDirty = true;
+  var trCharge = -1, trHX = -1, trHY = -1, trDown = false, traceParity = 1, prevChanged = false, trWarp = -1;
+  // ---- hit energy along the two mirrors (1D, 240 bins of 10 px) → the glints
+  var HEB = 240, HEBW = SH / HEB;
+  var hitE = [new Float32Array(HEB), new Float32Array(HEB)];
+  var hitNorm = [1, 1];
+  // scratch for the pulse spokes drawing
+  var PXS = new Float32Array(PULSE_N), PYS = new Float32Array(PULSE_N), PWK = new Uint8Array(PULSE_N);
+
+  (function initRB() {
+    var rg = mulberry32(7201);
+    for (var i = 0; i < RMAX; i++) RBW[i] = 0.55 + 0.45 * pow(rg(), 1.4);
+    for (i = 0; i <= MAXB + 1; i++) DECP[i] = pow(DECAY, i);
+  })();
+
+  // ------------------------------------------------------------ interaction state
+  var simT = 0, warpNow = WARP_DEF, breathNow = 1, wph = 0;
+  var charge = 0, handOn = false;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var pulses = [], tapCount = 0, flash = 0, reflCount = 0;
+  var meanLum = 0, contrast = 0;
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 300, moteSprite = null;
+
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,250,240,1)");
+    rg.addColorStop(0.20, "rgba(250,232,204,0.90)");
+    rg.addColorStop(0.45, "rgba(220,200,170,0.36)");
+    rg.addColorStop(0.75, "rgba(180,170,150,0.09)");
+    rg.addColorStop(1.0, "rgba(160,150,130,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ the two warped mirrors
+  function warpS(w) { return w <= 0.5 ? (w - 0.5) * 2.0 : (w - 0.5) * 1.0; }
+  function applyWarp(w) { var s = warpS(w); RL = 2400.0 / (1.0 - 0.2 * s); RR = 1600.0 / (1.0 + 0.2 * s); }
+
+  // the fingertip deformation, hoisted for the tracer
+  var hHy = 0, hBB = 0, hBU = 0, hInvSB = 1 / SB, hUseD = false;
+  function setHand() {
+    hHy = handY * PS;
+    var u = handX / 600.0 - 1.0;                    // −1 (left edge) … +1 (right edge) in units
+    hBB = BEND * charge;
+    hBU = TILT * u * charge;
+    hUseD = charge > 0.002;
+  }
+  // mirror surface and its slope (inward dent included).  isL: left mirror.  y in plate px.
+  function dentAt(y) {                              // returns dent value & derivative through globals
+    var t = (y - hHy) * hInvSB;
+    var G = exp(-0.5 * t * t);
+    dVal = hBB * G + hBU * t * G;
+    dDer = (-t * G * hBB + (1.0 - t * t) * G * hBU) * hInvSB;
+  }
+  var dVal = 0, dDer = 0;
+  function surfX(isL, y) {
+    if (isL) {
+      var s = RL * RL - (y - LVY) * (y - LVY); if (s <= 0) return NaN;
+      var x = LVX + RL - sqrt(s);
+      if (hUseD) { dentAt(y); x += dVal; }
+      return x;
+    } else {
+      var s2 = RR * RR - (y - RVY) * (y - RVY); if (s2 <= 0) return NaN;
+      var x2 = RVX - RR + sqrt(s2);
+      if (hUseD) { dentAt(y); x2 -= dVal; }
+      return x2;
+    }
+  }
+  function surfSlope(isL, y) {                      // dx/dy of the surface
+    if (isL) {
+      var s = RL * RL - (y - LVY) * (y - LVY); if (s <= 0) return NaN;
+      var dx = (y - LVY) / sqrt(s);
+      if (hUseD) { dentAt(y); dx += dDer; }
+      return dx;
+    } else {
+      var s2 = RR * RR - (y - RVY) * (y - RVY); if (s2 <= 0) return NaN;
+      var dx2 = -(y - RVY) / sqrt(s2);
+      if (hUseD) { dentAt(y); dx2 -= dDer; }
+      return dx2;
+    }
+  }
+
+  // ============================================================ the ray tracer
+  function traceAll() {
+    nR = LW_R[lvl]; DSR = LW_DS[lvl];
+    NS = Math.min(NSMAX - 2, Math.ceil(PATH_MAX / DSR) + 2);
+    setHand();
+    var a = ANG, tx0 = -cos(a), ty0 = -sin(a), px = sin(a), py = -cos(a);
+    var heL = hitE[0], heR = hitE[1];
+    for (var q = 0; q < HEB; q++) { heL[q] = 0; heR[q] = 0; }
+    var ds = DSR;
+    var r, s, base;
+    for (r = 0; r < nR; r++) {
+      var off = (r / (nR - 1) - 0.5) * BW;
+      var x = APX + px * off, y = APY + py * off;
+      var tx = tx0, ty = ty0, L = 0, b = 0;
+      var rbw = RBW[r];
+      base = r * NSMAX;
+      var ended = false;
+      for (s = 0; s < NS; s++) {
+        RX[base + s] = x; RY[base + s] = y; RLp[base + s] = L; RBn[base + s] = b;
+        var wgt = rbw * DECP[b];
+        if (b === 0) wgt *= ss(0, FADE_L, L);
+        RWt[base + s] = wgt;
+        // ---- step
+        x += ds * tx; y += ds * ty; L += ds;
+        // ---- mirrors
+        if (y > MIR_YT && y < MIR_YB) {
+          var sl = RL * RL - (y - LVY) * (y - LVY);
+          if (sl > 0) {
+            var xl = LVX + RL - sqrt(sl), dxl = (y - LVY) / sqrt(sl);
+            if (hUseD) { dentAt(y); xl += dVal; dxl += dDer; }
+            if (x <= xl) {
+              // normal into the cavity: (1, −dxl) normalised
+              var inv = 1 / sqrt(1 + dxl * dxl);
+              var nx = inv, ny = -dxl * inv;
+              var dot = tx * nx + ty * ny;
+              tx -= 2 * dot * nx; ty -= 2 * dot * ny;
+              x = xl; b++;
+              if (b <= MAXB) { var hb = (y * HEBW) | 0; if (hb >= 0 && hb < HEB) heL[hb] += rbw * DECP[b - 1]; }
+            }
+          }
+          if (b < MAXB) {
+            var sr = RR * RR - (y - RVY) * (y - RVY);
+            if (sr > 0) {
+              var xr = RVX - RR + sqrt(sr), dxr = -(y - RVY) / sqrt(sr);
+              if (hUseD) { dentAt(y); xr -= dVal; dxr -= dDer; }
+              if (x >= xr) {
+                var inv2 = 1 / sqrt(1 + dxr * dxr);
+                var nx2 = -inv2, ny2 = dxr * inv2;
+                var dot2 = tx * nx2 + ty * ny2;
+                tx -= 2 * dot2 * nx2; ty -= 2 * dot2 * ny2;
+                x = xr; b++;
+                if (b <= MAXB) { var hb2 = (y * HEBW) | 0; if (hb2 >= 0 && hb2 < HEB) heR[hb2] += rbw * DECP[b - 1]; }
+              }
+            }
+          }
+        }
+        if (b >= MAXB) { REND[r] = s + 1; ended = true; break; }
+        if (y < -60 || y > SH + 60 || x < -60 || x > SW + 60) { REND[r] = s + 1; ended = true; break; }
+      }
+      if (!ended) REND[r] = NS;
+    }
+    // smooth the glint energy a little along each mirror and normalise
+    for (var side = 0; side < 2; side++) {
+      var he = hitE[side], mx = 0;
+      for (q = 0; q < HEB; q++) {
+        var em = (q > 0 ? he[q - 1] : 0) + he[q] * 2 + (q < HEB - 1 ? he[q + 1] : 0);
+        mx = Math.max(mx, em);
+      }
+      hitNorm[side] = mx > 1e-6 ? mx : 1;
+    }
+    rayDirty = false;
+    trCharge = charge; trHX = handX; trHY = handY; trDown = ptr.down; trWarp = warpNow;
+  }
+
+  // ============================================================ field grid (once per level)
+  function buildStatic() {
+    GW = LW_GW[lvl] || 150; GH = Math.round(GW * 4 / 3);
+    N = GW * GH; cellX = SW / GW; cellY = SH / GH;
+    fP = new Float32Array(N); fC = new Float32Array(N); fG = new Float32Array(N); fw = new Float32Array(N);
+    BGR = new Float32Array(N); BGG = new Float32Array(N); BGB = new Float32Array(N);
+    VIG = new Float32Array(N); lumK = new Float32Array(N);
+    FX = new Float32Array(GW); FY = new Float32Array(GH);
+    for (var i = 0; i < GW; i++) FX[i] = (i + 0.5) * cellX;
+    for (var j = 0; j < GH; j++) FY[j] = (j + 0.5) * cellY;
+    for (j = 0; j < GH; j++) {
+      var Y = FY[j];
+      var dc = ss(0, 1, Y / SH);
+      var bgr0 = BG_TOP[0] * (1 - dc) + BG_BOT[0] * dc;
+      var bgg0 = BG_TOP[1] * (1 - dc) + BG_BOT[1] * dc;
+      var bgb0 = BG_TOP[2] * (1 - dc) + BG_BOT[2] * dc;
+      for (i = 0; i < GW; i++) {
+        var X = FX[i];
+        var k = j * GW + i;
+        BGR[k] = bgr0; BGG[k] = bgg0; BGB[k] = bgb0;
+        var vx = (X - SW * 0.5) / (SW * 0.72), vy = (Y - SH * 0.5) / (SH * 0.72);
+        VIG[k] = 1 - 0.55 * ss(0.50, 1.30, sqrt(vx * vx + vy * vy));
+      }
+    }
+    fbuf.width = GW; fbuf.height = GH;
+    fimg = fctx.createImageData(GW, GH);
+    fdata = fimg.data;
+    for (var kk = 0; kk < N; kk++) fdata[kk * 4 + 3] = 255;
+    bb1.width = max(2, GW >> 2); bb1.height = max(2, GH >> 2);
+    bb2.width = max(2, GW >> 1); bb2.height = max(2, GH >> 1);
+    ican.width = GCI; ican.height = GCJ;
+    iimg = ictx.createImageData(GCI, GCJ);
+    idata = iimg.data;
+    initMotes();
+  }
+
+  // ============================================================ motes
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(7217);
+    var frac = [1.0, 0.82, 0.66, 0.52][lvl]; if (frac === undefined) frac = 0.52;
+    var n = Math.round(NMOTE * frac);
+    for (var i = 0; i < n; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng(), lit: 0 };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function lumSample(ux, uy) {
+    var i = floor(ux * PS / cellX), j = floor(uy * PS / cellY);
+    if (i < 0) i = 0; else if (i >= GW) i = GW - 1;
+    if (j < 0) j = 0; else if (j >= GH) j = GH - 1;
+    return lumK[j * GW + i];
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      var fx = (hash2(i * 1.7, t * 0.35) - 0.5) * 4 - 1.1;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.35) - 0.5) * 4 - 2.0;
+      if (handOn) {
+        var dx = p.x - handX, dy = p.y - handY;
+        var d = sqrt(dx * dx + dy * dy);
+        if (d < 190 && d > 0.5) {
+          var hf = 1 - d / 190;
+          var sh = (36 + 0.5 * handSpeed) * hf * charge;
+          fx += (-dy / d) * sh; fy += (dx / d) * sh;
+          fx += handVX * hf * 1.5; fy += handVY * hf * 1.5;
+        }
+      }
+      var kk = min(1, dt * 2.0);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+      p.lit = lumSample(p.x, p.y) * 1.6 + 0.04;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = min(1, p.lit) * p.b * (0.85 + 0.15 * sin(p.ph)) * boost;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis * 0.9);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    var hvx = (handX - handPX) / max(dt, 1e-3), hvy = (handY - handPY) / max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    var prevCharge = charge;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.4 : 3.2));
+    if (!ptr.down && charge < 0.004) charge = 0;
+    var changed = (ptr.down !== trDown) || abs(charge - trCharge) > 0.004 || (abs(handX - trHX) + abs(handY - trHY)) > 0.4 || (charge === 0 && trCharge > 0);
+    if (changed) {
+      if (!prevChanged) { rayDirty = true; traceParity = 1; }
+      else { traceParity ^= 1; if (traceParity === 0) rayDirty = true; }
+      prevChanged = true;
+    } else prevChanged = false;
+    wph = (WAVE_V * simT) % LAMBDA;
+    // pulse spokes: every spoke reflects as a ray
+    for (var q = pulses.length - 1; q >= 0; q--) {
+      var pu = pulses[q];
+      var age = simT - pu.t0;
+      if (age > PULSE_T) { pulses.splice(q, 1); continue; }
+      stepPulse(pu, PULSE_V * dt);
+    }
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+  }
+
+  // advance every spoke of a pulse by drho px along its own straight line, reflecting on the mirrors
+  function stepPulse(pu, drho) {
+    setHand();
+    var nsub = Math.max(1, Math.ceil(drho / 4.0));
+    var ds = drho / nsub;
+    for (var k = 0; k < PULSE_N; k++) {
+      var x = pu.sx[k], y = pu.sy[k], tx = pu.tx[k], ty = pu.ty[k];
+      for (var s = 0; s < nsub; s++) {
+        x += ds * tx; y += ds * ty;
+        if (y > MIR_YT && y < MIR_YB) {
+          var sl = RL * RL - (y - LVY) * (y - LVY);
+          if (sl > 0) {
+            var xl = LVX + RL - sqrt(sl), dxl = (y - LVY) / sqrt(sl);
+            if (hUseD) { dentAt(y); xl += dVal; dxl += dDer; }
+            if (x <= xl) {
+              var inv = 1 / sqrt(1 + dxl * dxl);
+              var nx = inv, ny = -dxl * inv;
+              var dot = tx * nx + ty * ny;
+              tx -= 2 * dot * nx; ty -= 2 * dot * ny;
+              x = xl; pu.refl++; reflCount++;
+            }
+          }
+          var sr = RR * RR - (y - RVY) * (y - RVY);
+          if (sr > 0) {
+            var xr = RVX - RR + sqrt(sr), dxr = -(y - RVY) / sqrt(sr);
+            if (hUseD) { dentAt(y); xr -= dVal; dxr -= dDer; }
+            if (x >= xr) {
+              var inv2 = 1 / sqrt(1 + dxr * dxr);
+              var nx2 = -inv2, ny2 = dxr * inv2;
+              var dot2 = tx * nx2 + ty * ny2;
+              tx -= 2 * dot2 * nx2; ty -= 2 * dot2 * ny2;
+              x = xr; pu.refl++; reflCount++;
+            }
+          }
+        }
+      }
+      pu.sx[k] = x; pu.sy[k] = y; pu.tx[k] = tx; pu.ty[k] = ty;
+    }
+  }
+
+  // ============================================================ splatting
+  var splatPt = function (buf, x, y, w) {
+    var fx = x / cellX - 0.5, fy = y / cellY - 0.5;
+    if (fx < 0 || fx >= GW - 1 || fy < 0 || fy >= GH - 1) return;
+    var ix = fx | 0, iy = fy | 0;
+    var ax = fx - ix, ay = fy - iy;
+    var k = iy * GW + ix;
+    buf[k] += (1 - ax) * (1 - ay) * w; buf[k + 1] += ax * (1 - ay) * w;
+    buf[k + GW] += (1 - ax) * ay * w; buf[k + GW + 1] += ax * ay * w;
+  };
+
+  var TMPB = new Float32Array(1);
+  function blur3(a) {
+    if (TMPB.length !== N) TMPB = new Float32Array(N);
+    var w = GW, h = GH, i, j, k;
+    for (j = 0; j < h; j++) {
+      k = j * w;
+      var k0 = k, k1 = k + w - 1;
+      TMPB[k0] = (a[k0] * 3 + a[k0 + 1]) * 0.25;
+      for (i = 1; i < w - 1; i++) TMPB[k + i] = (a[k + i - 1] + 2 * a[k + i] + a[k + i + 1]) * 0.25;
+      TMPB[k1] = (a[k1] * 3 + a[k1 - 1]) * 0.25;
+    }
+    for (i = 0; i < w; i++) {
+      a[i] = (TMPB[i] * 3 + TMPB[i + w]) * 0.25;
+      for (j = 1; j < h - 1; j++) a[j * w + i] = (TMPB[(j - 1) * w + i] + 2 * TMPB[j * w + i] + TMPB[(j + 1) * w + i]) * 0.25;
+      a[(h - 1) * w + i] = (TMPB[(h - 1) * w + i] * 3 + TMPB[(h - 2) * w + i]) * 0.25;
+    }
+  }
+
+  function splatRays() {
+    var invX = 1 / cellX, invY = 1 / cellY, wp = wph;
+    // the resonance breathes: the wavelength slowly swells and shrinks, so the fringes drift in place
+    var phMul = LK * (1.0 + 0.030 * sin(simT * 0.31) + 0.014 * sin(simT * 0.13 + 1.0));
+    var r, s, base, end;
+    for (r = 0; r < nR; r++) {
+      base = r * NSMAX; end = REND[r];
+      for (s = 0; s < end; s++) {
+        var i = base + s;
+        var wv = RWt[i];
+        var Xp = RX[i], Yp = RY[i];
+        var fx = Xp * invX - 0.5, fy = Yp * invY - 0.5;
+        if (fx < 0 || fx >= GW - 1 || fy < 0 || fy >= GH - 1) continue;
+        var ix = fx | 0, iy = fy | 0;
+        var ax = fx - ix, ay = fy - iy;
+        var k = iy * GW + ix;
+        var w00 = (1 - ax) * (1 - ay) * wv, w10 = ax * (1 - ay) * wv, w01 = (1 - ax) * ay * wv, w11 = ax * ay * wv;
+        var bb = RBn[i];
+        var buf = bb === 0 ? fP : ((bb & 1) ? fC : fG);
+        buf[k] += w00; buf[k + 1] += w10; buf[k + GW] += w01; buf[k + GW + 1] += w11;
+        // coarse complex field: phase = k·L − ω t + π·(reflections mod 2)
+        var idx = ((RLp[i] * phMul + (bb & 1) * 512) | 0) & 1023;
+        var cc = COSL[idx] * wv, ss2 = SINL[idx] * wv;
+        var cfx = Xp * invCX - 0.5, cfy = Yp * invCY - 0.5;
+        if (cfx >= 0 && cfx < GCI - 1 && cfy >= 0 && cfy < GCJ - 1) {
+          var ci = cfx | 0, cj = cfy | 0;
+          var cax = cfx - ci, cay = cfy - cj;
+          var ck = cj * GCI + ci;
+          var c00 = (1 - cax) * (1 - cay), c10 = cax * (1 - cay), c01 = (1 - cax) * cay, c11 = cax * cay;
+          cre[ck] += c00 * cc; cre[ck + 1] += c10 * cc; cre[ck + GCI] += c01 * cc; cre[ck + GCI + 1] += c11 * cc;
+          cim[ck] += c00 * ss2; cim[ck + 1] += c10 * ss2; cim[ck + GCI] += c01 * ss2; cim[ck + GCI + 1] += c11 * ss2;
+        }
+      }
+    }
+  }
+
+  // the reflected front of a tap: connect its 96 spokes
+  var WSTEP = 4.0;
+  function splatPulses() {
+    for (var q = 0; q < pulses.length; q++) {
+      var pu = pulses[q];
+      var age = simT - pu.t0;
+      var amp = KP * pu.amp * pow(max(0, 1 - age / PULSE_T), 0.6);
+      if (amp <= 0.002) continue;
+      var sx = pu.sx, sy = pu.sy;
+      for (var k = 0; k < PULSE_N; k++) {
+        var k2 = (k + 1) % PULSE_N;
+        var x1 = sx[k], y1 = sy[k], x2 = sx[k2], y2 = sy[k2];
+        var dx = x2 - x1, dy = y2 - y1;
+        var len = sqrt(dx * dx + dy * dy);
+        if (len > 500) continue;
+        var npt = (len / WSTEP) | 0; if (npt < 1) npt = 1;
+        var wgt = amp * (len / npt) / WSTEP;
+        for (var p = 0; p < npt; p++) {
+          var tq = (p + 0.5) / npt;
+          splatPt(fw, x1 + dx * tq, y1 + dy * tq, wgt);
+        }
+      }
+    }
+  }
+
+  // ============================================================ render
+  var tLoop = 0, tDraw = 0;
+
+  function render() {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+
+    if (rayDirty) {
+      var _tt0 = (window.performance && performance.now) ? performance.now() : 0;
+      traceAll();
+      if (_tt0) traceMs += (((window.performance && performance.now) ? performance.now() : 0) - _tt0 - traceMs) * 0.2;
+    }
+
+    fP.fill(0); fC.fill(0); fG.fill(0); fw.fill(0);
+    cre.fill(0); cim.fill(0);
+    splatRays();
+    splatPulses();
+    blur3(fP); blur3(fC); blur3(fG); blur3(fw);
+
+    breathNow = 1 + 0.06 * sin(simT * 0.55) + 0.03 * sin(simT * 0.23 + 1.0);
+    var d_ = fdata, w = GW, h = GH;
+    var sumL = 0, sumL2 = 0;
+    var fl = 1 + 0.06 * flash;
+    var i, j, k, idx;
+    var dP, i1, cP, dC, i2, cC, dG, i3, cG, i4, ht, pl, dw, i5, gwl, r_, g_, b_, ir, ig, ib, R8, G8, B8, lum, lumv, dT;
+    var bN = breathNow;
+    for (j = 0; j < h; j++) {
+      k = j * w;
+      for (i = 0; i < w; i++, k++) {
+        dP = fP[k] * K1 * bN; i1 = (dP * DLK) | 0; if (i1 > NLUT) i1 = NLUT;
+        cP = LUT_CORE[i1];
+        dC = fC[k] * K1 * bN; i2 = (dC * DLK) | 0; if (i2 > NLUT) i2 = NLUT;
+        cC = LUT_CORE[i2];
+        dG = fG[k] * K1 * bN; i3 = (dG * DLK) | 0; if (i3 > NLUT) i3 = NLUT;
+        cG = LUT_CORE[i3];
+        dT = dP + dC + dG; i4 = (dT * DLK) | 0; if (i4 > NLUT) i4 = NLUT;
+        ht = LUT_HEAT[i4]; pl = LUT_PEARL[i4];
+        dw = fw[k] * KW * bN; i5 = (dw * DLK) | 0; if (i5 > NLUT) i5 = NLUT;
+        gwl = LUT_CORE[i5] * 0.9;
+        r_ = PR * cP + CR * cC + GR * cG + ht + pl + 0.82 * gwl + BGR[k];
+        g_ = PG * cP + CG * cC + GG * cG + ht + pl + 0.90 * gwl + BGG[k];
+        b_ = PB * cP + CB * cC + GB * cG + ht + pl + 1.00 * gwl + BGB[k];
+        var vg = VIG[k] * fl;
+        r_ *= vg; g_ *= vg; b_ *= vg;
+        ir = (r_ * TONE_G) | 0; if (ir > TONE_N) ir = TONE_N; else if (ir < 0) ir = 0;
+        ig = (g_ * TONE_G) | 0; if (ig > TONE_N) ig = TONE_N; else if (ig < 0) ig = 0;
+        ib = (b_ * TONE_G) | 0; if (ib > TONE_N) ib = TONE_N; else if (ib < 0) ib = 0;
+        R8 = LUT_TONE[ir]; G8 = LUT_TONE[ig]; B8 = LUT_TONE[ib];
+        lum = R8 * 0.30 + G8 * 0.59 + B8 * 0.11;
+        R8 = lum + (R8 - lum) * 1.20; G8 = lum + (G8 - lum) * 1.20; B8 = lum + (B8 - lum) * 1.20;
+        if (R8 > 255) R8 = 255; else if (R8 < 0) R8 = 0;
+        if (G8 > 255) G8 = 255; else if (G8 < 0) G8 = 0;
+        if (B8 > 255) B8 = 255; else if (B8 < 0) B8 = 0;
+        idx = k * 4;
+        d_[idx] = R8; d_[idx + 1] = G8; d_[idx + 2] = B8;
+        lumv = (R8 * 0.30 + G8 * 0.59 + B8 * 0.11) / 255;
+        lumK[k] = lumv;
+        sumL += lumv; sumL2 += lumv * lumv;
+      }
+    }
+    meanLum = sumL / N;
+    var varL = sumL2 / N - meanLum * meanLum;
+    contrast = sqrt(varL > 0 ? varL : 0);
+
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    fctx.putImageData(fimg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(fbuf, 0, 0, cw, chh);
+    // soft bloom: quarter → half → full, added with "lighter"
+    bb1ctx.imageSmoothingEnabled = true; bb1ctx.globalCompositeOperation = "source-over"; bb1ctx.globalAlpha = 1;
+    bb1ctx.drawImage(fbuf, 0, 0, bb1.width, bb1.height);
+    bb2ctx.imageSmoothingEnabled = true; bb2ctx.globalCompositeOperation = "source-over"; bb2ctx.globalAlpha = 1;
+    bb2ctx.clearRect(0, 0, bb2.width, bb2.height);
+    bb2ctx.drawImage(bb1, 0, 0, bb2.width, bb2.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = BLOOM_A;
+    ctx.drawImage(bb2, 0, 0, cw, chh);
+
+    // ---- resonance fringes: |Σ w e^{i(kL + πb)}| of all reflections together (coarse grid → small canvas → upscaled)
+    var anyI = false;
+    for (k = 0; k < GCI * GCJ; k++) {
+      var aRe = cre[k], aIm = cim[k];
+      var amp = sqrt(aRe * aRe + aIm * aIm);
+      var nrm = amp * KPK; if (nrm > 1.4) nrm = 1.4;
+      var vv = pow(nrm, 1.5);
+      if (vv > 1.4) vv = 1.4;
+      idx = k * 4;
+      idata[idx] = 255; idata[idx + 1] = 209; idata[idx + 2] = 224;
+      idata[idx + 3] = (vv * 255 * FR_ALPHA) | 0;
+      if (vv > 0.03) anyI = true;
+    }
+    if (anyI) {
+      ictx.putImageData(iimg, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(ican, 0, 0, cw, chh);
+    }
+
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+
+    // ---- overlay in unit space: mirrors (glint where hit), motes, fingertip
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    drawMirrors();
+    drawMotes();
+
+    if (charge > 0.02) {
+      var hr = 46.0 * (0.5 + 0.5 * charge);
+      var hg = ctx.createRadialGradient(handX, handY, hr * 0.10, handX, handY, hr);
+      var ha2 = 0.22 * charge;
+      hg.addColorStop(0.0, "rgba(246,244,236," + (ha2 * 0.55).toFixed(3) + ")");
+      hg.addColorStop(0.55, "rgba(226,232,244," + (ha2 * 0.20).toFixed(3) + ")");
+      hg.addColorStop(0.85, "rgba(214,224,240," + (ha2 * 0.09).toFixed(3) + ")");
+      hg.addColorStop(1.0, "rgba(200,214,232,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(238,240,246," + (0.26 * charge).toFixed(3) + ")";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 0.9, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (_p0) { tLoop += (_p1 - _p0 - tLoop) * 0.08; tDraw += (performance.now() - _p1 - tDraw) * 0.08; }
+  }
+
+  // the two mirrors as luminous arcs — bright where the light has touched them
+  function drawMirrors() {
+    var step = 8.0;                                    // units
+    var shim = 0.92 + 0.08 * sin(simT * 0.7);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    for (var side = 0; side < 2; side++) {
+      var isL = side === 0;
+      var he = hitE[isL ? 0 : 1], nn = hitNorm[isL ? 0 : 1];
+      var col = isL ? "150,214,255" : "255,212,150";
+      // faint halo pass (single path)
+      ctx.beginPath();
+      var first = true, px0 = 0, py0 = 0;
+      for (var uy = 0; uy <= UH + 0.5; uy += step) {
+        var yy = uy * PS;
+        var xs = surfX(isL, yy);
+        if (!(xs === xs) || xs < -200 || xs > SW + 200) { first = true; continue; }
+        var ux = xs / PS;
+        if (first) { ctx.moveTo(ux, uy); first = false; } else ctx.lineTo(ux, uy);
+        px0 = ux; py0 = uy;
+      }
+      ctx.strokeStyle = "rgba(" + col + "," + (0.055 * shim).toFixed(3) + ")";
+      ctx.lineWidth = 7.5; ctx.stroke();
+      ctx.strokeStyle = "rgba(" + col + "," + (0.14 * shim).toFixed(3) + ")";
+      ctx.lineWidth = 2.6; ctx.stroke();
+      // core: segment by segment, alpha follows the glint energy
+      ctx.lineWidth = 1.15;
+      first = true; px0 = 0; py0 = 0;
+      for (uy = 0; uy <= UH + 0.5; uy += step) {
+        yy = uy * PS;
+        xs = surfX(isL, yy);
+        if (!(xs === xs) || xs < -200 || xs > SW + 200) { first = true; continue; }
+        ux = xs / PS;
+        if (!first) {
+          var hb = min(HEB - 1, max(0, (yy * HEBW) | 0));
+          var em = ((hb > 0 ? he[hb - 1] : 0) + he[hb] * 2 + (hb < HEB - 1 ? he[hb + 1] : 0)) / nn;
+          var al = (0.26 + 0.74 * pow(min(1, em), 0.8)) * shim;
+          ctx.strokeStyle = "rgba(" + col + "," + min(1, al).toFixed(3) + ")";
+          ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(ux, uy); ctx.stroke();
+        }
+        px0 = ux; py0 = uy; first = false;
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null;
+    var vLG = null, vRG = null, vL = null, vR = null, vLG2 = null, vRG2 = null;
+    var brushGate = 0, echoCount = 0, lastEcho = -1;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // the open mouth of the cavity: a low breath of filtered noise
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 240; bedFilt.Q.value = 0.6;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.045;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      // the two mirror voices: a fifth apart (D3 · A3), with their octave — they beat as the cavity is warped
+      vL = ac.createOscillator(); vL.type = "sine"; vL.frequency.value = 146.83;
+      vLG = ac.createGain(); vLG.gain.value = 0.030; vL.connect(vLG); vLG.connect(master); vL.start();
+      vR = ac.createOscillator(); vR.type = "sine"; vR.frequency.value = 220.0;
+      vRG = ac.createGain(); vRG.gain.value = 0.026; vR.connect(vRG); vRG.connect(master); vR.start();
+      vLG2 = ac.createOscillator(); vLG2.type = "sine"; vLG2.frequency.value = 293.66;
+      var g3 = ac.createGain(); g3.gain.value = 0.010; vLG2.connect(g3); g3.connect(master); vLG2.start();
+      vRG2 = ac.createOscillator(); vRG2.type = "sine"; vRG2.frequency.value = 440.0;
+      var g4 = ac.createGain(); g4.gain.value = 0.006; vRG2.connect(g4); g4.connect(master); vRG2.start();
+      // the shimmer of dust over the beams
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 5200; shFilt.Q.value = 1.2;
+      shGain = ac.createGain(); shGain.gain.value = 0.004;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var ws = warpS(warpNow);                        // −1 (even) … +0.5 (twisted)
+      var sw = 0.5 + 0.4 * sin(simT * 0.09) + 0.16 * sin(simT * 0.27 + 1.2);
+      bedGain.gain.setTargetAtTime(0.024 + 0.034 * sw, t, 0.7);
+      bedFilt.frequency.setTargetAtTime(180 + 140 * sw, t, 0.8);
+      // the two mirror voices drift apart as the curvatures differ; pressing bends them upward together
+      var bend = 1.0 + 0.22 * charge;
+      var dL = 1.0 + 0.030 * ws, dR = 1.0 - 0.045 * ws;
+      vL.frequency.setTargetAtTime(146.83 * dL * bend, t, 0.25);
+      vR.frequency.setTargetAtTime(220.0 * dR * bend, t, 0.25);
+      vLG2.frequency.setTargetAtTime(293.66 * dL * bend, t, 0.25);
+      vRG2.frequency.setTargetAtTime(440.0 * dR * bend, t, 0.25);
+      vLG.gain.setTargetAtTime(0.026 * (0.8 + 0.2 * sw) + 0.012 * charge, t, 0.3);
+      vRG.gain.setTargetAtTime(0.022 * (0.8 + 0.2 * sw) + 0.012 * charge, t, 0.3);
+      var sf = 4700 + 900 * sin(simT * 0.15) + 260 * sin(simT * 0.41 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.0025 + 0.0040 * sw) * (0.6 + 0.4 * sin(simT * 0.11 + 1.0)), t, 0.7);
+      if (handOn && handSpeed > 26) {
+        if (t > brushGate) {
+          brushGate = t + 0.07 + Math.random() * 0.10;
+          brush(min(1, handSpeed / 420));
+        }
+      }
+      // a pulse touching a mirror: a small ping (at most one per 0.12 s)
+      if (echoCount > lastEcho) {
+        if (t > lastEchoT + 0.12) { lastEchoT = t; echoPing(); }
+        lastEcho = echoCount;
+      }
+    }
+    var lastEchoT = -1;
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500 + Math.random() * 1500; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.016 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function pressTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // the cavity tightens as the mirrors bend in: both voices glide up a fifth
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(220, t);
+      o.frequency.exponentialRampToValueAtTime(293.66, t + 0.45);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.070, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.78);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(330, t);
+      o2.frequency.exponentialRampToValueAtTime(440, t + 0.45);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.026, t + 0.08);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.60);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.62);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(280, t);
+      f.frequency.exponentialRampToValueAtTime(520, t + 0.5); f.Q.value = 0.7;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.034, t + 0.08);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.60);
+      s.connect(f); f.connect(g3); g3.connect(master); s.start(t, Math.random() * 1.2, 0.64);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(293.66, t);
+      o.frequency.exponentialRampToValueAtTime(220, t + 0.30);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.028, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.40);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.42);
+    }
+    function pingAt(tt, freqs, amps, durs) {
+      for (var i = 0; i < freqs.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(freqs[i], tt);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(amps[i], tt + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + durs[i]);
+        o.connect(g); g.connect(master); o.start(tt); o.stop(tt + durs[i] + 0.02);
+      }
+    }
+    function tapTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // a ring of spokes leaves the tap: D5 · A5 · D6, then its echo chord returns from the two mirrors, alternating
+      pingAt(t, [587.33, 880.0, 1174.66], [0.070, 0.046, 0.022], [0.66, 0.48, 0.30]);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(3000, t);
+      f.frequency.exponentialRampToValueAtTime(1000, t + 0.4); f.Q.value = 0.8;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.042, t + 0.02);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.52);
+      // round-trip echoes: the left mirror answers in D, the right in A, each quieter
+      var lf = [146.83, 220.0, 293.66, 440.0], rf = [110.0, 164.81, 220.0, 329.63];
+      for (var k = 1; k <= 6; k++) {
+        var te = t + k * 0.55;
+        var base = (k % 2 === 1) ? lf : rf;
+        var a = 0.040 * pow(0.68, k);
+        pingAt(te, base, [a, a * 0.6, a * 0.35, a * 0.2], [0.70, 0.55, 0.45, 0.35]);
+      }
+    }
+    function echoPing() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      pingAt(t, [1174.66 + Math.random() * 120], [0.012], [0.16]);
+    }
+    function newLight() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(140, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.10, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, brush: brush, pressTone: pressTone, liftTone: liftTone, tapTone: tapTone, echoPing: echoPing, newLight: newLight };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, traceMs = 0, slowTime = 0, fastTime = 0;
+  function applyLevel() { buildStatic(); rayDirty = true; render(); }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    render();
+  }
+
+  function newLight() {
+    warpNow = WARP_DEF; applyWarp(warpNow);
+    charge = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    pulses.length = 0; tapCount = 0; flash = 0; simT = 0;
+    lvl = 0; resScale = 1;
+    rayDirty = true;
+    buildStatic(); syncAxis(); layout();
+    Sound.newLight();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-light-between-two-warped-mirrors.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    rayDirty = true;
+    hideHint();
+    Sound.pressTone();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    rayDirty = true;
+    if (wasTap) tapAt(handX, handY);
+    else Sound.liftTone();
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function tapAt(x, y) {
+    tapCount++;
+    flash = 0.8;
+    var X = x * PS, Y = y * PS;
+    var pu = {
+      x0: X, y0: Y, t0: simT, amp: 1.0, refl: 0,
+      sx: new Float32Array(PULSE_N), sy: new Float32Array(PULSE_N),
+      tx: new Float32Array(PULSE_N), ty: new Float32Array(PULSE_N)
+    };
+    for (var k = 0; k < PULSE_N; k++) {
+      var th = k * TAU / PULSE_N;
+      pu.sx[k] = X; pu.sy[k] = Y; pu.tx[k] = cos(th); pu.ty[k] = sin(th);
+    }
+    pulses.push(pu);
+    if (pulses.length > 3) pulses.shift();
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 330) {
+        var f = (1 - d / 330);
+        var sp = (60 + 220 * hash2(i * 2.7 + 1.3, tapCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.tapTone();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ WARP slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function warpFrac() { return clamp(warpNow, 0, 1); }
+  function warpLabel(v) {
+    if (v < 0.02) return "even";
+    if (v > 0.98) return "twisted";
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+  function syncAxis() {
+    if (!knob) return;
+    var f = warpFrac();
+    knob.style.left = (f * 100).toFixed(1) + "%";
+    axisVal.textContent = warpLabel(warpNow);
+    axis.setAttribute("aria-valuenow", Math.round(f * 100));
+  }
+  function setWarp(v) {
+    v = clamp(v, 0, 1);
+    if (Math.abs(v - warpNow) < 1e-6) return;
+    warpNow = v;
+    applyWarp(warpNow);
+    rayDirty = true;
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = clamp((e.clientX - r.left) / r.width, 0, 1);
+    setWarp(f);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = warpNow;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.05;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.05;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    else if (e.key === "PageDown") v -= 0.2;
+    else if (e.key === "PageUp") v += 0.2;
+    else return;
+    e.preventDefault();
+    setWarp(Math.round(clamp(v, 0, 1) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newLight);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe (reads the last frame's fields)
+  function probeAt(ux, uy) {
+    var X = ux * PS, Y = uy * PS;
+    var i = clamp(floor(X / cellX), 0, GW - 1), j = clamp(floor(Y / cellY), 0, GH - 1);
+    var k = j * GW + i;
+    var ci = clamp(floor(X * invCX), 0, GCI - 1), cj = clamp(floor(Y * invCY), 0, GCJ - 1);
+    var ck = cj * GCI + ci;
+    return {
+      x: X, y: Y,
+      dP: fP[k] * K1 * breathNow, dC: fC[k] * K1 * breathNow, dG: fG[k] * K1 * breathNow,
+      dw: fw[k] * KW * breathNow, lum: lumK[k],
+      amp: sqrt(cre[ck] * cre[ck] + cim[ck] * cim[ck]) * KPK,
+      xL: surfX(true, Y), xR: surfX(false, Y),
+      gap: surfX(false, Y) - surfX(true, Y)
+    };
+  }
+  function mirrorAt(isL, yp) {
+    return { x: surfX(isL, yp), slope: surfSlope(isL, yp), curvature: curvatureAt(isL, yp) };
+  }
+  function curvatureAt(isL, yp) {
+    // signed curvature of the surface x = f(y):  |f''| / (1 + f'^2)^{3/2}  (numerical, h = 6 px)
+    var h = 6.0;
+    var x0 = surfX(isL, yp - h), x1 = surfX(isL, yp), x2 = surfX(isL, yp + h);
+    if (!(x0 === x0) || !(x1 === x1) || !(x2 === x2)) return 0;
+    var d1 = (x2 - x0) / (2 * h), d2 = (x2 - 2 * x1 + x0) / (h * h);
+    return abs(d2) / pow(1 + d1 * d1, 1.5);
+  }
+
+  // ============================================================ boot
+  makeMoteSprite();
+  applyWarp(warpNow);
+  nR = LW_R[0]; DSR = LW_DS[0]; NS = Math.ceil(PATH_MAX / DSR) + 2;
+  buildStatic();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  simT = 0;
+  layout();
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiB = {
+    state: function () {
+      var pu = null;
+      if (pulses.length) {
+        var p0 = pulses[pulses.length - 1];
+        var age = simT - p0.t0;
+        pu = { age: age, dist: PULSE_V * age, T: PULSE_T, refl: p0.refl };
+      }
+      return {
+        t: simT, warp: warpNow, warpFrac: warpFrac(), RL: RL, RR: RR, wavePhase: wph,
+        handOn: handOn, charge: charge, handX: handX, handY: handY, handSpeed: handSpeed,
+        ptrDown: ptr.down, dragging: ptr.drag,
+        taps: tapCount, pulses: pulses.length, pulse: pu, flash: flash, reflTotal: reflCount,
+        contrast: contrast, meanLum: meanLum,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        lvl: lvl, resScale: resScale, GW: GW, GH: GH, cw: cw, ch: chh, W: W, H: H,
+        DPR: DPR, frameMs: frameMs, simMs: simMs, renderMs: renderMs, traceMs: traceMs, tLoop: tLoop, tDraw: tDraw, raf: !!raf,
+        moteCount: MOTES.length, R: nR, NS: NS, DSR: DSR, rayDirty: rayDirty
+      };
+    },
+    probe: function (x, y) { return probeAt(x, y); },
+    mirror: function (isL, yp) { return mirrorAt(isL, yp); },
+    mote: function (i) {
+      var p = MOTES[i];
+      return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy), lit: p.lit, sz: p.sz } : null;
+    },
+    rayPos: function (r, s) {
+      var i = r * NSMAX + clamp(s, 0, REND[r] - 1);
+      return { x: RX[i] / PS, y: RY[i] / PS, L: RLp[i], b: RBn[i] };
+    },
+    rayEnd: function (r) {
+      var i = r * NSMAX + (REND[r] - 1);
+      return { x: RX[i] / PS, y: RY[i] / PS, L: RLp[i], b: RBn[i], n: REND[r] };
+    },
+    pulsePt: function (i, k) {
+      var pu = pulses[i === undefined ? pulses.length - 1 : i];
+      if (!pu) return null;
+      return { x: pu.sx[k] / PS, y: pu.sy[k] / PS };
+    },
+    pulse: function (i) {
+      var pu = pulses[i === undefined ? pulses.length - 1 : i];
+      if (!pu) return null;
+      var age = simT - pu.t0;
+      return { age: age, dist: PULSE_V * age, T: PULSE_T, x0: pu.x0 / PS, y0: pu.y0 / PS, n: PULSE_N, refl: pu.refl };
+    },
+    hitEnergy: function (side) {
+      var he = hitE[side], nn = hitNorm[side], out = [];
+      for (var q = 0; q < HEB; q++) out.push(he[q] / nn);
+      return out;
+    },
+    stats: function () {
+      function pct(a, p) {
+        var n = a.length, big = [];
+        var step = Math.max(1, (n / 4000) | 0);
+        for (var i = 0; i < n; i += step) big.push(a[i]);
+        big.sort(function (x, y) { return x - y; });
+        return big[min(big.length - 1, (p * big.length) | 0)];
+      }
+      return {
+        fP_50: pct(fP, 0.5), fP_90: pct(fP, 0.9), fP_97: pct(fP, 0.97), fP_99: pct(fP, 0.99), fP_max: pct(fP, 1),
+        fC_90: pct(fC, 0.9), fC_97: pct(fC, 0.97), fC_max: pct(fC, 1),
+        fG_90: pct(fG, 0.9), fG_97: pct(fG, 0.97), fG_max: pct(fG, 1),
+        fw_97: pct(fw, 0.97), fw_max: pct(fw, 1),
+        amp: (function () {
+          var n = GCI * GCJ, A = new Float32Array(n), mx = 0;
+          for (var i = 0; i < n; i++) { A[i] = sqrt(cre[i] * cre[i] + cim[i] * cim[i]); if (A[i] > mx) mx = A[i]; }
+          return { a50: pct(A, 0.5), a90: pct(A, 0.9), a99: pct(A, 0.99), amax: mx };
+        })()
+      };
+    },
+    tune: function (o) {
+      if (!o) return;
+      if (o.K1 !== undefined) K1 = o.K1; if (o.KW !== undefined) KW = o.KW;
+      if (o.KPK !== undefined) KPK = o.KPK; if (o.FR_ALPHA !== undefined) FR_ALPHA = o.FR_ALPHA;
+      if (o.KP !== undefined) KP = o.KP; if (o.BLOOM_A !== undefined) BLOOM_A = o.BLOOM_A;
+      if (o.BEND !== undefined) BEND = o.BEND; if (o.TILT !== undefined) TILT = o.TILT;
+      if (o.AMP_CORE !== undefined) {
+        AMP_CORE = o.AMP_CORE;
+        for (var q = 0; q <= NLUT; q++) { var d0 = q / DLK; LUT_CORE[q] = pow(min(d0, 1.3), 1.6) * AMP_CORE; }
+      }
+      rayDirty = true;
+    },
+    lumPct: function () {
+      var arr = []; var step = Math.max(1, (N / 4000) | 0);
+      for (var i = 0; i < N; i += step) arr.push(lumK[i]);
+      arr.sort(function (a, b) { return a - b; });
+      var q = function (p) { return arr[min(arr.length - 1, (p * arr.length) | 0)]; };
+      return { p50: q(0.5), p90: q(0.9), p99: q(0.99), mean: meanLum, contrast: contrast };
+    },
+    reset: newLight,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setWarp: setWarp,
+    getWarp: function () { return warpNow; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { tapAt(x, y); }
+  };
+})();
+</script>
+</body>
+</html>

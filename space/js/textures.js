@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Seventy-one works in space", 88, 356);
+  ctx.fillText("Seventy-two works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("일흔한 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("일흔두 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -376,6 +376,7 @@ function titleWallTexture() {
     ["69", "The Cloth of Light Bent by Weight", "무게가 굽힌 빛의 천"],
     ["70", "The Bands of Light Turned by Curvature", "곡률이 돌려놓은 빛의 띠"],
     ["71", "The Bundle of Light Bent by Time", "시간이 굽힌 빛의 다발"],
+    ["72", "Light Between Two Warped Mirrors", "뒤틀린 두 거울 사이의 빛"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
