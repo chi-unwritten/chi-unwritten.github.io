@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Eighty-three works in space", 88, 356);
+  ctx.fillText("Eighty-four works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("여든세 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("여든네 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -388,6 +388,7 @@ function titleWallTexture() {
     ["81", "The Page Where Only One Line Makes Sense", "한 줄만 말이 되는 쪽"],
     ["82", "Where a Single Line Touches Itself", "한 줄이 스스로를 스친 자리"],
     ["83", "Toward the Most Numerous", "가장 많은 쪽으로"],
+    ["84", "An Arrow That Remembers Only One Step", "한 칸만 기억하는 화살"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -405,7 +406,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 9.05); ctx.lineTo(936, y + 9.05); ctx.stroke();
-    y += 9.78;
+    y += 9.66;
   }
 
   ctx.fillStyle = soft;

@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한 칸만 기억하는 화살 — An Arrow That Remembers Only One Step · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #panelL, #panelR {
+    position: absolute; top: 11.2%; z-index: 2;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+    text-align: left; pointer-events: none;
+  }
+  #panelL { left: 3.4%; }
+  #panelR { left: 60.4%; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.2px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 11.6px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #v-h { color: rgba(198, 157, 107, .95); font-size: 12.4px; }
+  #v-s { color: rgba(243, 236, 221, .98); }
+  #note {
+    position: absolute; left: 0; right: 0; bottom: 13.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 11.5px; letter-spacing: .05em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 9.8%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .28em; text-indent: .28em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.2%; transform: translateX(-50%);
+    width: 86%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #ctl {
+    position: absolute; left: 2.0%; right: 2.0%; bottom: 1.3%; z-index: 3;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .crow { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.4px; line-height: 1;
+    letter-spacing: .13em; text-transform: uppercase;
+    padding: 6px 6px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .35; cursor: default; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .22em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 2px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .val {
+    font-size: 9.2px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 26px; text-align: center;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #sl-stay {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 168px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  #sl-stay::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  #sl-stay::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  #sl-stay::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  #sl-stay::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  #sl-stay:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #sel-eps {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(243, 236, 221, .95); font: inherit; font-size: 9.4px; letter-spacing: .06em;
+    padding: 5px 4px 5px 4px; cursor: pointer;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+    box-shadow: inset 0 -1px 0 rgba(198, 157, 107, .35);
+  }
+  #sel-eps:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  #sel-eps option { color: #14110e; background: #ECE7DB; }
+  .sp { flex: 1 1 auto; }
+  @media (max-width: 520px) {
+    #title .num { font-size: 7.2px; letter-spacing: .30em; }
+    #title .nm { font-size: 10.5px; }
+    #title .nm span { font-size: 8.8px; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #panelL { left: 3.2%; top: 11.0%; gap: 2.5px; }
+    #panelR { left: 60.5%; top: 11.0%; gap: 2.5px; }
+    .stat .k { font-size: 5.6px; letter-spacing: .16em; }
+    .stat .v { font-size: 8.8px; margin-top: 0; }
+    #v-h { font-size: 9.4px; }
+    #note { font-size: 9px; }
+    #motto { font-size: 6.8px; letter-spacing: .20em; }
+    #hint { font-size: 8.2px; }
+    .b { font-size: 7.1px; letter-spacing: .08em; padding: 5px 3.5px; }
+    .lbl { font-size: 5.9px; letter-spacing: .14em; margin: 0 1px 0 1px; }
+    .val { font-size: 7.4px; min-width: 19px; }
+    #sel-eps { font-size: 7.4px; padding: 4px 2px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">84 · SERIES XIII · ARROW</div>
+    <div class="nm">한 칸만 기억하는 화살<span>An Arrow That Remembers Only One Step</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="panelL">
+    <div class="stat"><div class="k">n · STEPS</div><div class="v" id="v-n">0 / 255</div></div>
+    <div class="stat"><div class="k">h · BITS / STEP</div><div class="v" id="v-h">1.433227</div></div>
+    <div class="stat"><div class="k">λ₂ · MEMORY DECAY</div><div class="v" id="v-l">0.874015</div></div>
+    <div class="stat"><div class="k">TV(n) · TO UNIFORM</div><div class="v" id="v-tv">0.87500</div></div>
+  </div>
+  <div id="panelR">
+    <div class="stat"><div class="k">THIS STEP · BITS</div><div class="v" id="v-s">0.7484</div></div>
+    <div class="stat"><div class="k">TOTAL BITS</div><div class="v" id="v-tot">0.0000</div></div>
+    <div class="stat"><div class="k">STRAIGHT · TURN · SLIP</div><div class="v" id="v-cnt">0 · 0 · 0</div></div>
+    <div class="stat"><div class="k">KAC · RETURN 1/π</div><div class="v" id="v-kac">8.000</div></div>
+  </div>
+  <div id="note"></div>
+  <div id="motto">ONE STEP IS MOST OF THE WAY</div>
+  <div id="hint">판을 눌러 한 걸음 · STAY · SLIP · MEMORY</div>
+  <div id="ctl">
+    <div class="crow">
+      <span class="lbl">STAY s</span>
+      <input id="sl-stay" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="STAY s">
+      <span class="val" id="v-stay">0.60</span>
+      <span class="lbl">SLIP ε</span>
+      <select id="sel-eps" aria-label="SLIP epsilon">
+        <option value="0">0</option>
+        <option value="0.001">0.001</option>
+        <option value="0.01" selected>0.01</option>
+        <option value="0.05">0.05</option>
+        <option value="0.2">0.2</option>
+      </select>
+      <span class="sp"></span>
+      <button class="b" id="btn-mem" aria-pressed="true">MEMORY</button>
+    </div>
+    <div class="crow">
+      <button class="b act" id="btn-step">STEP</button>
+      <button class="b act" id="btn-step8">STEP ×8</button>
+      <button class="b act" id="btn-auto" aria-pressed="false">AUTO</button>
+      <button class="b act" id="btn-reset">RESET</button>
+      <span class="sp"></span>
+      <span class="lbl" id="v-d">d 0 · ↑</span>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2;
+  var LW = 900, LH = 1200;                     // logical stage
+  var N = 8;                                    // eight directions
+  var MAXN = 255;                               // 255 steps + the seed arrow = 256 arrows
+  var GC = 16;                                  // grid columns (and rows)
+  var GX0 = 120, GY0 = 330, GSTEP = 44;         // cell centres: x 120…780, y 330…990
+  var ALEN = 28, AHALF = 14, AHEAD = 6.5, ACORE = 2.6, AHALO = 5.6, AHALO_A = 0.16;
+  var TX0 = 376.5, TY0 = 134, TCELL = 14, TGAP = 5, TRAD = 1.5;   // rule table: 8·14 + 7·5 = 147
+  var RAMP = [[0.00, 53, 41, 31], [0.35, 106, 75, 46], [0.65, 165, 124, 80], [0.85, 198, 157, 107], [1.00, 243, 236, 221]];
+  var EPS_LIST = [0, 0.001, 0.01, 0.05, 0.2];
+  var DGLYPH = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
+
+  // the law of light — fixed anchors (0.7484 · 2.3273 · 9.6439 bits)
+  var T0 = -Math.log2(0.59525), T1 = -Math.log2(0.19925), T2 = -Math.log2(0.00125);
+  function bright(s) {
+    if (s <= T0) return 0.30;
+    if (s <= T1) return 0.30 + 0.48 * (s - T0) / (T1 - T0);
+    return 0.78 + 0.22 * (s - T1) / (T2 - T1);
+  }
+  function rampDisp(b) {
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], c = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (c[0] - a[0])));
+    return [Math.round(a[1] + (c[1] - a[1]) * f), Math.round(a[2] + (c[2] - a[2]) * f), Math.round(a[3] + (c[3] - a[3]) * f)];
+  }
+
+  // ---------------------------------------------------------------- the rule
+  function probs(stay, eps) {                 // the transition probabilities (memory ON)
+    var ps = (1 - eps) * stay + eps / 8;
+    var pa = (1 - eps) * (1 - stay) / 2 + eps / 8;
+    var pf = eps / 8;
+    return { ps: ps, pa: pa, pf: pf };
+  }
+  function hOf(p) {
+    var v = 0;
+    if (p.ps > 0) v -= p.ps * Math.log2(p.ps);
+    if (p.pa > 0) v -= 2 * p.pa * Math.log2(p.pa);
+    if (p.pf > 0) v -= 5 * p.pf * Math.log2(p.pf);
+    return v;
+  }
+  function lam2Of(stay, eps) { return (1 - eps) * (stay + (1 - stay) / Math.SQRT2); }
+  function tvOf(n, p) {                       // total variation distance of P^n row 0 from uniform
+    if (n <= 0) return 0.875;
+    var row = [1, 0, 0, 0, 0, 0, 0, 0], nr = [0, 0, 0, 0, 0, 0, 0, 0], t, i, j, dd;
+    for (t = 0; t < n; t++) {
+      for (j = 0; j < N; j++) {
+        var v = 0;
+        for (i = 0; i < N; i++) {
+          if (row[i] === 0) continue;
+          dd = ((j - i) % 8 + 8) % 8;
+          v += row[i] * (dd === 0 ? p.ps : (dd === 1 || dd === 7) ? p.pa : p.pf);
+        }
+        nr[j] = v;
+      }
+      for (j = 0; j < N; j++) { row[j] = nr[j]; }
+    }
+    var tv = 0;
+    for (j = 0; j < N; j++) tv += Math.abs(row[j] - 0.125);
+    return tv / 2;
+  }
+
+  // ---------------------------------------------------------------- state
+  var st = {
+    stay: 0.60, eps: 0.01, memory: true, auto: false,
+    n: 0, d: 0,
+    arrows: [{ d: 0, cls: "S" }],
+    counts: { S: 0, T: 0, X: 0 },
+    totalBits: 0, thisStep: T0, note: "", full: false
+  };
+  var lastStepT = 0;
+
+  function derive() {
+    var p = st.memory ? probs(st.stay, st.eps) : { ps: 0.125, pa: 0.125, pf: 0.125 };
+    var d = {
+      p: p,
+      ps: p.ps, pa: p.pa, pf: p.pf,
+      sS: st.memory ? -Math.log2(p.ps) : 3,
+      sT: st.memory ? -Math.log2(p.pa) : 3,
+      sX: st.memory ? -Math.log2(p.pf) : 3,
+      h: st.memory ? hOf(p) : 3,
+      lam2: st.memory ? lam2Of(st.stay, st.eps) : 0,
+      tv: st.memory ? tvOf(st.n, p) : 0
+    };
+    return d;
+  }
+  var cur = derive();
+
+  function arrowBright(a) {
+    if (!st.memory) return bright(3);
+    if (a.cls === "S") return bright(cur.sS);
+    if (a.cls === "T") return bright(cur.sT);
+    return bright(cur.sX);
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var statCanvas = document.createElement("canvas"), sctx = statCanvas.getContext("2d");
+  var bloomCanvas = document.createElement("canvas"), bctx = bloomCanvas.getContext("2d");
+  var bw = 0, bh = 0;
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    statCanvas.width = cw; statCanvas.height = ch;
+    bw = Math.max(8, Math.round(cw / 4)); bh = Math.max(8, Math.round(ch / 4));
+    bloomCanvas.width = bw; bloomCanvas.height = bh;
+    paintBg();
+    paintStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 84041230;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  // the static layer: dark ground + the 8 × 8 rule table (re-painted whenever the rule changes)
+  function paintStatic() {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.drawImage(bgCanvas, 0, 0);
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    var p = cur.p;
+    var pmax = Math.max(p.ps, p.pa, p.pf);
+    var i, j, dd, P, bij, col;
+    for (i = 0; i < 8; i++) {
+      for (j = 0; j < 8; j++) {
+        dd = ((j - i) % 8 + 8) % 8;
+        P = dd === 0 ? p.ps : (dd === 1 || dd === 7) ? p.pa : p.pf;
+        bij = 0.08 + 0.92 * (P / pmax);
+        col = rampDisp(bij);
+        sctx.fillStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+        rrect(sctx, TX0 + j * (TCELL + TGAP), TY0 + i * (TCELL + TGAP), TCELL, TCELL, TRAD);
+        sctx.fill();
+      }
+    }
+
+    // bloom: quarter-size blur added back
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.drawImage(statCanvas, 0, 0, bw, bh);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "lighter";
+    sctx.filter = "blur(3px)";
+    sctx.globalAlpha = 0.40;
+    sctx.drawImage(bloomCanvas, 0, 0, cw, ch);
+    sctx.filter = "none";
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = "source-over";
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- grid
+  function cellRC(i) {
+    var r = Math.floor(i / GC), k = i % GC;
+    var c = (r % 2 === 0) ? k : (GC - 1 - k);
+    return [c, r];
+  }
+  function cellPos(i) {
+    var rc = cellRC(i);
+    return [GX0 + GSTEP * rc[0], GY0 + GSTEP * rc[1]];
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function strokeArrow(ctx, cx, cy, dir) {
+    var th = -Math.PI / 2 + Math.PI / 4 * dir;
+    var ux = Math.cos(th), uy = Math.sin(th);
+    var nx = -uy, ny = ux;
+    var tx = cx - ux * AHALF, ty = cy - uy * AHALF;
+    var hx = cx + ux * AHALF, hy = cy + uy * AHALF;
+    var ca = Math.cos(150 * Math.PI / 180), sa = Math.sin(150 * Math.PI / 180);
+    var e1x = hx + AHEAD * (ca * ux + sa * nx), e1y = hy + AHEAD * (ca * uy + sa * ny);
+    var e2x = hx + AHEAD * (ca * ux - sa * nx), e2y = hy + AHEAD * (ca * uy - sa * ny);
+    ctx.beginPath();
+    ctx.moveTo(tx, ty); ctx.lineTo(hx, hy);
+    ctx.moveTo(hx, hy); ctx.lineTo(e1x, e1y);
+    ctx.moveTo(hx, hy); ctx.lineTo(e2x, e2y);
+  }
+
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.drawImage(statCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    vctx.globalCompositeOperation = "lighter";
+    vctx.lineCap = "round";
+    vctx.lineJoin = "round";
+    var i, a, pos, b, col;
+    for (i = 0; i < st.arrows.length; i++) {
+      a = st.arrows[i];
+      pos = cellPos(i);
+      b = arrowBright(a);
+      col = rampDisp(b);
+      strokeArrow(vctx, pos[0], pos[1], a.d);
+      vctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + AHALO_A + ")";
+      vctx.lineWidth = AHALO;
+      vctx.stroke();
+      vctx.strokeStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+      vctx.lineWidth = ACORE;
+      vctx.stroke();
+    }
+    // a pulse on the arrow that just arrived
+    if (st.n > 0 && lastStepT && now - lastStepT < 220) {
+      var f = 1 - (now - lastStepT) / 220;
+      var lp = cellPos(st.arrows.length - 1);
+      var lc = rampDisp(arrowBright(st.arrows[st.arrows.length - 1]));
+      var fr = 16 + 14 * (1 - f);
+      var fg = vctx.createRadialGradient(lp[0], lp[1], 0, lp[0], lp[1], fr);
+      fg.addColorStop(0, "rgba(" + lc[0] + "," + lc[1] + "," + lc[2] + "," + (0.42 * f).toFixed(3) + ")");
+      fg.addColorStop(1, "rgba(" + lc[0] + "," + lc[1] + "," + lc[2] + ",0)");
+      vctx.fillStyle = fg;
+      vctx.beginPath(); vctx.arc(lp[0], lp[1], fr, 0, TAU); vctx.fill();
+    }
+    vctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- mechanics
+  var needDraw = true;
+  var elNote = document.getElementById("note");
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+  }
+
+  function stepOne() {
+    if (st.n >= MAXN) {
+      st.full = true;
+      st.auto = false;
+      setNote("PLATE FULL · 256 ARROWS · RESET");
+      updateUI();
+      return false;
+    }
+    var dd, cls;
+    if (!st.memory) {
+      dd = (Math.floor(Math.random() * 8) - st.d + 8) % 8;
+    } else if (Math.random() < st.eps) {
+      dd = (Math.floor(Math.random() * 8) - st.d + 8) % 8;
+    } else {
+      var v = Math.random();
+      dd = v < st.stay ? 0 : (v < st.stay + (1 - st.stay) / 2 ? 1 : 7);
+    }
+    cls = dd === 0 ? "S" : ((dd === 1 || dd === 7) ? "T" : "X");
+    st.d = (st.d + dd) % 8;
+    st.n += 1;
+    st.arrows.push({ d: st.d, cls: cls });
+    st.counts[cls] += 1;
+    st.thisStep = st.memory ? (cls === "S" ? cur.sS : cls === "T" ? cur.sT : cur.sX) : 3;
+    st.totalBits += st.thisStep;
+    lastStepT = performance.now();
+    cur = derive();
+    if (st.n >= MAXN) st.full = true;
+    needDraw = true;
+    return true;
+  }
+
+  function step(k) {
+    hideHint();
+    var ok = true;
+    for (var i = 0; i < k; i++) { if (!stepOne()) { ok = false; break; } }
+    cur = derive();
+    updateUI();
+    needDraw = true;
+    return ok;
+  }
+
+  function reset() {
+    st.n = 0; st.d = 0;
+    st.arrows = [{ d: 0, cls: "S" }];
+    st.counts = { S: 0, T: 0, X: 0 };
+    st.totalBits = 0;
+    st.auto = false;
+    st.full = false;
+    lastStepT = 0;
+    cur = derive();
+    st.thisStep = st.memory ? cur.sS : 3;
+    setNote("");
+    updateUI();
+    needDraw = true;
+  }
+
+  function setStay(x) {
+    x = Math.max(0, Math.min(1, Number(x)));
+    if (!isFinite(x)) return;
+    st.stay = x;
+    var sl = document.getElementById("sl-stay");
+    var g = Math.round(x * 20) / 20;
+    if (Math.abs(g - x) < 1e-9) sl.value = String(g);
+    cur = derive();
+    if (st.n === 0) st.thisStep = st.memory ? cur.sS : 3;
+    hideHint();
+    paintStatic();
+    updateUI();
+    needDraw = true;
+  }
+  function setEps(e) {
+    e = Number(e);
+    if (EPS_LIST.indexOf(e) < 0) return;
+    st.eps = e;
+    document.getElementById("sel-eps").value = String(e);
+    cur = derive();
+    if (st.n === 0) st.thisStep = st.memory ? cur.sS : 3;
+    hideHint();
+    paintStatic();
+    updateUI();
+    needDraw = true;
+  }
+  function setMemory(on) {
+    st.memory = !!on;
+    cur = derive();
+    if (st.n === 0) st.thisStep = st.memory ? cur.sS : 3;
+    hideHint();
+    paintStatic();
+    updateUI();
+    needDraw = true;
+  }
+  function setAuto(on) {
+    st.auto = !!on;
+    if (st.auto && st.full) st.auto = false;
+    if (st.auto) hideHint();
+    updateUI();
+  }
+
+  // ---------------------------------------------------------------- UI
+  var elN = document.getElementById("v-n"), elH = document.getElementById("v-h"), elL = document.getElementById("v-l");
+  var elTV = document.getElementById("v-tv"), elS = document.getElementById("v-s"), elTOT = document.getElementById("v-tot");
+  var elCNT = document.getElementById("v-cnt"), elKAC = document.getElementById("v-kac"), elD = document.getElementById("v-d");
+  var elStay = document.getElementById("v-stay"), elHint = document.getElementById("hint");
+  var btnAuto = document.getElementById("btn-auto"), btnMem = document.getElementById("btn-mem");
+  var slStay = document.getElementById("sl-stay"), selEps = document.getElementById("sel-eps");
+
+  function updateUI() {
+    elN.textContent = st.n + " / " + MAXN;
+    elH.textContent = cur.h.toFixed(6);
+    elL.textContent = cur.lam2.toFixed(6);
+    elTV.textContent = cur.tv.toFixed(5);
+    elS.textContent = st.thisStep.toFixed(4);
+    elTOT.textContent = st.totalBits.toFixed(4);
+    elCNT.textContent = st.counts.S + " · " + st.counts.T + " · " + st.counts.X;
+    elKAC.textContent = (1 / (1 / N)).toFixed(3);
+    elStay.textContent = st.stay.toFixed(2);
+    elD.textContent = "d " + st.d + " · " + DGLYPH[st.d];
+    btnAuto.setAttribute("aria-pressed", st.auto ? "true" : "false");
+    btnMem.setAttribute("aria-pressed", st.memory ? "true" : "false");
+  }
+
+  var hintTimer = 0;
+  function hideHint() { elHint.classList.add("gone"); }
+  hintTimer = setTimeout(hideHint, 7000);
+
+  btnMem.addEventListener("click", function () { setMemory(!st.memory); });
+  document.getElementById("btn-step").addEventListener("click", function () { step(1); });
+  document.getElementById("btn-step8").addEventListener("click", function () { step(8); });
+  document.getElementById("btn-reset").addEventListener("click", function () { reset(); });
+  btnAuto.addEventListener("click", function () { setAuto(!st.auto); });
+
+  slStay.addEventListener("input", function () { setStay(Number(slStay.value)); });
+  selEps.addEventListener("change", function () { setEps(Number(selEps.value)); });
+
+  canvas.addEventListener("pointerdown", function () { step(1); });
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    var tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "BUTTON" || tag === "TEXTAREA") return;
+    if (k === " " || k === "Enter") { step(1); e.preventDefault(); }
+    else if (k === "r" || k === "R") { reset(); e.preventDefault(); }
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-an-arrow-that-remembers-only-one-step.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var autoAcc = 0, lastNow = 0;
+  function frame(now) {
+    var dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0;
+    lastNow = now;
+    if (st.auto) {
+      autoAcc += dt;
+      var changed = false;
+      while (autoAcc >= 0.125) {
+        autoAcc -= 0.125;
+        if (!stepOne()) break;
+        changed = true;
+      }
+      if (changed) { cur = derive(); updateUI(); }
+    }
+    if (needDraw || (lastStepT && now - lastStepT < 220)) {
+      draw(now);
+      needDraw = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  cur = derive();
+  st.thisStep = cur.sS;
+  updateUI();
+  window.addEventListener("resize", function () { resize(); needDraw = true; });
+
+  window.ChiS = {
+    state: function () {
+      return {
+        n: st.n, d: st.d, stay: st.stay, eps: st.eps, memory: st.memory, auto: st.auto, full: st.full,
+        h: cur.h, lam2: cur.lam2, tv: cur.tv, thisStep: st.thisStep, totalBits: st.totalBits,
+        counts: { S: st.counts.S, T: st.counts.T, X: st.counts.X },
+        kac: 1 / (1 / N),
+        arrows: st.arrows.map(function (a) { return { d: a.d, cls: a.cls }; }),
+        grid: { cols: GC, rows: GC, step: GSTEP, x0: GX0, y0: GY0, x15: GX0 + GSTEP * 15, y15: GY0 + GSTEP * 15, len: ALEN },
+        table: { x0: TX0, y0: TY0, cell: TCELL, gap: TGAP, size: 8 * TCELL + 7 * TGAP },
+        note: st.note, cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH
+      };
+    },
+    setStay: setStay, setEps: setEps, setMemory: setMemory, step: step, setAuto: setAuto, reset: reset,
+    cellPos: cellPos, tvAt: function (n) { return st.memory ? tvOf(n, probs(st.stay, st.eps)) : 0; },
+    hAt: function (s, e) { return hOf(probs(s, e)); }, lam2At: lam2Of
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
