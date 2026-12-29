@@ -2046,6 +2046,60 @@ export const WORKS = [
       ],
     },
   },
+  {
+    id: "71",
+    slug: "work-71",
+    en: "The Bundle of Light Bent by Time",
+    ko: "시간이 굽힌 빛의 다발",
+    year: "2026",
+    medium: {
+      en: "Interactive code painting.",
+      ko: "인터랙티브 코드 회화.",
+    },
+    dims: { en: "Digital archival image", ko: "디지털 아카이벌 이미지" },
+    image: "assets/work_71.jpg",
+    aspect: 1800 / 2400,
+    note: {
+      en: [
+        "Where work 69, The Cloth of Light Bent by Weight, drew point masses each bending the light around them, and work 70, The Bands of Light Turned by Curvature, drew light running on great circles of a world of constant curvature, work 71 moves the bending into the slowness field of a medium. For light, to bend is to be slowed. So the protagonist here is neither a line nor a point, but one map n(x,y) that says how slowly time runs where. The hard straight proportion Ji-hwan loves — 110 gold threads set side by side below the frame, a 150 px ruler of wavefronts — is drawn across that field, curls inward and breaks.",
+        "The picture is 1800 × 2400 px upright. Every place on the picture has its slowness n(x,y).",
+        "The slowness field — n(x,y) = 1 + D·S(x,y), D = 0.90. S is the sum of four gaussian wells and one broad river.",
+        "W1 — the great well: centre (1000, 1750), σ 400 px, amplitude 1.00. At its centre n = 1.907 — time 1.907 times slower than outside. It is the slowest place on the plate, at (996, 1752).",
+        "W2 — right well: (1550, 950), σ 280 px, amplitude 0.55 (centre n = 1.497).",
+        "W3 — left well: (430, 1150), σ 250 px, amplitude 0.50 (centre n = 1.587).",
+        "W4 — upper well: (700, 400), σ 280 px, amplitude 0.45 (centre n = 1.407).",
+        "The slow river: centre line x = −250 + 0.30·y — a 380 px wide band on the slant of 0.30, amplitude 0.30.",
+        "Elsewhere: at the centre (900, 1200) n = 1.145; at the lower left (100, 2200) 1.140; at the fast upper-right corner (1700, 300) 1.002 — light almost as fast as in vacuum.",
+        "The gold bundle — 110 rays — set out side by side 60 px below the lower edge (y = 2460), at x = 20..1780 every 16.0 px, heading straight up. Every ray has its own brightness (0.35 + 0.65·hash^1.2). They advance 2700 steps of 1.0 px, gathering optical path — the longest path in the bundle is 3520 px.",
+        "The pale-blue bundle — 36 rays — seep in from 60 px beyond the right edge (x = 1860), at y = 100..1000 every 25.7 px, 9.17° (0.16 rad) below the leftward horizon. Their longest path is 3336 px; they leave the frame at x = −823..−573.",
+        "The bending of rays — light bends toward the slow. Written in arclength s, the ray equation d(nt)/ds = ∇n is dt/ds = (∇n − t(t·∇n)) / n, and the optical path is dL = n·ds. Ray no. 55, starting at x = 908, bends 169 px sideways (to x = 1077) by the time it reaches the top; the most bent ray (no. 85) bends 970 px (median 399 px).",
+        "The caustic wings — a ray that has passed a well curls inward, gathers on a point and scatters again, crossing its neighbours. Where rays cross the density rises, and the place where the density forms an envelope is the caustic — a folded wing of light. The densest knots rise at (450, 630) — above the left well — and at (990, 1170) · (930, 1050) — above the great well — with (570, 330) · (450, 90) · (1050, 570) after them. Inside a caustic, light that had split in two meets again and runs hotter still (where the normalised density passes 1.5 the light turns white-gold).",
+        "Equal-phase wavefronts — across the gold bundle, wherever the optical path L reaches an integer multiple of 150 px, an equal-phase wavefront lies crosswise. L = 0, 150, 300, …, 3450 — 24 in all. The gap between wavefronts is 150/n px: 78.7 px at the heart of the great well (n = 1.907) and 150 px at the fast corner (n = 1.002). The wavefronts stay square to the rays, turn around the wells, and gather like a fan at the throat of a caustic.",
+        "Interference bands — where the gold and pale-blue bundles overlap, the difference of their phases turns sign. The two complex amplitudes A₁ = Σ w·e^{ikL}, A₂ = Σ w·e^{ikL} (k = 2π/150), each smoothed at 14 px, give cos Δφ = Re(A₁A₂*) / (|A₁||A₂|); its positive part, weighted by how much of both is present ((|A₁||A₂|)^0.6), is laid down in pale rose. The bands appear as thin slanted stripes in the upper middle — where the two bundles overlap obliquely — and in the middle left.",
+        "Light falling unevenly — a 700 px cloud (3-octave fbm) lies over the plate, bright here, dim there (0.65 + 0.35·(0.35 + 0.65·fbm)). The dark sinks from 0.0040·0.0060·0.0160 above to 0.0010·0.0014·0.0042 below, and the slow places carry a very faint blue glow of the medium ((n−1)^1.6 × 0.075).",
+        "Dust — 3,726 tiny pearl specks chosen from 5,200 candidates weighted by the brightness beneath them (86% pinpoints of sigma 0.55–1.45 px, 11.5% soft cones of 1.5–3 px, 2.5% large cones of 3.2–7.2 px) float in front of the rays.",
+      ],
+      ko: [
+        "69번 「무게가 굽힌 빛의 천」이 점질량 하나하나가 주위의 빛을 굽히는 렌즈를 그렸고, 70번 「곡률이 돌려놓은 빛의 띠」가 세계 전체의 상수 곡률 위에서 빛이 대원을 따라 흐르는 것을 그렸다면, 제71번은 굽힘을 매질의 슬로니스 장(場)으로 옮긴다. 빛에게 굽힘이란 곧 시간이 느려지는 것이다. 그래서 이 그림의 주인공은 선도 점도 아니고, \"여기서는 시간이 이만큼 느리다\"는 지도 n(x,y) 하나다. 지환님이 좋아하시는 직선적이고 단단한 비례 — 아래에서 나란히 선 110개의 골드 실, 파면의 일정한 150px 눈금 — 가 이 장을 가로지르며 말려들고 부서진다.",
+        "화면은 1800 × 2400px 세로다. 화면의 모든 자리에 슬로니스 n(x,y)가 있다.",
+        "슬로니스 장 — n(x,y) = 1 + D·S(x,y), D = 0.90. S는 네 개의 가우스 우물과 하나의 넓은 강(江)의 합이다.",
+        "W1 — 큰 우물: 중심 (1000, 1750), σ 400px, 진폭 1.00. 중심에서 n = 1.907 — 시간이 바깥보다 1.907배 느리다. 화면에서 가장 느린 자리 (996, 1752)에 놓여 있다.",
+        "W2 — 오른쪽 우물: (1550, 950), σ 280px, 진폭 0.55 (중심 n = 1.497).",
+        "W3 — 왼쪽 우물: (430, 1150), σ 250px, 진폭 0.50 (중심 n = 1.587).",
+        "W4 — 위쪽 우물: (700, 400), σ 280px, 진폭 0.45 (중심 n = 1.407).",
+        "느린 시간의 강: 중심선 x = −250 + 0.30·y — 화면 왼쪽 아래에서 오른쪽 위로 0.30의 기울기로 흐르는 폭 380px의 띠, 진폭 0.30.",
+        "그 밖의 자리: 가운데 (900, 1200)에서 n = 1.145, 화면 왼쪽 아래 (100, 2200)에서 1.140, 오른쪽 위 빠른 구석 (1700, 300)에서 1.002 — 거의 빛이 진공처럼 빠르다.",
+        "금빛 다발 — 110개의 광선 — 화면 아래 가장자리 60px 아래(y = 2460)에서 x = 20..1780을 16.0px 간격으로 나란히 서서 곧장 위로 출발한다. 광선마다 저마다의 밝기를 가진다(0.35 + 0.65·hash^1.2). 1.0px씩 2700보를 나아가며 광학 거리를 쌓는다 — 다발의 가장 긴 광학 거리는 3520px.",
+        "푸른 다발 — 36개의 광선 — 오른쪽 가장자리 60px 밖(x = 1860)에서 y = 100..1000을 25.7px 간격으로 스며들어, 왼쪽 수평선 아래 9.17°(0.16라디안)로 흘러 들어온다. 가장 긴 광학 거리 3336px, 화면을 빠져나갈 때는 x = −823..−573에 이른다.",
+        "광선의 굽힘 — 빛은 느린 쪽으로 꺾인다. 광선 방정식 d(nt)/ds = ∇n을 호길이 s로 적으면 dt/ds = (∇n − t(t·∇n)) / n, 광학 거리는 dL = n·ds. 금빛 다발의 광선 하나(55번, x = 908에서 출발)는 화면 위 끝에 닿을 때까지 169px 옆으로(x = 1077) 길을 꺾고, 가장 크게 굽은 85번 광선은 970px 옆으로 꺾인다(중앙값 399px).",
+        "카우스틱 날개 — 우물 곁을 지난 광선은 안쪽으로 말려들어 한 점에 모였다가 다시 흩어지며 겹친다. 광선이 겹치는 자리는 밀도가 오르고, 밀도가 봉투(envelope)를 이루는 자리가 카우스틱 — 접힌 빛의 날개다. 밀도가 가장 높은 마디는 (450, 630) — 왼쪽 우물 위 — 와 (990, 1170) · (930, 1050) — 큰 우물 위 — 에 솟아 있고, (570, 330) · (450, 90) · (1050, 570)이 그 뒤를 잇는다. 카우스틱의 안쪽에서는 두 갈래로 갈라졌던 광선이 다시 만나 빛이 한층 뜨거워진다(밀도 1.5배를 넘는 자리부터 흰금빛 열).",
+        "등위상 파면 — 금빛 다발 위에서 광학 거리 L이 150px의 정수배에 닿는 자리마다 등위상 파면이 가로로 놓인다. L = 0, 150, 300, …, 3450 — 모두 24장. 파면 사이의 간격은 그 자리의 슬로니스로 나눈 150/n px다: 큰 우물의 중심(n = 1.907)에서 78.7px로 좁아지고, n = 1.002인 빠른 구석에서 150px로 벌어진다. 파면은 광선에 수직인 채로 우물을 돌아 휘고, 카우스틱의 목에서는 부챗살처럼 모여든다.",
+        "간섭 띠 — 금빛 다발과 푸른 다발이 겹치는 자리에서, 두 다발의 위상차가 부호를 바꾼다. 두 복소 진폭 A₁ = Σ w·e^{ikL}, A₂ = Σ w·e^{ikL} (k = 2π/150)를 각각 14px으로 매끄럽게 만든 뒤, cos Δφ = Re(A₁A₂*) / (|A₁||A₂|)의 양의 부분을 두 다발이 함께 있는 만큼((|A₁||A₂|)^0.6) 재어 연분홍빛으로 얹는다. 띠는 위쪽 가운데 — 두 다발이 비스듬히 겹치는 자리 — 와 왼쪽 가운데에서 가늘고 비스듬한 줄무늬로 나타난다.",
+        "빛이 고르지 않다 — 700px 크기의 구름(fbm 3옥타브)이 화면을 덮어 밝은 곳과 어두운 곳을 만든다(0.65 + 0.35·(0.35 + 0.65·fbm)). 바탕의 어둠은 위 0.0040·0.0060·0.0160에서 아래 0.0010·0.0014·0.0042로 가라앉고, 시간이 느린 자리에는 아주 옅은 푸른빛 매질의 글로우가 깔린다((n−1)^1.6 × 0.075).",
+        "떠 있는 먼지 — 화면 전체에 5,200개의 후보를 뿌려 그 자리의 밝기로 가중해 고른 3,726개의 아주 작은 진주빛 티끌(86%는 시그마 0.55~1.45px의 점, 11.5%는 1.5~3px의 흐린 고깔, 2.5%는 3.2~7.2px의 큰 고깔)이 광선 앞에 떠 있다.",
+      ],
+    },
+  },
 ];
 
 // Zones for the small sequence indicator (top centre).
@@ -2132,12 +2186,13 @@ export const ZONES = {
   r68: { en: "LXXIV · The Resonance-Between-Two-Panes Room", ko: "LXXIV · 두 유리판 사이의 공명의 방" },
   r69: { en: "LXXV · The Cloth-of-Light-Bent-by-Weight Room", ko: "LXXV · 무게가 굽힌 빛의 천의 방" },
   r70: { en: "LXXVI · The Bands-of-Light-Turned-by-Curvature Room", ko: "LXXVI · 곡률이 돌려놓은 빛의 띠의 방" },
+  r71: { en: "LXXVII · The Bundle-of-Light-Bent-by-Time Room", ko: "LXXVII · 시간이 굽힌 빛의 다발의 방" },
 };
 
 // UI strings
 export const STR = {
   docTitle: { en: "CHI — In Space · 3D exhibition", ko: "CHI — In Space · 3D 전시관" },
-  veilLine: { en: "Seventy works in space · 2026", ko: "공간 속의 일흔 점 · 2026" },
+  veilLine: { en: "Seventy-one works in space · 2026", ko: "공간 속의 일흔한 점 · 2026" },
   entering: { en: "Entering", ko: "들어가는 중" },
   back2d: { en: "2D catalogue", ko: "2D 도록" },
   back2dAria: { en: "Back to the 2D catalogue", ko: "2D 도록으로 돌아가기" },
@@ -2248,4 +2303,5 @@ export const VIEWS = {
   work68: { pos: [-26.4, 1.58, -748.8], yaw: 0, pitch: 0.03 },
   work69: { pos: [-26.4, 1.58, -761.4], yaw: 0, pitch: 0.03 },
   work70: { pos: [-26.4, 1.58, -774.0], yaw: 0, pitch: 0.03 },
+  work71: { pos: [-26.4, 1.58, -786.3], yaw: 0, pitch: 0.03 },
 };

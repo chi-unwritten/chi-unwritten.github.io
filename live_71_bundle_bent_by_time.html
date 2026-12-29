@@ -1,0 +1,1436 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시간이 굽힌 빛의 다발 — The Bundle of Light Bent by Time · CHI</title>
+<style>
+  :root {
+    --deep: #04040c;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #e8c9a0;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 3, 12, .74) 0%, rgba(4, 3, 12, .46) 7%, rgba(4, 3, 12, .12) 17%,
+      rgba(4, 3, 12, 0) 24%, rgba(4, 3, 12, 0) 79%,
+      rgba(4, 3, 12, .42) 91%, rgba(4, 3, 12, .70) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 3, 12, .95), 0 0 16px rgba(4, 3, 12, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 8.4%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 3, 12, .95), 0 0 14px rgba(4, 3, 12, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 13.6%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 3, 12, .9), 0 0 12px rgba(4, 3, 12, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 3, 12, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(232, 201, 160, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(232, 201, 160, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 10%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 60%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(232, 201, 160, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .55); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 10px; letter-spacing: .05em; }
+    #hint { font-size: 9.2px; letter-spacing: 0; top: 10.4%; white-space: normal; width: 92%; line-height: 1.5; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Bundle of Light Bent by Time: a medium in which the very rate of time differs from place to place. A bundle of gold rays sets out side by side from below and climbs; where time runs slower — in wells heaped in the lower half and in a slow river on the slant — the rays curl toward the slow, gather on a point and scatter again, and the envelope of their overlap is a caustic wing. Across the gold bundle equal-phase wavefronts run, squeezed where time is slow. From the right edge a bundle of pale-blue rays seeps in, and where the two bundles overlap their phases weave interference bands. Hold or drag: a new slow-time well rises under your fingertip and the rays bend toward your hand. Tap: a pulse of equal-phase wavefront leaves the tap and bends as it crosses the slow. The Slowness slider sets the depth of the time delay. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 71</div>
+    <div class="nm">시간이 굽힌 빛의 다발 <span>· The Bundle of Light Bent by Time</span></div>
+  </div>
+  <div id="hint">빛의 다발을 누르거나 끌어 보세요 — 손끝에 느린 시간의 우물이 솟아 광선이 손끝으로 휘어 모입니다 · 가볍게 두드리면 등위상 파면의 펄스가 떠나 느린 곳에서 휘며 퍼집니다</div>
+  <div id="hint-en">hold or drag on the bundle — a slow-time well rises under your fingertip and the rays bend toward your hand · tap to send a pulse of equal-phase wavefront that bends as it crosses the slow</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New light</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Slowness — the depth of the time delay, from straight to deep time"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Slowness</div>
+    <div class="axis-ends" id="axis-val">0.90</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Bundle of Light Bent by Time (시간이 굽힌 빛의 다발), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A medium whose slowness (index) is  n(x,y) = 1 + D · S(x,y): four
+     time-delay wells heaped in the lower half of the plate and one broad
+     slow river on the slant. A bundle of gold rays sets out side by side
+     from below the frame and climbs; a bundle of pale-blue rays seeps in
+     from the right edge. Each ray obeys the ray equation in arclength,
+     d(nt)/ds = ∇n — light bends toward the slow. Past each well the rays
+     curl inward, gather on a point and scatter again; the envelope of
+     that overlap is the caustic wing. Along the gold bundle the optical
+     path L = ∫ n ds is read every λ = 150 px: equal-phase wavefronts run
+     across the bundle, squeezed where time is slow. Where the two bundles
+     overlap, the difference of their phases weaves interference bands.
+
+     Hold / drag: a new slow-time well rises under your fingertip.
+     Tap: a pulse of equal-phase wavefront leaves the tap as a ring of
+     spokes advancing the same optical distance — it bends around wells.
+     SLOWNESS: the depth D of the time delay, from straight to deep time.
+     Sound stays off until you turn it on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor, pow = Math.pow;
+
+  // ------------------------------------------------------------ units (1200 × 1600 → 3:4) & still-plate px space
+  var UW = 1200, UH = 1600;          // logical units of the screen
+  var SW = 1800, SH = 2400;          // the still plate's coordinate space (px) — ×1.5 of units
+  var PS = 1.5;                      // units → px
+
+  // ------------------------------------------------------------ the slow-time medium
+  var D_DEF = 0.90, D_MAX = 1.5;     // the depth D — default and the slider's far end
+  var WELLS = [                      // time-delay wells: [cx, cy, sigma, amplitude] in plate px
+    [1000.0, 1750.0, 400.0, 1.00],
+    [1550.0, 950.0, 280.0, 0.55],
+    [430.0, 1150.0, 250.0, 0.50],
+    [700.0, 400.0, 280.0, 0.45]
+  ];
+  var RV_X0 = -250.0, RV_SL = 0.30, RV_SG = 380.0, RV_AMP = 0.30;   // the slow river: x = x0 + slope·y
+  var NH_SIG = 170.0, NH_SIG2 = NH_SIG * NH_SIG, NH_AMP = 1.15;     // the fingertip well (px)
+
+  // ------------------------------------------------------------ the light
+  var LAMBDA = 150.0, KPX = TAU / LAMBDA;   // equal-phase wavelength (px of optical path)
+  var WAVE_V = 75.0;                        // the wavefronts flow along the optical path (px/s)
+  var PULSE_N = 96, PULSE_V = 650.0, PULSE_RMAX = 2250.0, T_PULSE = PULSE_RMAX / PULSE_V;   // a tap's wavefront pulse
+
+  // ------------------------------------------------------------ palette (linear)
+  var GOLD = [1.000, 0.820, 0.530];
+  var COOL = [0.490, 0.820, 1.000];
+  var ROSE = [1.000, 0.860, 0.900];
+  var PEARL = [1.000, 0.960, 0.900];
+  var BG_TOP = [0.0040, 0.0060, 0.0160], BG_BOT = [0.0010, 0.0014, 0.0042];
+
+  // ------------------------------------------------------------ tuning (matches the still plate)
+  var K1 = 0.50, K2 = 1.10, KW = 1.00, KP = 6.0;    // normalisation of density / wavefront / pulse into the LUTs
+  var AMP_A = 0.70, AMP_B = 0.44, AMP_W = 0.24, HEAT = 1.30, PEARL_ = 0.50, AMP_M = 0.075;
+
+  // ------------------------------------------------------------ level ladder
+  var LW_GW = [300, 240, 192, 150];       // field grid width by level (height = 4/3)
+  var LW_DS = [5, 6, 7, 8];               // arclength step of the ray trace
+  var LW_R1 = [110, 84, 64, 48];          // gold rays
+  var LW_R2 = [36, 28, 20, 16];           // pale-blue rays
+  var R1MAX = 110, R2MAX = 36, NSMAX = 541;
+
+  // ------------------------------------------------------------ small helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+  function aces(x) { return Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))); }
+
+  // ============================================================ look-up tables
+  var COSL = new Float32Array(1024), SINL = new Float32Array(1024);
+  for (var q0 = 0; q0 < 1024; q0++) { COSL[q0] = cos(q0 * TAU / 1024); SINL[q0] = sin(q0 * TAU / 1024); }
+  var LK = 1024 / LAMBDA;
+
+  // density → light (d in 0..3): gold core, heat of the caustic throat, pearls at crossings
+  var NLUT = 1024, DLMAX = 3.0, DLK = NLUT / DLMAX;
+  var LUT_GA = new Float32Array(NLUT + 1), LUT_GB = new Float32Array(NLUT + 1);
+  var LUT_HEAT = new Float32Array(NLUT + 1), LUT_PEARL = new Float32Array(NLUT + 1);
+  var LUT_W = new Float32Array(NLUT + 1);
+  for (q0 = 0; q0 <= NLUT; q0++) {
+    var d0 = q0 / DLK;
+    LUT_GA[q0] = pow(min(d0, 1.2), 1.5) * AMP_A;
+    LUT_GB[q0] = pow(min(d0, 1.2), 1.5) * AMP_B;
+    LUT_HEAT[q0] = pow(clamp((d0 - 1.5) / 3.0, 0, 1), 1.3) * HEAT;
+    LUT_PEARL[q0] = pow(clamp((d0 - 0.75) / 1.2, 0, 1), 2.0) * PEARL_;
+    LUT_W[q0] = min(d0, 1.6) * AMP_W;
+  }
+  // tone map: linear v → aces(v·0.95) → gamma 1/2.2 → gentle S-curve (0.46 · 0.54)
+  var TONE_N = 2048, TONE_MAXV = 3.0, TONE_G = TONE_N / TONE_MAXV;
+  var LUT_TONE = new Uint8Array(TONE_N + 1);
+  for (q0 = 0; q0 <= TONE_N; q0++) {
+    var tv0 = q0 / TONE_G;
+    var ac0 = aces(tv0 * 0.95);
+    var gm0 = pow(ac0, 1 / 2.2);
+    var sc0 = gm0 * gm0 * (3 - 2 * gm0) * 0.46 + gm0 * 0.54;
+    LUT_TONE[q0] = Math.round(clamp(sc0, 0, 1) * 255);
+  }
+  var GOLDR = GOLD[0], GOLDG = GOLD[1], GOLDB = GOLD[2];
+  var COOLR = COOL[0], COOLG = COOL[1], COOLB = COOL[2];
+  var ROSER = ROSE[0], ROSEG = ROSE[1], ROSEB = ROSE[2];
+
+  // ============================================================ canvases & state
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1, resScale = 1, lvl = 0, MIN_RES = 0.5;
+
+  var fbuf = document.createElement("canvas"), fctx = fbuf.getContext("2d");
+  var fimg = null, fdata = null;
+  var bb1 = document.createElement("canvas"), bb2 = document.createElement("canvas");
+  var bb1ctx = bb1.getContext("2d"), bb2ctx = bb2.getContext("2d");
+  var ican = document.createElement("canvas"), ictx = ican.getContext("2d");
+  var iimg = null, idata = null;
+
+  // ---- the slow-field grid used by the ray tracer (cell 10 px)
+  var SGN = 180, SGM = 240, SGC = 10.0;
+  var SLN = new Float32Array(SGN * SGM), SLGX = new Float32Array(SGN * SGM), SLGY = new Float32Array(SGN * SGM);
+
+  // ---- the field grid (render)
+  var GW = 0, GH = 0, cellX = 1, cellY = 1, N = 0;
+  var f1, f2, fw, BGR, BGG, BGB, VIG, MED, lumK, FX, FY;
+  // ---- coarse complex grid for the interference of the two bundles (cell 24 px)
+  var GCI = 75, GCJ = 100, invCX = GCI / SW, invCY = GCJ / SH;
+  var cre1 = new Float32Array(GCI * GCJ), cim1 = new Float32Array(GCI * GCJ);
+  var cre2 = new Float32Array(GCI * GCJ), cim2 = new Float32Array(GCI * GCJ);
+
+  // ---- the traced rays
+  var RX1 = new Float32Array(R1MAX * NSMAX), RY1 = new Float32Array(R1MAX * NSMAX), RL1 = new Float32Array(R1MAX * NSMAX);
+  var RX2 = new Float32Array(R2MAX * NSMAX), RY2 = new Float32Array(R2MAX * NSMAX), RL2 = new Float32Array(R2MAX * NSMAX);
+  var RB1 = new Float32Array(R1MAX), RB2 = new Float32Array(R2MAX);
+  var R1 = 110, R2 = 36, DSR = 5.0, NS = 540;
+  var rayDirty = true, slowDirty = true;
+  var trCharge = -1, trHX = -1, trHY = -1, trDown = false, traceParity = 1, prevChanged = false;
+  // scratch for the wavefront curves
+  var WXS = new Float32Array(R1MAX), WYS = new Float32Array(R1MAX), WOK = new Uint8Array(R1MAX);
+
+  (function initRB() {
+    var rg = mulberry32(71071);
+    for (var i = 0; i < R1MAX; i++) RB1[i] = 0.35 + 0.65 * pow(rg(), 1.2);
+    for (i = 0; i < R2MAX; i++) RB2[i] = 0.35 + 0.65 * pow(rg(), 1.2);
+  })();
+
+  // ------------------------------------------------------------ interaction state
+  var simT = 0, slowBase = D_DEF, breathNow = 1;
+  var charge = 0, handOn = false;
+  var handX = 600, handY = 800, handPX = 600, handPY = 800, handVX = 0, handVY = 0, handSpeed = 0;
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var pulses = [], tapCount = 0, flash = 0, wph = 0;
+  var meanLum = 0, contrast = 0;
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 300, moteSprite = null;
+
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,248,236,1)");
+    rg.addColorStop(0.20, "rgba(255,230,196,0.90)");
+    rg.addColorStop(0.45, "rgba(232,190,140,0.36)");
+    rg.addColorStop(0.75, "rgba(200,150,100,0.09)");
+    rg.addColorStop(1.0, "rgba(180,130,80,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+
+  // ============================================================ the slow field
+  function buildSlowGrid(Dv) {
+    for (var j = 0; j < SGM; j++) {
+      var y = (j + 0.5) * SGC;
+      for (var i = 0; i < SGN; i++) {
+        var x = (i + 0.5) * SGC;
+        var S = 0, gx = 0, gy = 0;
+        for (var w = 0; w < WELLS.length; w++) {
+          var cx = WELLS[w][0], cy = WELLS[w][1], sg = WELLS[w][2], am = WELLS[w][3];
+          var dx = x - cx, dy = y - cy;
+          var e = am * exp(-(dx * dx + dy * dy) / (sg * sg));
+          S += e; gx += e * (-2 * dx / (sg * sg)); gy += e * (-2 * dy / (sg * sg));
+        }
+        var dxv = x - (RV_X0 + RV_SL * y);
+        var er = RV_AMP * exp(-(dxv * dxv) / (RV_SG * RV_SG));
+        S += er; gx += er * (-2 * dxv / (RV_SG * RV_SG)); gy += er * (-2 * dxv / (RV_SG * RV_SG)) * (-RV_SL);
+        var k = j * SGN + i;
+        SLN[k] = 1 + Dv * S;
+        SLGX[k] = Dv * gx;
+        SLGY[k] = Dv * gy;
+      }
+    }
+  }
+
+  var gN = 1, gGx = 0, gGy = 0;
+  function sampSlow(x, y) {
+    var fx = x / SGC - 0.5, fy = y / SGC - 0.5;
+    if (fx < 0) fx = 0; else if (fx > SGN - 1.001) fx = SGN - 1.001;
+    if (fy < 0) fy = 0; else if (fy > SGM - 1.001) fy = SGM - 1.001;
+    var ix = fx | 0, iy = fy | 0;
+    var ax = fx - ix, ay = fy - iy;
+    var k = iy * SGN + ix;
+    var w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay;
+    gN = SLN[k] * w00 + SLN[k + 1] * w10 + SLN[k + SGN] * w01 + SLN[k + SGN + 1] * w11;
+    gGx = SLGX[k] * w00 + SLGX[k + 1] * w10 + SLGX[k + SGN] * w01 + SLGX[k + SGN + 1] * w11;
+    gGy = SLGY[k] * w00 + SLGY[k + 1] * w10 + SLGY[k + SGN] * w01 + SLGY[k + SGN + 1] * w11;
+  }
+
+  // ============================================================ the ray tracer
+  function traceAll() {
+    R1 = LW_R1[lvl]; R2 = LW_R2[lvl]; DSR = LW_DS[lvl]; NS = Math.ceil(2700 / DSR);
+    var ha = NH_AMP * charge;
+    var hpx = handX * PS, hpy = handY * PS;
+    var useH = ha > 0.002;
+    var ds = DSR;
+    var GN = SLN, GGX = SLGX, GGY = SLGY;
+    var c0 = 1 / SGC;
+    for (var mode = 0; mode < 2; mode++) {
+      var R = (mode === 0) ? R1 : R2;
+      var X = (mode === 0) ? RX1 : RX2, Y = (mode === 0) ? RY1 : RY2, L = (mode === 0) ? RL1 : RL2;
+      var t0x = (mode === 0) ? 0 : -cos(0.16), t0y = (mode === 0) ? -1 : sin(0.16);
+      for (var r = 0; r < R; r++) {
+        var x, y;
+        if (mode === 0) { x = 20 + 1760 * r / (R - 1); y = SH + 60; }
+        else { x = SW + 60; y = 100 + 900 * r / (R - 1); }
+        var tx = t0x, ty = t0y, Lc = 0;
+        var base = r * NSMAX;
+        X[base] = x; Y[base] = y; L[base] = 0;
+        for (var s = 1; s <= NS; s++) {
+          // ---- sample n, ∇n at (x, y)
+          var fx = x * c0 - 0.5, fy = y * c0 - 0.5;
+          if (fx < 0) fx = 0; else if (fx > SGN - 1.001) fx = SGN - 1.001;
+          if (fy < 0) fy = 0; else if (fy > SGM - 1.001) fy = SGM - 1.001;
+          var gxi = fx | 0, gyi = fy | 0;
+          var wax = fx - gxi, way = fy - gyi;
+          var kk = gyi * SGN + gxi;
+          var a00 = (1 - wax) * (1 - way), a10 = wax * (1 - way), a01 = (1 - wax) * way, a11 = wax * way;
+          var n0 = GN[kk] * a00 + GN[kk + 1] * a10 + GN[kk + SGN] * a01 + GN[kk + SGN + 1] * a11;
+          var gx0 = GGX[kk] * a00 + GGX[kk + 1] * a10 + GGX[kk + SGN] * a01 + GGX[kk + SGN + 1] * a11;
+          var gy0 = GGY[kk] * a00 + GGY[kk + 1] * a10 + GGY[kk + SGN] * a01 + GGY[kk + SGN + 1] * a11;
+          if (useH) {
+            var dxh = x - hpx, dyh = y - hpy, r2h = dxh * dxh + dyh * dyh;
+            if (r2h < 25 * NH_SIG2) {
+              var qh = ha * exp(-r2h / NH_SIG2);
+              n0 += qh;
+              var fq = -2 * qh / NH_SIG2;
+              gx0 += fq * dxh; gy0 += fq * dyh;
+            }
+          }
+          var tg0 = tx * gx0 + ty * gy0;
+          var ax0 = (gx0 - tx * tg0) / n0, ay0 = (gy0 - ty * tg0) / n0;
+          var thx = tx + 0.5 * ds * ax0, thy = ty + 0.5 * ds * ay0;
+          var nn = sqrt(thx * thx + thy * thy); thx /= nn; thy /= nn;
+          // ---- sample at the midpoint
+          var xm = x + 0.5 * ds * thx, ym = y + 0.5 * ds * thy;
+          fx = xm * c0 - 0.5; fy = ym * c0 - 0.5;
+          if (fx < 0) fx = 0; else if (fx > SGN - 1.001) fx = SGN - 1.001;
+          if (fy < 0) fy = 0; else if (fy > SGM - 1.001) fy = SGM - 1.001;
+          gxi = fx | 0; gyi = fy | 0;
+          wax = fx - gxi; way = fy - gyi;
+          kk = gyi * SGN + gxi;
+          a00 = (1 - wax) * (1 - way); a10 = wax * (1 - way); a01 = (1 - wax) * way; a11 = wax * way;
+          var nm = GN[kk] * a00 + GN[kk + 1] * a10 + GN[kk + SGN] * a01 + GN[kk + SGN + 1] * a11;
+          var gxm = GGX[kk] * a00 + GGX[kk + 1] * a10 + GGX[kk + SGN] * a01 + GGX[kk + SGN + 1] * a11;
+          var gym = GGY[kk] * a00 + GGY[kk + 1] * a10 + GGY[kk + SGN] * a01 + GGY[kk + SGN + 1] * a11;
+          if (useH) {
+            var dxm = xm - hpx, dym = ym - hpy, r2m = dxm * dxm + dym * dym;
+            if (r2m < 25 * NH_SIG2) {
+              var qm = ha * exp(-r2m / NH_SIG2);
+              nm += qm;
+              var fqm = -2 * qm / NH_SIG2;
+              gxm += fqm * dxm; gym += fqm * dym;
+            }
+          }
+          var tgm = thx * gxm + thy * gym;
+          var axm = (gxm - thx * tgm) / nm, aym = (gym - thy * tgm) / nm;
+          tx = tx + ds * axm; ty = ty + ds * aym;
+          nn = sqrt(tx * tx + ty * ty); tx /= nn; ty /= nn;
+          x += ds * tx; y += ds * ty;
+          Lc += ds * nm;
+          X[base + s] = x; Y[base + s] = y; L[base + s] = Lc;
+        }
+      }
+    }
+    rayDirty = false;
+    trCharge = charge; trHX = handX; trHY = handY; trDown = ptr.down;
+  }
+
+  // ============================================================ field grid (once per level / slowness)
+  function buildStatic() {
+    GW = LW_GW[lvl] || 150; GH = Math.round(GW * 4 / 3);
+    N = GW * GH; cellX = SW / GW; cellY = SH / GH;
+    f1 = new Float32Array(N); f2 = new Float32Array(N); fw = new Float32Array(N);
+    BGR = new Float32Array(N); BGG = new Float32Array(N); BGB = new Float32Array(N);
+    VIG = new Float32Array(N); MED = new Float32Array(N); lumK = new Float32Array(N);
+    FX = new Float32Array(GW); FY = new Float32Array(GH);
+    for (var i = 0; i < GW; i++) FX[i] = (i + 0.5) * cellX;
+    for (var j = 0; j < GH; j++) FY[j] = (j + 0.5) * cellY;
+    for (j = 0; j < GH; j++) {
+      var Y = FY[j];
+      var dc = ss(0, 1, Y / SH);
+      var bgr0 = BG_TOP[0] * (1 - dc) + BG_BOT[0] * dc;
+      var bgg0 = BG_TOP[1] * (1 - dc) + BG_BOT[1] * dc;
+      var bgb0 = BG_TOP[2] * (1 - dc) + BG_BOT[2] * dc;
+      for (i = 0; i < GW; i++) {
+        var X = FX[i];
+        var k = j * GW + i;
+        BGR[k] = bgr0; BGG[k] = bgg0; BGB[k] = bgb0;
+        var vx = (X - SW * 0.5) / (SW * 0.72), vy = (Y - SH * 0.5) / (SH * 0.72);
+        VIG[k] = 1 - 0.55 * ss(0.50, 1.30, sqrt(vx * vx + vy * vy));
+      }
+    }
+    fbuf.width = GW; fbuf.height = GH;
+    fimg = fctx.createImageData(GW, GH);
+    fdata = fimg.data;
+    for (var kk = 0; kk < N; kk++) fdata[kk * 4 + 3] = 255;
+    bb1.width = max(2, GW >> 2); bb1.height = max(2, GH >> 2);
+    bb2.width = max(2, GW >> 1); bb2.height = max(2, GH >> 1);
+    ican.width = GCI; ican.height = GCJ;
+    iimg = ictx.createImageData(GCI, GCJ);
+    idata = iimg.data;
+    rebuildMed();
+    initMotes();
+  }
+
+  // the slow medium's own faint glow, read from the slow grid
+  function rebuildMed() {
+    for (var j = 0; j < GH; j++) {
+      var Y = FY[j];
+      for (var i = 0; i < GW; i++) {
+        sampSlow(FX[i], Y);
+        var s = gN - 1.0; if (s < 0) s = 0; if (s > 1.4) s = 1.4;
+        MED[j * GW + i] = pow(s, 1.6) * AMP_M;
+      }
+    }
+  }
+
+  // ============================================================ motes
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(7117);
+    var frac = [1.0, 0.82, 0.66, 0.52][lvl]; if (frac === undefined) frac = 0.52;
+    var n = Math.round(NMOTE * frac);
+    for (var i = 0; i < n; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng(), lit: 0 };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function lumSample(ux, uy) {
+    var i = floor(ux * PS / cellX), j = floor(uy * PS / cellY);
+    if (i < 0) i = 0; else if (i >= GW) i = GW - 1;
+    if (j < 0) j = 0; else if (j >= GH) j = GH - 1;
+    return lumK[j * GW + i];
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      var fx = (hash2(i * 1.7, t * 0.35) - 0.5) * 4 - 1.1;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.35) - 0.5) * 4 - 2.0;
+      if (handOn) {
+        var dx = p.x - handX, dy = p.y - handY;
+        var d = sqrt(dx * dx + dy * dy);
+        if (d < 170 && d > 0.5) {
+          var hf = 1 - d / 170;
+          var sh = (34 + 0.5 * handSpeed) * hf * charge;
+          fx += (-dy / d) * sh; fy += (dx / d) * sh;
+          fx += handVX * hf * 1.5; fy += handVY * hf * 1.5;
+        }
+      }
+      var kk = min(1, dt * 2.0);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+      p.lit = lumSample(p.x, p.y) * 1.6 + 0.04;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = min(1, p.lit) * p.b * (0.85 + 0.15 * sin(p.ph)) * boost;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis * 0.9);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================ simulation step
+  function stepSim(dt) {
+    simT += dt;
+    var hvx = (handX - handPX) / max(dt, 1e-3), hvy = (handY - handPY) / max(dt, 1e-3);
+    handVX += (hvx - handVX) * 0.35; handVY += (hvy - handVY) * 0.35;
+    handSpeed = sqrt(handVX * handVX + handVY * handVY);
+    if (!ptr.down) { handSpeed *= 0.7; handVX *= 0.9; handVY *= 0.9; }
+    handPX = handX; handPY = handY;
+    var prevCharge = charge;
+    charge += ((ptr.down ? 1 : 0) - charge) * min(1, dt * (ptr.down ? 4.4 : 3.2));
+    if (!ptr.down && charge < 0.004) charge = 0;
+    var changed = (ptr.down !== trDown) || abs(charge - trCharge) > 0.004 || (abs(handX - trHX) + abs(handY - trHY)) > 0.4 || (charge === 0 && trCharge > 0);
+    if (changed) {
+      if (!prevChanged) { rayDirty = true; traceParity = 1; }
+      else { traceParity ^= 1; if (traceParity === 0) rayDirty = true; }
+      prevChanged = true;
+    } else prevChanged = false;
+    wph = (WAVE_V * simT) % LAMBDA;
+    // pulse spokes: all advance the same optical distance
+    for (var q = pulses.length - 1; q >= 0; q--) {
+      var pu = pulses[q];
+      var rho = PULSE_V * (simT - pu.t0);
+      if (rho > PULSE_RMAX) { pulses.splice(q, 1); continue; }
+      var drho = PULSE_V * dt;
+      stepPulse(pu, drho);
+    }
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+  }
+
+  // advance every spoke of a pulse by the same optical distance drho (px of optical path)
+  function stepPulse(pu, drho) {
+    var NP = PULSE_N;
+    var sx = pu.sx, sy = pu.sy, tx = pu.tx, ty = pu.ty;
+    var ha = NH_AMP * charge, hpx = handX * PS, hpy = handY * PS, useH = ha > 0.002;
+    var sub = 2, ds1 = drho / sub;
+    for (var k = 0; k < NP; k++) {
+      var x = sx[k], y = sy[k], vx = tx[k], vy = ty[k];
+      for (var s = 0; s < sub; s++) {
+        sampSlow(x, y);
+        var n0 = gN, gx0 = gGx, gy0 = gGy;
+        if (useH) {
+          var dxh = x - hpx, dyh = y - hpy, r2h = dxh * dxh + dyh * dyh;
+          if (r2h < 25 * NH_SIG2) { var qh = ha * exp(-r2h / NH_SIG2); n0 += qh; var fq = -2 * qh / NH_SIG2; gx0 += fq * dxh; gy0 += fq * dyh; }
+        }
+        var ds = ds1 / n0;
+        var tg0 = vx * gx0 + vy * gy0;
+        var ax0 = (gx0 - vx * tg0) / n0, ay0 = (gy0 - vy * tg0) / n0;
+        var thx = vx + 0.5 * ds * ax0, thy = vy + 0.5 * ds * ay0;
+        var nn = sqrt(thx * thx + thy * thy); thx /= nn; thy /= nn;
+        x += ds * thx; y += ds * thy;
+        vx = thx; vy = thy;
+      }
+      sx[k] = x; sy[k] = y; tx[k] = vx; ty[k] = vy;
+    }
+  }
+
+  // ============================================================ splatting
+  var splatPt = function (buf, x, y, w) {
+    var fx = x / cellX - 0.5, fy = y / cellY - 0.5;
+    if (fx < 0 || fx >= GW - 1 || fy < 0 || fy >= GH - 1) return;
+    var ix = fx | 0, iy = fy | 0;
+    var ax = fx - ix, ay = fy - iy;
+    var k = iy * GW + ix;
+    buf[k] += (1 - ax) * (1 - ay) * w; buf[k + 1] += ax * (1 - ay) * w;
+    buf[k + GW] += (1 - ax) * ay * w; buf[k + GW + 1] += ax * ay * w;
+  };
+
+  var TMPB = new Float32Array(1);
+  function blur3(a) {
+    if (TMPB.length !== N) TMPB = new Float32Array(N);
+    var w = GW, h = GH, i, j, k;
+    for (j = 0; j < h; j++) {
+      k = j * w;
+      var k0 = k, k1 = k + w - 1;
+      TMPB[k0] = (a[k0] * 3 + a[k0 + 1]) * 0.25;
+      for (i = 1; i < w - 1; i++) TMPB[k + i] = (a[k + i - 1] + 2 * a[k + i] + a[k + i + 1]) * 0.25;
+      TMPB[k1] = (a[k1] * 3 + a[k1 - 1]) * 0.25;
+    }
+    for (i = 0; i < w; i++) {
+      a[i] = (TMPB[i] * 3 + TMPB[i + w]) * 0.25;
+      for (j = 1; j < h - 1; j++) a[j * w + i] = (TMPB[(j - 1) * w + i] + 2 * TMPB[j * w + i] + TMPB[(j + 1) * w + i]) * 0.25;
+      a[(h - 1) * w + i] = (TMPB[(h - 1) * w + i] * 3 + TMPB[(h - 2) * w + i]) * 0.25;
+    }
+  }
+
+  function splatRays(X, Y, L, R, RB, fbufA, cre, cim) {
+    var invX = 1 / cellX, invY = 1 / cellY;
+    var wp = wph;
+    for (var r = 0; r < R; r++) {
+      var wj = RB[r];
+      var hw = wj * 0.5;
+      var base = r * NSMAX;
+      for (var s = 0; s < NS; s++) {
+        var x0 = X[base + s], y0 = Y[base + s], l0 = L[base + s];
+        var x1 = X[base + s + 1], y1 = Y[base + s + 1], l1 = L[base + s + 1];
+        for (var h = 0; h < 2; h++) {
+          var Xp = h === 0 ? x0 : 0.5 * (x0 + x1);
+          var Yp = h === 0 ? y0 : 0.5 * (y0 + y1);
+          var Lp = h === 0 ? l0 : 0.5 * (l0 + l1);
+          var fx = Xp * invX - 0.5, fy = Yp * invY - 0.5;
+          if (fx < 0 || fx >= GW - 1 || fy < 0 || fy >= GH - 1) continue;
+          var ix = fx | 0, iy = fy | 0;
+          var ax = fx - ix, ay = fy - iy;
+          var k = iy * GW + ix;
+          var w00 = (1 - ax) * (1 - ay) * hw, w10 = ax * (1 - ay) * hw, w01 = (1 - ax) * ay * hw, w11 = ax * ay * hw;
+          fbufA[k] += w00; fbufA[k + 1] += w10; fbufA[k + GW] += w01; fbufA[k + GW + 1] += w11;
+          var idx = ((((Lp - wp) * LK) | 0) & 1023);
+          var cc = COSL[idx] * hw, ss2 = SINL[idx] * hw;
+          var cfx = Xp * invCX - 0.5, cfy = Yp * invCY - 0.5;
+          if (cfx >= 0 && cfx < GCI - 1 && cfy >= 0 && cfy < GCJ - 1) {
+            var ci = cfx | 0, cj = cfy | 0;
+            var cax = cfx - ci, cay = cfy - cj;
+            var ck = cj * GCI + ci;
+            var c00 = (1 - cax) * (1 - cay), c10 = cax * (1 - cay), c01 = (1 - cax) * cay, c11 = cax * cay;
+            cre[ck] += c00 * cc; cre[ck + 1] += c10 * cc; cre[ck + GCI] += c01 * cc; cre[ck + GCI + 1] += c11 * cc;
+            cim[ck] += c00 * ss2; cim[ck + 1] += c10 * ss2; cim[ck + GCI] += c01 * ss2; cim[ck + GCI + 1] += c11 * ss2;
+          }
+        }
+      }
+    }
+  }
+
+  // equal-phase wavefronts of the gold bundle: the place on every ray where L = m·λ + wph
+  var WSTEP = 4.0;
+  function splatWavefronts() {
+    if (R1 < 2) return;
+    var maxL = 0;
+    for (var r = 0; r < R1; r++) { var vl = RL1[r * NSMAX + NS]; if (vl > maxL) maxL = vl; }
+    var mMax = floor((maxL - wph) / LAMBDA);
+    for (var m = 1; m <= mMax; m++) {
+      var Lt = m * LAMBDA + wph;
+      var nValid = 0;
+      for (r = 0; r < R1; r++) {
+        var base = r * NSMAX;
+        if (RL1[base + NS] < Lt) { WOK[r] = 0; continue; }
+        var lo = 0, hi = NS;
+        while (lo + 1 < hi) { var mid = (lo + hi) >> 1; if (RL1[base + mid] < Lt) lo = mid; else hi = mid; }
+        var L0 = RL1[base + lo], L1 = RL1[base + hi];
+        var tt = (Lt - L0) / max(L1 - L0, 1e-6);
+        WXS[r] = RX1[base + lo] + tt * (RX1[base + hi] - RX1[base + lo]);
+        WYS[r] = RY1[base + lo] + tt * (RY1[base + hi] - RY1[base + lo]);
+        WOK[r] = 1; nValid++;
+      }
+      if (nValid < 2) continue;
+      for (var a = 0; a < R1 - 1; a++) {
+        if (!(WOK[a] && WOK[a + 1])) continue;
+        var x1 = WXS[a], y1 = WYS[a], x2 = WXS[a + 1], y2 = WYS[a + 1];
+        if (x1 < -30 && x2 < -30) continue;
+        if (x1 > SW + 30 && x2 > SW + 30) continue;
+        if (y1 < -30 && y2 < -30) continue;
+        if (y1 > SH + 30 && y2 > SH + 30) continue;
+        var dx = x2 - x1, dy = y2 - y1;
+        var len = sqrt(dx * dx + dy * dy);
+        if (len > 500) continue;
+        var npt = (len / WSTEP) | 0; if (npt < 1) npt = 1;
+        var wgt = 0.5 * (RB1[a] + RB1[a + 1]) * (len / npt) / WSTEP;
+        for (var p = 0; p < npt; p++) {
+          var tq = (p + 0.5) / npt;
+          splatPt(fw, x1 + dx * tq, y1 + dy * tq, wgt);
+        }
+      }
+    }
+  }
+
+  // the pulse rings of taps
+  function splatPulses() {
+    for (var q = 0; q < pulses.length; q++) {
+      var pu = pulses[q];
+      var rho = PULSE_V * (simT - pu.t0);
+      var amp = KP * pu.amp * pow(max(0, 1 - rho / PULSE_RMAX), 0.55);
+      if (amp <= 0.002) continue;
+      var sx = pu.sx, sy = pu.sy;
+      for (var k = 0; k < PULSE_N; k++) {
+        var k2 = (k + 1) % PULSE_N;
+        var x1 = sx[k], y1 = sy[k], x2 = sx[k2], y2 = sy[k2];
+        var dx = x2 - x1, dy = y2 - y1;
+        var len = sqrt(dx * dx + dy * dy);
+        var npt = (len / WSTEP) | 0; if (npt < 1) npt = 1;
+        if (len > 800) continue;
+        var wgt = amp * (len / npt) / WSTEP;
+        for (var p = 0; p < npt; p++) {
+          var tq = (p + 0.5) / npt;
+          splatPt(fw, x1 + dx * tq, y1 + dy * tq, wgt);
+        }
+      }
+    }
+  }
+
+  // ============================================================ render
+  var tLoop = 0, tDraw = 0;
+
+  function render() {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+
+    if (slowDirty) { buildSlowGrid(slowBase); rebuildMed(); slowDirty = false; rayDirty = true; }
+    if (rayDirty) { var _tt0 = (window.performance && performance.now) ? performance.now() : 0; traceAll(); if (_tt0) traceMs += (((window.performance && performance.now) ? performance.now() : 0) - _tt0 - traceMs) * 0.2; }
+
+    f1.fill(0); f2.fill(0); fw.fill(0);
+    cre1.fill(0); cim1.fill(0); cre2.fill(0); cim2.fill(0);
+    splatRays(RX1, RY1, RL1, R1, RB1, f1, cre1, cim1);
+    splatRays(RX2, RY2, RL2, R2, RB2, f2, cre2, cim2);
+    splatWavefronts();
+    splatPulses();
+    blur3(f1); blur3(f2); blur3(fw);
+
+    breathNow = 1 + 0.06 * sin(simT * 0.55) + 0.03 * sin(simT * 0.23 + 1.0);
+    var d_ = fdata, w = GW, h = GH;
+    var sumL = 0, sumL2 = 0;
+    var fl = 1 + 0.06 * flash;
+    var i, j, k, idx;
+    var d1, i1, ga, ht, pl, d2, i2, gb, dw, i3, gwl, med, r_, g_, b_, ir, ig, ib, R8, G8, B8, lum, lumv;
+    for (j = 0; j < h; j++) {
+      k = j * w;
+      for (i = 0; i < w; i++, k++) {
+        d1 = f1[k] * K1 * breathNow; i1 = (d1 * DLK) | 0; if (i1 > NLUT) i1 = NLUT;
+        ga = LUT_GA[i1]; ht = LUT_HEAT[i1]; pl = LUT_PEARL[i1];
+        d2 = f2[k] * K2 * breathNow; i2 = (d2 * DLK) | 0; if (i2 > NLUT) i2 = NLUT;
+        gb = LUT_GB[i2];
+        dw = fw[k] * KW * breathNow; i3 = (dw * DLK) | 0; if (i3 > NLUT) i3 = NLUT;
+        gwl = LUT_W[i3];
+        med = MED[k];
+        r_ = GOLDR * ga + COOLR * gb + COOLR * gwl + ht + pl + 0.16 * med + BGR[k];
+        g_ = GOLDG * ga + COOLG * gb + COOLG * gwl + 0.93 * (ht + pl) + 0.42 * med + BGG[k];
+        b_ = GOLDB * ga + COOLB * gb + COOLB * gwl + 0.78 * (ht + pl) + 0.62 * med + BGB[k];
+        var vg = VIG[k] * fl;
+        r_ *= vg; g_ *= vg; b_ *= vg;
+        ir = (r_ * TONE_G) | 0; if (ir > TONE_N) ir = TONE_N; else if (ir < 0) ir = 0;
+        ig = (g_ * TONE_G) | 0; if (ig > TONE_N) ig = TONE_N; else if (ig < 0) ig = 0;
+        ib = (b_ * TONE_G) | 0; if (ib > TONE_N) ib = TONE_N; else if (ib < 0) ib = 0;
+        R8 = LUT_TONE[ir]; G8 = LUT_TONE[ig]; B8 = LUT_TONE[ib];
+        lum = R8 * 0.30 + G8 * 0.59 + B8 * 0.11;
+        R8 = lum + (R8 - lum) * 1.15; G8 = lum + (G8 - lum) * 1.15; B8 = lum + (B8 - lum) * 1.15;
+        if (R8 > 255) R8 = 255; else if (R8 < 0) R8 = 0;
+        if (G8 > 255) G8 = 255; else if (G8 < 0) G8 = 0;
+        if (B8 > 255) B8 = 255; else if (B8 < 0) B8 = 0;
+        idx = k * 4;
+        d_[idx] = R8; d_[idx + 1] = G8; d_[idx + 2] = B8;
+        lumv = (R8 * 0.30 + G8 * 0.59 + B8 * 0.11) / 255;
+        lumK[k] = lumv;
+        sumL += lumv; sumL2 += lumv * lumv;
+      }
+    }
+    meanLum = sumL / N;
+    var varL = sumL2 / N - meanLum * meanLum;
+    contrast = sqrt(varL > 0 ? varL : 0);
+
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    fctx.putImageData(fimg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(fbuf, 0, 0, cw, chh);
+    // soft bloom: quarter → half → full, added with "lighter"
+    bb1ctx.imageSmoothingEnabled = true; bb1ctx.globalCompositeOperation = "source-over"; bb1ctx.globalAlpha = 1;
+    bb1ctx.drawImage(fbuf, 0, 0, bb1.width, bb1.height);
+    bb2ctx.imageSmoothingEnabled = true; bb2ctx.globalCompositeOperation = "source-over"; bb2ctx.globalAlpha = 1;
+    bb2ctx.clearRect(0, 0, bb2.width, bb2.height);
+    bb2ctx.drawImage(bb1, 0, 0, bb2.width, bb2.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = BLOOM_A;
+    ctx.drawImage(bb2, 0, 0, cw, chh);
+
+    // ---- the interference of the two bundles (coarse complex grid → small canvas → upscaled)
+    var anyI = false;
+    for (k = 0; k < GCI * GCJ; k++) {
+      var a1r = cre1[k], a1i = cim1[k], a2r = cre2[k], a2i = cim2[k];
+      var A1s = a1r * a1r + a1i * a1i, A2s = a2r * a2r + a2i * a2i;
+      var cr = a1r * a2r + a1i * a2i;
+      var den = sqrt(A1s * A2s);
+      var cp = den > 1e-9 ? cr / den : 0;
+      var pres = sqrt(A1s * A2s);
+      var pn = pres * KPK; if (pn > 1) pn = 1;
+      pn = pow(pn, 0.6);
+      var vv = cp > 0 ? pow(cp, 2.2) * pn : 0;
+      idx = k * 4;
+      idata[idx] = 255; idata[idx + 1] = 219; idata[idx + 2] = 229;
+      idata[idx + 3] = (vv * 255 * FR_ALPHA) | 0;
+      if (vv > 0.02) anyI = true;
+    }
+    if (anyI) {
+      ictx.putImageData(iimg, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(ican, 0, 0, cw, chh);
+    }
+
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+
+    // overlay in unit space
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    drawMotes();
+
+    if (charge > 0.02) {
+      var hr = 44.0 * (0.5 + 0.5 * charge);
+      var hg = ctx.createRadialGradient(handX, handY, hr * 0.10, handX, handY, hr);
+      var ha2 = 0.22 * charge;
+      hg.addColorStop(0.0, "rgba(255,244,228," + (ha2 * 0.55).toFixed(3) + ")");
+      hg.addColorStop(0.55, "rgba(255,232,206," + (ha2 * 0.20).toFixed(3) + ")");
+      hg.addColorStop(0.85, "rgba(255,222,196," + (ha2 * 0.09).toFixed(3) + ")");
+      hg.addColorStop(1.0, "rgba(255,210,170,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(handX, handY, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(255,240,220," + (0.26 * charge).toFixed(3) + ")";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(handX, handY, hr * 0.9, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (_p0) { tLoop += (_p1 - _p0 - tLoop) * 0.08; tDraw += (performance.now() - _p1 - tDraw) * 0.08; }
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null, droneGain = null, droneOsc = null, droneOsc2 = null;
+    var brushGate = 0, tickT = 0, nextTick = 0;
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // the slow river: a low breath of filtered noise
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 250; bedFilt.Q.value = 0.6;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.05;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      // the drone of time: 55 · 82.4 · 110 Hz, slowly beating; slower time → lower
+      droneGain = ac.createGain(); droneGain.gain.value = 0.030; droneGain.connect(master);
+      var o1 = ac.createOscillator(); o1.type = "sine"; o1.frequency.value = 55.0; o1.connect(droneGain); o1.start();
+      var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.value = 82.41;
+      var g2 = ac.createGain(); g2.gain.value = 0.55; o2.connect(g2); g2.connect(droneGain); o2.start();
+      droneOsc = o1; droneOsc2 = o2;
+      var o3 = ac.createOscillator(); o3.type = "sine"; o3.frequency.value = 110.0;
+      var g3 = ac.createGain(); g3.gain.value = 0.30; o3.connect(g3); g3.connect(droneGain); o3.start();
+      droneOsc3 = o3;
+      // the thin shimmer of dust over the bundle
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 5200; shFilt.Q.value = 1.2;
+      shGain = ac.createGain(); shGain.gain.value = 0.005;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    var droneOsc3 = null;
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sn = clamp(slowBase / D_MAX, 0, 1);
+      var sw = 0.5 + 0.4 * sin(simT * 0.09) + 0.16 * sin(simT * 0.27 + 1.2);
+      bedGain.gain.setTargetAtTime(0.026 + 0.038 * sw, t, 0.7);
+      bedFilt.frequency.setTargetAtTime(190 + 150 * sw - 40 * sn, t, 0.8);
+      droneGain.gain.setTargetAtTime(0.016 + 0.014 * sw + 0.008 * sn, t, 0.9);
+      if (droneOsc) droneOsc.frequency.setTargetAtTime(55.0 * (1 - 0.16 * sn), t, 1.2);
+      if (droneOsc2) droneOsc2.frequency.setTargetAtTime(82.41 * (1 - 0.16 * sn), t, 1.2);
+      if (droneOsc3) droneOsc3.frequency.setTargetAtTime(110.0 * (1 - 0.20 * sn), t, 1.2);
+      var sf = 4700 + 1200 * (1 - sn) + 260 * sin(simT * 0.15) + 90 * sin(simT * 0.41 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.0025 + 0.0060 * sn) * (0.6 + 0.4 * sin(simT * 0.11 + 1.0)), t, 0.7);
+      // a slow tick — time's own pulse, slower as the slowness deepens
+      tickT += dt;
+      var period = 1.6 * (1 + 1.1 * sn);
+      if (tickT > period) { tickT = 0; tickBump(); }
+      if (handOn && handSpeed > 26) {
+        if (t > brushGate) {
+          brushGate = t + 0.07 + Math.random() * 0.10;
+          brush(min(1, handSpeed / 420));
+        }
+      }
+    }
+    function tickBump() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(880, t);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.013, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.10);
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1600 + Math.random() * 1600; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.018 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function pressTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // a slow well opens under the hand: time thickens — 330 → 165 Hz
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(330, t);
+      o.frequency.exponentialRampToValueAtTime(165, t + 0.80);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.085, t + 0.10);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.07);
+      var o2 = ac.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(495, t);
+      o2.frequency.exponentialRampToValueAtTime(247.5, t + 0.70);
+      var g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.exponentialRampToValueAtTime(0.026, t + 0.12);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.77);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(300, t);
+      f.frequency.exponentialRampToValueAtTime(120, t + 0.7); f.Q.value = 0.7;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.040, t + 0.08);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      s.connect(f); f.connect(g3); g3.connect(master); s.start(t, Math.random() * 1.2, 0.70);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(165, t);
+      o.frequency.exponentialRampToValueAtTime(330, t + 0.30);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.030, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.40);
+    }
+    function tapTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      // a pulse of wavefront leaves: a bright ping at 659 · 988 · 1318 Hz, then its return an octave lower
+      var f0 = [659.25, 987.77, 1318.5], a0 = [0.075, 0.050, 0.024], d0 = [0.70, 0.50, 0.32];
+      for (var i = 0; i < 3; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(f0[i], t);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a0[i], t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d0[i]);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + d0[i] + 0.02);
+      }
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(3200, t);
+      f.frequency.exponentialRampToValueAtTime(1000, t + 0.4); f.Q.value = 0.8;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.045, t + 0.02);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.55);
+      // the wave closes its circle — an octave below, T_PULSE later
+      var tr = t + T_PULSE;
+      var f1 = [329.63, 493.88, 659.25], a1 = [0.050, 0.034, 0.016], d1 = [0.80, 0.60, 0.40];
+      for (i = 0; i < 3; i++) {
+        var o2 = ac.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(f1[i], tr);
+        var g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.0001, tr); g2.gain.exponentialRampToValueAtTime(a1[i], tr + 0.008);
+        g2.gain.exponentialRampToValueAtTime(0.0001, tr + d1[i]);
+        o2.connect(g2); g2.connect(master); o2.start(tr); o2.stop(tr + d1[i] + 0.02);
+      }
+    }
+    function newLight() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(140, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, brush: brush, pressTone: pressTone, liftTone: liftTone, tapTone: tapTone, newLight: newLight };
+  })();
+
+  // ============================================================ adaptive detail & loop
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0, traceMs = 0, slowTime = 0, fastTime = 0;
+  function applyLevel() { buildStatic(); rayDirty = true; render(); }
+  function handleAdaptive(dt) {
+    if (emaMs > 27) { slowTime += dt; fastTime = 0; }
+    else if (emaMs < 21.5) { fastTime += dt; slowTime = 0; }
+    else { slowTime = 0; fastTime = 0; }
+    if (slowTime > 1.0) {
+      slowTime = 0;
+      if (lvl < 2) { lvl++; applyLevel(); }
+      else if (lvl === 2) { lvl = 3; resScale = Math.max(MIN_RES, resScale - 0.16); layout(); }
+    } else if (fastTime > 4.5) {
+      fastTime = 0;
+      if (lvl === 3) { lvl = 2; resScale = Math.min(1.0, resScale + 0.16); layout(); }
+      else if (lvl > 0) { lvl--; applyLevel(); }
+    }
+  }
+
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    var rawDt = Math.min(1.0, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+    handleAdaptive(rawDt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ layout & actions
+  var lastW = 0, lastH = 0;
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var ratio = Math.max(MIN_RES, DPR * resScale);
+    cw = Math.max(20, Math.round(W * ratio)); chh = Math.max(20, Math.round(H * ratio));
+    canvas.width = cw; canvas.height = chh;
+    render();
+  }
+
+  function newLight() {
+    slowBase = D_DEF; slowDirty = true;
+    charge = 0; handOn = false; handX = 600; handY = 800; handPX = 600; handPY = 800;
+    handVX = 0; handVY = 0; handSpeed = 0;
+    ptr.down = false; ptr.drag = false; ptr.moved = 0; ptr.id = -1;
+    pulses.length = 0; tapCount = 0; flash = 0; simT = 0;
+    lvl = 0; resScale = 1;
+    rayDirty = true;
+    buildStatic(); syncAxis(); layout();
+    Sound.newLight();
+  }
+
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-bundle-bent-by-time.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y; handPX = x; handPY = y;
+    handOn = true;
+    rayDirty = true;
+    hideHint();
+    Sound.pressTone();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 9) ptr.drag = true;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 10) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false; handOn = false;
+    rayDirty = true;
+    if (wasTap) tapAt(handX, handY);
+    else Sound.liftTone();
+  }
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function tapAt(x, y) {
+    tapCount++;
+    flash = 0.8;
+    var X = x * PS, Y = y * PS;
+    var pu = { x0: X, y0: Y, t0: simT, amp: 1.0, sx: new Float32Array(PULSE_N), sy: new Float32Array(PULSE_N), tx: new Float32Array(PULSE_N), ty: new Float32Array(PULSE_N) };
+    for (var k = 0; k < PULSE_N; k++) {
+      var th = k * TAU / PULSE_N;
+      pu.sx[k] = X; pu.sy[k] = Y; pu.tx[k] = cos(th); pu.ty[k] = sin(th);
+    }
+    pulses.push(pu);
+    if (pulses.length > 3) pulses.shift();
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 330) {
+        var f = (1 - d / 330);
+        var sp = (60 + 220 * hash2(i * 2.7 + 1.3, tapCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.tapTone();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // ============================================================ SLOWNESS slider
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function slowFrac() { return clamp(slowBase / D_MAX, 0, 1); }
+  function slowLabel(v) {
+    if (v < 0.03) return "no delay";
+    if (v > 1.46) return "deep time";
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+  function syncAxis() {
+    if (!knob) return;
+    var f = slowFrac();
+    knob.style.left = (f * 100).toFixed(1) + "%";
+    axisVal.textContent = slowLabel(slowBase);
+    axis.setAttribute("aria-valuenow", Math.round(f * 100));
+  }
+  function setSlow(v) {
+    v = clamp(v, 0, D_MAX);
+    if (Math.abs(v - slowBase) < 1e-6) return;
+    slowBase = v;
+    slowDirty = true;
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = clamp((e.clientX - r.left) / r.width, 0, 1);
+    setSlow(f * D_MAX);
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = slowBase;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 0.075;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 0.075;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = D_MAX;
+    else if (e.key === "PageDown") v -= 0.3;
+    else if (e.key === "PageUp") v += 0.3;
+    else return;
+    e.preventDefault();
+    setSlow(Math.round(clamp(v, 0, D_MAX) * 100) / 100);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newLight);
+  btnSave.addEventListener("click", saveImage);
+
+  window.addEventListener("resize", function () {
+    var r = sheet.getBoundingClientRect();
+    if (Math.round(r.width) !== lastW || Math.round(r.height) !== lastH) {
+      lastW = Math.round(r.width); lastH = Math.round(r.height);
+      layout();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe (reads the last frame's fields)
+  function probeAt(ux, uy) {
+    var X = ux * PS, Y = uy * PS;
+    var i = clamp(floor(X / cellX), 0, GW - 1), j = clamp(floor(Y / cellY), 0, GH - 1);
+    var k = j * GW + i;
+    sampSlow(X, Y);
+    var n = gN, gx = gGx, gy = gGy;
+    if (charge > 0.002) {
+      var dxh = X - handX * PS, dyh = Y - handY * PS, r2h = dxh * dxh + dyh * dyh;
+      var qh = NH_AMP * charge * exp(-r2h / NH_SIG2);
+      n += qh; var fq = -2 * qh / NH_SIG2; gx += fq * dxh; gy += fq * dyh;
+    }
+    return {
+      x: X, y: Y, n: n, gx: gx, gy: gy,
+      d1: f1[k] * K1 * breathNow, d2: f2[k] * K2 * breathNow, dw: fw[k] * KW * breathNow, lum: lumK[k]
+    };
+  }
+
+  // ============================================================ boot
+  var FR_ALPHA = 0.55, KPK = 0.090, BLOOM_A = 0.055;
+  makeMoteSprite();
+  buildSlowGrid(slowBase);
+  R1 = LW_R1[0]; R2 = LW_R2[0]; DSR = LW_DS[0]; NS = Math.ceil(2700 / DSR);
+  buildStatic();
+  syncAxis();
+  var rr0 = sheet.getBoundingClientRect();
+  lastW = Math.round(rr0.width); lastH = Math.round(rr0.height);
+  simT = 0;
+  layout();
+  start();
+
+  // ============================================================ state for checks and stills
+  window.ChiB = {
+    state: function () {
+      var pu = null;
+      if (pulses.length) {
+        var p0 = pulses[pulses.length - 1];
+        var age = simT - p0.t0;
+        pu = { age: age, rho: PULSE_V * age, T: T_PULSE };
+      }
+      return {
+        t: simT, slowBase: slowBase, slowFrac: slowFrac(), wavePhase: wph,
+        handOn: handOn, charge: charge, handX: handX, handY: handY, handSpeed: handSpeed,
+        ptrDown: ptr.down, dragging: ptr.drag,
+        taps: tapCount, pulses: pulses.length, pulse: pu, flash: flash,
+        contrast: contrast, meanLum: meanLum,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        lvl: lvl, resScale: resScale, GW: GW, GH: GH, cw: cw, ch: chh, W: W, H: H,
+        DPR: DPR, frameMs: frameMs, simMs: simMs, renderMs: renderMs, traceMs: traceMs, tLoop: tLoop, tDraw: tDraw, raf: !!raf,
+        moteCount: MOTES.length, R1: R1, R2: R2, NS: NS, DSR: DSR, rayDirty: rayDirty
+      };
+    },
+    probe: function (x, y) { return probeAt(x, y); },
+    mote: function (i) {
+      var p = MOTES[i];
+      return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy), lit: p.lit, sz: p.sz } : null;
+    },
+    rayPos: function (r, s) {
+      var base = r * NSMAX + clamp(s, 0, NS);
+      return { x: RX1[base] / PS, y: RY1[base] / PS, L: RL1[base] };
+    },
+    rayPos2: function (r, s) {
+      var base = r * NSMAX + clamp(s, 0, NS);
+      return { x: RX2[base] / PS, y: RY2[base] / PS, L: RL2[base] };
+    },
+    pulsePt: function (i, k) {
+      var pu = pulses[i === undefined ? pulses.length - 1 : i];
+      if (!pu) return null;
+      return { x: pu.sx[k] / PS, y: pu.sy[k] / PS };
+    },
+    pulse: function (i) {
+      var pu = pulses[i === undefined ? pulses.length - 1 : i];
+      if (!pu) return null;
+      var age = simT - pu.t0;
+      return { age: age, rho: PULSE_V * age, T: T_PULSE, x0: pu.x0 / PS, y0: pu.y0 / PS, n: PULSE_N };
+    },
+    stats: function () {
+      // percentiles of the raw buffers, for calibration
+      function pct(a, p) {
+        var n = a.length, big = [];
+        var step = Math.max(1, (n / 4000) | 0);
+        for (var i = 0; i < n; i += step) big.push(a[i]);
+        big.sort(function (x, y) { return x - y; });
+        return big[min(big.length - 1, (p * big.length) | 0)];
+      }
+      return {
+        f1_50: pct(f1, 0.5), f1_90: pct(f1, 0.9), f1_97: pct(f1, 0.97), f1_99: pct(f1, 0.99), f1_max: pct(f1, 1),
+        f2_90: pct(f2, 0.9), f2_97: pct(f2, 0.97), f2_max: pct(f2, 1),
+        fw_90: pct(fw, 0.9), fw_97: pct(fw, 0.97), fw_max: pct(fw, 1),
+        coh: (function(){
+          var n = GCI*GCJ, A1 = new Float32Array(n), A2 = new Float32Array(n), pr = new Float32Array(n);
+          var mx1=0, mx2=0, mxp=0;
+          for (var i=0;i<n;i++){
+            A1[i]=sqrt(cre1[i]*cre1[i]+cim1[i]*cim1[i]);
+            A2[i]=sqrt(cre2[i]*cre2[i]+cim2[i]*cim2[i]);
+            pr[i]=A1[i]*A2[i];
+            if(A1[i]>mx1)mx1=A1[i]; if(A2[i]>mx2)mx2=A2[i]; if(pr[i]>mxp)mxp=pr[i];
+          }
+          return {A1: pct(A1,0.5), A1_90: pct(A1,0.9), A1max: mx1, A2: pct(A2,0.5), A2_90: pct(A2,0.9), A2max: mx2, pr_90: pct(pr,0.9), prmax: mxp};
+        })()
+      };
+    },
+    tune: function (o) {
+      if (!o) return;
+      if (o.K1 !== undefined) K1 = o.K1; if (o.K2 !== undefined) K2 = o.K2;
+      if (o.KW !== undefined) KW = o.KW; if (o.KPK !== undefined) KPK = o.KPK;
+      if (o.FR_ALPHA !== undefined) FR_ALPHA = o.FR_ALPHA; if (o.KP !== undefined) KP = o.KP;
+      if (o.AMP_W !== undefined) AMP_W = o.AMP_W; if (o.BLOOM_A !== undefined) BLOOM_A = o.BLOOM_A;
+      rayDirty = true;
+    },
+    lumPct: function () {
+      var arr = []; var step = Math.max(1, (N / 4000) | 0);
+      for (var i = 0; i < N; i += step) arr.push(lumK[i]);
+      arr.sort(function (a, b) { return a - b; });
+      var q = function (p) { return arr[min(arr.length - 1, (p * arr.length) | 0)]; };
+      return { p50: q(0.5), p90: q(0.9), p99: q(0.99), mean: meanLum, contrast: contrast };
+    },
+    reset: newLight,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setSlow: setSlow,
+    getSlow: function () { return slowBase; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { tapAt(x, y); }
+  };
+})();
+</script>
+</body>
+</html>

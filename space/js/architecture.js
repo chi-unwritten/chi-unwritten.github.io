@@ -4689,6 +4689,314 @@ void main(){
   });
 }
 
+/* ---------------------------------------------------- room 71 wall painting */
+// The side walls of room LXXVII are painted by a shader from the field of work 71. The slowness map
+// n(x,y) = 1 + 0.90·S is re-laid for the wide wall on 1807 x 800 working pixels — four slow-time wells and one
+// slow river: W1 (880, 590) σ 300 px · 1.00, W2 (1500, 380) σ 215 px · 0.55, W3 (410, 470) σ 190 px · 0.50,
+// W4 (700, 160) σ 210 px · 0.45, the river x = −260 + 0.52·y, σ 230 px, 0.30. From just below the bottom edge
+// (y = 860) 110 gold rays set out side by side at x = 20..1787 and climb; from just beyond the right edge
+// (x = 1867) 36 pale-blue rays seep in at y = 30..560, 9.17° below the leftward horizon. Each ray climbs the ray
+// equation d(nt)/ds = ∇n — dt/ds = (∇n − t(t·∇n))/n, dL/ds = n — in 1400 steps of 1.0 px, its samples splatted
+// bilinearly into a density plate and into the complex amplitudes e^{ikL} (k = 2π/150 px). Where L crosses m·150
+// the equal-phase wavefronts are joined across neighbouring rays. The plates are blurred at half the wall's
+// pixel resolution (904 x 400) — gold 1.3 · 5 · 16 px, wavefronts 1.0 · 4 px, blue 1.3 · 5 px, complex fields
+// 14 px — and packed into two RGBA maps, which the wall shader (bundleBentWallMaterial) turns into light:
+//   map 1 — R gold core dn1c/nref (÷4.5), G halo 5 px (÷1.5), B halo 16 px (÷2.0), A wavefront core wf1c/wref (÷1.5)
+//   map 2 — R wavefront halo 4 px (÷1.5), G blue core dn2c/nref2 (÷1.2), B blue halo 5 px (÷1.5), A interference
+// nref is the 97th percentile of the gold core density, wref the 99.5th of the core wavefront, nref2 the 97th of
+// the blue core; the interference is cos Δφ (positive part), weighted by (|A₁||A₂|)^0.6 and smoothed at 2 px.
+// The wall shader reads: mean luminance 0.325 in a 1100 x 720 render (offline preview 0.302) against the plate's 0.272; mean RGB 0.329 · 0.328 · 0.301 (preview 0.311 · 0.303 · 0.275) against 0.281 · 0.273 · 0.252. See the note.
+
+function bundleFieldTextures() {
+  const W = 1807, H = 800, TW = 904, TH = 400, S = 0.5, D = 0.90;
+  const WELLS = [[880, 590, 300, 1.00], [1500, 380, 215, 0.55], [410, 470, 190, 0.50], [700, 160, 210, 0.45]];
+  const RX0 = -260, RSL = 0.52, RSG = 230, RAMP = 0.30;
+  const LAMBDA = 150, K0 = 2 * Math.PI / LAMBDA, N1 = TW * TH, NR = 110, NMAX = 24;
+  const dn1 = new Float32Array(N1), dn2 = new Float32Array(N1);
+  const re1 = new Float32Array(N1), im1 = new Float32Array(N1), re2 = new Float32Array(N1), im2 = new Float32Array(N1);
+  const wf = new Float32Array(N1);
+  const wx = new Float32Array(NMAX * NR), wy = new Float32Array(NMAX * NR);
+  wx.fill(-9999); wy.fill(-9999);
+  let rs = 71041229;
+  const rnd = () => ((rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+  // n and its gradient: S = four wells + river; light bends toward the slow
+  let _n = 1, _gx = 0, _gy = 0;
+  function ng(x, y) {
+    let S_ = 0, gx = 0, gy = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = WELLS[k], dx = x - w[0], dy = y - w[1], s2 = w[2] * w[2];
+      const e = w[3] * Math.exp(-(dx * dx + dy * dy) / s2);
+      S_ += e; gx += e * (-2 * dx / s2); gy += e * (-2 * dy / s2);
+    }
+    const dxv = x - (RX0 + RSL * y), s2r = RSG * RSG;
+    const er = RAMP * Math.exp(-dxv * dxv / s2r);
+    S_ += er; gx += er * (-2 * dxv / s2r); gy += er * (-2 * dxv / s2r) * (-RSL);
+    _n = 1 + D * S_; _gx = D * gx; _gy = D * gy;
+  }
+
+  function splat(dn, re, im, x, y, L, w) {
+    const px = x * S - 0.5, py = y * S - 0.5;
+    if (px < 0 || px >= TW - 1 || py < 0 || py >= TH - 1) return;
+    const ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy;
+    const ph = K0 * L, c = Math.cos(ph), si = Math.sin(ph);
+    const i00 = iy * TW + ix, i01 = i00 + TW;
+    const w00 = (1 - fx) * (1 - fy) * w, w10 = fx * (1 - fy) * w, w01 = (1 - fx) * fy * w, w11 = fx * fy * w;
+    dn[i00] += w00; dn[i00 + 1] += w10; dn[i01] += w01; dn[i01 + 1] += w11;
+    re[i00] += w00 * c; re[i00 + 1] += w10 * c; re[i01] += w01 * c; re[i01 + 1] += w11 * c;
+    im[i00] += w00 * si; im[i00 + 1] += w10 * si; im[i01] += w01 * si; im[i01 + 1] += w11 * si;
+  }
+
+  // trace one ray of a bundle; for the gold bundle (ray >= 0) record where L crosses m·150
+  function trace(x, y, tx, ty, w, dn, re, im, ray) {
+    let L = 0;
+    for (let s = 0; s < 1400; s++) {
+      splat(dn, re, im, x, y, L, w);
+      ng(x, y);
+      const n = _n, tg = tx * _gx + ty * _gy;
+      const ax = (_gx - tx * tg) / n, ay = (_gy - ty * tg) / n;
+      let t2x = tx + 0.5 * ax, t2y = ty + 0.5 * ay;
+      const nn = Math.sqrt(t2x * t2x + t2y * t2y); t2x /= nn; t2y /= nn;
+      const L0 = L, x0 = x, y0 = y;
+      x += t2x; y += t2y; L += n; tx = t2x; ty = t2y;
+      if (ray >= 0 && L >= LAMBDA) {
+        for (let m = Math.floor(L0 / LAMBDA) + 1; m * LAMBDA <= L && m < NMAX; m++) {
+          const tt = (m * LAMBDA - L0) / (L - L0);
+          wx[m * NR + ray] = x0 + tt * (x - x0); wy[m * NR + ray] = y0 + tt * (y - y0);
+        }
+      }
+      if (x < -80 || x > W + 80 || y < -60 || y > H + 140) { if (s > 30) break; }
+    }
+  }
+
+  // the 110 gold rays, from below the frame, climbing
+  const rbG = new Float32Array(NR), rbB = new Float32Array(36);
+  for (let r = 0; r < NR; r++) rbG[r] = 0.35 + 0.65 * Math.pow(rnd(), 1.2);
+  for (let r = 0; r < 36; r++) rbB[r] = 0.35 + 0.65 * Math.pow(rnd(), 1.2);
+  for (let r = 0; r < NR; r++) {
+    const x = 20 + (1787 - 20) * r / (NR - 1);
+    trace(x, 860, 0, -1, rbG[r], dn1, re1, im1, r);
+  }
+  // the 36 pale-blue rays, from beyond the right edge, toward the left and a little down
+  const cosT = Math.cos(0.16), sinT = Math.sin(0.16);
+  for (let r = 0; r < 36; r++) {
+    const y = 30 + (560 - 30) * r / 35;
+    trace(1867, y, -cosT, sinT, rbB[r], dn2, re2, im2, -1);
+  }
+
+  // equal-phase wavefronts: join the crossing points of neighbouring gold rays into curves
+  for (let m = 0; m < NMAX; m++) {
+    for (let r = 0; r < NR - 1; r++) {
+      const x1 = wx[m * NR + r], y1 = wy[m * NR + r], x2 = wx[m * NR + r + 1], y2 = wy[m * NR + r + 1];
+      if (x1 < -9000 || x2 < -9000) continue;
+      const ln = Math.hypot(x2 - x1, y2 - y1);
+      if (ln > 60) continue;
+      const npt = Math.max(2, Math.ceil(ln / 0.55) + 1);
+      const ww = 0.5 * (rbG[r] + rbG[r + 1]);
+      for (let i = 0; i < npt; i++) {
+        const tt = i / (npt - 1), xx = x1 + (x2 - x1) * tt, yy = y1 + (y2 - y1) * tt;
+        const px = xx * S - 0.5, py = yy * S - 0.5;
+        if (px < 0 || px >= TW - 1 || py < 0 || py >= TH - 1) continue;
+        const ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy, i00 = iy * TW + ix, i01 = i00 + TW;
+        wf[i00] += (1 - fx) * (1 - fy) * ww; wf[i00 + 1] += fx * (1 - fy) * ww;
+        wf[i01] += (1 - fx) * fy * ww; wf[i01 + 1] += fx * fy * ww;
+      }
+    }
+  }
+
+  // separable gaussian blur on the half-resolution plate
+  function blur(src, sigma) {
+    const rad = Math.max(1, Math.ceil(sigma * 2.6));
+    const ker = new Float32Array(2 * rad + 1);
+    let sum = 0;
+    for (let k = -rad; k <= rad; k++) { const v = Math.exp(-0.5 * k * k / (sigma * sigma)); ker[k + rad] = v; sum += v; }
+    for (let k = 0; k < ker.length; k++) ker[k] /= sum;
+    const tmp = new Float32Array(N1), out = new Float32Array(N1);
+    for (let y = 0; y < TH; y++) {
+      const row = y * TW;
+      for (let x = 0; x < TW; x++) {
+        let acc = 0; const k0 = Math.max(-rad, -x), k1 = Math.min(rad, TW - 1 - x);
+        for (let k = k0; k <= k1; k++) acc += src[row + x + k] * ker[k + rad];
+        tmp[row + x] = acc;
+      }
+    }
+    for (let y = 0; y < TH; y++) {
+      const k0 = Math.max(-rad, -y), k1 = Math.min(rad, TH - 1 - y);
+      for (let x = 0; x < TW; x++) {
+        let acc = 0;
+        for (let k = k0; k <= k1; k++) acc += tmp[(y + k) * TW + x] * ker[k + rad];
+        out[y * TW + x] = acc;
+      }
+    }
+    return out;
+  }
+  function pct(arr, thr, p) {
+    const v = [];
+    for (let i = 0; i < arr.length; i++) if (arr[i] > thr) v.push(arr[i]);
+    if (!v.length) return 1;
+    v.sort((a, b) => a - b);
+    return v[Math.min(v.length - 1, Math.floor(p * v.length))];
+  }
+
+  const dn1c = blur(dn1, 0.65), dn1h = blur(dn1, 2.5), dn1w = blur(dn1, 8.0);
+  const wf1c = blur(wf, 0.5), wf1h = blur(wf, 2.0);
+  const dn2c = blur(dn2, 0.65), dn2h = blur(dn2, 2.5);
+  const nref = pct(dn1c, 0.01, 0.97), wref = pct(wf1c, 1e-4, 0.995), nref2 = pct(dn2c, 0.01, 0.97);
+
+  // the complex amplitudes smoothed at 14 wall px (7 at half resolution) → cos Δφ weighted by (|A₁||A₂|)^0.6
+  const re1s = blur(re1, 7.0), im1s = blur(im1, 7.0), re2s = blur(re2, 7.0), im2s = blur(im2, 7.0);
+  const fr = new Float32Array(N1);
+  for (let i = 0; i < N1; i++) {
+    const a1 = re1s[i] * re1s[i] + im1s[i] * im1s[i], a2 = re2s[i] * re2s[i] + im2s[i] * im2s[i];
+    const cr = 2 * (re1s[i] * re2s[i] + im1s[i] * im2s[i]), den = 2 * Math.sqrt(a1 * a2);
+    if (den > 1e-9) {
+      const presN = Math.pow(Math.min(1, Math.sqrt(a1 * a2) / (nref * nref2)), 0.6);
+      fr[i] = Math.max(0, cr / den) * presN;
+    }
+  }
+  const fr2 = blur(fr, 1.0);
+
+  // pack the two RGBA maps (row 0 of the data = bottom of the wall, v = 0)
+  const data1 = new Uint8Array(N1 * 4), data2 = new Uint8Array(N1 * 4);
+  for (let y = 0; y < TH; y++) {
+    const ty = TH - 1 - y;
+    for (let x = 0; x < TW; x++) {
+      const i = y * TW + x, o = (ty * TW + x) * 4;
+      data1[o] = 255 * Math.min(1, dn1c[i] / nref / 4.5);
+      data1[o + 1] = 255 * Math.min(1, dn1h[i] / nref / 1.5);
+      data1[o + 2] = 255 * Math.min(1, dn1w[i] / nref / 2.0);
+      data1[o + 3] = 255 * Math.min(1, wf1c[i] / wref / 1.5);
+      data2[o] = 255 * Math.min(1, wf1h[i] / wref / 1.5);
+      data2[o + 1] = 255 * Math.min(1, dn2c[i] / nref2 / 1.2);
+      data2[o + 2] = 255 * Math.min(1, dn2h[i] / nref2 / 1.5);
+      data2[o + 3] = 255 * Math.min(1, fr2[i]);
+    }
+  }
+  function dt(data) {
+    const t = new THREE.DataTexture(data, TW, TH, THREE.RGBAFormat);
+    t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+    t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.generateMipmaps = false; t.needsUpdate = true;
+    return t;
+  }
+  return { tex1: dt(data1), tex2: dt(data2), nref: nref, wref: wref, nref2: nref2 };
+}
+
+function bundleBentWallMaterial(field) {
+  // room 71 — the bundle of light bent by time: slowness field, caustic, wavefronts, interference, motes.
+  return new THREE.ShaderMaterial({
+    uniforms: { uW: { value: 12.2 }, uH: { value: 5.4 }, tField1: { value: field.tex1 }, tField2: { value: field.tex2 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+precision highp float;
+uniform float uW; uniform float uH; varying vec2 vUv;
+uniform sampler2D tField1; uniform sampler2D tField2;
+
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+float fb3(vec2 q, float c){ return (vn(q / c) + 0.5 * vn((q + vec2(37.7, 21.3)) / (c * 0.5)) + 0.25 * vn((q + vec2(75.4, 42.6)) / (c * 0.25))) / 1.75; }
+vec3 aces3(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+const vec3 GOLD = vec3(1.000, 0.820, 0.530);
+const vec3 CYAN = vec3(0.490, 0.820, 1.000);
+const vec3 ROSE = vec3(1.000, 0.860, 0.900);
+const vec3 PEARL = vec3(1.000, 0.960, 0.900);
+const vec3 WG = vec3(1.000, 0.930, 0.780);
+
+// the slowness field S of the wall (wall px): four slow-time wells and one slow river, re-laid for the wide wall
+float slowS(vec2 q){
+  float s = 0.0;
+  vec2 d0 = q - vec2(880.0, 590.0);  s += 1.00 * exp(-dot(d0, d0) / 90000.0);   // W1 — the great well, sigma 300 px
+  vec2 d1 = q - vec2(1500.0, 380.0); s += 0.55 * exp(-dot(d1, d1) / 46225.0);   // W2 — right, sigma 215 px
+  vec2 d2 = q - vec2(410.0, 470.0);  s += 0.50 * exp(-dot(d2, d2) / 36100.0);   // W3 — left, sigma 190 px
+  vec2 d3 = q - vec2(700.0, 160.0);  s += 0.45 * exp(-dot(d3, d3) / 44100.0);   // W4 — upper, sigma 210 px
+  float dr = q.x - (-260.0 + 0.52 * q.y); s += 0.30 * exp(-dr * dr / 52900.0);   // the slow river, sigma 230 px, slope 0.52
+  return s;
+}
+
+void main(){
+  // Room LXXVII — the bundle of light bent by time, on its 1807 x 800 working pixels (left .. right, top .. bottom).
+  // The wall shader takes the field that bundleFieldTextures() traced once — the slowness map n = 1 + 0.90*S, 110 gold
+  // rays climbing from below the frame and 36 pale-blue rays seeping in from the right, bent along d(nt)/ds = grad n —
+  // and turns its two RGBA maps into light: gold cores, the white-gold heat of the caustic, pearls where rays cross,
+  // the equal-phase wavefronts (every 150 px of optical path), the pale-rose interference of the two bundles, a 300-px
+  // cloud of light, the medium's faint glow where time is slow, the top-to-bottom dark, motes gathered where there is
+  // light, then ACES (x0.80, the plate's 14-px bloom folded into the gain), saturation 1.15, gamma 2.2, a gentle S-curve
+  // (0.46 . 0.54), corner darkening (0.55) and film grain (+-0.010) — the light law of the still plate.
+  float X = vUv.x * 1807.0;          // 0 .. 1807 wall px (left .. right)
+  float Y = (1.0 - vUv.y) * 800.0;   // 0 .. 800 wall px (top .. bottom)
+  vec2 fuv = vec2(X / 1807.0, 1.0 - Y / 800.0);
+  vec4 f1 = texture2D(tField1, fuv);
+  vec4 f2 = texture2D(tField2, fuv);
+
+  float d    = f1.r * 4.5;     // gold core density  dn1c / nref   (heat saturates at 4.5, clip 1.2 for the core)
+  float dh   = f1.g * 1.5;     // gold halo 5 px     dn1h / nref
+  float dw   = f1.b * 2.0;     // gold halo 16 px    dn1w / nref
+  float wfc  = f1.a * 1.5;     // wavefront core     wf1c / wref
+  float wfh  = f2.r * 1.5;     // wavefront halo 4px wf1h / wref
+  float d2c  = f2.g * 1.2;     // blue core          dn2c / nref2
+  float d2h  = f2.b * 1.5;     // blue halo 5 px     dn2h / nref2
+  float fr   = f2.a;           // interference: cos dphi (positive part) weighted by (|A1||A2|)^0.6
+
+  // the cloud of light, 300 px
+  float cl = 0.65 + 0.35 * (0.35 + 0.65 * fb3(vec2(X, Y), 300.0));
+
+  float lightA = pow(clamp(d, 0.0, 1.2), 1.5) * 0.70 + clamp(dh, 0.0, 1.5) * 0.20 + clamp(dw, 0.0,2.0) * 0.13;
+  float lightW = clamp(wfc, 0.0, 1.5) * 0.15 + clamp(wfh, 0.0, 1.5) * 0.09;
+  float lightB = pow(clamp(d2c, 0.0, 1.2), 1.5) * 0.44 + clamp(d2h, 0.0, 1.5) * 0.11;
+  float heat   = pow(clamp((d - 1.5) / 3.0, 0.0, 1.0), 1.3);     // the caustic throat, 1.5x density and hotter
+  float pearlT = pow(clamp((d - 0.75) / 1.2, 0.0, 1.0), 2.0);    // pearls at the crossings
+
+  vec3 img = GOLD * (lightA * cl)
+           + CYAN * ((lightW + lightB) * cl)
+           + ROSE * (fr * 1.30)
+           + WG * ((heat * 1.30 + pearlT * 0.50) * cl);
+
+  // the slow medium's own faint glow: (n - 1)^1.6 * 0.075 where D*S = n - 1
+  float slow = clamp(0.90 * slowS(vec2(X, Y)), 0.0, 1.4);
+  img += vec3(0.16, 0.42, 0.62) * (pow(slow, 1.6) * 0.075);
+
+  // the dark, top to bottom
+  float gb = ss(0.0, 1.0, Y / 800.0);
+  img += mix(vec3(0.0040, 0.0060, 0.0160), vec3(0.0010, 0.0014, 0.0042), gb);
+
+  // motes of pearl, gathered only where there is light
+  {
+    float litm = dot(img, vec3(0.30, 0.59, 0.11));
+    float s2 = 0.0;
+    for (int L = 0; L < 2; L++) {
+      float cs = (L == 0) ? 46.0 : 67.0;
+      vec2 gp = vec2(X, Y) / cs + float(L) * 17.3;
+      vec2 ci = floor(gp); vec2 cf = fract(gp) - 0.5;
+      float hh = h21(ci + float(L) * 17.3 + 4.2);
+      vec2 off = (vec2(h21(ci + 3.1), h21(ci + 7.7)) - 0.5) * 0.62;
+      float dd = length(cf - off);
+      float rad = (L == 0) ? (0.034 + 0.022 * h21(ci + 1.3)) : (0.024 + 0.016 * h21(ci + 5.9));
+      float grain = (1.0 - ss(rad, rad + 0.02, dd)) * step((L == 0) ? 0.58 : 0.72, hh);
+      s2 += grain * ((L == 0) ? 1.0 : 0.6) * (0.45 + 0.55 * h21(ci + 9.1));
+    }
+    img += PEARL * (s2 * clamp(litm * 2.6, 0.0, 1.0) * 0.42);
+  }
+
+  // finish: ACES, saturation, gamma, S-curve, vignette, grain
+  img = aces3(img * 0.80);
+  float lum = dot(img, vec3(0.30, 0.59, 0.11));
+  img = max(lum + (img - lum) * 1.15, 0.0);
+  img = pow(clamp(img, 0.0, 1.0), vec3(1.0 / 2.2));
+  img = img * img * (3.0 - 2.0 * img) * 0.46 + img * 0.54;
+  float rv = sqrt(pow((X - 903.5) / (1807.0 * 0.72), 2.0) + pow((Y - 400.0) / (800.0 * 0.72), 2.0));
+  img *= 1.0 - 0.55 * ss(0.50, 1.30, rv);
+  img += (h21(floor(gl_FragCoord.xy * 0.7)) - 0.5) * 0.010;
+  gl_FragColor = vec4(clamp(img, 0.0, 1.0), 1.0);
+}
+      `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 70 wall painting */
 // The side walls of room LXXVI are painted in the shader itself: the sphere of work 70, one constant curvature
 // K = 1/R², its geodesics drawn as two pencils of light bands. The 12.2 x 5.4-unit wall is worked in 1807 x 800
@@ -6683,6 +6991,8 @@ export const NAV_CELLS = [
   { id: "r69", zone: "r69", rect: [-32.0, -20.8, -764.4, -752.2] },
   { id: "d_l6970", zone: "r70", rect: [-23.6, -22.0, -765.02, -763.62] },
   { id: "r70", zone: "r70", rect: [-32.0, -20.8, -777.0, -764.8] },
+  { id: "d_l7071", zone: "r71", rect: [-23.6, -22.0, -777.62, -776.22] },
+  { id: "r71", zone: "r71", rect: [-32.0, -20.8, -789.6, -777.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -6808,7 +7118,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -12400,7 +12710,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H70, -777.4, -764.4, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H70, -777.4, -764.4, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H70, -777.4, -777.0, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -777.4, -777.0, H70, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 71
   // the room-70 side of the shared wall with room 69, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -764.82, -764.80, H70, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H70, H70 + 0.4, -777.4, -764.4, [], M.blackWall);   // ceiling
@@ -12464,6 +12774,86 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -770.7, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -770.7, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -777.01, 0, 1, 11.2, 0.72, 0.45);
+
+  /* ============================================== LXXVII. ROOM 71 — THE BUNDLE-OF-LIGHT-BENT-BY-TIME ROOM */
+  // North of the bands of light turned by curvature, and the third point of the eighth series: a medium in which
+  // the very rate at which time flows differs from place to place — slowness n(x,y) = 1 + 0.90·S over four
+  // slow-time wells and one slow river. From below, 110 gold rays climb and bend toward the slow; past each well
+  // they curl inward, gather and scatter into caustic wings; equal-phase wavefronts cross the bundle every
+  // 150 px of optical path, and 36 pale-blue rays seeping in from the right weave interference bands where the
+  // two bundles overlap. The floor is the same field, quietly alive; either side wall is painted by that field.
+  const R71 = { x0: -32.0, x1: -20.8, z0: -789.6, z1: -777.0, cx: -26.4, cz: -783.3 };
+  const H71 = 5.4;
+
+  // threshold through the doorway from room 70's north wall
+  addFloor(-23.6, -22.0, -777.4, -777.0, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H71, -790.0, -777.0, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H71, -790.0, -777.0, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H71, -790.0, -789.6, M.blackWall);                // north — the plate wall (the last room)
+  // the room-71 side of the shared wall with room 70, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -777.42, -777.40, H71, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H71, H71 + 0.4, -790.0, -777.0, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 71
+  {
+    const geo = new THREE.PlaneGeometry(R71.x1 - R71.x0, R71.z1 - R71.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture71, toneMapped: false }));
+    m.position.set(R71.cx, 0.006, R71.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the bundle of light bent by time — slowness field, caustic, wavefronts, interference, motes
+  {
+    const wallMat = bundleBentWallMaterial(bundleFieldTextures());
+    wallPanel(R71, H71, -1, wallMat);
+    wallPanel(R71, H71, 1, wallMat);
+  }
+
+  // the gold and blue light on the floor: a soft gold wash across the room and a blue-violet corner away from it
+  planeMesh(G.decal, 5.6, 5.6, glowRectMaterial(0xe8c988, 0.05, 0.5, 0.5, 2.0), { pos: [R71.cx, 0.02, R71.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 3.4, 3.4, glowRectMaterial(0x0c1440, 0.10, 0.5, 0.5, 1.8), { pos: [R71.cx - 2.8, 0.021, R71.cz + 3.0], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint pool of pearl where the light of the bundle rests on the floor
+  planeMesh(G.decal, 2.4, 1.4, glowSpotMaterial(0xfff0d4, 0.09, 1.6), { pos: [R71.cx, 0.023, R71.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // pearl motes drifting slowly in the light of the bundle
+  const dust71 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 7171;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R71.x0 + 0.5 + rnd() * (R71.x1 - R71.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R71.z0 + 0.6 + rnd() * (R71.z1 - R71.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xfff0d8, size: 0.032, map: tex.glow, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 71 — one focused warm pearl wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff4e2, 0.20, 1.8), { pos: [R71.cx, 2.0, -789.585], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 71
+  ao(-26.4, -777.43, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -783.3, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -783.3, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -789.61, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -12578,7 +12968,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -12649,6 +13039,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w68, { face: "+z", center: [-26.4, 1.62, -751.8], size: [1.8, 2.4], texture: loadTex("68") });
   addArtwork(w69, { face: "+z", center: [-26.4, 1.62, -764.4], size: [1.8, 2.4], texture: loadTex("69") });
   addArtwork(w70, { face: "+z", center: [-26.4, 1.62, -777.0], size: [1.8, 2.4], texture: loadTex("70") });
+  addArtwork(w71, { face: "+z", center: [-26.4, 1.62, -789.6], size: [1.8, 2.4], texture: loadTex("71") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -12727,6 +13118,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w68, "+z", [-28.9, 1.62, -751.788], 1.0, true);
   addMark(w69, "+z", [-28.9, 1.62, -764.388], 1.0, true);
   addMark(w70, "+z", [-28.9, 1.62, -776.988], 1.0, true);
+  addMark(w71, "+z", [-28.9, 1.62, -789.588], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -13608,6 +14000,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -777.0);
     scene.add(S); scene.add(S.target);
   }
+  // room 71 — the bundle-of-light-bent-by-time room; a warm pearl centre light, a pale gold left light, a deep blue right light, one wash on the plate.
+  L = new THREE.PointLight(0xffe9cc, 2.8, 20, 2); L.position.set(-26.4, 2.4, -783.3); scene.add(L);
+  L = new THREE.PointLight(0xffd58a, 1.3, 10, 2); L.position.set(-31.3, 1.6, -783.3); scene.add(L);
+  L = new THREE.PointLight(0x5f9ad8, 1.5, 10, 2); L.position.set(-21.5, 1.6, -783.3); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff4e4, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -786.1);
+    S.target.position.set(-26.4, 1.78, -789.6);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -13904,6 +14306,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a70[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
       }
       dust70.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // pearl motes drifting slowly in the light of room 71
+    {
+      const a71 = dust71.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a71.length; i += 3) {
+        const bx = dust71.base[i], by = dust71.base[i + 1], bz = dust71.base[i + 2];
+        a71[i] = bx + Math.sin(time * 0.11 + by * 1.7) * 0.16;
+        a71[i + 1] = by + Math.sin(time * 0.08 + bx * 1.9) * 0.20;
+        a71[i + 2] = bz + Math.cos(time * 0.10 + bx * 1.3) * 0.16;
+      }
+      dust71.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);
