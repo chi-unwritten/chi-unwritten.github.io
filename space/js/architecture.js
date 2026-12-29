@@ -4725,6 +4725,40 @@ function roomSaidWallMaterial(map) {
   });
 }
 
+/* ---------------------------------------------------- room 80 wall painting */
+// The side walls of room LXXXVI are painted by work 80's still plate re-rendered natively at the wall's
+// 1807 x 800 px (assets/wall_80.jpg). The work's own generator was run with its cached t* field
+// (u, v, T at 8,000 steps, 540 x 720 cells) and its own paint() at scale 1/3: the 1800 x 2400 plate
+// becomes 600 x 800 and stands centred on the wall at x 603..1203, y 0..800 (margins 603 left/right,
+// none above/below), the same place the other rooms hang their plates. Inside the plate everything is
+// the work's own paint(): colour ramp #0A0908 -> #2A1D14 -> #6A4B2E -> #C69D6B -> #ECE7DB -> #FFFDF5
+// (p = clip(v/0.42), L = p^0.72), ±1.5% ground grain, eight contour lines of v (levels 0.10 -> 0.38,
+// 1.2 px, +6% lightness), the amber rim (g > 0 and covered within the last 1,600 steps, sigma 9 + 32 px
+// at 0.18x, colour (1.00, 0.62, 0.22) x 1.55), 40 px edge fade, bloom, ACES 1.05, gamma 2.2, S-curve
+// 0.42/0.58, corner darkness 0.60, film grain ±0.009 and 1,200 dust motes. The wall ground is the
+// work's own #0A0908 with a faint low-frequency cloud (±10%), tooth ±1.5%, a thin amber halo and
+// vignette 0.38; the plate's outermost 24 px are feathered into the ground. Wall mean luminance 0.0599,
+// plate box 0.1143 vs the still plate's 0.1112. The material samples the image raw (stored sRGB bytes
+// straight to the canvas, toneMapped false).
+
+function roomPatternWallMaterial(map) {
+  // room 80 — where the pattern began itself: a coral medallion of reaction–diffusion ridges on a dark
+  // plate, bronze through ivory to amber, centred on the wall.
+  return new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: map } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D uMap; varying vec2 vUv;
+      void main(){
+        gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0);
+      }
+    `,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+}
+
 /* ---------------------------------------------------- room 78 wall painting */
 // The side walls of room LXXXIV are painted by work 78's still plate re-rendered natively at the wall's
 // 1807 x 800 px (assets/wall_78.jpg). Instead of upscaling the 1800 x 2400 plate, the work's own generator
@@ -7919,6 +7953,8 @@ export const NAV_CELLS = [
   { id: "r78", zone: "r78", rect: [-32.0, -20.8, -877.8, -865.2] },
   { id: "d_l7879", zone: "r79", rect: [-23.6, -22.0, -878.42, -877.02] },
   { id: "r79", zone: "r79", rect: [-32.0, -20.8, -890.4, -877.8] },
+  { id: "d_l7980", zone: "r80", rect: [-23.6, -22.0, -891.02, -889.62] },
+  { id: "r80", zone: "r80", rect: [-32.0, -20.8, -903.0, -890.4] },
 ];
 
 // Solid things standing on floors (kept out of the walkable area).
@@ -8044,7 +8080,7 @@ function settledValleyZ(x) {
 
 /* -------------------------------------------------------------- builder */
 
-export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, liveTexture72, liveTexture73, liveTexture74, liveTexture75, liveTexture76, liveTexture77, liveTexture78, liveTexture79, images = {} }) {
+export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, liveTexture14, liveTexture15, liveTexture16, liveTexture17, liveTexture18, liveTexture19, liveTexture20, liveTexture21, liveTexture22, liveTexture23, liveTexture24, liveTexture25, liveTexture26, liveTexture27, liveTexture28, liveTexture29, liveTexture30, liveTexture31, liveTexture32, liveTexture33, liveTexture34, liveTexture35, liveTexture36, liveTexture37, liveTexture38, liveTexture39, liveTexture40, liveTexture41, liveTexture42, liveTexture43, liveTexture44, liveTexture45, liveTexture46, liveTexture47, liveTexture48, liveTexture49, liveTexture50, liveTexture51, liveTexture52, liveTexture53, liveTexture54, liveTexture55, liveTexture56, liveTexture57, liveTexture58, liveTexture59, liveTexture60, liveTexture61, liveTexture62, liveTexture63, liveTexture64, liveTexture65, liveTexture66, liveTexture67, liveTexture68, liveTexture69, liveTexture70, liveTexture71, liveTexture72, liveTexture73, liveTexture74, liveTexture75, liveTexture76, liveTexture77, liveTexture78, liveTexture79, liveTexture80, images = {} }) {
   const coarse = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth < 760;
   const tex = createTextures(renderer);
   const M = createMaterials(renderer, tex);
@@ -14381,7 +14417,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
 
   box(G.shell, -32.4, -32.0, 0, H79, -890.8, -877.8, M.blackWall);                // west
   box(G.shell, -20.8, -20.4, 0, H79, -890.8, -877.8, M.blackWall);                // east
-  box(G.shell, -32.4, -20.4, 0, H79, -890.8, -890.4, M.blackWall);                // north — the plate wall (the last room)
+  wallZ(G.shell, -32.4, -20.4, -890.8, -890.4, H79, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });  // north — the plate wall, doorway to room 80
   // the room-79 side of the shared wall with room 78, lined dark with the doorway left open
   wallZ(G.shell, -32.0, -20.8, -877.82, -877.80, H79, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
   slab(G.shell, -32.4, -20.4, H79, H79 + 0.4, -890.8, -877.8, [], M.blackWall);   // ceiling
@@ -14449,6 +14485,92 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   ao(-32.01, -884.1, 1, 0, 12.0, 0.72, 0.45);
   ao(-20.79, -884.1, -1, 0, 12.0, 0.72, 0.45);
   ao(-26.4, -890.41, 0, 1, 11.2, 0.72, 0.45);
+  /* ============================================== LXXXVI. ROOM 80 — THE WHERE-THE-PATTERN-BEGAN-ITSELF ROOM */
+  // North of the what-the-room-said-instead room, and the first point of the eleventh series: a uniform dark
+  // plate of 540 x 720 cells under the Gray–Scott reaction–diffusion (D_u 1.0, D_v 0.5, F 0.0545, k 0.062,
+  // reflective edges). The uniform state u = 1, v = 0 is linearly stable — no seed, no pattern. One 16 x 16
+  // seed at the centre with ±1% noise; at t* = 8,000 steps the coral covers 7.59% of the plate, its leading
+  // rim at 139.8 cells, the edges still darkness (edge v = 0.0000), the dominant wavelength 17.28 cells
+  // (57.6 px) — a spacing set by reaction rates and diffusion, not by the size of the box. Ridges cool from
+  // bronze to ivory; eight contour lines of v trace their flanks; only the youngest rim — cells covered
+  // within the last 1,600 steps — burns amber. The floor is the same plate, quietly alive; either side
+  // wall is painted by it.
+  const R80 = { x0: -32.0, x1: -20.8, z0: -903.0, z1: -890.4, cx: -26.4, cz: -896.7 };
+  const H80 = 5.4;
+
+  // threshold through the doorway from room 79's north wall
+  addFloor(-23.6, -22.0, -890.8, -890.4, M.floorDark);
+
+  box(G.shell, -32.4, -32.0, 0, H80, -903.4, -890.4, M.blackWall);                // west
+  box(G.shell, -20.8, -20.4, 0, H80, -903.4, -890.4, M.blackWall);                // east
+  box(G.shell, -32.4, -20.4, 0, H80, -903.4, -903.0, M.blackWall);                // north — the plate wall (the last room)
+  // the room-80 side of the shared wall with room 79, lined dark with the doorway left open
+  wallZ(G.shell, -32.0, -20.8, -890.42, -890.40, H80, M.blackWall, { a0: -23.6, a1: -22.0, top: 2.7 });
+  slab(G.shell, -32.4, -20.4, H80, H80 + 0.4, -903.4, -890.4, [], M.blackWall);   // ceiling
+
+  // the floor — the live surface of work 80
+  {
+    const geo = new THREE.PlaneGeometry(R80.x1 - R80.x0, R80.z1 - R80.z0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: liveTexture80, toneMapped: false }));
+    m.position.set(R80.cx, 0.006, R80.cz);
+    m.rotation.x = -PI / 2;
+    m.userData.floor = true;
+    G.shell.add(m);
+    floorMeshes.push(m);
+  }
+
+  // either side wall: the coral medallion of reaction–diffusion ridges on its dark plate, bronze through ivory to amber
+  {
+    const wall80Tex = new THREE.Texture(images["wall80"] || images["80"]);
+    wall80Tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    wall80Tex.needsUpdate = true;
+    const wallMat = roomPatternWallMaterial(wall80Tex);
+    wallPanel(R80, H80, -1, wallMat);
+    wallPanel(R80, H80, 1, wallMat);
+  }
+
+  // the bronze of the ridges and the amber of the growing rim on the floor: a soft bronze wash across the room, a deep-earth shade at the left, an ivory one at the right
+  planeMesh(G.decal, 5.4, 5.4, glowRectMaterial(0xc69d6b, 0.06, 0.5, 0.5, 2.2), { pos: [R80.cx, 0.02, R80.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 2 });
+  planeMesh(G.decal, 2.6, 3.6, glowRectMaterial(0x6a4b2e, 0.08, 0.5, 0.5, 1.8), { pos: [R80.cx - 3.1, 0.021, R80.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+  planeMesh(G.decal, 2.6, 3.6, glowRectMaterial(0x8a7a5e, 0.08, 0.5, 0.5, 1.8), { pos: [R80.cx + 3.1, 0.021, R80.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // a faint pool of amber where the growing rim burns on the floor
+  planeMesh(G.decal, 2.4, 1.6, glowSpotMaterial(0xffa040, 0.12, 1.6), { pos: [R80.cx, 0.023, R80.cz], rot: [-PI / 2, 0, 0], rawUv: true, order: 3 });
+
+  // amber motes of air drifting slowly in the light of the plate
+  const dust80 = (() => {
+    const N = 130;
+    const pos = new Float32Array(N * 3);
+    const base = new Float32Array(N * 3);
+    let sd = 8080;
+    const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < N; i++) {
+      const x = R80.x0 + 0.5 + rnd() * (R80.x1 - R80.x0 - 1.0);
+      const y = 0.25 + rnd() * 4.6;
+      const z = R80.z0 + 0.6 + rnd() * (R80.z1 - R80.z0 - 1.2);
+      base[i * 3] = x; base[i * 3 + 1] = y; base[i * 3 + 2] = z;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffd9a0, size: 0.032, map: tex.glow, transparent: true, opacity: 0.40,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    G.dyn.add(pts);
+    return { pts, base };
+  })();
+
+  // light on work 80 — one focused warm wash from above the plate
+  planeMesh(G.decal, 4.6, 5.0, glowSpotMaterial(0xfff0dc, 0.20, 1.8), { pos: [R80.cx, 2.0, -902.985], rot: [0, 0, 0], rawUv: true, order: 3 });
+
+  // AO room 80
+  ao(-26.4, -890.41, 0, -1, 10.4, 0.72, 0.45);
+  ao(-32.01, -896.7, 1, 0, 12.0, 0.72, 0.45);
+  ao(-20.79, -896.7, -1, 0, 12.0, 0.72, 0.45);
+  ao(-26.4, -903.01, 0, 1, 11.2, 0.72, 0.45);
 
 
 
@@ -14563,7 +14685,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     return true;
   }
 
-  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71, w72, w73, w74, w75, w76, w77, w78, w79] = WORKS;
+  const [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32, w33, w34, w35, w36, w37, w38, w39, w40, w41, w42, w43, w44, w45, w46, w47, w48, w49, w50, w51, w52, w53, w54, w55, w56, w57, w58, w59, w60, w61, w62, w63, w64, w65, w66, w67, w68, w69, w70, w71, w72, w73, w74, w75, w76, w77, w78, w79, w80] = WORKS;
   addArtwork(w01, { face: "+z", center: [0, 1.62, -14.3], size: [1.8, 2.4], texture: loadTex("01") });
   addArtwork(w02, { face: "-x", center: [16.6, 1.95, -10.6], size: [2.7, 2.7], liveTexture });
   addArtwork(w03, { face: "+z", center: [10.2, 1.62, -25.1], size: [1.8, 2.4], texture: loadTex("03") });
@@ -14643,6 +14765,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addArtwork(w77, { face: "+z", center: [-26.4, 1.62, -865.2], size: [1.8, 2.4], texture: loadTex("77") });
   addArtwork(w78, { face: "+z", center: [-26.4, 1.62, -877.8], size: [1.8, 2.4], texture: loadTex("78") });
   addArtwork(w79, { face: "+z", center: [-26.4, 1.62, -890.4], size: [1.8, 2.4], texture: loadTex("79") });
+  addArtwork(w80, { face: "+z", center: [-26.4, 1.62, -903.0], size: [1.8, 2.4], texture: loadTex("80") });
 
   /* ------------------------------------------------- room marks & labels */
 
@@ -14730,6 +14853,7 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
   addMark(w77, "+z", [-28.9, 1.62, -865.188], 1.0, true);
   addMark(w78, "+z", [-28.9, 1.62, -877.788], 1.0, true);
   addMark(w79, "+z", [-28.9, 1.62, -890.388], 1.0, true);
+  addMark(w80, "+z", [-28.9, 1.62, -902.988], 1.0, true);
 
   /* ================================================================ LIGHTS */
 
@@ -15701,6 +15825,16 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
     S.target.position.set(-26.4, 1.78, -890.4);
     scene.add(S); scene.add(S.target);
   }
+  // room 80 — the where-the-pattern-began-itself room; an amber centre light, a deep-bronze left light, an ivory right light, one wash on the plate.
+  L = new THREE.PointLight(0xe0b482, 2.8, 20, 2); L.position.set(-26.4, 2.4, -896.7); scene.add(L);
+  L = new THREE.PointLight(0x9a6e4a, 1.5, 10, 2); L.position.set(-31.3, 1.6, -896.7); scene.add(L);
+  L = new THREE.PointLight(0xffe4bc, 1.5, 10, 2); L.position.set(-21.5, 1.6, -896.7); scene.add(L);
+  {
+    const S = new THREE.SpotLight(0xfff2e0, 40, 16, 0.5, 0.9, 2);
+    S.position.set(-26.4, 4.9, -899.5);
+    S.target.position.set(-26.4, 1.78, -903.0);
+    scene.add(S); scene.add(S.target);
+  }
   /* ============================================================ LIGHT POOL */
   // The rooms above are authored with a set of lamps each (~48 point lamps and
   // 28 spotlights plus the little red bead lights). Keeping all of them in the scene
@@ -16105,6 +16239,18 @@ export function buildExhibition({ scene, renderer, liveTexture, liveTexture09, l
         a79[i + 2] = bz + Math.cos(time * 0.09 + bx * 1.2) * 0.15;
       }
       dust79.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // amber motes of air drifting slowly in the light of room 80
+    {
+      const a80 = dust80.pts.geometry.attributes.position.array;
+      for (let i = 0; i < a80.length; i += 3) {
+        const bx = dust80.base[i], by = dust80.base[i + 1], bz = dust80.base[i + 2];
+        a80[i] = bx + Math.sin(time * 0.10 + by * 1.6) * 0.15;
+        a80[i + 1] = by + Math.sin(time * 0.07 + bx * 1.8) * 0.21;
+        a80[i + 2] = bz + Math.cos(time * 0.09 + bx * 1.2) * 0.15;
+      }
+      dust80.pts.geometry.attributes.position.needsUpdate = true;
     }
 
     updateLightPool(camera, time);

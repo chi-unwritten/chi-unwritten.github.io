@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>무늬가 스스로 시작된 자리 — Where the Pattern Began Itself · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .72) 0%, rgba(10, 9, 8, .34) 8%, rgba(10, 9, 8, 0) 20%,
+      rgba(10, 9, 8, 0) 80%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .74) 100%);
+  }
+  #sheet::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, rgba(10, 9, 8, 0) 50%, rgba(10, 9, 8, .55) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title { z-index: 2; }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.6%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 10px; line-height: 1;
+    letter-spacing: .20em; text-transform: uppercase;
+    padding: 8px 7px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(180, 174, 164, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf5e8; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(240, 160, 64, .20);
+  }
+  #panel {
+    position: absolute; right: 3.6%; top: 8.4%; z-index: 2;
+    display: grid; grid-template-columns: auto auto; column-gap: 20px; row-gap: 8px;
+    text-align: right; pointer-events: none;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.6px; letter-spacing: .22em; text-transform: uppercase;
+    color: rgba(180, 174, 164, .62); white-space: nowrap;
+  }
+  .stat .k span { opacity: .72; letter-spacing: .1em; }
+  .stat .v {
+    margin-top: 3px; font-size: 14px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(236, 231, 219, .94); font-variant-numeric: tabular-nums;
+  }
+  #hint {
+    position: absolute; left: 50%; top: 44.5%; transform: translateX(-50%);
+    width: 72%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .88); font-size: 12.5px; letter-spacing: .04em; line-height: 1.7;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.8s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 51.5%; transform: translateX(-50%);
+    width: 70%; text-align: center; z-index: 2; pointer-events: none;
+    font-style: italic; font-size: 11px; letter-spacing: .03em; line-height: 1.6;
+    color: rgba(180, 174, 164, .72);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .9);
+    transition: opacity 1.8s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 8.6%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .42em; text-indent: .42em;
+    color: rgba(198, 157, 107, .78);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    transition: color .8s ease;
+  }
+  #motto.live { color: rgba(198, 157, 107, .34); }
+  #presets {
+    position: absolute; left: 3.0%; bottom: 2.6%; z-index: 3;
+    display: flex; gap: 1px; align-items: center;
+  }
+  .pre {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(180, 174, 164, .56);
+    font: inherit; font-size: 9px; line-height: 1;
+    letter-spacing: .22em; text-transform: uppercase;
+    padding: 7px 6px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .pre:hover { color: rgba(236, 231, 219, .9); }
+  .pre:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .pre[aria-pressed="true"] { color: var(--bronze); }
+  #series {
+    position: absolute; right: 3.6%; bottom: 3.2%; z-index: 2; pointer-events: none;
+    font-style: italic; font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+    color: rgba(106, 104, 110, .92);
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 1.3%; }
+    #title .num { font-size: 8px; letter-spacing: .28em; }
+    #title .nm { font-size: 10.5px; margin-top: 3px; }
+    #title .nm span { font-size: 8.6px; }
+    #tools { right: 2.2%; top: 6.6%; }
+    .tool { font-size: 8px; letter-spacing: .12em; padding: 6px 4px; }
+    .tool::before { margin-right: 4px; width: 3px; height: 3px; }
+    #panel { right: 3.4%; top: 11.6%; column-gap: 11px; row-gap: 5px; }
+    .stat .k { font-size: 6.2px; letter-spacing: .16em; }
+    .stat .v { font-size: 11px; margin-top: 2px; }
+    #hint { top: 45%; font-size: 10.5px; width: 84%; line-height: 1.6; }
+    #hint-en { top: 52.5%; font-size: 9px; width: 84%; }
+    #motto { bottom: 13.2%; font-size: 8.4px; letter-spacing: .30em; text-indent: .30em; }
+    #presets { left: 2.0%; bottom: 3.0%; }
+    .pre { font-size: 7.6px; letter-spacing: .14em; padding: 6px 4px; }
+    #series { right: 2.6%; bottom: 3.3%; font-size: 7px; letter-spacing: .14em; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Where the Pattern Began Itself: a dark, uniform plate, 240 by 320 cells, holding the Gray–Scott reaction–diffusion model — u and v reacting and diffusing with D_u = 1.0, D_v = 0.5, F = 0.0545, k = 0.062. The uniform state u = 1, v = 0 is linearly stable: with no seed nothing grows, however long the plate runs. Touch the plate and a small seed (v = 0.5, u = 0.25) falls where you touch; coral ridges begin to spread from that spot, the leading rim glowing amber while the inside cools to bronze and ivory. Drag to lay a trail of seed. Presets Coral, Mitosis, Maze and Spots change the feed and kill rates and return the plate to uniform. New seed returns the plate to uniform. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 80</div>
+    <div class="nm">무늬가 스스로 시작된 자리 <span>Where the Pattern Began Itself</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New seed</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="panel">
+    <div class="stat"><div class="k">Feed F</div><div class="v" id="v-f">0.0545</div></div>
+    <div class="stat"><div class="k">Kill k</div><div class="v" id="v-k">0.0620</div></div>
+    <div class="stat"><div class="k">Coverage <span>(%)</span></div><div class="v" id="v-cov">0.0</div></div>
+    <div class="stat"><div class="k">Dominant λ <span>(cells)</span></div><div class="v" id="v-lam">—</div></div>
+  </div>
+  <div id="hint">판을 누르면 그 자리에 씨앗이 떨어집니다<br>— 씨앗이 없으면 판은 균일한 채로 남습니다</div>
+  <div id="hint-en">touch the plate to drop a seed — without a seed the plate stays uniform</div>
+  <div id="motto">NO SEED → NO PATTERN</div>
+  <div id="presets">
+    <button class="pre" type="button" data-preset="coral" aria-pressed="true">Coral</button>
+    <button class="pre" type="button" data-preset="mitosis" aria-pressed="false">Mitosis</button>
+    <button class="pre" type="button" data-preset="maze" aria-pressed="false">Maze</button>
+    <button class="pre" type="button" data-preset="spots" aria-pressed="false">Spots</button>
+  </div>
+  <div id="series">Series XI · Pattern — I</div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Where the Pattern Began Itself (무늬가 스스로 시작된 자리), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     Gray–Scott reaction–diffusion (Gray & Scott 1983–84; Pearson 1993):
+
+       ∂u/∂t = D_u ∇²u − u v² + F (1 − u)
+       ∂v/∂t = D_v ∇²v + u v² − (F + k) v
+
+       D_u = 1.0, D_v = 0.5, dt = 1.0
+       9-point Laplacian: orthogonal 0.2, diagonal 0.05, centre −1
+       reflective (Neumann) edges — the rim repeats itself outside
+
+     The uniform state u = 1, v = 0 is linearly stable for every F and k,
+     so with no seed the plate stays uniform forever: NO SEED → NO PATTERN.
+     A seed (u = 0.25, v = 0.5, ±1% noise) is a finite-amplitude push; from
+     it a coral wave spreads, its leading rim (g = u v² − (F+k) v > 0)
+     glowing amber, the grown inside cooling to bronze and ivory.
+
+     Presets (F, k):  CORAL 0.0545, 0.062 · MITOSIS 0.0367, 0.0649
+                      MAZE 0.029, 0.057   · SPOTS 0.03, 0.062
+     Grid 240 × 320 cells (mobile 180 × 240), 6–12 steps per frame.
+     ====================================================================== */
+
+  var PI = Math.PI, sqrt = Math.sqrt, floor = Math.floor, min = Math.min, max = Math.max, abs = Math.abs, pow = Math.pow;
+
+  // ------------------------------------------------------------ grid
+  var MOBILE = (typeof window.matchMedia === "function") ? window.matchMedia("(max-width: 520px)").matches : (window.innerWidth < 520);
+  var CW = MOBILE ? 180 : 240, CH = MOBILE ? 240 : 320;
+  var W = CW + 2, H = CH + 2;
+  var u = new Float32Array(W * H), v = new Float32Array(W * H);
+  var un = new Float32Array(W * H), vn = new Float32Array(W * H);
+
+  // ------------------------------------------------------------ presets
+  // F, k per preset; su, sv, r0..r1 — the seed that survives at that point of the F–k map.
+  // CORAL grows from a 6–12 cell seed of u = 0.25, v = 0.50.
+  // MITOSIS (F 0.0367, k 0.0649) sits past the boundary where any large seed dies: only a
+  // small pip (r 3–5, u = 0.50, v = 0.25) survives, lies quiet a few thousand steps, then divides.
+  // SPOTS takes u = 0.50, v = 0.25 (a 6–12 cell seed); MAZE grows from the CORAL seed.
+  var PRESETS = {
+    coral:   { F: 0.0545, k: 0.0620, su: 0.25, sv: 0.50, r0: 6, r1: 12 },
+    mitosis: { F: 0.0367, k: 0.0649, su: 0.50, sv: 0.25, r0: 3, r1: 5 },
+    maze:    { F: 0.0290, k: 0.0570, su: 0.25, sv: 0.50, r0: 6, r1: 12 },
+    spots:   { F: 0.0300, k: 0.0620, su: 0.50, sv: 0.25, r0: 6, r1: 12 }
+  };
+
+  // ------------------------------------------------------------ state
+  var st = {
+    preset: "coral", F: PRESETS.coral.F, k: PRESETS.coral.k,
+    su: PRESETS.coral.su, sv: PRESETS.coral.sv, curR: 8,
+    seeded: false, drawing: false,
+    soundOn: false, audio: "off",
+    steps: 0, stepsPerFrame: MOBILE ? 6 : 8, minSteps: MOBILE ? 6 : 8, maxSteps: MOBILE ? 8 : 12,
+    raf: true, fps: 0,
+    coverage: 0, covCount: 0, maxV: 0, lambda: 0, newCells: 0, growthRate: 0,
+    seeds: 0, seededCells: 0
+  };
+
+  // ------------------------------------------------------------ canvases
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var cw = 0, ch = 0, DPR = 1;
+
+  var pic = document.createElement("canvas"); pic.width = CW; pic.height = CH;
+  var pctx = pic.getContext("2d");
+  var imgData = pctx.createImageData(CW, CH);
+  var pix = new Uint32Array(imgData.data.buffer);
+
+  // low-resolution amber halo buffer (1 sample per 4 × 4 cells)
+  var GW = Math.ceil(CW / 4), GH = Math.ceil(CH / 4);
+  var glowCv = document.createElement("canvas"); glowCv.width = GW; glowCv.height = GH;
+  var gctx = glowCv.getContext("2d");
+  var glowData = gctx.createImageData(GW, GH);
+  var glowPix = new Uint32Array(glowData.data.buffer);
+  var glowW = new Float32Array(GW * GH);
+
+  // ------------------------------------------------------------ colour ramp (display sRGB)
+  // 0 #0A0908 · 0.20 #2A1D14 · 0.45 #6A4B2E · 0.70 #C69D6B · 0.90 #ECE7DB · 1.00 #FFFDF5
+  // L = (v / 0.42) ^ 0.72 — indexed by v
+  var NV = 1024, VMAX = 0.42, INV_V = NV / VMAX;
+  var LR = new Uint8Array(NV + 1), LG = new Uint8Array(NV + 1), LB = new Uint8Array(NV + 1);
+  (function () {
+    var stops = [[0.00, 10, 9, 8], [0.20, 42, 29, 20], [0.45, 106, 75, 46], [0.70, 198, 157, 107], [0.90, 236, 231, 219], [1.00, 255, 253, 245]];
+    for (var i = 0; i <= NV; i++) {
+      var p = i / NV;
+      var L = pow(p, 0.72);
+      var s = 0;
+      while (s < stops.length - 2 && L > stops[s + 1][0]) s++;
+      var a = stops[s], b = stops[s + 1];
+      var t = (L - a[0]) / (b[0] - a[0]); if (t < 0) t = 0; else if (t > 1) t = 1;
+      LR[i] = Math.round(a[1] + (b[1] - a[1]) * t);
+      LG[i] = Math.round(a[2] + (b[2] - a[2]) * t);
+      LB[i] = Math.round(a[3] + (b[3] - a[3]) * t);
+    }
+  })();
+
+  // static grain on the plate (±1.5% fine tooth)
+  var grain = new Int8Array(CW * CH);
+  (function () {
+    var s = 1234567;
+    for (var i = 0; i < CW * CH; i++) {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      var r = (s / 0x7fffffff) * 2 - 1;
+      grain[i] = Math.round(r * 1.6);
+    }
+  })();
+
+  // grown mask — for counting newly grown cells (sound) and coverage
+  var grown = new Uint8Array(CW * CH);
+  // arrival step of each cell — how long ago the pattern first covered it ("now growing" rim)
+  var arrived = new Float32Array(CW * CH);
+  var FRONT_AGE = 1600;                    // steps: a cell glows amber while younger than this
+  var glowSum = new Float32Array(GW * GH);
+
+  // ------------------------------------------------------------ plate state
+  function clearPlate() {
+    u.fill(1); v.fill(0); un.fill(1); vn.fill(0);
+    grown.fill(0); arrived.fill(-1e9);
+    st.seeded = false; st.drawing = false;
+    st.coverage = 0; st.covCount = 0; st.maxV = 0; st.lambda = 0; st.newCells = 0; st.growthRate = 0;
+    st.seeds = 0; st.seededCells = 0;
+    updatePanel(true);
+    setMotto(false);
+    renderPlate();
+  }
+
+  // ------------------------------------------------------------ one simulation step
+  function runSteps(n) {
+    var F = st.F, k = st.k, FK = F + k;
+    var U = u, V = v, UN = un, VN = vn;
+    for (var s = 0; s < n; s++) {
+      for (var y = 1; y <= CH; y++) {
+        var r = y * W, ru = r - W, rd = r + W;
+        for (var x = 1; x <= CW; x++) {
+          var i = r + x;
+          var ui = U[i], vi = V[i];
+          var uvv = ui * vi * vi;
+          var lu = 0.2 * (U[i - 1] + U[i + 1] + U[ru + x] + U[rd + x])
+                 + 0.05 * (U[ru + x - 1] + U[ru + x + 1] + U[rd + x - 1] + U[rd + x + 1]) - ui;
+          var lv = 0.2 * (V[i - 1] + V[i + 1] + V[ru + x] + V[rd + x])
+                 + 0.05 * (V[ru + x - 1] + V[ru + x + 1] + V[rd + x - 1] + V[rd + x + 1]) - vi;
+          UN[i] = ui + (lu - uvv + F * (1 - ui));
+          VN[i] = vi + (0.5 * lv + uvv - FK * vi);
+        }
+      }
+      var t = U; U = UN; UN = t; t = V; V = VN; VN = t;
+      // reflective edges
+      for (var y2 = 1; y2 <= CH; y2++) {
+        var rr = y2 * W;
+        U[rr] = U[rr + 1]; U[rr + CW + 1] = U[rr + CW];
+        V[rr] = V[rr + 1]; V[rr + CW + 1] = V[rr + CW];
+      }
+      U.set(U.subarray(W, 2 * W), 0); U.set(U.subarray(CH * W, (CH + 1) * W), (CH + 1) * W);
+      V.set(V.subarray(W, 2 * W), 0); V.set(V.subarray(CH * W, (CH + 1) * W), (CH + 1) * W);
+    }
+    u = U; v = V; un = UN; vn = VN;
+    st.steps += n;
+  }
+
+  // ------------------------------------------------------------ stamp a seed
+  function stampCell(ix, iy, radius) {
+    var r2 = radius * radius;
+    var x0 = max(0, floor(ix - radius)), x1 = min(CW - 1, floor(ix + radius));
+    var y0 = max(0, floor(iy - radius)), y1 = min(CH - 1, floor(iy + radius));
+    if (x1 < x0 || y1 < y0) return;
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var dx = x + 0.5 - ix, dy = y + 0.5 - iy;
+        if (dx * dx + dy * dy > r2) continue;
+        var i = (y + 1) * W + (x + 1);
+        var j = y * CW + x;
+        var nz = 1 + (Math.random() * 2 - 1) * 0.01;
+        u[i] = st.su * nz; v[i] = st.sv * nz;
+        if (!grown[j]) { grown[j] = 1; st.seededCells++; }
+        arrived[j] = st.steps;
+      }
+    }
+    st.seeded = true;
+    st.seeds++;
+  }
+
+  function stampAt(cx, cy, radius) {
+    // cx, cy in grid cell coordinates (cells, 0..CW / 0..CH)
+    stampCell(cx, cy, radius);
+  }
+
+  function seedStroke(x0, y0, x1, y1, radius) {
+    var dx = x1 - x0, dy = y1 - y0;
+    var d = sqrt(dx * dx + dy * dy);
+    var step = max(1.0, radius * 0.55);
+    var n = max(1, Math.ceil(d / step));
+    for (var i = 1; i <= n; i++) {
+      var f = i / n;
+      stampCell(x0 + dx * f, y0 + dy * f, radius);
+    }
+  }
+
+  // ------------------------------------------------------------ render the plate
+  function renderPlate() {
+    var U = u, V = v, F = st.F, k = st.k, FK = F + k;
+    var cov = 0, newc = 0, mx = 0, j = 0;
+    var stepsNow = st.steps;
+    glowSum.fill(0);
+    for (var y = 1; y <= CH; y++) {
+      var r = y * W;
+      var grow = ((y - 1) >> 2) * GW;
+      for (var x = 1; x <= CW; x++) {
+        var i = r + x;
+        var vv = V[i];
+        if (vv > mx) mx = vv;
+        var pi = (vv * INV_V) | 0; if (pi < 0) pi = 0; else if (pi > NV) pi = NV;
+        var rr = LR[pi], gg = LG[pi], bb = LB[pi];
+        var nz = grain[j];
+        rr += nz; gg += nz; bb += nz;
+        if (vv > 0.2) {
+          cov++;
+          if (!grown[j]) { grown[j] = 1; newc++; st.seededCells++; arrived[j] = stepsNow; }
+        }
+        var g = U[i] * vv * vv - FK * vv;
+        if (g > 0) {
+          // the cell is now growing: g > 0. It burns amber only while young (recently covered).
+          var age = stepsNow - arrived[j];
+          var young = 1 - age / FRONT_AGE; if (young < 0) young = 0;
+          young = young * young * (3 - 2 * young);
+          if (young > 0) {
+            var w = g * 95.0; if (w > 1) w = 1;
+            w *= young;
+            rr += 224 * w; gg += 122 * w; bb += 20 * w;
+            var gi = grow + ((x - 1) >> 2);
+            var gs = glowSum[gi] + w; if (gs > 12) gs = 12;
+            glowSum[gi] = gs;
+          }
+        }
+        if (rr < 0) rr = 0; else if (rr > 255) rr = 255;
+        if (gg < 0) gg = 0; else if (gg > 255) gg = 255;
+        if (bb < 0) bb = 0; else if (bb > 255) bb = 255;
+        pix[j] = 0xff000000 | (bb << 16) | (gg << 8) | rr;
+        j++;
+      }
+    }
+    pctx.putImageData(imgData, 0, 0);
+    st.covCount = cov; st.coverage = cov / (CW * CH); st.maxV = mx; st.newCells = newc;
+
+    // ---- amber halo at 1/4 cell resolution (4 × 4 cells a sample → soft bloom when upscaled)
+    var gj = 0;
+    for (var gyy = 0; gyy < GH; gyy++) {
+      for (var gxx = 0; gxx < GW; gxx++) {
+        var ww = glowSum[gj] * 0.30; if (ww > 1) ww = 1;
+        var gr = (255 * ww) | 0, gg2 = (150 * ww) | 0, gb = (48 * ww) | 0;
+        glowPix[gj] = 0xff000000 | (gb << 16) | (gg2 << 8) | gr;
+        gj++;
+      }
+    }
+    gctx.putImageData(glowData, 0, 0);
+
+    // ---- to the screen
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#0A0908";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(pic, 0, 0, cw, ch);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(glowCv, 0, 0, cw, ch);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ------------------------------------------------------------ dominant wavelength (2D FFT on a 1/4 field)
+  var FDS = 4;
+  var DW = floor(CW / FDS), DH = floor(CH / FDS);
+  var PW = 128, PH = 256;
+  var fRe = new Float64Array(PW * PH), fIm = new Float64Array(PW * PH);
+  var rowRe = new Float64Array(PH), rowIm = new Float64Array(PH);
+  var colRe = new Float64Array(PH), colIm = new Float64Array(PH);
+  var dsA = new Float32Array(DW * DH);
+  var hwX = new Float64Array(DW), hwY = new Float64Array(DH);
+  for (var hx = 0; hx < DW; hx++) hwX[hx] = 0.5 - 0.5 * Math.cos(2 * PI * (hx + 0.5) / DW);
+  for (var hy = 0; hy < DH; hy++) hwY[hy] = 0.5 - 0.5 * Math.cos(2 * PI * (hy + 0.5) / DH);
+
+  function fft1(re, im, n) {
+    var i, j = 0, k, len, half, ang, wlenR, wlenI, wr, wi, a, b, tr, ti, nwr, nwi;
+    for (i = 1; i < n; i++) {
+      var bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { tr = re[i]; re[i] = re[j]; re[j] = tr; ti = im[i]; im[i] = im[j]; im[j] = ti; }
+    }
+    for (len = 2; len <= n; len <<= 1) {
+      ang = -2 * PI / len; wlenR = Math.cos(ang); wlenI = Math.sin(ang);
+      half = len >> 1;
+      for (i = 0; i < n; i += len) {
+        wr = 1; wi = 0;
+        for (k = 0; k < half; k++) {
+          a = i + k; b = a + half;
+          tr = re[b] * wr - im[b] * wi; ti = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti;
+          re[a] += tr; im[a] += ti;
+          nwr = wr * wlenR - wi * wlenI; nwi = wr * wlenI + wi * wlenR; wr = nwr; wi = nwi;
+        }
+      }
+    }
+  }
+
+  var kN = 64, kLo = 0.085, kHi = 0.50;
+  var kPow = new Float64Array(kN + 1), kCnt = new Float64Array(kN + 1);
+
+  function dominantLambda() {
+    if (st.coverage < 0.06) return 0;          // the maze must have formed before λ means anything
+    var x, y, j, s;
+    // downsample 4×4 blocks, mean-subtract later
+    var mean = 0;
+    for (y = 0; y < DH; y++) {
+      for (x = 0; x < DW; x++) {
+        s = 0;
+        for (var dy = 0; dy < FDS; dy++) {
+          var rr = (y * FDS + dy + 1) * W;
+          for (var dx = 0; dx < FDS; dx++) s += v[rr + (x * FDS + dx + 1)];
+        }
+        s /= (FDS * FDS);
+        dsA[y * DW + x] = s; mean += s;
+      }
+    }
+    mean /= (DW * DH);
+    // window into padded complex buffer
+    fRe.fill(0); fIm.fill(0);
+    for (y = 0; y < DH; y++) {
+      for (x = 0; x < DW; x++) {
+        fRe[y * PW + x] = (dsA[y * DW + x] - mean) * hwX[x] * hwY[y];
+      }
+    }
+    // rows
+    for (y = 0; y < PH; y++) {
+      for (x = 0; x < PW; x++) { rowRe[x] = fRe[y * PW + x]; rowIm[x] = 0; }
+      fft1(rowRe, rowIm, PW);
+      for (x = 0; x < PW; x++) { fRe[y * PW + x] = rowRe[x]; fIm[y * PW + x] = rowIm[x]; }
+    }
+    // columns
+    for (x = 0; x < PW; x++) {
+      for (y = 0; y < PH; y++) { colRe[y] = fRe[y * PW + x]; colIm[y] = fIm[y * PW + x]; }
+      fft1(colRe, colIm, PH);
+      for (y = 0; y < PH; y++) { fRe[y * PW + x] = colRe[y]; fIm[y * PW + x] = colIm[y]; }
+    }
+    // radial power
+    for (j = 0; j <= kN; j++) { kPow[j] = 0; kCnt[j] = 0; }
+    for (y = 0; y < PH; y++) {
+      var fy = (y < (PH >> 1) ? y : y - PH) / PH;
+      for (x = 0; x < PW; x++) {
+        var fx = (x < (PW >> 1) ? x : x - PW) / PW;
+        var kk = sqrt(fx * fx + fy * fy);
+        if (kk < kLo || kk > kHi) continue;
+        var bi = floor((kk - kLo) / (kHi - kLo) * kN); if (bi < 0) bi = 0; else if (bi >= kN) bi = kN - 1;
+        var re = fRe[y * PW + x], im = fIm[y * PW + x];
+        kPow[bi] += re * re + im * im; kCnt[bi] += 1;
+      }
+    }
+    var best = -1, bi2 = -1;
+    for (j = 0; j < kN; j++) {
+      if (kCnt[j] <= 0) continue;
+      var pj = kPow[j] / kCnt[j];
+      if (pj > best) { best = pj; bi2 = j; }
+    }
+    if (bi2 < 0) return 0;
+    // parabolic peak in log power
+    var l0 = bi2 > 0 && kCnt[bi2 - 1] > 0 ? Math.log(kPow[bi2 - 1] / kCnt[bi2 - 1] + 1e-30) : Math.log(best + 1e-30);
+    var l1 = Math.log(best + 1e-30);
+    var l2 = bi2 < kN - 1 && kCnt[bi2 + 1] > 0 ? Math.log(kPow[bi2 + 1] / kCnt[bi2 + 1] + 1e-30) : l1;
+    var off = (l0 - l2) / (2 * (l0 - 2 * l1 + l2) || 1e-9); if (abs(off) > 0.5) off = 0;
+    var dk = (kHi - kLo) / kN;
+    var kpk = kLo + (bi2 + 0.5 + off) * dk;
+    if (kpk <= 0) return 0;
+    return FDS / kpk;      // wavelength in cells
+  }
+
+  // ------------------------------------------------------------ DOM panel
+  var elF = document.getElementById("v-f"), elK = document.getElementById("v-k"),
+      elCov = document.getElementById("v-cov"), elLam = document.getElementById("v-lam");
+  var lastPanel = "";
+  function updatePanel(force) {
+    var txt = st.F.toFixed(4) + "|" + st.k.toFixed(4) + "|" + (st.coverage * 100).toFixed(1) + "|" + (st.lambda > 0 ? st.lambda.toFixed(1) : "—");
+    if (!force && txt === lastPanel) return;
+    lastPanel = txt;
+    elF.textContent = st.F.toFixed(4);
+    elK.textContent = st.k.toFixed(4);
+    elCov.textContent = (st.coverage * 100).toFixed(1);
+    elLam.textContent = st.lambda > 0 ? st.lambda.toFixed(1) : "—";
+  }
+
+  var elHint = document.getElementById("hint"), elHintEn = document.getElementById("hint-en");
+  var elMotto = document.getElementById("motto");
+  function hideHint() {
+    elHint.classList.add("gone"); elHintEn.classList.add("gone");
+  }
+  function showHint() {
+    elHint.classList.remove("gone"); elHintEn.classList.remove("gone");
+  }
+  function setMotto(live) {
+    if (live) elMotto.classList.add("live"); else elMotto.classList.remove("live");
+  }
+
+  // ------------------------------------------------------------ resize
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = min(2, window.devicePixelRatio || 1);
+    cw = max(2, Math.round(r.width * DPR));
+    ch = max(2, Math.round(r.height * DPR));
+    canvas.width = cw; canvas.height = ch;
+    renderPlate();
+  }
+  window.addEventListener("resize", resize);
+
+  // ------------------------------------------------------------ pointer: drop / drag a seed
+  var activeId = -1, lastX = 0, lastY = 0;
+  function toCell(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * CW, y: (clientY - r.top) / r.height * CH };
+  }
+  function onDown(e) {
+    if (activeId !== -1) return;
+    e.preventDefault();
+    activeId = e.pointerId;
+    if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+    var p = toCell(e.clientX, e.clientY);
+    var P = PRESETS[st.preset];
+    st.curR = P.r0 + floor(Math.random() * (P.r1 - P.r0 + 1));     // the preset's seed radius
+    st.drawing = true;
+    lastX = p.x; lastY = p.y;
+    stampAt(p.x, p.y, st.curR);
+    hideHint(); setMotto(true);
+    updatePanel(true);
+  }
+  function onMove(e) {
+    if (e.pointerId !== activeId || !st.drawing) return;
+    e.preventDefault();
+    var p = toCell(e.clientX, e.clientY);
+    seedStroke(lastX, lastY, p.x, p.y, st.curR);
+    lastX = p.x; lastY = p.y;
+  }
+  function onUp(e) {
+    if (e.pointerId !== activeId) return;
+    activeId = -1; st.drawing = false;
+  }
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("pointerleave", function (e) { if (e.pointerId === activeId && !st.drawing) activeId = -1; });
+
+  // ------------------------------------------------------------ buttons
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+  var presetBtns = document.querySelectorAll(".pre");
+
+  function setPreset(name) {
+    if (!PRESETS[name]) return;
+    st.preset = name;
+    st.F = PRESETS[name].F; st.k = PRESETS[name].k;
+    st.su = PRESETS[name].su; st.sv = PRESETS[name].sv;
+    for (var i = 0; i < presetBtns.length; i++) {
+      presetBtns[i].setAttribute("aria-pressed", presetBtns[i].getAttribute("data-preset") === name ? "true" : "false");
+    }
+    clearPlate();
+    showHint();
+  }
+  for (var pi = 0; pi < presetBtns.length; pi++) {
+    (function (btn) {
+      btn.addEventListener("click", function () { setPreset(btn.getAttribute("data-preset")); });
+    })(presetBtns[pi]);
+  }
+
+  btnNew.addEventListener("click", function () {
+    clearPlate();
+    showHint();
+  });
+
+  function savePlate() {
+    var name = "chi-where-the-pattern-began-itself.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.download = name;
+        a.href = URL.createObjectURL(blob);
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a"); a2.download = name; a2.href = canvas.toDataURL("image/png"); a2.click();
+    }
+  }
+  btnSave.addEventListener("click", savePlate);
+
+  // ------------------------------------------------------------ sound (off by default)
+  var AC = null, master = null, droneGain = null, noiseGain = null, osc1 = null, osc2 = null;
+  function initAudio() {
+    if (AC) return;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { st.audio = "unavailable"; return; }
+    try {
+      AC = new Ctx();
+      master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
+
+      droneGain = AC.createGain(); droneGain.gain.value = 0;
+      var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 230; lp.Q.value = 0.6;
+      droneGain.connect(lp); lp.connect(master);
+
+      osc1 = AC.createOscillator(); osc1.type = "sine"; osc1.frequency.value = 55;
+      osc2 = AC.createOscillator(); osc2.type = "triangle"; osc2.frequency.value = 82.4;
+      var g2 = AC.createGain(); g2.gain.value = 0.35;
+      osc1.connect(droneGain); osc2.connect(g2); g2.connect(droneGain);
+      osc1.start(); osc2.start();
+
+      var len = floor(AC.sampleRate * 2);
+      var buf = AC.createBuffer(1, len, AC.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      var noise = AC.createBufferSource(); noise.buffer = buf; noise.loop = true;
+      var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 0.8;
+      noiseGain = AC.createGain(); noiseGain.gain.value = 0;
+      noise.connect(bp); bp.connect(noiseGain); noiseGain.connect(master);
+      noise.start();
+      st.audio = AC.state;
+    } catch (err) { AC = null; st.audio = "unavailable"; }
+  }
+  function updateAudio() {
+    if (!st.soundOn || !AC || !master) return;
+    var t = AC.currentTime;
+    var g = st.growthRate;
+    master.gain.setTargetAtTime(0.55, t, 0.20);
+    droneGain.gain.setTargetAtTime(0.09 + 0.30 * g, t, 0.12);
+    noiseGain.gain.setTargetAtTime(0.003 + 0.055 * g * g, t, 0.08);
+    osc1.frequency.setTargetAtTime(55 + 7 * g, t, 0.35);
+    osc2.frequency.setTargetAtTime(82.4 + 9 * g, t, 0.35);
+  }
+  btnSound.addEventListener("click", function () {
+    st.soundOn = !st.soundOn;
+    if (st.soundOn) {
+      initAudio();
+      if (AC) {
+        if (AC.state === "suspended" && AC.resume) { try { AC.resume(); } catch (e) {} }
+        st.audio = AC.state;
+      }
+    } else {
+      if (AC && master) { try { master.gain.setTargetAtTime(0, AC.currentTime, 0.06); } catch (e) {} }
+      st.audio = "off";
+    }
+    btnSound.setAttribute("aria-pressed", st.soundOn ? "true" : "false");
+    btnSound.textContent = st.soundOn ? "Sound on" : "Sound off";
+  });
+
+  // ------------------------------------------------------------ the loop
+  var lastT = 0, fpsN = 0, fpsT = 0, frameI = 0, slowN = 0, fastN = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+
+    // reaction–diffusion steps
+    runSteps(st.stepsPerFrame);
+
+    // growth → sound
+    renderPlate();
+    updateAudio();
+    // exponential smooth growth rate: new cells per frame relative to the plate
+    var gRef = CW * CH * (MOBILE ? 0.00030 : 0.00040);
+    st.growthRate += (min(1, st.newCells / gRef) - st.growthRate) * 0.12;
+
+    frameI++;
+    if ((frameI & 3) === 0) updatePanel(false);
+    if ((frameI % 36) === 0) {
+      var lam = dominantLambda();
+      st.lambda = lam;
+      updatePanel(true);
+    }
+
+    // fps
+    if (fpsT === 0) { fpsT = t; fpsN = 0; }
+    fpsN++;
+    if (t - fpsT >= 1000) {
+      st.fps = fpsN * 1000 / (t - fpsT);
+      fpsN = 0; fpsT = t;
+    }
+    // gentle adaptive steps so the frame stays near 60 fps
+    if (lastT) {
+      var dt = t - lastT;
+      if (dt > 21) { slowN++; fastN = 0; } else if (dt < 15.5) { fastN++; slowN = 0; } else { slowN = 0; fastN = 0; }
+      if (slowN > 40 && st.stepsPerFrame > st.minSteps) { st.stepsPerFrame--; slowN = 0; }
+      if (fastN > 120 && st.stepsPerFrame < st.maxSteps) { st.stepsPerFrame++; fastN = 0; }
+    }
+    lastT = t;
+  }
+
+  // ------------------------------------------------------------ boot
+  clearPlate();
+  resize();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { setTimeout(resize, 60); });
+
+  // ------------------------------------------------------------ state for viewing / testing
+  window.ChiS = {
+    state: function () {
+      return {
+        W: CW, H: CH, cw: cw, ch: ch, DPR: DPR, raf: st.raf !== false,
+        fps: Math.round(st.fps * 10) / 10, steps: st.steps, stepsPerFrame: st.stepsPerFrame,
+        F: st.F, k: st.k, preset: st.preset,
+        seeded: st.seeded, drawing: st.drawing, seeds: st.seeds, seededCells: st.seededCells,
+        coverage: Math.round(st.coverage * 10000) / 100, covCount: st.covCount, maxV: Math.round(st.maxV * 1000) / 1000,
+        lambda: st.lambda > 0 ? Math.round(st.lambda * 10) / 10 : 0,
+        newCells: st.newCells, growthRate: Math.round(st.growthRate * 100) / 100,
+        soundOn: st.soundOn, audio: st.audio,
+        panelF: elF.textContent, panelK: elK.textContent, panelCov: elCov.textContent, panelLam: elLam.textContent,
+        hintGone: elHint.classList.contains("gone"), mottoLive: elMotto.classList.contains("live")
+      };
+    },
+    seedAt: function (cx, cy, r) { var P = PRESETS[st.preset]; stampAt(cx, cy, r === undefined ? P.r1 : r); hideHint(); setMotto(true); },
+    seedValues: function () { return { su: st.su, sv: st.sv, curR: st.curR }; },
+    clear: function () { clearPlate(); showHint(); },
+    preset: function (n) { setPreset(n); },
+    lambdaNow: function () { var l = dominantLambda(); st.lambda = l; return l; }
+  };
+})();
+</script>
+</body>
+</html>
