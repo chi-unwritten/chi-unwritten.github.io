@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>세 현의 매듭 — Knots of Three Strings · CHI</title>
+<style>
+  :root {
+    --deep: #04060d;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #e9c58a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 6, 13, .74) 0%, rgba(4, 6, 13, .46) 7%, rgba(4, 6, 13, .12) 17%,
+      rgba(4, 6, 13, 0) 24%, rgba(4, 6, 13, 0) 79%,
+      rgba(4, 6, 13, .42) 91%, rgba(4, 6, 13, .70) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 6, 13, .95), 0 0 16px rgba(4, 6, 13, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 6.0%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .95), 0 0 14px rgba(4, 6, 13, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 9.9%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .9), 0 0 12px rgba(4, 6, 13, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 6, 13, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(233, 197, 138, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(233, 197, 138, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 16.667%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 50%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(233, 197, 138, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .55); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 9px; letter-spacing: 0; }
+    #hint { font-size: 8.6px; letter-spacing: 0; top: 9.2%; white-space: normal; width: 94%; line-height: 1.45; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Knots of Three Strings: in a dark room corner, three taut strings run along the three axes — string X along x (mode 7 half-waves, tension 1), string Y along y (mode 5, tension 1), string Z along z (mode 3, tension 9). Their centre displacements are the three coordinates of a single knot: x = −cos(9t), y = −cos(7t + 0.5), z = −cos(5t + 0.2145). The knot therefore travels a three-dimensional Lissajous knot inside the room, touching the six walls, its envelope, 42 times. Each wall catches the knot's shadow: the back wall x–y (9 × 7), the left wall y–z (7 × 5), the floor x–z (9 × 5), drawn in gold where the casting point is toward the viewer and azure where it is away. The standing-wave nodes of the three strings hold beads of sand. Hold or drag — your fingertip pins a node on the string it catches and the knot's matching coordinate dies down; drag to pluck it, and it rings. Tap — a harmonic pulse wakes the second and third harmonics of all three strings. The Tension slider tunes string Z (tension 1 : 1 : 9 at the centre stop, 7·5·9). Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 75</div>
+    <div class="nm">세 현의 매듭 <span>· Knots of Three Strings</span></div>
+  </div>
+  <div id="hint">화면을 누르거나 끌어 보세요 — 손끝이 잡은 현의 마디가 그 자리에 고정됩니다 · 두드리면 세 현이 고조파로 잠깐 울립니다</div>
+  <div id="hint-en">hold or drag — your fingertip pins a node on the string it catches · tap to send a harmonic pulse through all three strings</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New plate</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Tension of string Z — from 7·5·3 to 7·5·17, centre stop 7·5·9"
+       aria-valuemin="0" aria-valuemax="6" aria-valuenow="3">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Tension · 7·5·9</div>
+    <div class="axis-ends" id="axis-val">7·5·9</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Knots of Three Strings (세 현의 매듭), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A dark room (cube [−1,1]³) whose three inner walls are visible:
+     back z = −1, left x = −1, floor y = −1.
+
+     Three taut strings run along the three axes, pinned at the six wall centres:
+       string X  (−1,0,0)–(1,0,0)  vibrates along y   mode n_X = 7,  tension 1
+       string Y  (0,−1,0)–(0,1,0)  vibrates along z   mode n_Y = 5,  tension 1
+       string Z  (0,0,−1)–(0,0,1)  vibrates along x   mode n_Z = 3,  tension 9
+
+     A string's standing wave:  u_n(s) = sin(n π s) / sin(n π/2),  s ∈ [0,1]
+     Its frequency:  f ∝ n √T  →  f_X : f_Y : f_Z = 7 : 5 : 9.
+
+     The knot P(t) is the point assembled from the three strings' centre displacements:
+       x(t) = −cos(9 t)             (string Z)
+       y(t) = −cos(7 t + 0.5004)    (string X)
+       z(t) = −cos(5 t + 0.2145)    (string Y)
+     So P travels a 3D Lissajous knot inside the room; its envelope is the room's
+     six walls — it touches them 42 times (9 + 7 + 5 per face).  Each wall holds the
+     knot's shadow: the back wall (x–y: 9 × 7), the left wall (y–z: 7 × 5), the
+     floor (x–z: 9 × 5).  Gold marks the side toward the viewer, azure the far side.
+
+     Hold / drag: the fingertip catches the nearest string and pins a node at that
+     place — the string's shape is multiplied by 1 − charge·exp(−((s−s0)/σ)²); the
+     knot's matching coordinate dies down with it.  Dragging pulls the string and
+     its release twangs a ring.
+     Tap: a harmonic pulse wakes the 2nd and 3rd harmonics of all three strings.
+     TENSION slider: string Z's tension — seven stops 7·5·3 … 7·5·17 (default 7·5·9).
+     Sound stays off until you turn it on.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor, pow = Math.pow, atan2 = Math.atan2;
+
+  // ------------------------------------------------------------ stage units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var FOCAL = 1553.3333333;              // px at 1800-wide → units
+  var YOFF = 100.0;                       // lifts the room to the sheet's centre
+
+  // ------------------------------------------------------------ the room & camera (same as the still plate)
+  var CAM = [2.45, 1.62, 3.35];
+  var TGT = [-0.04, 0.02, -0.06];
+  var FWD = norm([TGT[0] - CAM[0], TGT[1] - CAM[1], TGT[2] - CAM[2]]);
+  var RGT = norm(cross(FWD, [0, 1, 0]));
+  var UPV = cross(RGT, FWD);
+  function norm(v) { var l = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+  function projX(x, y, z) {
+    var dx = x - CAM[0], dy = y - CAM[1], dz = z - CAM[2];
+    var zc = dot([dx, dy, dz], FWD);
+    return UW * 0.5 + FOCAL * dot([dx, dy, dz], RGT) / zc;
+  }
+  function projY(x, y, z) {
+    var dx = x - CAM[0], dy = y - CAM[1], dz = z - CAM[2];
+    var zc = dot([dx, dy, dz], FWD);
+    return UH * 0.5 - FOCAL * dot([dx, dy, dz], UPV) / zc - YOFF;
+  }
+  function projD(x, y, z) {
+    var dx = x - CAM[0], dy = y - CAM[1], dz = z - CAM[2];
+    return dot([dx, dy, dz], FWD);
+  }
+
+  // ------------------------------------------------------------ the strings
+  var MODE = [7, 5, 3];                    // half-waves: X, Y, Z
+  var STOPS = [3, 4, 6, 9, 11, 13, 17];    // tension stops for string Z (f_Z)
+  var STOP_DEF = 3;                        // index of 9
+  var FX = 7, FY = 5;
+  var FZ = STOPS[STOP_DEF];                // 9
+  var PHX = 0.5004, PHY = 0.2145;          // phases — at τ = 0 the knot touches the left wall, 0.125 from the corner
+  var F0 = 0.032;                          // Hz of the base phase τ (full knot cycle 31.25 s)
+  var SIG_S = 0.060;                       // s-width of the pinned node
+  var RING_F = 1.05, RING_TAU = 0.75;      // twang ring rate (Hz, slowed) & decay
+  var STRIKE_LIFE = 4.0, STRIKE_TAU = 1.3, AMP2 = 0.42, AMP3 = 0.30;
+  var STRIKE_MAX = 3;
+
+  function uMode(n, s) { return sin(n * PI * s) / sin(n * PI * 0.5); }
+
+  // knot coordinates from the three strings' centre displacements (before pins / pulses)
+  function baseX(tau) { return -cos(FZ * tau); }               // string Z drives x
+  function baseY(tau) { return -cos(FX * tau + PHX); }         // string X drives y
+  function baseZ(tau) { return -cos(FY * tau + PHY); }         // string Y drives z
+
+  // ------------------------------------------------------------ interaction state
+  var simT = 0, tau = 0;
+  var pins = [
+    { s: 0.5, charge: 0, on: false },
+    { s: 0.5, charge: 0, on: false },
+    { s: 0.5, charge: 0, on: false }
+  ];
+  var activePin = -1;                      // which string the finger holds
+  var pull = 0;                            // pulled displacement while dragging
+  var rings = [];                          // twangs: { i, s0, amp, t0 }
+  var strikes = [];                        // harmonic pulses: { t0, a2, a3 }
+  var ptr = { down: false, drag: false, moved: 0, id: -1, downX: 0, downY: 0, downT: 0 };
+  var handX = 600, handY = 800;            // in units
+  var flash = 0, tapCount = 0;
+  var bAmp2 = [0, 0, 0], bAmp3 = [0, 0, 0], bMax = 0;
+
+  // ------------------------------------------------------------ per-string displacement
+  function disp(i, s) {
+    var n = MODE[i];
+    var base = i === 0 ? baseY(tau) : (i === 1 ? baseZ(tau) : baseX(tau));
+    var d = uMode(n, s) * base;
+    var p = pins[i];
+    if (p.charge > 0.002) d *= (1 - p.charge * exp(-pow((s - p.s) / SIG_S, 2)));
+    // twang rings
+    for (var r = 0; r < rings.length; r++) {
+      var rg = rings[r];
+      if (rg.i !== i) continue;
+      var age = simT - rg.t0;
+      if (age < 0 || age > 5) continue;
+      d += rg.amp * exp(-age / RING_TAU) * cos(TAU * RING_F * age) * exp(-pow((s - rg.s0) / 0.10, 2));
+    }
+    // harmonic pulses from taps
+    for (var k = 0; k < strikes.length; k++) {
+      var st = strikes[k];
+      var ag = simT - st.t0;
+      if (ag < 0 || ag > STRIKE_LIFE) continue;
+      var dec = exp(-ag / STRIKE_TAU);
+      var fq = F0 * (i === 0 ? FX : (i === 1 ? FY : FZ));
+      d += st.a2 * dec * cos(TAU * fq * 2 * ag) * sin(n * 2 * PI * s);
+      d += st.a3 * dec * cos(TAU * fq * 3 * ag) * sin(n * 3 * PI * s);
+    }
+    if (i === activePin && ptr.down && ptr.drag) {
+      d += pull * exp(-pow((s - pins[i].s) / 0.085, 2));
+    }
+    return d;
+  }
+
+  // world position of a point of string i at s (s ∈ [0,1])
+  function stringW(i, s, out) {
+    var d = disp(i, s);
+    if (i === 0) { out[0] = 2 * s - 1; out[1] = d; out[2] = 0; }
+    else if (i === 1) { out[0] = 0; out[1] = 2 * s - 1; out[2] = d; }
+    else { out[0] = d; out[1] = 0; out[2] = 2 * s - 1; }
+    return out;
+  }
+  // the knot: the three strings' centre displacements assembled
+  function knotW(out, t0) {
+    var t = (t0 === undefined) ? tau : t0;
+    out[0] = dispAt(2, 0.5, t);
+    out[1] = dispAt(0, 0.5, t);
+    out[2] = dispAt(1, 0.5, t);
+    return out;
+  }
+  // displacement used for the still curve (no pins, no pulses): only the base wave
+  function baseDisp(i, s, t) {
+    var n = MODE[i];
+    var base = i === 0 ? -cos(FX * t + PHX) : (i === 1 ? -cos(FY * t + PHY) : -cos(FZ * t));
+    return uMode(n, s) * base;
+  }
+  function dispAt(i, s, t) {
+    // used only for the knot point; live modifiers act at the current time
+    var n = MODE[i];
+    var base = i === 0 ? baseY(t) : (i === 1 ? baseZ(t) : baseX(t));
+    var d = uMode(n, s) * base;
+    var p = pins[i];
+    if (p.charge > 0.002) d *= (1 - p.charge * exp(-pow((s - p.s) / SIG_S, 2)));
+    for (var r = 0; r < rings.length; r++) {
+      var rg = rings[r];
+      if (rg.i !== i) continue;
+      var age = simT - rg.t0;
+      if (age < 0 || age > 5) continue;
+      d += rg.amp * exp(-age / RING_TAU) * cos(TAU * RING_F * age) * exp(-pow((s - rg.s0) / 0.10, 2));
+    }
+    for (var k = 0; k < strikes.length; k++) {
+      var st = strikes[k];
+      var ag = simT - st.t0;
+      if (ag < 0 || ag > STRIKE_LIFE) continue;
+      var dec = exp(-ag / STRIKE_TAU);
+      var fq = F0 * (i === 0 ? FX : (i === 1 ? FY : FZ));
+      d += st.a2 * dec * cos(TAU * fq * 2 * ag) * sin(n * 2 * PI * s);
+      d += st.a3 * dec * cos(TAU * fq * 3 * ag) * sin(n * 3 * PI * s);
+    }
+    if (i === activePin && ptr.down && ptr.drag) d += pull * exp(-pow((s - pins[i].s) / 0.085, 2));
+    return d;
+  }
+
+  // ------------------------------------------------------------ canvases
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bg = document.createElement("canvas"), bgctx = bg.getContext("2d");
+  var W = 0, H = 0, cw = 0, chh = 0, DPR = 1;
+
+  // ------------------------------------------------------------ motes
+  var MOTES = [], NMOTE = 300, moteSprite = null;
+  function makeMoteSprite() {
+    var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    rg.addColorStop(0.0, "rgba(255,250,240,1)");
+    rg.addColorStop(0.20, "rgba(250,232,204,0.90)");
+    rg.addColorStop(0.45, "rgba(220,200,170,0.36)");
+    rg.addColorStop(0.75, "rgba(180,170,150,0.09)");
+    rg.addColorStop(1.0, "rgba(160,150,130,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 48, 48);
+    moteSprite = cv;
+  }
+  function initMotes() {
+    MOTES.length = 0;
+    var rng = mulberry32(7517);
+    for (var i = 0; i < NMOTE; i++) {
+      var p = { x: rng() * UW, y: rng() * UH, vx: 0, vy: 0, sz: 0, b: 0, ph: rng() * TAU, tw: 0.6 + 1.4 * rng() };
+      var r = rng();
+      if (r < 0.84) p.sz = 0.7 + 1.0 * rng(); else if (r < 0.97) p.sz = 1.8 + 1.4 * rng(); else p.sz = 3.4 + 2.2 * rng();
+      p.b = 0.30 + 0.70 * rng();
+      MOTES.push(p);
+    }
+  }
+  function stepMotes(dt) {
+    var t = simT, n = MOTES.length;
+    for (var i = 0; i < n; i++) {
+      var p = MOTES[i];
+      var fx = (hash2(i * 1.7, t * 0.35) - 0.5) * 4 - 1.1;
+      var fy = (hash2(i * 2.3 + 5.1, t * 0.35) - 0.5) * 4 - 2.0;
+      var kk = min(1, dt * 2.0);
+      p.vx += (fx - p.vx) * kk;
+      p.vy += (fy - p.vy) * kk;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.ph += dt * p.tw;
+      if (p.x < -30) p.x += UW + 60; else if (p.x > UW + 30) p.x -= UW + 60;
+      if (p.y < -30) p.y += UH + 60; else if (p.y > UH + 30) p.y -= UH + 60;
+    }
+  }
+  function drawMotes() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var boost = 1 + 0.7 * flash;
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var vis = p.b * (0.85 + 0.15 * sin(p.ph)) * boost * 0.55;
+      if (vis <= 0.015) continue;
+      var s = p.sz * (1.9 + 0.35 * sin(p.ph * 0.7 + i));
+      ctx.globalAlpha = min(1, vis);
+      ctx.drawImage(moteSprite, p.x - s, p.y - s, s * 2, s * 2);
+    }
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------ small helpers
+  function ss(e0, e1, x) { var t = (x - e0) / (e1 - e0); if (t < 0) t = 0; else if (t > 1) t = 1; return t * t * (3 - 2 * t); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+
+  // ============================================================ static background layer
+  // (backdrop, the three walls, the room's edges, the three Lissajous shadows, the whole knot curve)
+  var COL_GOLD = [255, 186, 108];          // ~ (1.000, 0.680, 0.320) in sRGB-ish
+  var COL_AZURE = [112, 180, 252];         // ~ (0.240, 0.620, 1.000)
+  var COL_PEARL = [250, 242, 226];
+
+  function wallPoly(g, pts, c0, c1) {
+    // pts: four 3D corners; gradient from pts[0] (the room corner) toward pts[2]
+    var x0 = projX(pts[0][0], pts[0][1], pts[0][2]), y0 = projY(pts[0][0], pts[0][1], pts[0][2]);
+    var x1 = projX(pts[2][0], pts[2][1], pts[2][2]), y1 = projY(pts[2][0], pts[2][1], pts[2][2]);
+    var gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+    g.beginPath();
+    for (var i = 0; i < 4; i++) {
+      var px = projX(pts[i][0], pts[i][1], pts[i][2]), py = projY(pts[i][0], pts[i][1], pts[i][2]);
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath(); g.fillStyle = gr; g.fill();
+  }
+
+  function edgeWeight(a, b) {
+    var lo = 0;
+    if (a < 0) lo++; if (b < 0) lo++;
+    if (lo === 2) return 1.0;
+    if (lo === 1) return 0.42;
+    return 0.0;
+  }
+  function drawEdge(g, p0, p1, wE) {
+    var N = 26;
+    for (var k = 0; k < N; k++) {
+      var t0 = k / N, t1 = (k + 1) / N;
+      var tm = (t0 + t1) * 0.5;
+      var fade = 1 - ss(0.35, 0.95, tm);
+      var al = 0.50 * wE * fade;
+      if (al < 0.01) continue;
+      var ax = p0[0] + (p1[0] - p0[0]) * t0, ay = p0[1] + (p1[1] - p0[1]) * t0, az = p0[2] + (p1[2] - p0[2]) * t0;
+      var bx = p0[0] + (p1[0] - p0[0]) * t1, by = p0[1] + (p1[1] - p0[1]) * t1, bz = p0[2] + (p1[2] - p0[2]) * t1;
+      g.strokeStyle = "rgba(214,224,255," + al.toFixed(3) + ")";
+      g.lineWidth = 1.0;
+      g.beginPath();
+      g.moveTo(projX(ax, ay, az), projY(ax, ay, az));
+      g.lineTo(projX(bx, by, bz), projY(bx, by, bz));
+      g.stroke();
+    }
+  }
+
+  function drawShadow(g, wallId) {
+    // the knot's shadow on one wall: sample the knot's 3D curve, project along the wall's normal
+    var N = 1400;
+    var prev = null, prevCast = 0;
+    for (var k = 0; k <= N; k++) {
+      var t = k / N * TAU;
+      var x = baseX(t), y = baseY(t), z = baseZ(t);
+      var wx, wy, wz, cast;
+      if (wallId === 0) { wx = x; wy = y; wz = -1; cast = z; }              // back wall z = −1
+      else if (wallId === 1) { wx = -1; wy = y; wz = z; cast = x; }         // left wall x = −1
+      else { wx = x; wy = -1; wz = z; cast = y; }                          // floor  y = −1
+      var sx = projX(wx, wy, wz), sy = projY(wx, wy, wz);
+      if (prev) {
+        var col = (cast + prevCast) > 0 ? COL_GOLD : COL_AZURE;
+        // faint glow pass
+        g.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + ",0.07)";
+        g.lineWidth = 4.2;
+        g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(sx, sy); g.stroke();
+        g.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + ",0.58)";
+        g.lineWidth = 1.15;
+        g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(sx, sy); g.stroke();
+      }
+      prev = [sx, sy]; prevCast = cast;
+    }
+  }
+
+  function drawKnotCurve(g) {
+    // the knot's own 3D Lissajous curve — recomputed every frame so pins reshape it
+    var mX = 1, mY = 1, mZ = 1;
+    if (pins[0].charge > 0.002) mX = 1 - pins[0].charge * exp(-pow((0.5 - pins[0].s) / SIG_S, 2));
+    if (pins[1].charge > 0.002) mY = 1 - pins[1].charge * exp(-pow((0.5 - pins[1].s) / SIG_S, 2));
+    if (pins[2].charge > 0.002) mZ = 1 - pins[2].charge * exp(-pow((0.5 - pins[2].s) / SIG_S, 2));
+    var N = 900;
+    var prev = null;
+    for (var k = 0; k <= N; k++) {
+      var t = k / N * TAU;
+      var x = mZ * baseX(t), y = mX * baseY(t), z = mY * baseZ(t);
+      var sx = projX(x, y, z), sy = projY(x, y, z), d = projD(x, y, z);
+      var gold = z >= 0;
+      if (prev) {
+        var col = gold ? COL_PEARL : [176, 208, 255];
+        var near = clamp((6.4 - d) / 3.4, 0, 1);
+        var al = 0.30 + 0.55 * near;
+        g.strokeStyle = "rgba(" + (gold ? "255,196,120" : "120,180,255") + ",0.075)";
+        g.lineWidth = 5.0;
+        g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(sx, sy); g.stroke();
+        g.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + al.toFixed(3) + ")";
+        g.lineWidth = 1.25;
+        g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(sx, sy); g.stroke();
+      }
+      prev = [sx, sy];
+    }
+  }
+
+  function drawStillMarks(g) {
+    // the touch points where the knot meets the walls (its envelope) and the twelve standing-wave nodes
+    var tops = [];
+    for (var kk = 0; kk < Math.round(FY); kk++) { var tt = (TAU * kk - PHY) / FY; tops.push([baseX(tt), baseY(tt), baseZ(tt)]); }
+    for (var k2 = 0; k2 < Math.round(FZ); k2++) { var t2 = (TAU * k2) / FZ; tops.push([baseX(t2), baseY(t2), baseZ(t2)]); }
+    for (var k3 = 0; k3 < Math.round(FX); k3++) { var t3 = (TAU * k3 - PHX) / FX; tops.push([baseX(t3), baseY(t3), baseZ(t3)]); }
+    for (var q = 0; q < tops.length; q++) {
+      var p3 = tops[q];
+      var px = projX(p3[0], p3[1], p3[2]), py = projY(p3[0], p3[1], p3[2]);
+      var rg = g.createRadialGradient(px, py, 0, px, py, 9);
+      rg.addColorStop(0, "rgba(255,244,226,0.62)");
+      rg.addColorStop(0.45, "rgba(255,224,170,0.18)");
+      rg.addColorStop(1, "rgba(255,220,160,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(px, py, 9, 0, TAU); g.fill();
+    }
+    var nodes = [];
+    for (var a = 1; a < MODE[0]; a++) nodes.push([2 * a / MODE[0] - 1, 0, 0]);
+    for (var b = 1; b < MODE[1]; b++) nodes.push([0, 2 * b / MODE[1] - 1, 0]);
+    for (var c = 1; c < MODE[2]; c++) nodes.push([0, 0, 2 * c / MODE[2] - 1]);
+    for (var w = 0; w < nodes.length; w++) {
+      var q3 = nodes[w];
+      var qx = projX(q3[0], q3[1], q3[2]), qy = projY(q3[0], q3[1], q3[2]);
+      var rg2 = g.createRadialGradient(qx, qy, 0, qx, qy, 7);
+      rg2.addColorStop(0, "rgba(255,246,230,0.95)");
+      rg2.addColorStop(0.35, "rgba(255,228,176,0.35)");
+      rg2.addColorStop(1, "rgba(255,220,160,0)");
+      g.fillStyle = rg2; g.beginPath(); g.arc(qx, qy, 7, 0, TAU); g.fill();
+    }
+  }
+
+  function buildBg() {
+    bg.width = cw; bg.height = chh;
+    var g = bgctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // backdrop
+    var lg = g.createLinearGradient(0, 0, 0, chh);
+    lg.addColorStop(0.0, "rgb(5,7,14)");
+    lg.addColorStop(0.55, "rgb(4,6,11)");
+    lg.addColorStop(1.0, "rgb(3,4,7)");
+    g.fillStyle = lg; g.fillRect(0, 0, cw, chh);
+    // unit space
+    var kx = cw / UW, ky = chh / UH;
+    g.setTransform(kx, 0, 0, ky, 0, 0);
+    g.lineJoin = "round"; g.lineCap = "butt";
+    // the three walls (corner first corner = (−1,−1,−1))
+    wallPoly(g, [[-1, -1, -1], [-1, 1, -1], [1, 1, -1], [1, -1, -1]], "rgba(32,40,68,0.96)", "rgba(8,10,20,0.55)");
+    wallPoly(g, [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], "rgba(26,33,58,0.96)", "rgba(7,9,18,0.55)");
+    wallPoly(g, [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], "rgba(20,26,46,0.96)", "rgba(6,8,16,0.55)");
+    // room edges
+    for (var ax = 0; ax < 3; ax++) {
+      for (var a = 0; a < 2; a++) for (var b = 0; b < 2; b++) {
+        var v1 = a ? 1 : -1, v2 = b ? 1 : -1;
+        var others = [0, 1, 2].filter(function (z) { return z !== ax; });
+        var wE = edgeWeight(v1, v2);
+        if (wE <= 0) continue;
+        var p0 = [0, 0, 0], p1 = [0, 0, 0];
+        p0[ax] = -1; p1[ax] = 1; p0[others[0]] = v1; p1[others[0]] = v1; p0[others[1]] = v2; p1[others[1]] = v2;
+        drawEdge(g, p0, p1, wE);
+      }
+    }
+    // the three shadows
+    drawShadow(g, 0); drawShadow(g, 1); drawShadow(g, 2);
+    // static marks: touch points and standing-wave nodes (the curve itself is redrawn every frame)
+    drawStillMarks(g);
+    // vignette over the sheet
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    var vg = g.createRadialGradient(cw * 0.5, chh * 0.5, chh * 0.28, cw * 0.5, chh * 0.5, chh * 0.80);
+    vg.addColorStop(0.0, "rgba(0,0,0,0)");
+    vg.addColorStop(0.45, "rgba(0,0,0,0)");
+    vg.addColorStop(1.0, "rgba(0,0,0,0.55)");
+    g.fillStyle = vg; g.fillRect(0, 0, cw, chh);
+  }
+
+  // ============================================================ simulation step
+  var trace = [];                          // recent positions of the knot (screen units)
+  function stepSim(dt) {
+    simT += dt;
+    tau = (simT * F0 * TAU) % (TAU * 64);
+    // pin charges
+    for (var i = 0; i < 3; i++) {
+      var p = pins[i];
+      var target = p.on ? 1 : 0;
+      p.charge += (target - p.charge) * min(1, dt * (p.on ? 4.4 : 3.2));
+      if (!p.on && p.charge < 0.004) p.charge = 0;
+    }
+    // prune rings / strikes
+    for (var r = rings.length - 1; r >= 0; r--) if (simT - rings[r].t0 > 5) rings.splice(r, 1);
+    for (var k = strikes.length - 1; k >= 0; k--) if (simT - strikes[k].t0 > STRIKE_LIFE) strikes.splice(k, 1);
+    // harmonic amplitudes for state readout
+    for (i = 0; i < 3; i++) { bAmp2[i] = 0; bAmp3[i] = 0; }
+    for (k = 0; k < strikes.length; k++) {
+      var ag = simT - strikes[k].t0, dec = exp(-ag / STRIKE_TAU);
+      for (i = 0; i < 3; i++) {
+        var fq = F0 * (i === 0 ? FX : (i === 1 ? FY : FZ));
+        bAmp2[i] += strikes[k].a2 * dec * cos(TAU * fq * 2 * ag);
+        bAmp3[i] += strikes[k].a3 * dec * cos(TAU * fq * 3 * ag);
+      }
+    }
+    bMax = 0;
+    for (i = 0; i < 3; i++) { bMax = max(bMax, abs(bAmp2[i]), abs(bAmp3[i])); }
+    flash *= exp(-dt / 0.30); if (flash < 0.002) flash = 0;
+    stepMotes(dt);
+    // knot trace for the long-exposure tail
+    var kp = knotW([0, 0, 0]);
+    trace.push([projX(kp[0], kp[1], kp[2]), projY(kp[0], kp[1], kp[2])]);
+    if (trace.length > 90) trace.shift();
+  }
+
+  // ============================================================ render (per frame)
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bg, 0, 0);
+    var kx = cw / UW, ky = chh / UH;
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+
+    // ---- the knot's own 3D Lissajous curve (reshaped live by any pin)
+    drawKnotCurve(ctx);
+
+    // ---- the long-exposure tail of the knot
+    if (trace.length > 1) {
+      for (var q = 1; q < trace.length; q++) {
+        var age = q / trace.length;
+        ctx.strokeStyle = "rgba(255,232,186," + (0.55 * age * age).toFixed(3) + ")";
+        ctx.lineWidth = 1.0 + 2.2 * age;
+        ctx.beginPath(); ctx.moveTo(trace[q - 1][0], trace[q - 1][1]); ctx.lineTo(trace[q][0], trace[q][1]); ctx.stroke();
+      }
+    }
+
+    // ---- the three strings (pearl filaments) — what the still plate draws white
+    var P3 = [0, 0, 0];
+    for (var i = 0; i < 3; i++) {
+      var N = 150;
+      var pts = [], ds = [];
+      for (var k = 0; k <= N; k++) {
+        var s = k / N;
+        stringW(i, s, P3);
+        pts.push([projX(P3[0], P3[1], P3[2]), projY(P3[0], P3[1], P3[2])]);
+        ds.push(projD(P3[0], P3[1], P3[2]));
+      }
+      // glow
+      ctx.strokeStyle = "rgba(190,214,255,0.11)";
+      ctx.lineWidth = 5.0;
+      ctx.beginPath();
+      for (k = 0; k <= N; k++) { if (k === 0) ctx.moveTo(pts[k][0], pts[k][1]); else ctx.lineTo(pts[k][0], pts[k][1]); }
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(240,246,255,0.82)";
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      for (k = 0; k <= N; k++) { if (k === 0) ctx.moveTo(pts[k][0], pts[k][1]); else ctx.lineTo(pts[k][0], pts[k][1]); }
+      ctx.stroke();
+    }
+
+    // ---- the knot bead & its three shadow beads on the walls
+    var kp = knotW([0, 0, 0]);
+    var kpx = projX(kp[0], kp[1], kp[2]), kpy = projY(kp[0], kp[1], kp[2]);
+    var goldSide = kp[2] > 0;
+    var shadowPts = [
+      [kp[0], kp[1], -1],      // back wall
+      [-1, kp[1], kp[2]],      // left wall
+      [kp[0], -1, kp[2]]       // floor
+    ];
+    ctx.globalCompositeOperation = "lighter";
+    for (var w = 0; w < 3; w++) {
+      var sp = shadowPts[w];
+      var sx = projX(sp[0], sp[1], sp[2]), sy = projY(sp[0], sp[1], sp[2]);
+      var rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 13);
+      if (goldSide) { rg.addColorStop(0, "rgba(255,226,178,0.85)"); rg.addColorStop(0.35, "rgba(255,196,120,0.22)"); rg.addColorStop(1, "rgba(255,180,100,0)"); }
+      else { rg.addColorStop(0, "rgba(196,224,255,0.85)"); rg.addColorStop(0.35, "rgba(120,180,255,0.22)"); rg.addColorStop(1, "rgba(100,160,255,0)"); }
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(sx, sy, 13, 0, TAU); ctx.fill();
+    }
+    // knot bead
+    var rk = ctx.createRadialGradient(kpx, kpy, 0, kpx, kpy, 20);
+    rk.addColorStop(0.0, "rgba(255,252,244,1)");
+    rk.addColorStop(0.18, "rgba(255,238,206,0.92)");
+    rk.addColorStop(0.45, goldSide ? "rgba(255,190,110,0.30)" : "rgba(120,180,255,0.30)");
+    rk.addColorStop(1.0, "rgba(255,180,100,0)");
+    ctx.fillStyle = rk; ctx.beginPath(); ctx.arc(kpx, kpy, 20, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+
+    // ---- the fingertip
+    if (ptr.down) {
+      var hr = 46.0 * (0.5 + 0.5 * max(pins[0].charge, pins[1].charge, pins[2].charge));
+      var hx = handX, hy = handY;
+      var hg = ctx.createRadialGradient(hx, hy, hr * 0.10, hx, hy, hr);
+      var ha = 0.22;
+      hg.addColorStop(0.0, "rgba(246,244,236," + (ha * 0.55).toFixed(3) + ")");
+      hg.addColorStop(0.55, "rgba(232,226,214," + (ha * 0.20).toFixed(3) + ")");
+      hg.addColorStop(0.85, "rgba(224,220,210," + (ha * 0.09).toFixed(3) + ")");
+      hg.addColorStop(1.0, "rgba(214,210,200,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(238,240,246,0.26)";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(hx, hy, hr * 0.9, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    // ---- flash wash
+    if (flash > 0.01) {
+      ctx.fillStyle = "rgba(230,236,255," + (0.16 * flash).toFixed(3) + ")";
+      ctx.fillRect(0, 0, UW, UH);
+    }
+
+    drawMotes();
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var bedGain = null, bedFilt = null, shGain = null, shFilt = null;
+    var vX = null, vXG = null, vY = null, vYG = null, vZ = null, vZG = null;
+    var vX2 = null, vX2G = null, vY2 = null, vY2G = null, vZ2 = null, vZ2G = null;
+    var brushGate = 0;
+    var BASE = 28.0;                                  // 7×28 = 196 Hz (X), 5×28 = 140 Hz (Y), 9×28 = 252 Hz (Z)
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 2);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      var w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+      bedFilt = ac.createBiquadFilter(); bedFilt.type = "lowpass"; bedFilt.frequency.value = 260; bedFilt.Q.value = 0.6;
+      bedGain = ac.createGain(); bedGain.gain.value = 0.040;
+      w.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(master); w.start();
+      vX = ac.createOscillator(); vX.type = "sine"; vX.frequency.value = 196.0;
+      vXG = ac.createGain(); vXG.gain.value = 0.030; vX.connect(vXG); vXG.connect(master); vX.start();
+      vX2 = ac.createOscillator(); vX2.type = "sine"; vX2.frequency.value = 392.0;
+      vX2G = ac.createGain(); vX2G.gain.value = 0.007; vX2.connect(vX2G); vX2G.connect(master); vX2.start();
+      vY = ac.createOscillator(); vY.type = "sine"; vY.frequency.value = 140.0;
+      vYG = ac.createGain(); vYG.gain.value = 0.026; vY.connect(vYG); vYG.connect(master); vY.start();
+      vY2 = ac.createOscillator(); vY2.type = "sine"; vY2.frequency.value = 280.0;
+      vY2G = ac.createGain(); vY2G.gain.value = 0.006; vY2.connect(vY2G); vY2G.connect(master); vY2.start();
+      vZ = ac.createOscillator(); vZ.type = "sine"; vZ.frequency.value = 28.0 * FZ;
+      vZG = ac.createGain(); vZG.gain.value = 0.026; vZ.connect(vZG); vZG.connect(master); vZ.start();
+      vZ2 = ac.createOscillator(); vZ2.type = "sine"; vZ2.frequency.value = 56.0 * FZ;
+      vZ2G = ac.createGain(); vZ2G.gain.value = 0.006; vZ2.connect(vZ2G); vZ2G.connect(master); vZ2.start();
+      var sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      shFilt = ac.createBiquadFilter(); shFilt.type = "bandpass"; shFilt.frequency.value = 5200; shFilt.Q.value = 1.2;
+      shGain = ac.createGain(); shGain.gain.value = 0.004;
+      sh.connect(shFilt); shFilt.connect(shGain); shGain.connect(master); sh.start();
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+    function tick(dt) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var sw = 0.5 + 0.4 * sin(simT * 0.08) + 0.16 * sin(simT * 0.25 + 1.2);
+      bedGain.gain.setTargetAtTime(0.022 + 0.030 * sw, t, 0.7);
+      bedFilt.frequency.setTargetAtTime(200 + 120 * sw, t, 0.8);
+      var chg = max(pins[0].charge, pins[1].charge, pins[2].charge);
+      var bend = 1.0 + 0.20 * chg;
+      var bx = 0.35 + 0.65 * (0.5 + 0.5 * baseY(tau));
+      var by = 0.35 + 0.65 * (0.5 + 0.5 * baseZ(tau));
+      var bz = 0.35 + 0.65 * (0.5 + 0.5 * baseX(tau));
+      vX.frequency.setTargetAtTime(196.0 * bend, t, 0.25);
+      vX2.frequency.setTargetAtTime(392.0 * bend, t, 0.25);
+      vY.frequency.setTargetAtTime(140.0 * bend, t, 0.25);
+      vY2.frequency.setTargetAtTime(280.0 * bend, t, 0.25);
+      vZ.frequency.setTargetAtTime(28.0 * FZ * bend, t, 0.25);
+      vZ2.frequency.setTargetAtTime(56.0 * FZ * bend, t, 0.25);
+      vXG.gain.setTargetAtTime(0.030 * bx + 0.008 * chg, t, 0.3);
+      vX2G.gain.setTargetAtTime(0.007 * bx, t, 0.3);
+      vYG.gain.setTargetAtTime(0.026 * by + 0.008 * chg, t, 0.3);
+      vY2G.gain.setTargetAtTime(0.006 * by, t, 0.3);
+      vZG.gain.setTargetAtTime(0.026 * bz + 0.008 * chg, t, 0.3);
+      vZ2G.gain.setTargetAtTime(0.006 * bz, t, 0.3);
+      var sf = 4700 + 900 * sin(simT * 0.15) + 260 * sin(simT * 0.41 + 0.6);
+      shFilt.frequency.setTargetAtTime(sf, t, 0.5);
+      shGain.gain.setTargetAtTime((0.0025 + 0.0040 * sw) * (0.6 + 0.4 * sin(simT * 0.11 + 1.0)), t, 0.7);
+    }
+    function brush(amount) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.4;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500 + Math.random() * 1500; f.Q.value = 0.9;
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.016 * amount + 0.004, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.09 * Math.random());
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 1.5, 0.32);
+    }
+    function pingAt(tt, freqs, amps, durs) {
+      for (var i = 0; i < freqs.length; i++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(freqs[i], tt);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(amps[i], tt + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + durs[i]);
+        o.connect(g); g.connect(master); o.start(tt); o.stop(tt + durs[i] + 0.02);
+      }
+    }
+    function pressTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var os = [196.0, 140.0, 28.0 * FZ], gs = [0.050, 0.038, 0.036];
+      for (var i = 0; i < 3; i++) {
+        var o = ac.createOscillator(); o.type = "sine";
+        o.frequency.setValueAtTime(os[i], t);
+        o.frequency.exponentialRampToValueAtTime(os[i] * 1.20, t + 0.40);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gs[i], t + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.70);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.74);
+      }
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(280, t);
+      f.frequency.exponentialRampToValueAtTime(520, t + 0.5); f.Q.value = 0.7;
+      var g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(0.030, t + 0.08);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.60);
+      s.connect(f); f.connect(g3); g3.connect(master); s.start(t, Math.random() * 1.2, 0.64);
+    }
+    function liftTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(235.2, t);
+      o.frequency.exponentialRampToValueAtTime(196.0, t + 0.30);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.026, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.40);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.42);
+    }
+    function twangTone(which) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var base = which === 0 ? 196.0 : (which === 1 ? 140.0 : 28.0 * FZ);
+      pingAt(t, [base, base * 2, base * 3], [0.055, 0.030, 0.016], [1.5, 0.9, 0.6]);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(1900, t);
+      f.frequency.exponentialRampToValueAtTime(700, t + 0.25); f.Q.value = 0.9;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.035, t + 0.015);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.30);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.36);
+    }
+    function tapTone() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var partials = [196.0 * 2, 196.0 * 3, 140.0 * 2, 140.0 * 3, 28.0 * FZ * 2, 28.0 * FZ * 3];
+      pingAt(t, partials, [0.050, 0.038, 0.042, 0.030, 0.040, 0.028], [1.8, 1.3, 1.7, 1.2, 1.6, 1.1]);
+      var o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(61.33, t);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.050, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.90);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.92);
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 1.0;
+      var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(3000, t);
+      f.frequency.exponentialRampToValueAtTime(900, t + 0.4); f.Q.value = 0.8;
+      var g4 = ac.createGain();
+      g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.042, t + 0.02);
+      g4.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+      s.connect(f); f.connect(g4); g4.connect(master); s.start(t, Math.random() * 1.2, 0.52);
+      var fx = [196.0, 392.0, 588.0], fy = [140.0, 280.0, 420.0], fz = [28.0 * FZ, 56.0 * FZ, 84.0 * FZ];
+      for (var k = 1; k <= 6; k++) {
+        var te = t + k * 0.55;
+        var base = (k % 3 === 1) ? fx : ((k % 3 === 2) ? fy : fz);
+        var a = 0.038 * pow(0.66, k);
+        pingAt(te, base, [a, a * 0.6, a * 0.35], [0.70, 0.55, 0.45]);
+      }
+    }
+    function newPlate() {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8;
+      var f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(120, t + 0.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.10, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.2, 1.0);
+    }
+    return { setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, brush: brush, pressTone: pressTone, liftTone: liftTone, twangTone: twangTone, tapTone: tapTone, newPlate: newPlate };
+  })();
+
+  // ============================================================ layout & loop
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; H = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(20, Math.round(W * DPR)); chh = Math.max(20, Math.round(H * DPR));
+    canvas.width = cw; canvas.height = chh;
+    buildBg();
+    render();
+  }
+
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16, simMs = 0, renderMs = 0;
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    render();
+    var _t2 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) {
+      simMs += (_t1 - _t0 - simMs) * 0.08;
+      renderMs += (_t2 - _t1 - renderMs) * 0.08;
+    }
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+    Sound.tick(dt);
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ input
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  // nearest string (and its s) to a screen point, in units
+  function nearestString(ux, uy) {
+    var best = { i: 0, s: 0.5, d: 1e18 };
+    var P3 = [0, 0, 0];
+    for (var i = 0; i < 3; i++) {
+      for (var k = 0; k <= 120; k++) {
+        var s = k / 120;
+        stringW(i, s, P3);
+        var dx = projX(P3[0], P3[1], P3[2]) - ux, dy = projY(P3[0], P3[1], P3[2]) - uy;
+        var dd = dx * dx + dy * dy;
+        if (dd < best.d) { best.i = i; best.s = s; best.d = dd; }
+      }
+    }
+    return best;
+  }
+
+  function pointerDownAt(x, y) {
+    ptr.down = true; ptr.drag = false; ptr.moved = 0;
+    ptr.downX = x; ptr.downY = y; ptr.downT = simT;
+    handX = x; handY = y;
+    var nb = nearestString(x, y);
+    activePin = nb.i;
+    pins[nb.i].on = true; pins[nb.i].s = nb.s;
+    pull = 0;
+    hideHint();
+    Sound.pressTone();
+  }
+  function pointerMoveAt(x, y) {
+    if (!ptr.down) return;
+    var dx = x - handX, dy = y - handY;
+    ptr.moved += sqrt(dx * dx + dy * dy);
+    handX = x; handY = y;
+    if (ptr.moved > 10) ptr.drag = true;
+    if (ptr.drag && activePin >= 0) {
+      // the pinned node slides along the string toward the finger
+      var nb = nearestStringOn(activePin, x, y);
+      pins[activePin].s = nb.s;
+      // pull the string toward the finger: the finger's offset gives a signed pull
+      pull = clamp(nb.pull, -0.6, 0.6);
+      Sound.brush(min(1, sqrt(dx * dx + dy * dy) / 12));
+    }
+  }
+  function nearestStringOn(i, ux, uy) {
+    var P3 = [0, 0, 0], best = { s: pins[i].s, d: 1e18, pull: 0 };
+    var bestSide = 0;
+    for (var k = 0; k <= 140; k++) {
+      var s = k / 140;
+      stringW(i, s, P3);
+      var px = projX(P3[0], P3[1], P3[2]), py = projY(P3[0], P3[1], P3[2]);
+      var dx = px - ux, dy = py - uy;
+      var dd = dx * dx + dy * dy;
+      if (dd < best.d) { best.d = dd; best.s = s; }
+    }
+    // side of the finger relative to the string's tangent at that s
+    var s0 = best.s, eps = 0.01;
+    var A = [0, 0, 0], B = [0, 0, 0];
+    stringW(i, clamp(s0 - eps, 0, 1), A); stringW(i, clamp(s0 + eps, 0, 1), B);
+    var ax = projX(A[0], A[1], A[2]), ay = projY(A[0], A[1], A[2]);
+    var bx = projX(B[0], B[1], B[2]), by = projY(B[0], B[1], B[2]);
+    var tx = bx - ax, ty = by - ay;
+    var tl = sqrt(tx * tx + ty * ty) + 1e-6;
+    var ox = ux - projX(A[0], A[1], A[2]) - tx * 0.5, oy = uy - projY(A[0], A[1], A[2]) - ty * 0.5;
+    var crossV = (tx * oy - ty * ox) / tl;         // signed perpendicular distance in units
+    best.pull = clamp(crossV / 80.0, -0.6, 0.6);
+    return best;
+  }
+  function pointerUpAt() {
+    if (!ptr.down) return;
+    var wasTap = (ptr.moved < 12) && (simT - ptr.downT < 0.45);
+    ptr.down = false; ptr.drag = false;
+    if (activePin >= 0) pins[activePin].on = false;
+    if (wasTap) {
+      tapAt(handX, handY);
+    } else {
+      if (activePin >= 0 && abs(pull) > 0.02) {
+        rings.push({ i: activePin, s0: pins[activePin].s, amp: pull, t0: simT });
+        if (rings.length > 6) rings.shift();
+        Sound.twangTone(activePin);
+      } else {
+        Sound.liftTone();
+      }
+    }
+    pull = 0;
+  }
+
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  function tapAt(x, y) {
+    tapCount++;
+    flash = 0.8;
+    // the harmonic pulse: 2nd and 3rd harmonics of each string wake, with a sign from the tap's place
+    var sgn = (x < UW * 0.5) ? 1 : -1;
+    strikes.push({ t0: simT, a2: AMP2 * sgn, a3: AMP3 * sgn });
+    if (strikes.length > STRIKE_MAX) strikes.shift();
+    for (var i = 0; i < MOTES.length; i++) {
+      var p = MOTES[i];
+      var dx = p.x - x, dy = p.y - y;
+      var d = sqrt(dx * dx + dy * dy) + 1e-3;
+      if (d < 330) {
+        var f = (1 - d / 330);
+        var sp = (60 + 220 * hash2(i * 2.7 + 1.3, tapCount * 1.7)) * f;
+        p.vx += dx / d * sp; p.vy += dy / d * sp;
+      }
+    }
+    Sound.tapTone();
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    pointerDownAt(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    pointerMoveAt(p.x, p.y);
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1;
+    pointerUpAt();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("lostpointercapture", function () { if (ptr.down) { ptr.id = -1; pointerUpAt(); } });
+  window.addEventListener("pointerup", function () { if (ptr.down) { ptr.id = -1; pointerUpAt(); } });
+
+  // ============================================================ TENSION slider (string Z)
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  var stopIdx = STOP_DEF;
+  function stopLabel() { return "7·5·" + STOPS[stopIdx]; }
+  function syncAxis() {
+    if (!knob) return;
+    var f = stopIdx / (STOPS.length - 1);
+    knob.style.left = (f * 100).toFixed(1) + "%";
+    axisVal.textContent = stopLabel();
+    axis.setAttribute("aria-valuenow", String(stopIdx));
+  }
+  function setStop(i) {
+    i = clamp(Math.round(i), 0, STOPS.length - 1);
+    if (i === stopIdx) return;
+    stopIdx = i;
+    FZ = STOPS[stopIdx];
+    syncAxis();
+    buildBg();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = clamp((e.clientX - r.left) / r.width, 0, 1);
+    setStop(Math.round(f * (STOPS.length - 1)));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("lostpointercapture", function () { axisDrag = false; });
+  window.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = stopIdx;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 1;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 1;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = STOPS.length - 1;
+    else return;
+    e.preventDefault();
+    setStop(v);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPlate);
+  btnSave.addEventListener("click", saveImage);
+
+  function newPlate() {
+    stopIdx = STOP_DEF; FZ = STOPS[STOP_DEF];
+    for (var i = 0; i < 3; i++) { pins[i].s = 0.5; pins[i].charge = 0; pins[i].on = false; }
+    activePin = -1; pull = 0; rings.length = 0; strikes.length = 0;
+    ptr.down = false; ptr.drag = false; ptr.id = -1; ptr.moved = 0;
+    tapCount = 0; flash = 0; simT = 0; tau = 0; trace.length = 0;
+    syncAxis(); buildBg(); render();
+    Sound.newPlate();
+  }
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-knots-of-three-strings.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  window.addEventListener("resize", function () { layout(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe / state for checks
+  window.ChiS = {
+    state: function () {
+      var kp = knotW([0, 0, 0]);
+      return {
+        t: simT, tau: tau, fz: FZ, stopIdx: stopIdx, stopLabel: stopLabel(),
+        P: [kp[0], kp[1], kp[2]],
+        pins: pins.map(function (p) { return { s: p.s, charge: p.charge, on: p.on }; }),
+        activePin: activePin, pull: pull, dragging: ptr.drag, ptrDown: ptr.down,
+        rings: rings.length, ringAmp: rings.length ? rings[rings.length - 1].amp : 0,
+        taps: tapCount, strikes: strikes.length, bMax: bMax, bAmp2: bAmp2.slice(), bAmp3: bAmp3.slice(),
+        flash: flash, handX: handX, handY: handY,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        frameMs: frameMs, simMs: simMs, renderMs: renderMs, raf: !!raf,
+        moteCount: MOTES.length, cw: cw, ch: chh, DPR: DPR, W: W, H: H, trace: trace.length
+      };
+    },
+    // world position of a point of string i at s (live, including pins / rings / pulses)
+    stringPoint: function (i, s) { var o = [0, 0, 0]; stringW(i, s, o); return { x: o[0], y: o[1], z: o[2], d: disp(i, s) }; },
+    // the knot point for an arbitrary tau (unmodified base wave) — for checking the formula
+    knotAt: function (t) { return { x: baseX(t), y: baseY(t), z: baseZ(t) }; },
+    // screen (unit) position of a world point
+    screen: function (x, y, z) { return { x: projX(x, y, z), y: projY(x, y, z), d: projD(x, y, z) }; },
+    uMode: function (n, s) { return uMode(n, s); },
+    geom: function () { return { UW: UW, UH: UH, FOCAL: FOCAL, YOFF: YOFF, CAM: CAM, STOPS: STOPS, STOP_DEF: STOP_DEF, FX: FX, FY: FY, MODE: MODE, PHX: PHX, PHY: PHY, F0: F0, SIG_S: SIG_S }; },
+    mote: function (i) { var p = MOTES[i]; return p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, sp: sqrt(p.vx * p.vx + p.vy * p.vy) } : null; },
+    reset: newPlate,
+    save: saveImage,
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setStop: setStop,
+    getStop: function () { return stopIdx; },
+    press: function (x, y) { pointerDownAt(x, y); },
+    move: function (x, y) { pointerMoveAt(x, y); },
+    release: function () { pointerUpAt(); },
+    tap: function (x, y) { tapAt(x, y); }
+  };
+
+  // ============================================================ boot
+  makeMoteSprite();
+  initMotes();
+  syncAxis();
+  simT = 0; tau = 0;
+  layout();
+  start();
+})();
+</script>
+</body>
+</html>
