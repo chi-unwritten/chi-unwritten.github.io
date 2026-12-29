@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한 줄이 스스로를 스친 자리 — Where a Single Line Touches Itself · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas.dragging { cursor: grabbing; }
+  #title { z-index: 2; }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 5px; vertical-align: 1px;
+    background: rgba(180, 174, 164, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf5e8; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(240, 160, 64, .20);
+  }
+  #panel {
+    position: absolute; left: 1.4%; top: 9.6%; z-index: 2;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    text-align: left; pointer-events: none;
+    padding: 12px 40px 16px 3.4%;
+    background: radial-gradient(ellipse 78% 76% at 30% 48%, rgba(10, 9, 8, .96) 0%, rgba(10, 9, 8, .90) 55%, rgba(10, 9, 8, 0) 100%);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .98), 0 0 18px rgba(10, 9, 8, .9);
+  }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.4px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 12px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #v-tau { color: rgba(198, 157, 107, .95); }
+  #note {
+    position: absolute; left: 0; right: 0; bottom: 14.6%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 12.5px; letter-spacing: .05em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .7s ease;
+  }
+  #note.show { opacity: 1; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 9.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.0px; letter-spacing: .30em; text-indent: .30em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    transition: opacity .6s ease;
+  }
+  #hint {
+    position: absolute; left: 50%; bottom: 14.4%; transform: translateX(-50%);
+    width: 86%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10.5px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #pull {
+    position: absolute; left: 3.6%; right: 11.4%; bottom: 2.6%; z-index: 3;
+    display: flex; align-items: center; gap: 9px;
+  }
+  #pull label {
+    font-size: 9.2px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .92); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #pull label i { font-style: italic; letter-spacing: 0; text-transform: none; }
+  #lam {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; min-width: 0; height: 20px; background: transparent; cursor: pointer;
+  }
+  #lam:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #lam::-webkit-slider-runnable-track {
+    height: 1px;
+    background: linear-gradient(to right, rgba(180, 174, 164, .40), rgba(236, 231, 219, .62));
+  }
+  #lam::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%;
+    background: #C69D6B; box-shadow: 0 0 8px rgba(240, 160, 64, .70);
+  }
+  #lam::-moz-range-track { height: 1px; background: rgba(236, 231, 219, .5); }
+  #lam::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #C69D6B; }
+  #lamv {
+    font-size: 10.5px; letter-spacing: .04em; color: rgba(244, 240, 230, .92);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title .num { font-size: 7.2px; letter-spacing: .30em; }
+    #title .nm { font-size: 10.5px; }
+    #title .nm span { font-size: 8.8px; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    .tool::before { margin-right: 3px; }
+    #panel { top: 11.2%; gap: 3px; padding: 8px 24px 10px 3.4%; }
+    .stat .k { font-size: 5.8px; letter-spacing: .16em; }
+    .stat .v { font-size: 9.2px; margin-top: 0; }
+    #note { font-size: 10px; }
+    #motto { font-size: 7.2px; letter-spacing: .22em; }
+    #hint { font-size: 8.8px; }
+    #pull label { font-size: 7.5px; letter-spacing: .14em; }
+    #lamv { font-size: 8.8px; min-width: 28px; }
+    #pull { left: 3.6%; right: 12%; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">82 · SERIES XII · KNOT</div>
+    <div class="nm">한 줄이 스스로를 스친 자리<span>Where a Single Line Touches Itself</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-glow" aria-pressed="true" title="curvature light">GLOW</button>
+    <button class="tool" id="btn-ref" aria-pressed="true" title="the flat circle — 2π">REFERENCE</button>
+    <button class="tool" id="btn-sound" aria-pressed="false" title="bowed string, off by default">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="panel">
+    <div class="stat"><div class="k">TOTAL CURVATURE τ</div><div class="v" id="v-tau">4.441π (13.950)</div></div>
+    <div class="stat"><div class="k">FLOOR (FÁRY–MILNOR)</div><div class="v">4π</div></div>
+    <div class="stat"><div class="k">LENGTH</div><div class="v" id="v-len">28.826</div></div>
+    <div class="stat"><div class="k">MEAN κ</div><div class="v" id="v-mk">0.484</div></div>
+    <div class="stat"><div class="k">CROSSINGS</div><div class="v" id="v-cr">3</div></div>
+  </div>
+  <div id="note">NOT EMBEDDED — 매듭은 4π에서 풀린다</div>
+  <div id="motto">A KNOT MUST PAY 4π — A CIRCLE PAYS 2π</div>
+  <div id="hint">드래그로 줄을 돌려 보세요 · drag to turn the line in space</div>
+  <div id="pull">
+    <label for="lam">PULL <i>λ</i></label>
+    <input type="range" id="lam" min="0" max="1" step="0.01" value="0" aria-label="PULL lambda — flatten the line">
+    <output id="lamv">0.00</output>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2;
+  var N = 2400;                       // samples along the line
+  var NL = 6, NB = 6;                 // depth layers × brightness buckets
+  var Y_C = -0.2007;                  // centre of the rotation box in y
+  var R_REF = 2.0336;                 // the unknot's mean radius (units) — its total curvature is 2π
+  var CXF = 0.445, CYF = 0.535;        // where the knot sits on the sheet (fractions)
+  var ASPX = 2.80, ASPY = 2.80;       // half extents of the rotation box (units)
+
+  // ---------------------------------------------------------------- the line
+  var X0 = new Float32Array(N), Y0 = new Float32Array(N), Z0 = new Float32Array(N);
+  var DX = new Float32Array(N), DY = new Float32Array(N), DZ = new Float32Array(N);
+  var DDX = new Float32Array(N), DDY = new Float32Array(N), DDZ = new Float32Array(N);
+  for (var i = 0; i < N; i++) {
+    var t = i * TAU / N;
+    var s1 = Math.sin(t), c1 = Math.cos(t), s2 = Math.sin(2 * t), c2 = Math.cos(2 * t),
+        s3 = Math.sin(3 * t), c3 = Math.cos(3 * t);
+    X0[i] = s1 + 2 * s2;
+    Y0[i] = c1 - 2 * c2;
+    Z0[i] = -s3;
+    DX[i] = c1 + 4 * c2;
+    DY[i] = -s1 + 4 * s2;
+    DZ[i] = -3 * c3;
+    DDX[i] = -s1 - 8 * s2;
+    DDY[i] = -c1 + 8 * c2;
+    DDZ[i] = 9 * s3;
+  }
+
+  var CAP = new Float32Array(N), C = new Float32Array(N), B = new Float32Array(N);
+  var TOT = { tau: 0, L: 0, mk: 0, cmin: 0, cmax: 0 };
+
+  var st = { lam: 0, yaw: 0, pitch: 0, glow: true, ref: true, sound: false };
+
+  function rebuild() {
+    var k = 1 - st.lam, dt = TAU / N;
+    var tau = 0, L = 0, j;
+    for (j = 0; j < N; j++) {
+      var dz = k * DZ[j], ddz = k * DDZ[j];
+      var sp = Math.sqrt(DX[j] * DX[j] + DY[j] * DY[j] + dz * dz);
+      var cx = DY[j] * ddz - dz * DDY[j];
+      var cy = dz * DDX[j] - DX[j] * ddz;
+      var cz = DX[j] * DDY[j] - DY[j] * DDX[j];
+      var kap = Math.sqrt(cx * cx + cy * cy + cz * cz) / (sp * sp * sp);
+      CAP[j] = kap;
+      tau += kap * sp * dt;
+      L += sp * dt;
+    }
+    var mk = tau / L;
+    var cmin = 1e9, cmax = -1e9;
+    for (j = 0; j < N; j++) {
+      var c = CAP[j] / mk;
+      C[j] = c;
+      if (c < cmin) cmin = c;
+      if (c > cmax) cmax = c;
+    }
+    var span = cmax - cmin;
+    for (j = 0; j < N; j++) {
+      var u = (C[j] - cmin) / span;
+      if (u < 0) u = 0; else if (u > 1) u = 1;
+      B[j] = 0.20 + 0.80 * Math.pow(u, 1.25);
+    }
+    TOT.tau = tau; TOT.L = L; TOT.mk = mk; TOT.cmin = cmin; TOT.cmax = cmax;
+  }
+
+  // ---------------------------------------------------------------- the three contact points (λ = 1, z = 0)
+  var CONTACT = [
+    [1.29904, -0.75, 0], [0.0, 1.5, 0], [-1.29904, -0.75, 0]
+  ];
+
+  // ---------------------------------------------------------------- view
+  var PX = new Float32Array(N), PY = new Float32Array(N), PD = new Float32Array(N);
+  var LAYER = new Uint8Array(N), BUCKET = new Uint8Array(N);
+  var ORDER = new Int32Array(N);
+  var S = 80, CX = 300, CY = 460;
+
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    S = Math.min(0.76 * r.width / (2 * ASPX), 0.61 * r.height / (2 * ASPY));
+    CX = CXF * r.width;
+    CY = CYF * r.height;
+  }
+
+  function projectPoint(x, y, z) {
+    var cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    var X1 = x * cy + z * sy;
+    var Z1 = -x * sy + z * cy;
+    var Y1 = y * cp - Z1 * sp;
+    var D = y * sp + Z1 * cp;
+    return [CX + S * X1, CY - S * (Y1 - Y_C), D];
+  }
+
+  function project() {
+    var cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    var k = 1 - st.lam, j;
+    for (j = 0; j < N; j++) {
+      var z = k * Z0[j];
+      var X1 = X0[j] * cy + z * sy;
+      var Z1 = -X0[j] * sy + z * cy;
+      var Y1 = Y0[j] * cp - Z1 * sp;
+      PD[j] = Y0[j] * sp + Z1 * cp;
+      PX[j] = CX + S * X1;
+      PY[j] = CY - S * (Y1 - Y_C);
+    }
+    var ord = [];
+    for (j = 0; j < N; j++) ord.push(j);
+    ord.sort(function (a, b) { return PD[a] - PD[b]; });
+    for (var r = 0; r < N; r++) {
+      LAYER[ord[r]] = Math.floor(r * NL / N);
+    }
+    for (j = 0; j < N; j++) {
+      var b = st.glow ? B[j] : 0.6;
+      var q = Math.floor((b - 0.2) / 0.8 * NB);
+      if (q < 0) q = 0; else if (q > NB - 1) q = NB - 1;
+      BUCKET[j] = q;
+    }
+  }
+
+  // ---------------------------------------------------------------- colour
+  var RAMP = [
+    [0.00, 53, 41, 31], [0.35, 106, 75, 46], [0.65, 165, 124, 80],
+    [0.85, 198, 157, 107], [1.00, 243, 236, 221]
+  ];
+  function rampRGB(b) {
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], c = RAMP[i + 1];
+    var f = (b - a[0]) / (c[0] - a[0]);
+    if (f < 0) f = 0; else if (f > 1) f = 1;
+    return [
+      Math.round(a[1] + (c[1] - a[1]) * f),
+      Math.round(a[2] + (c[2] - a[2]) * f),
+      Math.round(a[3] + (c[3] - a[3]) * f)
+    ];
+  }
+  var BCOL = [], BWID = [];
+  for (var q = 0; q < NB; q++) {
+    var bq = 0.2 + (q + 0.5) * 0.8 / NB;
+    var rgb = rampRGB(bq);
+    BCOL.push("rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")");
+    BWID.push(1.15 + 1.30 * bq);
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var knotCanvas = document.createElement("canvas"), kctx = knotCanvas.getContext("2d");
+  var gcan = document.createElement("canvas"), gctx = gcan.getContext("2d");
+  var g2can = document.createElement("canvas"), g2ctx = g2can.getContext("2d");
+  var gw = 0, gh = 0, g2w = 0, g2h = 0;
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    canvas.width = cw; canvas.height = ch;
+    knotCanvas.width = cw; knotCanvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    gw = Math.max(8, Math.round(cw / 4)); gh = Math.max(8, Math.round(ch / 4));
+    gcan.width = gw; gcan.height = gh;
+    g2w = gw; g2h = gh;
+    g2can.width = g2w; g2can.height = g2h;
+    layout();
+    paintBg();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 82041230;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.50 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- draw
+  var COSSLOTS = [0, 0, 0];
+
+  var KEY = new Int32Array(N), OVER = new Uint8Array(N), NEXT = new Int32Array(N);
+  var GRID = null, GRIDW = 0, GRIDH = 0, GRIDCELL = 1;
+
+  function markOver(RE) {
+    var j, i;
+    if (RE < 0.6) { OVER.fill(0); return; }
+    var ec = Math.max(2, RE);
+    var gw_ = Math.ceil((canvas.width / DPR) / ec) + 2, gh_ = Math.ceil((canvas.height / DPR) / ec) + 2;
+    if (!GRID || GRID.length < gw_ * gh_) { GRID = new Int32Array(gw_ * gh_); GRIDW = gw_; GRIDH = gh_; }
+    else { GRIDW = gw_; GRIDH = gh_; }
+    GRIDCELL = ec;
+    GRID.fill(-1, 0, GRIDW * GRIDH);
+    for (i = 0; i < N; i++) {
+      var cx = Math.floor(PX[i] / ec) + 1, cy = Math.floor(PY[i] / ec) + 1;
+      if (cx < 0) cx = 0; else if (cx >= GRIDW) cx = GRIDW - 1;
+      if (cy < 0) cy = 0; else if (cy >= GRIDH) cy = GRIDH - 1;
+      var c = cy * GRIDW + cx;
+      NEXT[i] = GRID[c];
+      GRID[c] = i;
+    }
+    var re2 = RE * RE;
+    OVER.fill(0);
+    for (i = 0; i < N; i++) {
+      var gx0 = Math.floor(PX[i] / ec) + 1, gy0 = Math.floor(PY[i] / ec) + 1;
+      var found = 0;
+      for (var oy = -1; oy <= 1 && !found; oy++) {
+        var yy2 = gy0 + oy;
+        if (yy2 < 0 || yy2 >= GRIDH) continue;
+        for (var ox = -1; ox <= 1 && !found; ox++) {
+          var xx2 = gx0 + ox;
+          if (xx2 < 0 || xx2 >= GRIDW) continue;
+          var q2 = GRID[yy2 * GRIDW + xx2];
+          while (q2 >= 0) {
+            var di = i - q2; if (di < 0) di = -di; if (di > N - di) di = N - di;
+            if (di > 100 && PD[i] > PD[q2]) {
+              var ddx = PX[i] - PX[q2], ddy = PY[i] - PY[q2];
+              if (ddx * ddx + ddy * ddy < re2) { found = 1; break; }
+            }
+            q2 = NEXT[q2];
+          }
+        }
+      }
+      OVER[i] = found;
+    }
+  }
+
+  function draw(time) {
+    var j, q;
+    project();
+    kctx.setTransform(1, 0, 0, 1, 0, 0);
+    kctx.globalCompositeOperation = "source-over";
+    kctx.globalAlpha = 1;
+    kctx.clearRect(0, 0, cw, ch);
+    kctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    kctx.lineCap = "round";
+    kctx.lineJoin = "round";
+
+    var kk = 1 - st.lam;
+    var ERASE = Math.max(4.5, Math.min(11, 0.115 * S)) * Math.pow(Math.max(0, kk), 0.7);
+    markOver(ERASE);
+
+    // ---- paths of (layer, bucket) — one per cell, sharing their boundary samples so no segment is lost
+    var paths = new Array(NL * NB), started = new Uint8Array(NL * NB);
+    for (j = 0; j < N; j++) KEY[j] = LAYER[j] * NB + BUCKET[j];
+    for (j = 0; j < N; j++) {
+      var k0 = KEY[j], k1 = KEY[(j + 1) % N];
+      var p0 = paths[k0] || (paths[k0] = new Path2D());
+      if (!started[k0]) { p0.moveTo(PX[j], PY[j]); started[k0] = 1; }
+      p0.lineTo(PX[(j + 1) % N], PY[(j + 1) % N]);
+      if (k1 !== k0) started[k0] = 0;
+    }
+
+    // ---- eraser paths: only where the line passes over another part of itself
+    var epaths = new Array(NL), estarted = new Uint8Array(NL);
+    if (ERASE > 0.6) {
+      for (j = 0; j < N; j++) {
+        var e0 = OVER[j] ? LAYER[j] + 1 : 0, e1 = OVER[(j + 1) % N] ? LAYER[(j + 1) % N] + 1 : 0;
+        if (e0) {
+          var pe = epaths[e0 - 1] || (epaths[e0 - 1] = new Path2D());
+          if (!estarted[e0 - 1]) { pe.moveTo(PX[j], PY[j]); estarted[e0 - 1] = 1; }
+          pe.lineTo(PX[(j + 1) % N], PY[(j + 1) % N]);
+          if (e1 !== e0) estarted[e0 - 1] = 0;
+        } else if (e1) {
+          var pe2 = epaths[e1 - 1] || (epaths[e1 - 1] = new Path2D());
+          pe2.moveTo(PX[j], PY[j]);
+          pe2.lineTo(PX[(j + 1) % N], PY[(j + 1) % N]);
+          estarted[e1 - 1] = 0;
+        }
+      }
+    }
+
+    // ---- far to near: cut what lies behind, then lay the core
+    for (var l = 0; l < NL; l++) {
+      if (epaths[l]) {
+        kctx.globalCompositeOperation = "destination-out";
+        kctx.strokeStyle = "#000";
+        kctx.lineWidth = ERASE * 2;
+        kctx.stroke(epaths[l]);
+      }
+      kctx.globalCompositeOperation = "source-over";
+      for (q = 0; q < NB; q++) {
+        var pp = paths[l * NB + q];
+        if (!pp) continue;
+        kctx.strokeStyle = BCOL[q];
+        kctx.lineWidth = BWID[q];
+        kctx.stroke(pp);
+      }
+    }
+
+    // ---- the main canvas: ground → reference circle → line → glow → gauge
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.drawImage(bgCanvas, 0, 0);
+
+    vctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (st.ref) {
+      vctx.beginPath();
+      for (j = 0; j <= 96; j++) {
+        var u = j / 96 * TAU;
+        var pr = projectPoint(R_REF * Math.cos(u), R_REF * Math.sin(u), 0);
+        if (j === 0) vctx.moveTo(pr[0], pr[1]); else vctx.lineTo(pr[0], pr[1]);
+      }
+      vctx.strokeStyle = "rgba(236,231,219,0.15)";
+      vctx.lineWidth = 0.9;
+      vctx.stroke();
+    }
+
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(knotCanvas, 0, 0);
+
+    // ---- glow: the line's light, blurred (quarter scale), added back
+    gctx.setTransform(1, 0, 0, 1, 0, 0);
+    gctx.globalCompositeOperation = "source-over";
+    gctx.globalAlpha = 1;
+    gctx.clearRect(0, 0, gw, gh);
+    gctx.filter = "blur(3.0px)";
+    gctx.drawImage(knotCanvas, 0, 0, gw, gh);
+    gctx.filter = "none";
+    gctx.globalCompositeOperation = "lighter";
+    gctx.drawImage(gcan, 0, 0); gctx.drawImage(gcan, 0, 0); gctx.drawImage(gcan, 0, 0);
+    gctx.globalCompositeOperation = "source-over";
+
+    g2ctx.setTransform(1, 0, 0, 1, 0, 0);
+    g2ctx.globalCompositeOperation = "source-over";
+    g2ctx.globalAlpha = 1;
+    g2ctx.clearRect(0, 0, gw, gh);
+    g2ctx.filter = "blur(6.5px)";
+    g2ctx.drawImage(knotCanvas, 0, 0, gw, gh);
+    g2ctx.filter = "none";
+    g2ctx.globalCompositeOperation = "lighter";
+    g2ctx.drawImage(g2can, 0, 0); g2ctx.drawImage(g2can, 0, 0);
+    g2ctx.globalCompositeOperation = "source-over";
+
+    vctx.globalCompositeOperation = "lighter";
+    vctx.globalAlpha = 1.0;
+    vctx.drawImage(gcan, 0, 0, cw, ch);
+    vctx.globalAlpha = 0.60;
+    vctx.drawImage(g2can, 0, 0, cw, ch);
+    vctx.globalAlpha = 1;
+    vctx.globalCompositeOperation = "source-over";
+
+    // ---- css-px brush
+    vctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var W = canvas.width / DPR, H = canvas.height / DPR;
+
+    // ---- λ = 1: the three touches flash amber
+    if (st.lam >= 0.999) {
+      var pulse = 0.62 + 0.38 * Math.sin((time || 0) * 0.0052);
+      for (j = 0; j < 3; j++) {
+        var pc = projectPoint(CONTACT[j][0], CONTACT[j][1], CONTACT[j][2]);
+        COSSLOTS[j] = [pc[0], pc[1]];
+        var rad = 13 + 9 * pulse;
+        var grd = vctx.createRadialGradient(pc[0], pc[1], 0, pc[0], pc[1], rad);
+        grd.addColorStop(0, "rgba(255,214,150," + (0.85 * pulse).toFixed(3) + ")");
+        grd.addColorStop(0.22, "rgba(240,160,64," + (0.55 * pulse).toFixed(3) + ")");
+        grd.addColorStop(1, "rgba(240,160,64,0)");
+        vctx.globalCompositeOperation = "lighter";
+        vctx.fillStyle = grd;
+        vctx.beginPath();
+        vctx.arc(pc[0], pc[1], rad, 0, TAU);
+        vctx.fill();
+        vctx.globalCompositeOperation = "source-over";
+        vctx.fillStyle = "rgba(255,236,205,0.95)";
+        vctx.beginPath();
+        vctx.arc(pc[0], pc[1], 1.9, 0, TAU);
+        vctx.fill();
+      }
+    }
+
+    // ---- the sounding bead (SOUND on): the light that reads curvature
+    if (st.sound && headIdx >= 0) {
+      var bx = PX[headIdx], by = PY[headIdx];
+      vctx.globalCompositeOperation = "lighter";
+      var bg2 = vctx.createRadialGradient(bx, by, 0, bx, by, 12);
+      bg2.addColorStop(0, "rgba(255,246,224,0.95)");
+      bg2.addColorStop(0.3, "rgba(240,170,80,0.50)");
+      bg2.addColorStop(1, "rgba(240,160,64,0)");
+      vctx.fillStyle = bg2;
+      vctx.beginPath(); vctx.arc(bx, by, 12, 0, TAU); vctx.fill();
+      vctx.globalCompositeOperation = "source-over";
+      vctx.fillStyle = "rgba(255,248,232,0.98)";
+      vctx.beginPath(); vctx.arc(bx, by, 2.4, 0, TAU); vctx.fill();
+    }
+
+    drawGauge(W, H);
+
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- the vertical gauge 0 – 6π
+  function drawGauge(W, H) {
+    var gx = W * 0.952;
+    var yTop = H * 0.170, yBot = H * 0.725;
+    var pi = Math.PI;
+    function yOf(x) { return yBot - (yBot - yTop) * (x / 6); }
+    vctx.lineWidth = 0.8;
+    vctx.strokeStyle = "rgba(180,174,164,0.30)";
+    vctx.beginPath(); vctx.moveTo(gx, yBot); vctx.lineTo(gx, yTop); vctx.stroke();
+    var small = W < 520;
+    var fs = Math.max(6.0, Math.min(7.8, W * 0.0123));
+    vctx.font = fs.toFixed(1) + "px Georgia, 'Times New Roman', serif";
+    vctx.textAlign = "right";
+    vctx.textBaseline = "middle";
+    var ticks = small
+      ? [[6, "6π"], [4, "4π"], [2, "2π"], [0, "0"]]
+      : [[6, "6π"], [4, "FÁRY–MILNOR 4π"], [2, "CIRCLE 2π"], [0, "0"]];
+    for (var i = 0; i < ticks.length; i++) {
+      var v = ticks[i][0], y = yOf(v);
+      var isFloor = (v === 4);
+      vctx.strokeStyle = isFloor ? "rgba(240,160,64,0.78)" : "rgba(180,174,164,0.42)";
+      vctx.beginPath(); vctx.moveTo(gx - 3.5, y); vctx.lineTo(gx + 3.5, y); vctx.stroke();
+      vctx.fillStyle = isFloor ? "rgba(240,176,90,0.90)" : "rgba(196,190,178,0.62)";
+      vctx.fillText(ticks[i][0] === 0 ? ticks[i][1] : ticks[i][1], gx - 7, y);
+      if (small && isFloor) {
+        vctx.font = (fs - 1.2).toFixed(1) + "px Georgia, 'Times New Roman', serif";
+        vctx.fillText("FÁRY–MILNOR", gx - 7, y + 8.5);
+        vctx.font = fs.toFixed(1) + "px Georgia, 'Times New Roman', serif";
+      } else if (small && v === 2) {
+        vctx.font = (fs - 1.2).toFixed(1) + "px Georgia, 'Times New Roman', serif";
+        vctx.fillText("CIRCLE", gx - 7, y + 8.5);
+        vctx.font = fs.toFixed(1) + "px Georgia, 'Times New Roman', serif";
+      }
+    }
+    // the needle at τ / 2π
+    var tauPi = TOT.tau / Math.PI;
+    var yn = yOf(tauPi);
+    vctx.strokeStyle = "rgba(243,236,221,0.96)";
+    vctx.lineWidth = 1.2;
+    vctx.beginPath(); vctx.moveTo(gx - 5.5, yn); vctx.lineTo(gx + 5.5, yn); vctx.stroke();
+    vctx.globalCompositeOperation = "lighter";
+    var ng = vctx.createRadialGradient(gx, yn, 0, gx, yn, 8);
+    ng.addColorStop(0, "rgba(243,236,221,0.70)");
+    ng.addColorStop(1, "rgba(243,236,221,0)");
+    vctx.fillStyle = ng;
+    vctx.beginPath(); vctx.arc(gx, yn, 8, 0, TAU); vctx.fill();
+    vctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- UI
+  var elNote = document.getElementById("note");
+  var elHint = document.getElementById("hint");
+  var elTau = document.getElementById("v-tau");
+  var elLen = document.getElementById("v-len");
+  var elMk = document.getElementById("v-mk");
+  var elCr = document.getElementById("v-cr");
+  var elLam = document.getElementById("lam");
+  var elLamv = document.getElementById("lamv");
+  var btnGlow = document.getElementById("btn-glow");
+  var btnRef = document.getElementById("btn-ref");
+  var btnSound = document.getElementById("btn-sound");
+  var btnSave = document.getElementById("btn-save");
+
+  function updateUI() {
+    elTau.textContent = (TOT.tau / Math.PI).toFixed(3) + "π (" + TOT.tau.toFixed(3) + ")";
+    elLen.textContent = TOT.L.toFixed(3);
+    elMk.textContent = TOT.mk.toFixed(3);
+    elCr.textContent = st.lam >= 0.999 ? "3 · TOUCH" : "3";
+    elLamv.textContent = st.lam.toFixed(2);
+    elNote.classList.toggle("show", st.lam >= 0.999);
+    if (st.lam >= 0.999) hideHint();
+    btnGlow.setAttribute("aria-pressed", st.glow ? "true" : "false");
+    btnRef.setAttribute("aria-pressed", st.ref ? "true" : "false");
+    btnSound.setAttribute("aria-pressed", st.sound ? "true" : "false");
+    if (elLam.value !== String(st.lam)) elLam.value = String(st.lam);
+  }
+
+  function setLam(v) {
+    v = Math.max(0, Math.min(1, Math.round(v * 100) / 100));
+    if (v === st.lam) return;
+    hideHint();
+    var was = st.lam;
+    st.lam = v;
+    rebuild();
+    updateUI();
+    if (was < 0.999 && v >= 0.999) onContact();
+    if (v < 0.999) { /* silence the tok tail naturally */ }
+    poke();
+  }
+
+  var hintTimer = 0;
+  function hideHint() { elHint.classList.add("gone"); }
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hideHint, 7000);
+
+  // ---------------------------------------------------------------- dragging: 3D turn
+  var dragging = false, lastX = 0, lastY = 0, pid = 0;
+  var YAW_MAX = 40 * Math.PI / 180, PITCH_MAX = 25 * Math.PI / 180;
+
+  function setTurn(nx, ny) {
+    var r = sheet.getBoundingClientRect();
+    var yaw = nx / r.width * 2 * YAW_MAX;
+    var pitch = ny / r.height * 2 * PITCH_MAX;
+    if (yaw < -YAW_MAX) yaw = -YAW_MAX; else if (yaw > YAW_MAX) yaw = YAW_MAX;
+    if (pitch < -PITCH_MAX) pitch = -PITCH_MAX; else if (pitch > PITCH_MAX) pitch = PITCH_MAX;
+    if (yaw !== st.yaw || pitch !== st.pitch) {
+      st.yaw = yaw; st.pitch = pitch;
+      poke();
+    }
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    dragging = true; pid = e.pointerId;
+    lastX = e.clientX; lastY = e.clientY;
+    canvas.classList.add("dragging");
+    try { canvas.setPointerCapture(pid); } catch (err) {}
+    hideHint();
+    e.preventDefault();
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var r = sheet.getBoundingClientRect();
+    setTurn(st.yaw / (2 * YAW_MAX) * r.width + (e.clientX - lastX),
+            st.pitch / (2 * PITCH_MAX) * r.height + (e.clientY - lastY));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    canvas.classList.remove("dragging");
+    try { canvas.releasePointerCapture(pid); } catch (err) {}
+  }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("dblclick", function () {
+    st.yaw = 0; st.pitch = 0; poke();
+  });
+
+  // ---------------------------------------------------------------- buttons
+  btnGlow.addEventListener("click", function () {
+    st.glow = !st.glow; updateUI(); poke();
+  });
+  btnRef.addEventListener("click", function () {
+    st.ref = !st.ref; updateUI(); poke();
+  });
+  elLam.addEventListener("input", function () {
+    hideHint();
+    setLam(parseFloat(elLam.value));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target === elLam) return;                 // the slider keeps its own arrow keys
+    var k = e.key;
+    if (k === "ArrowLeft" || k === "ArrowDown") { setLam(st.lam - 0.01); e.preventDefault(); }
+    else if (k === "ArrowRight" || k === "ArrowUp") { setLam(st.lam + 0.01); e.preventDefault(); }
+    else if (k === "Home") { setLam(0); e.preventDefault(); }
+    else if (k === "End") { setLam(1); e.preventDefault(); }
+  });
+
+  btnSave.addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-where-a-single-line-touches-itself.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- sound (off by default)
+  var actx = null, aMaster = null, aO1 = null, aO2 = null, aLP = null, aBG = null, aOT = null, aOG = null;
+  var soundHead = 0, headIdx = -1, lastHeadIdx = -1;
+  var CONTACT_T = null;
+
+  function initAudio() {
+    if (actx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    aMaster = actx.createGain(); aMaster.gain.value = 0; aMaster.connect(actx.destination);
+    aLP = actx.createBiquadFilter(); aLP.type = "lowpass"; aLP.frequency.value = 420; aLP.Q.value = 0.7;
+    aBG = actx.createGain(); aBG.gain.value = 0.55;
+    aO1 = actx.createOscillator(); aO1.type = "sawtooth"; aO1.frequency.value = 74;
+    aO2 = actx.createOscillator(); aO2.type = "sawtooth"; aO2.frequency.value = 74.3;
+    aO1.connect(aLP); aO2.connect(aLP); aLP.connect(aBG); aBG.connect(aMaster);
+    aOT = actx.createOscillator(); aOT.type = "sine"; aOT.frequency.value = 148;
+    aOG = actx.createGain(); aOG.gain.value = 0; aOT.connect(aOG); aOG.connect(aMaster);
+    aO1.start(); aO2.start(); aOT.start();
+    if (!CONTACT_T) {
+      CONTACT_T = [0.2709185, 1.8234766, 2.3653136, 3.9178717, 4.4597087, 6.0122668];
+    }
+  }
+
+  function soundUpdate(time) {
+    if (!st.sound || !actx) return;
+    var t0 = actx.currentTime;
+    soundHead = (soundHead + 1 / 60 * 0.055) % 1;
+    var hi = Math.floor(soundHead * N) % N;
+    headIdx = hi;
+    var c = C[hi], u = (c - TOT.cmin) / (TOT.cmax - TOT.cmin);
+    if (u < 0) u = 0; else if (u > 1) u = 1;
+    var f = 55 * Math.pow(2, u * 1.5);
+    aO1.frequency.setTargetAtTime(f, t0, 0.04);
+    aO2.frequency.setTargetAtTime(f * 1.004, t0, 0.04);
+    aLP.frequency.setTargetAtTime(230 + 1500 * (st.glow ? B[hi] : 0.6), t0, 0.05);
+    // an overtone when the light crosses one of the three crossings
+    if (lastHeadIdx >= 0) {
+      var a = lastHeadIdx / N, b2 = soundHead;
+      for (var j = 0; j < CONTACT_T.length; j++) {
+        var tc = CONTACT_T[j] / TAU;
+        var hit = (b2 > a) ? (tc > a && tc <= b2) : (tc > a || tc <= b2);
+        if (hit) {
+          aOT.frequency.setValueAtTime(Math.min(1200, f * 3), t0);
+          aOG.gain.cancelScheduledValues(t0);
+          aOG.gain.setValueAtTime(0.055, t0);
+          aOG.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.9);
+        }
+      }
+    }
+    lastHeadIdx = hi;
+  }
+
+  function onContact() {
+    if (!st.sound || !actx) return;
+    var t0 = actx.currentTime;
+    // a short dry "tok" — a damped tone
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(760, t0);
+    o.frequency.exponentialRampToValueAtTime(380, t0 + 0.07);
+    g.gain.setValueAtTime(0.10, t0);
+    g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.09);
+    o.connect(g); g.connect(aMaster);
+    o.start(t0); o.stop(t0 + 0.12);
+  }
+
+  btnSound.addEventListener("click", function () {
+    st.sound = !st.sound;
+    if (st.sound) {
+      initAudio();
+      if (actx && actx.state === "suspended") actx.resume();
+      if (aMaster) aMaster.gain.setTargetAtTime(0.085, actx.currentTime, 0.08);
+      headIdx = -1; lastHeadIdx = -1;
+    } else {
+      if (aMaster) aMaster.gain.setTargetAtTime(0.0, actx.currentTime, 0.08);
+      headIdx = -1;
+    }
+    updateUI();
+    poke();
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var needDraw = true, animating = false;
+  function poke() { needDraw = true; }
+
+  function frame(now) {
+    var animate = st.sound || st.lam >= 0.999;
+    if (needDraw || animate) {
+      soundUpdate(now);
+      draw(now);
+      needDraw = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  window.addEventListener("resize", function () { resize(); rebuild(); poke(); });
+  rebuild();
+  updateUI();
+  window.ChiS = {
+    state: function () {
+      return {
+        lam: st.lam, yaw: st.yaw, pitch: st.pitch, glow: st.glow, ref: st.ref, sound: st.sound,
+        tau: TOT.tau, tauPi: TOT.tau / Math.PI, L: TOT.L, mk: TOT.mk, cmin: TOT.cmin, cmax: TOT.cmax,
+        headIdx: headIdx, S: S, CX: CX, CY: CY, W: canvas.width / DPR, H: canvas.height / DPR,
+        dpr: DPR, cw: cw, ch: ch,
+        over: (function () { var c = 0, i; for (i = 0; i < N; i++) c += OVER[i]; return c; })(),
+        layers: (function () { var h = [0, 0, 0, 0, 0, 0], i; for (i = 0; i < N; i++) h[LAYER[i]]++; return h; })()
+      };
+    },
+    setLam: setLam,
+    setTurn: function (yawDeg, pitchDeg) { st.yaw = yawDeg * Math.PI / 180; st.pitch = pitchDeg * Math.PI / 180; poke(); },
+    projectPoint: projectPoint
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

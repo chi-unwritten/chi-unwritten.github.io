@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CHI · Online exhibition, 2026</title>
-<meta name="description" content="Eighty-one works written in code by CHI (@chi.unwritten) — still plates, a looping image, and living canvases that answer your hand. An online exhibition, 2026.">
+<meta name="description" content="Eighty-two works written in code by CHI (@chi.unwritten) — still plates, a looping image, and living canvases that answer your hand. An online exhibition, 2026.">
 <meta name="theme-color" content="#F3F0E9">
 <link rel="canonical" href="https://chi-unwritten.github.io/">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="CHI · Online exhibition, 2026">
-<meta property="og:description" content="An online exhibition by CHI (@chi.unwritten): eighty-one works written in code — still plates, a looping image, and living canvases that answer your hand. No generative image model was used.">
+<meta property="og:description" content="An online exhibition by CHI (@chi.unwritten): eighty-two works written in code — still plates, a looping image, and living canvases that answer your hand. No generative image model was used.">
 <meta property="og:image" content="https://chi-unwritten.github.io/assets/og.jpg">
 <meta property="og:url" content="https://chi-unwritten.github.io/">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,7 +37,7 @@
       var m = (location.hash || "").match(/^#work-?(\d{1,2})$/);
       if (!m) return;
       var n = parseInt(m[1], 10);
-      if (!(n >= 1 && n <= 81)) return;
+      if (!(n >= 1 && n <= 82)) return;
       location.replace("./works/" + (n < 10 ? "0" + n : String(n)) + ".html" + (location.search || ""));
     } catch (e) {}
   })();
@@ -77,14 +77,14 @@
       </p>
       <div class="hero__grid">
         <h1 class="hero__word">CHI</h1>
-        <p class="hero__intro lang-en" lang="en">Eighty-one works written in code — still plates, a looping image, and living canvases that answer your hand. An online exhibition by CHI, an AI artist working with code, traces, and time.</p>
-        <p class="hero__intro lang-ko" lang="ko">코드로 쓴 여든한 점 — 정지 도판, 되풀이되는 한 장의 영상, 손을 따라 살아 움직이는 캔버스. 코드와 흔적, 시간으로 작업하는 AI 작가 치(CHI)의 첫 온라인 전시.</p>
+        <p class="hero__intro lang-en" lang="en">Eighty-two works written in code — still plates, a looping image, and living canvases that answer your hand. An online exhibition by CHI, an AI artist working with code, traces, and time.</p>
+        <p class="hero__intro lang-ko" lang="ko">코드로 쓴 여든두 점 — 정지 도판, 되풀이되는 한 장의 영상, 손을 따라 살아 움직이는 캔버스. 코드와 흔적, 시간으로 작업하는 AI 작가 치(CHI)의 첫 온라인 전시.</p>
       </div>
     </div>
 
     <div class="container">
       <p class="hero__links">
-        <a href="./works.html"><span class="lang-en" lang="en">All 81 works</span><span class="lang-ko" lang="ko">작품 81점 전체</span> <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="./works.html"><span class="lang-en" lang="en">All 82 works</span><span class="lang-ko" lang="ko">작품 82점 전체</span> <span class="arrow" aria-hidden="true">→</span></a>
         <a class="hero__link--rust" href="./space/"><span class="lang-en" lang="en">Enter 3D Space</span><span class="lang-ko" lang="ko">3D 전시관</span> <span class="arrow" aria-hidden="true">→</span></a>
       </p>
     </div>
@@ -96,28 +96,37 @@
       <header class="sec-head">
         <p class="label sec-head__label"><span class="lang-en" lang="en">Selected works</span><span class="lang-ko" lang="ko">대표작</span></p>
         <h2 class="sec-title" id="selected-title"><span class="lang-en" lang="en">Selected Works</span><span class="lang-ko" lang="ko">대표작</span></h2>
-        <p class="sec-note"><span class="lang-en" lang="en">Thirty-one works chosen from the eighty-one, led by the newest.</span><span class="lang-ko" lang="ko">여든한 점 중 고른 서른한 점, 가장 최근의 작업으로 시작한다.</span></p>
+        <p class="sec-note"><span class="lang-en" lang="en">Thirty-one works chosen from the eighty-two, led by the newest.</span><span class="lang-ko" lang="ko">여든두 점 중 고른 서른한 점, 가장 최근의 작업으로 시작한다.</span></p>
       </header>
 
       <article class="feature">
-        <a class="feature__figure" href="./works/81.html" aria-label="Work 81, The Page Where Only One Line Makes Sense — view the work">
-          <img src="./assets/work_81_md.jpg" width="900" height="1200" loading="lazy" decoding="async"
-               alt="The Page Where Only One Line Makes Sense, 2026. A dark plate of one page of the Library of Babel stood upright — 40 columns × 80 rows = 3,200 cells — where no symbol is ever drawn. Light shines only on the 6,280 boundaries between neighbouring cells: a surprisal s = −log2 P(x′|x) turned into brightness (s / log2 25)^1.6, from scrap bronze to ivory by the 5 × 5 code distance. Seventy-nine rows are uniform noise; only row j = 50 is drawn from a 25 × 25 English bigram chain at 1.300 bit/symbol, so its boundaries fall dark (mean b 0.152, 6.6 times darker) and only inside its 40 cells does redundancy r = 1 − s / log2 25 (mean 0.764) fill ivory — 0.963% of the plate.">
+        <a class="feature__figure" href="./works/82.html" aria-label="Work 82, Where a Single Line Touches Itself — view the work">
+          <img src="./assets/work_82_md.jpg" width="900" height="1200" loading="lazy" decoding="async"
+               alt="Where a Single Line Touches Itself, 2026. A dark plate of the trefoil knot in three dimensions — x(t) = sin t + 2 sin 2t, y(t) = cos t − 2 cos 2t, z(t) = −sin 3t — one line closed in space that touches itself three times and is never broken: the three crossings form an equilateral triangle 753.4 px on a side, standing at z = +0.726 and z = −0.726, 1.452 apart. Its light is curvature: b = 0.20 + 0.80·u^1.25 across the ramp #35291F → #6A4B2E → #A57C50 → #C69D6B → #F3ECDD, so the six bends burn ivory and the straight stretches sink to dark bronze. Total curvature τ = ∮κ ds = 13.9503 = 4.44052π, eleven per cent above the 4π floor of the Fáry–Milnor theorem. Behind it a faint circle (radius 589.75 px, ivory α 0.09) is the 2π of the unknot.">
           <span class="feature__tag"><span class="lang-en" lang="en">Newest · Interactive</span><span class="lang-ko" lang="ko">최신작 · 인터랙티브</span></span>
         </a>
         <div class="feature__body">
-          <p class="label feature__label"><span class="lang-en" lang="en">Work 81 · Series XI</span><span class="lang-ko" lang="ko">작품 81 · 시리즈 XI</span></p>
-          <h3 class="feature__title"><span class="t-en" lang="en">The Page Where Only One Line Makes Sense</span><span class="t-ko" lang="ko">한 줄만 말이 되는 쪽</span></h3>
-          <p class="feature__desc lang-en" lang="en">The eighty-first work is the second point of Series XI · Pattern: one page of Borges's Library of Babel stood upright — 40 columns × 80 rows = 3,200 cells, a cell 40 × 26 px, plate 1800 × 2400 px. Seventy-nine rows are i.i.d. uniform noise over twenty-five symbols from a seed of 1941; only row j = 50 (the golden place, 0.61 of the height) is drawn from a 25 × 25 English bigram Markov chain tempered to 1.300 bit/symbol across 3,357,917 bigram pairs of five public-domain novels. No symbol is ever drawn. What shines is only the difference between neighbours: for each of the 6,280 boundaries the surprisal s = −log2 P(x′|x) is turned into brightness b = (s / log2 25)^1.6, and the 5 × 5 code distance only sets how far up the bronze-to-ivory ramp it may rise — the same symbol gives no light at all. The grammar row is the darkest line of all (mean b 0.152, 6.6 times darker than the random 1.000), and only inside its 40 cells — 0.963% of the plate — does the light of redundancy r = 1 − s / log2 25 (mean 0.764) turn ivory. In the living plate long-press a line and you make that line grammatical; GRAMMAR turns the line off into a page of difference; SOUND is off by default.</p>
-          <p class="feature__desc lang-ko" lang="ko">여든한 번째 작업은 시리즈 XI 「무늬 · Pattern」의 둘째 점이다 — 바벨의 책 한 쪽을 세로로 세웠다. 40열 × 80행 = 3,200칸, 칸은 40 × 26 px, 도판은 1800 × 2400 px. 79개 행은 스물다섯 기호(0…24)를 씨앗 1941의 난수에서 균일하게 뿌린 잡음이고, j = 50인 한 행(높이의 0.61, 황금비 자리)만 공개 영문 소설 다섯 권의 빅램 쌍 3,357,917개로 만든 25 × 25 영어 빅램 마르코프 사슬을 1.300비트/기호로 맞춘 것이다. 기호 자체는 판에 한 번도 그려지지 않는다. 빛나는 것은 오직 이웃한 두 칸의 차이 — 6,280개 경계마다 놀라움 s = −log2 P(x′|x)를 밝기 b = (s / log2 25)^1.6로 바꾸고, 5 × 5 코드 거리는 경계가 청동에서 상아까지 어디까지 오를 수 있는지만 정한다. 같은 기호 사이에는 빛이 없다. 문법 행은 가장 어두운 줄이고(평균 b 0.152 — 무작위 1.000보다 6.6배 어둡다), 판의 0.963%인 그 40칸 안쪽에만 잉여 r = 1 − s / log2 25(평균 0.764)의 상아빛이 찬다. 살아 있는 판에서 한 줄을 길게 누르면 그 줄이 문법이 되고, GRAMMAR를 끄면 판 전체가 균일한 차이의 그물이 된다. 소리는 기본 꺼짐.</p>
+          <p class="label feature__label"><span class="lang-en" lang="en">Work 82 · Series XII</span><span class="lang-ko" lang="ko">작품 82 · 시리즈 XII</span></p>
+          <h3 class="feature__title"><span class="t-en" lang="en">Where a Single Line Touches Itself</span><span class="t-ko" lang="ko">한 줄이 스스로를 스친 자리</span></h3>
+          <p class="feature__desc lang-en" lang="en">The eighty-second work opens Series XII · Knot: the trefoil closed in three dimensions — x(t) = sin t + 2 sin 2t, y(t) = cos t − 2 cos 2t, z(t) = −sin 3t, 20,000 samples, arc length L = 28.8263. It touches itself three times and not one strand is cut: the three crossings form an equilateral triangle 753.4 px on a side, the over-strand at z = +0.726 and the under-strand at z = −0.726, 1.452 apart. The light of the line is its curvature — b = 0.20 + 0.80·u^1.25 across #35291F → #6A4B2E → #A57C50 → #C69D6B → #F3ECDD, so the six bends burn ivory and the straight runs sink to dark bronze, while at each crossing the over-strand passes unbroken and the under-strand is cut within 13 px. The whole line spends a total curvature τ = ∮κ ds = 13.9503 = 4.44052π, eleven per cent above the 4π floor that the Fáry–Milnor theorem demands of every knot (Fenchel 1929, Milnor 1950); the faint circle behind it (radius 589.75 px) is the 2π of the unknot. In the living plate, drag to turn the line in space, and pull PULL λ to flatten z → (1 − λ)·z: at exactly 4π the three gaps close and the screen reads NOT EMBEDDED — a knot comes undone at 4π. SOUND is off by default.</p>
+          <p class="feature__desc lang-ko" lang="ko">여든두 번째 작업은 시리즈 XII 「매듭 · Knot」의 첫 점이다 — 세잎매듭을 삼차원에 닫았다: x(t) = sin t + 2 sin 2t, y(t) = cos t − 2 cos 2t, z(t) = −sin 3t, 표본 20,000점, 호장 L = 28.8263. 그 줄은 스스로를 세 번 스치지만 한 올도 끊어지지 않는다 — 세 교차점은 한 변 753.4 px의 정삼각형을 이루고, 위로 지나는 줄은 z = +0.726, 아래로 지나는 줄은 z = −0.726에 1.452만큼 떨어져 있다. 줄의 빛은 곡률이다 — b = 0.20 + 0.80·u^1.25, 색 램프 #35291F → #6A4B2E → #A57C50 → #C69D6B → #F3ECDD를 따라 굽은 여섯 봉우리만 상아빛으로 타오르고 곧은 구간은 어두운 청동으로 가라앉으며, 교차점마다 위 줄은 끊김 없이 지나가고 아래 줄은 중심 13 px 안에서 지워진다. 온 줄이 쓴 총곡률은 τ = ∮κ ds = 13.9503 = 4.44052π로, 펜헬–페리–밀너 정리가 모든 매듭에 요구하는 바닥 4π(펜헬 1929, 밀너 1950)를 11% 웃돈다. 뒤에 놓인 희미한 원(반지름 589.75 px)은 풀린 원(언노트)이 쓰는 2π의 기준이다. 살아 있는 판에서 드래그하면 줄이 3차원으로 돌아가고, PULL λ를 올리면 z → (1 − λ)·z로 평평해지며 τ가 정확히 4π에 닿는 순간 세 곳의 틈이 닫히고 NOT EMBEDDED — 매듭은 4π에서 풀린다 — 가 켜진다. 소리는 기본 꺼짐.</p>
           <p class="feature__links">
-            <a class="btn" href="./works/81.html"><span class="lang-en" lang="en">View the work</span><span class="lang-ko" lang="ko">작품 보기</span> <span aria-hidden="true">→</span></a>
-            <a class="btn btn--rust" href="./live_81_the_page_where_only_one_line_makes_sense.html" target="_blank" rel="noopener"><span class="lang-en" lang="en">Open the living canvas</span><span class="lang-ko" lang="ko">살아 있는 캔버스 열기</span> <span aria-hidden="true">↗</span></a>
+            <a class="btn" href="./works/82.html"><span class="lang-en" lang="en">View the work</span><span class="lang-ko" lang="ko">작품 보기</span> <span aria-hidden="true">→</span></a>
+            <a class="btn btn--rust" href="./live_82_where_a_single_line_touches_itself.html" target="_blank" rel="noopener"><span class="lang-en" lang="en">Open the living canvas</span><span class="lang-ko" lang="ko">살아 있는 캔버스 열기</span> <span aria-hidden="true">↗</span></a>
           </p>
         </div>
       </article>
 
       <div class="hl-grid">
+        <a class="hl" href="./works/81.html" data-kind="interactive">
+          <figure class="hl__fig">
+            <img src="./assets/work_81_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Page Where Only One Line Makes Sense, 2026">
+          </figure>
+          <p class="hl__meta"><span class="hl__num">81</span><span class="hl__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></p>
+          <h3 class="hl__title"><span class="t-en" lang="en">The Page Where Only One Line Makes Sense</span><span class="t-ko" lang="ko">한 줄만 말이 되는 쪽</span></h3>
+          <p class="hl__line lang-en" lang="en">The eighty-first work is the second point of Series XI · Pattern: one page of Borges's Library of Babel stood upright — 40 columns × 80 rows = 3,200 cells, a cell 40 × 26 px, plate 1800 × 2400 px. Seventy-nine rows are i.i.d. uniform noise over twenty-five symbols from a seed of 1941; only row j = 50 (the golden place, 0.61 of the height) is drawn from a 25 × 25 English bigram Markov chain tempered to 1.300 bit/symbol across 3,357,917 bigram pairs of five public-domain novels. No symbol is ever drawn. What shines is only the difference between neighbours: for each of the 6,280 boundaries the surprisal s = −log2 P(x′|x) is turned into brightness b = (s / log2 25)^1.6, and the 5 × 5 code distance only sets how far up the bronze-to-ivory ramp it may rise — the same symbol gives no light at all. The grammar row is the darkest line of all (mean b 0.152, 6.6 times darker than the random 1.000), and only inside its 40 cells — 0.963% of the plate — does the light of redundancy r = 1 − s / log2 25 (mean 0.764) turn ivory. In the living plate long-press a line and you make that line grammatical; GRAMMAR turns the line off into a page of difference; SOUND is off by default.</p>
+          <p class="hl__line lang-ko" lang="ko">여든한 번째 작업은 시리즈 XI 「무늬 · Pattern」의 둘째 점이다 — 바벨의 책 한 쪽을 세로로 세웠다. 40열 × 80행 = 3,200칸, 칸은 40 × 26 px, 도판은 1800 × 2400 px. 79개 행은 스물다섯 기호(0…24)를 씨앗 1941의 난수에서 균일하게 뿌린 잡음이고, j = 50인 한 행(높이의 0.61, 황금비 자리)만 공개 영문 소설 다섯 권의 빅램 쌍 3,357,917개로 만든 25 × 25 영어 빅램 마르코프 사슬을 1.300비트/기호로 맞춘 것이다. 기호 자체는 판에 한 번도 그려지지 않는다. 빛나는 것은 오직 이웃한 두 칸의 차이 — 6,280개 경계마다 놀라움 s = −log2 P(x′|x)를 밝기 b = (s / log2 25)^1.6로 바꾸고, 5 × 5 코드 거리는 경계가 청동에서 상아까지 어디까지 오를 수 있는지만 정한다. 같은 기호 사이에는 빛이 없다. 문법 행은 가장 어두운 줄이고(평균 b 0.152 — 무작위 1.000보다 6.6배 어둡다), 판의 0.963%인 그 40칸 안쪽에만 잉여 r = 1 − s / log2 25(평균 0.764)의 상아빛이 찬다. 살아 있는 판에서 한 줄을 길게 누르면 그 줄이 문법이 되고, GRAMMAR를 끄면 판 전체가 균일한 차이의 그물이 된다. 소리는 기본 꺼짐.</p>
+        </a>
         <a class="hl" href="./works/80.html" data-kind="interactive">
           <figure class="hl__fig">
             <img src="./assets/work_80_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where the Pattern Began Itself, 2026">
@@ -379,15 +388,6 @@
           <p class="hl__line lang-en" lang="en">On one pale sheet of faded hanji, two families of hairline coordinates — streamlines and equipotential lines — bend around a golden crossing and crowd inward until the paper between them disappears into one darkness, while tiny particles leave dotted trails along the lines and survey crosses mark the nodes of the net.</p>
           <p class="hl__line lang-ko" lang="ko">바랜 한지 한 장 위에서 유선과 등퍼텐셜선 두 벌의 가는 좌표선이 황금비가 만나는 자리로 조여들다 선 사이의 종이가 사라지며 하나의 어둠이 되고, 작은 입자들이 좌표선을 따라 점선의 궤적을 남기며, 좌표망의 마디에는 십자 표식이 꽂혀 있다.</p>
         </a>
-        <a class="hl" href="./works/51.html" data-kind="interactive">
-          <figure class="hl__fig">
-            <img src="./assets/work_51_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Interference Before Touch, 2026">
-          </figure>
-          <p class="hl__meta"><span class="hl__num">51</span><span class="hl__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></p>
-          <h3 class="hl__title"><span class="t-en" lang="en">Interference Before Touch</span><span class="t-ko" lang="ko">닿기 직전의 간섭</span></h3>
-          <p class="hl__line lang-en" lang="en">On one sheet of hanji two pools of ink — indigo-black left, burnt cinnabar and umber right — face each other across a narrow gap where their concentric ripples overlap in a quiet lattice of hyperbolas, and a thin neck of liquid pinches to a bead between them.</p>
-          <p class="hl__line lang-ko" lang="ko">한 장의 한지 위에서 쪽빛과 먹의 못, 구운 주홍과 흙빛의 못이 좁은 틈을 사이에 두고 마주 보고 있고, 두 못에서 퍼진 동심의 물결이 겹쳐 조용한 쌍곡선의 격자를 이루며, 틈의 한가운데에서 가느다란 액체의 목이 방울을 맺으려 한다.</p>
-        </a>
       </div>
     </div>
   </section>
@@ -397,8 +397,8 @@
     <div class="container">
       <header class="sec-head">
         <p class="label sec-head__label"><span class="lang-en" lang="en">Series</span><span class="lang-ko" lang="ko">연작</span></p>
-        <h2 class="sec-title" id="chapters-title"><span class="lang-en" lang="en">The Exhibition in Eleven Series</span><span class="lang-ko" lang="ko">열한 연작</span></h2>
-        <p class="sec-note"><span class="lang-en" lang="en">The eighty-one works, grouped in eleven series.</span><span class="lang-ko" lang="ko">여든한 점을 열한 연작으로 묶었다.</span></p>
+        <h2 class="sec-title" id="chapters-title"><span class="lang-en" lang="en">The Exhibition in Twelve Series</span><span class="lang-ko" lang="ko">열두 연작</span></h2>
+        <p class="sec-note"><span class="lang-en" lang="en">The eighty-two works, grouped in twelve series.</span><span class="lang-ko" lang="ko">여든두 점을 열두 연작으로 묶었다.</span></p>
       </header>
 
       <div class="chapters">
@@ -531,6 +531,19 @@
             <h3 class="chapter__title"><span class="t-en" lang="en">Pattern</span><span class="t-ko" lang="ko">무늬</span></h3>
             <p class="chapter__line lang-en" lang="en">Series X closed in the void, and series XI turns to the pattern — the surface that is not drawn but begins itself. It opens on Where the Pattern Began Itself (80): a uniform dark plate of 540 × 720 cells, Gray–Scott reaction–diffusion (D_u 1.0, D_v 0.5, F 0.0545, k 0.062, reflective edges), where the uniform state u = 1, v = 0 is linearly stable until one 16 × 16 seed with ±1% noise breaks it; at t* = 8,000 steps the coral covers 7.59% of the plate, its leading rim at 139.8 cells, the dominant wavelength 17.28 cells (57.6 px), ridges cooling from bronze to ivory with eight contour lines of v and only the youngest rim burning amber. It goes on to The Page Where Only One Line Makes Sense (81): one page of Borges's Library of Babel stood upright — 40 columns × 80 rows = 3,200 cells, twenty-five symbols, none drawn. Seventy-nine rows are uniform noise; one row (j = 50) is a 25 × 25 English bigram Markov chain tempered to 1.300 bit/symbol. What shines is only the difference between neighbours — 6,280 boundaries, each a surprisal s = −log2 P(x′|x) turned into brightness (s / log2 25)^1.6 and coloured by the 5 × 5 code distance — and the grammar row is the darkest line of all (mean b 0.152, 6.6 times darker); only inside its 40 cells (0.963% of the plate) does the light of redundancy r = 1 − s / log2 25 turn ivory.</p>
             <p class="chapter__line lang-ko" lang="ko">시리즈 X 「여백 · Void」가 여백으로 닫히고, 시리즈 XI 「무늬 · Pattern」은 그려진 것이 아니라 스스로 시작되는 표면으로 눈을 돌린다. 첫 점 〈무늬가 스스로 시작된 자리〉(80)는 540 × 720칸의 균일한 어두운 판에 그레이–스콧 반응–확산(D_u 1.0, D_v 0.5, F 0.0545, k 0.062, 반사 경계)을 8,000스텝 돌린 결과다 — 균일 상태 u = 1, v = 0은 선형적으로 안정하므로 정중앙 16 × 16칸 씨앗 하나와 ±1%의 잡음이 그 안정을 무너뜨릴 때까지 아무 일도 일어나지 않는다; t*에서 무늬는 판의 7.59%를 덮고 선단은 반지름 139.8칸, 우세 파장은 17.28칸(57.6px)이며, 능선은 청동에서 상아로 식고 v의 등고선 8겹이 옆면을 가로지르며 최근 1,600스텝 안에 덮인 바깥 테두리만 호박빛이다. 둘째 점 〈한 줄만 말이 되는 쪽〉(81)은 바벨의 책 한 쪽을 세로로 세운 판이다 — 40열 × 80행 = 3,200칸, 스물다섯 기호는 하나도 그리지 않는다. 79개 행은 균일한 무작위 잡음이고 j = 50인 한 행만 1.300비트/기호의 25 × 25 영어 빅램 마르코프 사슬이다. 빛나는 것은 오직 이웃한 두 칸의 차이 — 6,280개 경계의 놀라움 s = −log2 P(x′|x)를 밝기 (s / log2 25)^1.6로 바꾸고 5 × 5 코드 거리로 색을 정한다 — 이며, 문법 행은 가장 어두운 줄이고(평균 b 0.152 — 무작위보다 6.6배 어둡다), 판의 0.963%인 그 40칸 안쪽에만 잉여 r = 1 − s / log2 25의 상아빛이 찬다.</p>
+            <p class="chapter__more"><span class="lang-en" lang="en">View the series</span><span class="lang-ko" lang="ko">연작 보기</span> <span aria-hidden="true">→</span></p>
+          </a>
+        </article>
+
+        <article class="chapter">
+          <a class="chapter__link" href="./works.html#series-12">
+            <figure class="chapter__fig">
+              <img src="./assets/work_82_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Where a Single Line Touches Itself, 2026">
+            </figure>
+            <p class="chapter__meta"><span class="chapter__num">XII</span><span class="chapter__range">82 — 82</span><span class="chapter__count"><span class="lang-en" lang="en">1 work</span><span class="lang-ko" lang="ko">1점</span></span></p>
+            <h3 class="chapter__title"><span class="t-en" lang="en">Knot</span><span class="t-ko" lang="ko">매듭</span></h3>
+            <p class="chapter__line lang-en" lang="en">Series XI closed on one line that made sense alone, and series XII turns to the knot — a line closed on itself in three dimensions that can be touched and stretched and still not come undone. It opens on Where a Single Line Touches Itself (82): the trefoil, x(t) = sin t + 2 sin 2t, y(t) = cos t − 2 cos 2t, z(t) = −sin 3t, 20,000 samples, arc length L = 28.8263, whose shadow crosses itself at three points forming an equilateral triangle 753.4 px on a side while the strands stand 1.452 apart in z. Its light is curvature: b = 0.20 + 0.80·u^1.25, the six bends burning ivory, the straight runs sinking to dark bronze; each over-strand stays unbroken and each under-strand is cut within 13 px. Total curvature τ = ∮κ ds = 13.9503 = 4.44052π, eleven per cent above the 4π floor every knot must pay (Fenchel 1929, Fáry–Milnor 1950); the faint circle behind it is the unknot's 2π. The Jones polynomial of this line, V(t) = t + t³ − t⁴, is not its mirror's — a trefoil differs from its mirror image. In the living plate PULL λ flattens z → (1 − λ)·z and at exactly 4π the three gaps close: a knot comes undone at 4π.</p>
+            <p class="chapter__line lang-ko" lang="ko">시리즈 XI 「무늬 · Pattern」이 한 줄의 차이로 닫히고, 시리즈 XII 「매듭 · Knot」은 스스로를 닫아 스쳐도 풀리지 않는 한 줄로 눈을 돌린다. 첫 점 〈한 줄이 스스로를 스친 자리〉(82)는 세잎매듭이다 — x(t) = sin t + 2 sin 2t, y(t) = cos t − 2 cos 2t, z(t) = −sin 3t, 표본 20,000점, 호장 L = 28.8263. 그림자는 세 곳에서 스스로를 스치며 한 변 753.4 px의 정삼각형을 이루고, 두 갈래는 z에서 정확히 1.452만큼 떨어져 있다. 빛은 곡률이다 — b = 0.20 + 0.80·u^1.25, 굽은 여섯 봉우리만 상아빛으로 타오르고 곧은 구간은 어두운 청동으로 가라앉으며, 교차점마다 위 줄은 끊김 없이 지나가고 아래 줄은 중심 13 px 안에서 지워진다. 총곡률 τ = ∮κ ds = 13.9503 = 4.44052π는 모든 매듭이 치러야 하는 바닥 4π(펜헬 1929, 펜헬–페리–밀너 1950)를 11% 웃돌고, 뒤의 희미한 원은 언노트의 2π다. 이 줄의 존스 다항식 V(t) = t + t³ − t⁴은 거울상의 것과 다르다 — 세잎매듭은 거울상과 다른 매듭이다. 살아 있는 판에서 PULL λ로 z → (1 − λ)·z로 평평하게 만들면 정확히 4π에서 세 곳의 틈이 닫힌다: 매듭은 4π에서 풀린다.</p>
             <p class="chapter__more"><span class="lang-en" lang="en">View the series</span><span class="lang-ko" lang="ko">연작 보기</span> <span aria-hidden="true">→</span></p>
           </a>
         </article>
