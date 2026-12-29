@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가장 많은 쪽으로 — Toward the Most Numerous · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title { z-index: 2; }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 5px; vertical-align: 1px;
+    background: rgba(180, 174, 164, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf5e8; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(240, 160, 64, .20);
+  }
+  #panel {
+    position: absolute; left: 1.4%; top: 9.4%; z-index: 2;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+    text-align: left; pointer-events: none;
+    padding: 11px 36px 14px 3.4%;
+    background: radial-gradient(ellipse 78% 76% at 30% 48%, rgba(10, 9, 8, .96) 0%, rgba(10, 9, 8, .90) 55%, rgba(10, 9, 8, 0) 100%);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .98), 0 0 18px rgba(10, 9, 8, .9);
+  }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.2px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 11.6px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #v-k { color: rgba(198, 157, 107, .95); font-size: 12.4px; }
+  #v-sh { color: rgba(243, 236, 221, .98); }
+  #note {
+    position: absolute; left: 0; right: 0; bottom: 13.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 11.5px; letter-spacing: .05em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 9.8%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .28em; text-indent: .28em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.2%; transform: translateX(-50%);
+    width: 86%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #ctl {
+    position: absolute; left: 2.0%; right: 2.0%; bottom: 1.3%; z-index: 3;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .crow { display: flex; align-items: center; gap: 1px; flex-wrap: nowrap; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.4px; line-height: 1;
+    letter-spacing: .13em; text-transform: uppercase;
+    padding: 6px 6px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .35; cursor: default; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .22em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 2px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .sp { flex: 1 1 auto; }
+  @media (max-width: 520px) {
+    #title .num { font-size: 7.2px; letter-spacing: .30em; }
+    #title .nm { font-size: 10.5px; }
+    #title .nm span { font-size: 8.8px; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    .tool::before { margin-right: 3px; }
+    #panel { top: 10.6%; gap: 2.5px; padding: 8px 22px 10px 3.4%; }
+    .stat .k { font-size: 5.6px; letter-spacing: .16em; }
+    .stat .v { font-size: 8.8px; margin-top: 0; }
+    #v-k { font-size: 9.4px; }
+    #note { font-size: 9px; }
+    #motto { font-size: 6.8px; letter-spacing: .20em; }
+    #hint { font-size: 8.2px; }
+    .b { font-size: 7.1px; letter-spacing: .08em; padding: 5px 3.5px; }
+    .lbl { font-size: 5.9px; letter-spacing: .14em; margin: 0 1px 0 1px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">83 · SERIES XIII · ARROW</div>
+    <div class="nm">가장 많은 쪽으로<span>Toward the Most Numerous</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="tick, off by default">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="panel">
+    <div class="stat"><div class="k">k · HEADS</div><div class="v" id="v-k">128 / 128</div></div>
+    <div class="stat"><div class="k">W = C(N, k)</div><div class="v" id="v-w">1</div></div>
+    <div class="stat"><div class="k">S / k<sub>B</sub> = ln W</div><div class="v" id="v-s">0.0000</div></div>
+    <div class="stat"><div class="k">S / S<sub>max</sub></div><div class="v" id="v-sh">0.000000</div></div>
+    <div class="stat"><div class="k">P(k) = W / 2<sup>N</sup></div><div class="v" id="v-p">2.9387×10<sup>−39</sup></div></div>
+    <div class="stat"><div class="k">RETURN 2<sup>−N</sup></div><div class="v" id="v-r">2.9387×10<sup>−39</sup></div></div>
+    <div class="stat"><div class="k">FLIPS t</div><div class="v" id="v-t">0</div></div>
+  </div>
+  <div id="note"></div>
+  <div id="motto">NO HAND PUSHES — THE MANY ARE SIMPLY MORE</div>
+  <div id="hint">동전을 눌러 뒤집어 보세요 · tap a coin, or press FLIP</div>
+  <div id="ctl">
+    <div class="crow" role="group" aria-label="N — number of coins">
+      <span class="lbl">N</span>
+      <button class="b nchip" data-n="16" aria-pressed="false">16</button>
+      <button class="b nchip" data-n="32" aria-pressed="false">32</button>
+      <button class="b nchip" data-n="64" aria-pressed="false">64</button>
+      <button class="b nchip" data-n="128" aria-pressed="true">128</button>
+      <span class="sp"></span>
+      <span class="lbl">NOISE</span>
+      <button class="b ochip" data-o="0" aria-pressed="true">0</button>
+      <button class="b ochip" data-o="1" aria-pressed="false">1</button>
+      <button class="b ochip" data-o="3" aria-pressed="false">3</button>
+      <button class="b ochip" data-o="8" aria-pressed="false">8</button>
+    </div>
+    <div class="crow">
+      <button class="b act" id="btn-f1">FLIP ×1</button>
+      <button class="b act" id="btn-f16">FLIP ×16</button>
+      <button class="b act" id="btn-auto" aria-pressed="false">AUTO</button>
+      <button class="b act" id="btn-rev">REVERSE</button>
+      <button class="b act" id="btn-reset">RESET</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2;
+  var LW = 900, LH = 1200;                       // logical stage
+  var NL = 129;                                  // max lines: k = 0 … 128
+  var MX0 = 95, MSPAN = 710;                     // the mountain's span on the stage
+  var MPITCH = MSPAN / NL;                       // 5.5039 logical px
+  var MYB = 790, MH = 560;                       // baseline and the height of k = N/2
+  var MPW = 3.5;                                 // core width of a line
+  var GX0 = 112, GX1 = 788, GY0 = 806, GY1 = 972;// the coin field
+  var GAIN = 0.10, EXPO = 1.05, S_MIX = 0.42, VIG = 0.50;
+  var RAMP = [[0.00, 53, 41, 31], [0.35, 106, 75, 46], [0.65, 165, 124, 80], [0.85, 198, 157, 107], [1.00, 243, 236, 221]];
+  var IVORY = [243, 236, 221], BRONZE = [165, 124, 80], SILVER = [180, 174, 164];
+
+  // ---------------------------------------------------------------- tone curve (same as the still plate)
+  function aces(x) { return Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))); }
+  function toneF(x) { var y = aces(x * EXPO); y = Math.pow(y, 1 / 2.2); return y * (y * y * (3 - 2 * y)) * S_MIX + y * (1 - S_MIX); }
+  var TX = new Float64Array(2049), TY = new Float64Array(2049);
+  (function () { for (var i = 0; i <= 2048; i++) { var x = i * 8 / 2048; TX[i] = x; TY[i] = toneF(x); } })();
+  function invTone(c) {
+    if (c <= 0) return 0;
+    if (c >= TY[2048]) return 8;
+    var lo = 0, hi = 2048;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (TY[m] < c) lo = m; else hi = m; }
+    var f = (c - TY[lo]) / Math.max(1e-12, TY[hi] - TY[lo]);
+    return TX[lo] + (TX[hi] - TX[lo]) * f;
+  }
+  function rampDisp(b) {
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], c = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (c[0] - a[0])));
+    return [a[1] + (c[1] - a[1]) * f, a[2] + (c[2] - a[2]) * f, a[3] + (c[3] - a[3]) * f];
+  }
+  function pillarRGB(b) {
+    var d = rampDisp(b), out = [0, 0, 0];
+    for (var k = 0; k < 3; k++) out[k] = toneF(invTone(d[k] / 255) * GAIN) * 255;
+    return out;
+  }
+
+  // ---------------------------------------------------------------- the numbers
+  var LNF = new Float64Array(129);
+  (function () { for (var i = 1; i <= 128; i++) LNF[i] = LNF[i - 1] + Math.log(i); })();
+  function lnC(n, k) { return LNF[n] - LNF[k] - LNF[n - k]; }
+  function combBig(n, k) {
+    k = Math.min(k, n - k);
+    var r = 1n, nb = BigInt(n), kb = BigInt(k);
+    for (var i = 1n; i <= kb; i++) r = r * (nb - kb + i) / i;
+    return r;
+  }
+  var SUPS = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  function sup(n) { return String(n).split("").map(function (c) { return SUPS[c] || c; }).join(""); }
+  function fmtSci(x, sig) {
+    if (x === 0) return "0";
+    var e = Math.floor(Math.log(x) / Math.LN10);
+    var m = x / Math.pow(10, e);
+    if (m >= 10) { m /= 10; e += 1; }
+    if (m < 1) { m *= 10; e -= 1; }
+    return m.toFixed(sig - 1) + "×10" + sup(e);
+  }
+  function fmtW(big) {
+    var s = big.toString();
+    if (s.length <= 16) return s;
+    return s[0] + "." + s.slice(1, 16) + "×10" + sup(s.length - 1);
+  }
+
+  // ---------------------------------------------------------------- state
+  var st = { N: 128, k: 128, noise: 0, auto: false, sound: false, msg: "" };
+  var coins = new Uint8Array(128);
+  var hist = [];                                  // coin indices flipped, in order
+  var kseq = [128];                               // k after each flip (kseq[0] = start)
+  var stat = null;                                // arrays of the current N
+  var grid = { cols: 16, rows: 8, r: 9 };
+  var expDots = 0;
+  var flash = { i: -1, t: -1 };
+
+  function buildStat(N) {
+    var lnw = [], mx = 0, k;
+    for (k = 0; k <= N; k++) { var v = lnC(N, k); lnw.push(v); if (v > mx) mx = v; }
+    var shat = [], bb = [], hh = [], xx = [], col = [];
+    var pitch = MSPAN / (N + 1);
+    for (k = 0; k <= N; k++) {
+      var s = lnw[k] / mx;
+      shat.push(s); bb.push(0.10 + 0.90 * Math.pow(s, 1.6)); hh.push(MH * s);
+      xx.push(MX0 + (k + 0.5) * pitch);
+      col.push(pillarRGB(0.10 + 0.90 * Math.pow(s, 1.6)));
+    }
+    stat = { N: N, lnw: lnw, mx: mx, shat: shat, b: bb, h: hh, x: xx, col: col, pitch: pitch };
+    st.N = N;
+    grid = { 16: { cols: 4, rows: 4 }, 32: { cols: 4, rows: 8 }, 64: { cols: 8, rows: 8 }, 128: { cols: 16, rows: 8 } }[N];
+    grid.r = Math.min(13, 0.36 * Math.min((GX1 - GX0) / grid.cols, (GY1 - GY0) / grid.rows));
+  }
+
+  function resetRun() {
+    coins = new Uint8Array(st.N); coins.fill(1);
+    st.k = st.N; hist = []; kseq = [st.N];
+    rev.active = false; st.auto = false; setMsg("");
+    flash.i = -1;
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var statCanvas = document.createElement("canvas"), sctx = statCanvas.getContext("2d");
+  var bloomCanvas = document.createElement("canvas"), bctx = bloomCanvas.getContext("2d");
+  var bw = 0, bh = 0;
+  var headSprites = {}, tailSprite = null, spriteR = 0;
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    statCanvas.width = cw; statCanvas.height = ch;
+    bw = Math.max(8, Math.round(cw / 4)); bh = Math.max(8, Math.round(ch / 4));
+    bloomCanvas.width = bw; bloomCanvas.height = bh;
+    paintBg();
+    makeSprites();
+    paintStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 83041230;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - VIG * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- coins sprites
+  function makeSprites() {
+    var r = grid.r;
+    if (spriteR === r && headSprites[1]) return;
+    spriteR = r;
+    for (var face = 0; face < 2; face++) {
+      var sz = Math.ceil(r * 4.4), c = sz / 2;
+      var sc = document.createElement("canvas"); sc.width = sz; sc.height = sz;
+      var g = sc.getContext("2d");
+      if (face === 1) {
+        // heads — an ivory disc, inner brightness 0.85, with a halo
+        var gr = g.createRadialGradient(c, c, 0, c, c, r * 2.1);
+        gr.addColorStop(0.00, "rgba(243,236,221,0.30)");
+        gr.addColorStop(0.44, "rgba(243,236,221,0.26)");
+        gr.addColorStop(0.55, "rgba(243,236,221,0.00)");
+        gr.addColorStop(1.00, "rgba(243,236,221,0.00)");
+        g.fillStyle = gr; g.fillRect(0, 0, sz, sz);
+        var d = g.createRadialGradient(c - r * 0.15, c - r * 0.18, 0, c, c, r);
+        d.addColorStop(0.00, "rgba(248,243,232,0.98)");
+        d.addColorStop(0.45, "rgba(243,236,221,0.86)");
+        d.addColorStop(0.80, "rgba(214,176,124,0.72)");
+        d.addColorStop(1.00, "rgba(165,124,80,0.16)");
+        g.fillStyle = d; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill();
+      } else {
+        // tails — a dark bronze ring
+        g.strokeStyle = "rgba(165,124,80,0.35)";
+        g.lineWidth = Math.max(1, r * 0.16);
+        g.beginPath(); g.arc(c, c, r * 0.80, 0, TAU); g.stroke();
+        g.fillStyle = "rgba(53,41,31,0.30)";
+        g.beginPath(); g.arc(c, c, r * 0.70, 0, TAU); g.fill();
+      }
+      headSprites[face] = sc;
+    }
+  }
+
+  function coinPos(i) {
+    var C = grid.cols, R = grid.rows;
+    var c = i % C, r = Math.floor(i / C);
+    return [GX0 + (c + 0.5) * (GX1 - GX0) / C, GY0 + (r + 0.5) * (GY1 - GY0) / R];
+  }
+
+  // ---------------------------------------------------------------- the static layer: mountains, expected curve, feet, glow
+  function drawExpected(ctx) {
+    var N = st.N, t, lastx = -1e9, lasty = -1e9, n = 0;
+    ctx.fillStyle = "rgba(180,174,164,0.42)";
+    for (t = 0; t < 4000; t++) {
+      var kb = N / 2 + (N / 2) * Math.pow(1 - 2 / N, t);
+      if (kb - N / 2 < 0.03) break;
+      var kf = Math.floor(kb), fr = kb - kf;
+      if (kf >= N) { kf = N - 1; fr = 1; }
+      var s = stat.shat[kf] * (1 - fr) + stat.shat[kf + 1] * fr;
+      var x = stat.x[kf] * (1 - fr) + stat.x[kf + 1] * fr;
+      var y = MYB - MH * s;
+      var dx = x - lastx, dy = y - lasty;
+      if (dx * dx + dy * dy >= 9) {
+        ctx.beginPath(); ctx.arc(x, y, 0.72, 0, TAU); ctx.fill();
+        lastx = x; lasty = y; n++;
+      }
+    }
+    expDots = n;
+  }
+
+  function paintStatic() {
+    var k, N = st.N;
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.drawImage(bgCanvas, 0, 0);
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    // halos
+    sctx.globalCompositeOperation = "lighter";
+    for (k = 0; k <= N; k++) {
+      var c0 = stat.col[k], h = stat.h[k], x = stat.x[k];
+      var rr = Math.round(c0[0]), gg = Math.round(c0[1]), bb2 = Math.round(c0[2]);
+      sctx.fillStyle = "rgba(" + rr + "," + gg + "," + bb2 + ",0.16)";
+      if (h < 1) { sctx.beginPath(); sctx.arc(x, MYB, MPW * 1.5, 0, TAU); sctx.fill(); continue; }
+      var w = MPW * 2.4, wt = w * 0.86;
+      sctx.beginPath();
+      sctx.moveTo(x - w / 2, MYB); sctx.lineTo(x + w / 2, MYB);
+      sctx.lineTo(x + wt / 2, MYB - h); sctx.lineTo(x - wt / 2, MYB - h);
+      sctx.closePath(); sctx.fill();
+    }
+    // cores
+    sctx.globalCompositeOperation = "source-over";
+    for (k = 0; k <= N; k++) {
+      var c1 = stat.col[k], h1 = stat.h[k], x1 = stat.x[k];
+      sctx.fillStyle = "rgb(" + Math.round(c1[0]) + "," + Math.round(c1[1]) + "," + Math.round(c1[2]) + ")";
+      if (h1 < 1) { sctx.beginPath(); sctx.arc(x1, MYB, MPW / 2, 0, TAU); sctx.fill(); continue; }
+      var w1 = MPW, wt1 = w1 * 0.86;
+      sctx.beginPath();
+      sctx.moveTo(x1 - w1 / 2, MYB); sctx.lineTo(x1 + w1 / 2, MYB);
+      sctx.lineTo(x1 + wt1 / 2, MYB - h1); sctx.lineTo(x1 - wt1 / 2, MYB - h1);
+      sctx.closePath(); sctx.fill();
+    }
+    // summit glow (radius 23 logical, α 0.10)
+    var pk = Math.floor(N / 2);
+    var gx = stat.x[pk], gy = MYB - MH + 5;
+    var rg = sctx.createRadialGradient(gx, gy, 0, gx, gy, 23);
+    rg.addColorStop(0.0, "rgba(243,236,221,0.10)");
+    rg.addColorStop(1.0, "rgba(243,236,221,0.0)");
+    sctx.globalCompositeOperation = "lighter";
+    sctx.fillStyle = rg;
+    sctx.beginPath(); sctx.arc(gx, gy, 23, 0, TAU); sctx.fill();
+    sctx.globalCompositeOperation = "source-over";
+
+    // bloom: blur the static layer at quarter size, add back
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.drawImage(statCanvas, 0, 0, bw, bh);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "lighter";
+    sctx.filter = "blur(3px)";
+    sctx.globalAlpha = 0.45;
+    sctx.drawImage(bloomCanvas, 0, 0, cw, ch);
+    sctx.filter = "none";
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = "source-over";
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    // the expected curve — where the coin is expected to be after t flips
+    drawExpected(sctx);
+
+    // the two feet dots
+    sctx.fillStyle = "rgba(243,236,221,0.85)";
+    sctx.beginPath(); sctx.arc(stat.x[N], MYB, 1.5, 0, TAU); sctx.fill();
+    sctx.fillStyle = "rgba(243,236,221,0.25)";
+    sctx.beginPath(); sctx.arc(stat.x[0], MYB, 1.5, 0, TAU); sctx.fill();
+  }
+
+  // ---------------------------------------------------------------- the thread
+  function colorAt(u) {
+    var b = 0.35 + 0.65 * u;
+    return [
+      Math.round((BRONZE[0] * (1 - u) + IVORY[0] * u) * b),
+      Math.round((BRONZE[1] * (1 - u) + IVORY[1] * u) * b),
+      Math.round((BRONZE[2] * (1 - u) + IVORY[2] * u) * b)
+    ];
+  }
+
+  function drawThread(ctx) {
+    var n = kseq.length;
+    if (n < 1) return;
+    var px = new Float64Array(n), py = new Float64Array(n), pu = new Float64Array(n), i;
+    for (i = 0; i < n; i++) {
+      var kk = kseq[i];
+      if (kk < 0) kk = 0; if (kk > st.N) kk = st.N;
+      px[i] = stat.x[kk];
+      py[i] = MYB - MH * stat.shat[kk];
+      pu[i] = Math.min(1, i / 512);
+    }
+    if (n >= 2) {
+      var NB = 8, b0, i0, i1;
+      for (b0 = 0; b0 < NB; b0++) {
+        var ua = b0 / NB, ub = (b0 + 1) / NB;
+        i0 = -1; i1 = -1;
+        for (i = 0; i < n; i++) {
+          var bq = Math.min(NB - 1, Math.floor(pu[i] * NB));
+          if (bq === b0) { if (i0 < 0) i0 = i; i1 = i; }
+        }
+        if (i0 < 0) continue;
+        if (i0 > 0) i0--;
+        if (i1 < n - 1) i1++;
+        var col = colorAt((ua + ub) / 2);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + ",0.18)";
+        ctx.lineWidth = 4.4;
+        ctx.beginPath(); ctx.moveTo(px[i0], py[i0]);
+        for (i = i0 + 1; i <= i1; i++) ctx.lineTo(px[i], py[i]);
+        ctx.stroke();
+        ctx.strokeStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(px[i0], py[i0]);
+        for (i = i0 + 1; i <= i1; i++) ctx.lineTo(px[i], py[i]);
+        ctx.stroke();
+      }
+    }
+    // the head of the thread — where the account is now
+    var hx = px[n - 1], hy = py[n - 1];
+    var hc = colorAt(pu[n - 1]);
+    ctx.globalCompositeOperation = "lighter";
+    var rg = ctx.createRadialGradient(hx, hy, 0, hx, hy, 5.5);
+    rg.addColorStop(0, "rgba(" + hc[0] + "," + hc[1] + "," + hc[2] + ",0.85)");
+    rg.addColorStop(1, "rgba(" + hc[0] + "," + hc[1] + "," + hc[2] + ",0)");
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(243,236,221,0.95)";
+    ctx.beginPath(); ctx.arc(hx, hy, 1.5, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.drawImage(statCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    // coins
+    var i, N = st.N, sp;
+    for (i = 0; i < N; i++) {
+      var pos = coinPos(i);
+      sp = headSprites[coins[i] ? 1 : 0];
+      var sz = sp.width, rr = sz / 2;
+      vctx.globalCompositeOperation = coins[i] ? "lighter" : "source-over";
+      vctx.drawImage(sp, pos[0] - rr, pos[1] - rr);
+    }
+    // a quick pulse on the coin that just flipped
+    if (flash.i >= 0 && now - flash.t < 220) {
+      var f = 1 - (now - flash.t) / 220;
+      var fp = coinPos(flash.i);
+      vctx.globalCompositeOperation = "lighter";
+      var fr = grid.r * (1.3 + 1.1 * (1 - f));
+      var fg = vctx.createRadialGradient(fp[0], fp[1], 0, fp[0], fp[1], fr);
+      fg.addColorStop(0, "rgba(243,236,221," + (0.55 * f).toFixed(3) + ")");
+      fg.addColorStop(1, "rgba(243,236,221,0)");
+      vctx.fillStyle = fg;
+      vctx.beginPath(); vctx.arc(fp[0], fp[1], fr, 0, TAU); vctx.fill();
+    }
+    vctx.globalCompositeOperation = "source-over";
+    drawThread(vctx);
+  }
+
+  // ---------------------------------------------------------------- the mechanics
+  function setMsg(m) {
+    st.msg = m;
+    var el = document.getElementById("note");
+    el.textContent = m;
+    el.classList.toggle("show", !!m);
+  }
+
+  function flipOne(i, rev) {
+    coins[i] ^= 1;
+    st.k += coins[i] ? 1 : -1;
+    if (!rev) { hist.push(i); kseq.push(st.k); }
+    flash.i = i; flash.t = performance.now();
+    tick(st.k <= st.N ? stat.shat[Math.max(0, Math.min(st.N, st.k))] : 0, rev);
+    needDraw = true;
+  }
+
+  function randCoin() { return Math.floor(Math.random() * st.N); }
+
+  function flip(n) {
+    if (rev.active) return;
+    hideHint();
+    for (var j = 0; j < n; j++) flipOne(randCoin(), false);
+    updateUI();
+  }
+
+  function flipAt(i) {
+    if (rev.active || i < 0 || i >= st.N) return;
+    hideHint();
+    flipOne(i, false);
+    updateUI();
+  }
+
+  // ---------------------------------------------------------------- reverse
+  var rev = { active: false, t0: 0, total: 0, dur: 800, done: 0, strayLeft: 0, applied: 0, strayed: null };
+
+  function startReverse() {
+    if (rev.active) return;
+    if (hist.length === 0) return;
+    hideHint();
+    st.auto = false;
+    rev.active = true;
+    rev.t0 = performance.now();
+    rev.total = hist.length;
+    rev.dur = Math.max(320, Math.min(1100, 360 + hist.length * 1.1));
+    rev.done = 0;
+    rev.strayLeft = st.noise;
+    rev.applied = 0;
+    rev.strayed = new Uint8Array(st.N);
+    setMsg("");
+  }
+
+  function applyStray() {
+    // a lost flip: lands on a coin that is already back at heads and is not in the queue ahead
+    var inQueue = new Uint8Array(st.N), j;
+    for (j = 0; j < hist.length; j++) inQueue[hist[j]] = 1;
+    var cand = [];
+    for (j = 0; j < st.N; j++) if (coins[j] === 1 && !inQueue[j] && !rev.strayed[j]) cand.push(j);
+    if (cand.length === 0) return false;
+    var i = cand[Math.floor(Math.random() * cand.length)];
+    rev.strayed[i] = 1;
+    coins[i] = 0; st.k -= 1;
+    rev.applied += 1;
+    kseq[kseq.length - 1] = st.k;
+    flash.i = i; flash.t = performance.now();
+    tick(stat.shat[Math.max(0, st.k)], true);
+    return true;
+  }
+
+  function stepReverse(now) {
+    if (!rev.active) return;
+    var frac = Math.min(1, (now - rev.t0) / rev.dur);
+    var target = Math.floor(frac * rev.total);
+    while (rev.done < target) {
+      var i = hist[hist.length - 1];
+      hist.pop();
+      coins[i] ^= 1;
+      st.k += coins[i] ? 1 : -1;
+      kseq.pop();
+      rev.done += 1;
+      flash.i = i; flash.t = now;
+      tick(stat.shat[Math.max(0, Math.min(st.N, st.k))], true);
+      if (isFinite(st.k)) kseq[kseq.length - 1] = st.k;
+    }
+    while (rev.applied < st.noise && frac >= (rev.applied + 0.5) / Math.max(1, st.noise)) {
+      if (!applyStray()) break;
+    }
+    needDraw = true;
+    if (frac >= 1 && rev.done >= rev.total) {
+      while (rev.applied < st.noise) { if (!applyStray()) break; }
+      rev.active = false;
+      kseq = [st.k];
+      hist = [];
+      if (st.noise > 0) {
+        setMsg("RETURN FAILED · k = " + st.k + " · residual S/S_max = " + stat.shat[st.k].toFixed(4));
+        thud();
+      } else {
+        setMsg("RETURNED · k = " + st.k + " · S = 0");
+        ding();
+      }
+      updateUI();
+    }
+  }
+
+  // ---------------------------------------------------------------- sound (off by default)
+  var actx = null, master = null;
+  function initAudio() {
+    if (actx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0; master.connect(actx.destination);
+  }
+  function tick(sHat, rev_) {
+    if (!st.sound || !actx) return;
+    var t0 = actx.currentTime;
+    var semi = Math.round(Math.max(0, Math.min(1, sHat)) * 24);
+    var f = 196 * Math.pow(2, semi / 12);
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = rev_ ? "sine" : "triangle";
+    o.frequency.setValueAtTime(f, t0);
+    if (rev_) o.frequency.exponentialRampToValueAtTime(f * 0.82, t0 + 0.05);
+    var dur = 0.06;
+    if (rev_) {
+      g.gain.setValueAtTime(0.0004, t0);
+      g.gain.exponentialRampToValueAtTime(0.085, t0 + dur * 0.82);
+      g.gain.exponentialRampToValueAtTime(0.0003, t0 + dur);
+    } else {
+      g.gain.setValueAtTime(0.095, t0);
+      g.gain.exponentialRampToValueAtTime(0.0004, t0 + dur);
+    }
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function thud() {
+    if (!st.sound || !actx) return;
+    var t0 = actx.currentTime;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(120, t0);
+    o.frequency.exponentialRampToValueAtTime(58, t0 + 0.34);
+    g.gain.setValueAtTime(0.16, t0);
+    g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.42);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.45);
+  }
+  function ding() {
+    if (!st.sound || !actx) return;
+    var t0 = actx.currentTime;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(880, t0);
+    g.gain.setValueAtTime(0.05, t0);
+    g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.5);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.55);
+  }
+
+  // ---------------------------------------------------------------- UI
+  var elK = document.getElementById("v-k"), elW = document.getElementById("v-w"), elS = document.getElementById("v-s");
+  var elSh = document.getElementById("v-sh"), elP = document.getElementById("v-p"), elR = document.getElementById("v-r");
+  var elT = document.getElementById("v-t");
+  var elHint = document.getElementById("hint");
+  var btnSound = document.getElementById("btn-sound"), btnSave = document.getElementById("btn-save");
+  var btnF1 = document.getElementById("btn-f1"), btnF16 = document.getElementById("btn-f16");
+  var btnAuto = document.getElementById("btn-auto"), btnRev = document.getElementById("btn-rev"), btnReset = document.getElementById("btn-reset");
+  var nchips = document.querySelectorAll(".nchip"), ochips = document.querySelectorAll(".ochip");
+
+  var lastWKey = "", lastWStr = "";
+  function updateUI() {
+    var N = st.N, k = st.k;
+    elK.textContent = k + " / " + N;
+    var key = N + ":" + k;
+    if (key !== lastWKey) {
+      lastWKey = key;
+      lastWStr = fmtW(combBig(N, k));
+    }
+    elW.textContent = lastWStr;
+    elS.textContent = stat.lnw[k].toFixed(4);
+    elSh.textContent = stat.shat[k].toFixed(6);
+    var p = Math.exp(stat.lnw[k] - N * Math.LN2);
+    elP.textContent = p >= 0.001 ? p.toFixed(4) : fmtSci(p, 5);
+    elR.textContent = fmtSci(Math.exp(-N * Math.LN2), 5);
+    elT.textContent = String(hist.length);
+    btnAuto.setAttribute("aria-pressed", st.auto ? "true" : "false");
+    btnSound.setAttribute("aria-pressed", st.sound ? "true" : "false");
+    for (var i = 0; i < nchips.length; i++) nchips[i].setAttribute("aria-pressed", String(Number(nchips[i].getAttribute("data-n")) === N));
+    for (i = 0; i < ochips.length; i++) ochips[i].setAttribute("aria-pressed", String(Number(ochips[i].getAttribute("data-o")) === st.noise));
+  }
+
+  function setN(n) {
+    n = { 16: 16, 32: 32, 64: 64, 128: 128 }[n];
+    if (!n) return;
+    buildStat(n);
+    resetRun();
+    paintStatic();
+    updateUI();
+    needDraw = true;
+  }
+
+  var NOISES = [0, 1, 3, 8];
+  function setNoise(v) {
+    if (NOISES.indexOf(Number(v)) < 0) return;
+    v = Number(v);
+    if (v === st.noise) return;
+    st.noise = v;
+    updateUI();
+  }
+  function stepNoise(d) {
+    var i = NOISES.indexOf(st.noise);
+    i = Math.max(0, Math.min(NOISES.length - 1, i + d));
+    setNoise(NOISES[i]);
+  }
+
+  function setAuto(on) {
+    st.auto = !!on;
+    if (st.auto && rev.active) st.auto = false;
+    updateUI();
+  }
+
+  function reset() {
+    resetRun();
+    updateUI();
+    needDraw = true;
+  }
+
+  var hintTimer = 0;
+  function hideHint() { elHint.classList.add("gone"); }
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hideHint, 7000);
+
+  for (var ni = 0; ni < nchips.length; ni++) {
+    (function (b) { b.addEventListener("click", function () { hideHint(); setN(Number(b.getAttribute("data-n"))); }); })(nchips[ni]);
+  }
+  for (var oi = 0; oi < ochips.length; oi++) {
+    (function (b) { b.addEventListener("click", function () { setNoise(Number(b.getAttribute("data-o"))); }); })(ochips[oi]);
+  }
+  btnF1.addEventListener("click", function () { flip(1); });
+  btnF16.addEventListener("click", function () { flip(16); });
+  btnAuto.addEventListener("click", function () { setAuto(!st.auto); });
+  btnRev.addEventListener("click", function () { startReverse(); });
+  btnReset.addEventListener("click", function () { reset(); });
+
+  // tap a coin to flip it
+  canvas.addEventListener("pointerdown", function (e) {
+    if (rev.active) return;
+    var r = sheet.getBoundingClientRect();
+    var lx = (e.clientX - r.left) / r.width * LW, ly = (e.clientY - r.top) / r.height * LH;
+    var best = -1, bd = 1e9;
+    for (var i = 0; i < st.N; i++) {
+      var p = coinPos(i);
+      var d = (p[0] - lx) * (p[0] - lx) + (p[1] - ly) * (p[1] - ly);
+      if (d < bd) { bd = d; best = i; }
+    }
+    var lim = Math.max(grid.r * 1.5, 9);
+    if (best >= 0 && bd <= lim * lim) flipAt(best);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    var NS = [16, 32, 64, 128], idx = NS.indexOf(st.N);
+    if (k === "ArrowLeft") { setN(NS[Math.max(0, idx - 1)]); e.preventDefault(); }
+    else if (k === "ArrowRight") { setN(NS[Math.min(3, idx + 1)]); e.preventDefault(); }
+    else if (k === "ArrowUp") { stepNoise(1); e.preventDefault(); }
+    else if (k === "ArrowDown") { stepNoise(-1); e.preventDefault(); }
+    else if (k === "Home") { setNoise(0); e.preventDefault(); }
+    else if (k === "End") { setNoise(8); e.preventDefault(); }
+    else if (k === " " || k === "Enter") {
+      if (e.target && (e.target.tagName === "BUTTON")) return;
+      flip(1); e.preventDefault();
+    }
+  });
+
+  btnSound.addEventListener("click", function () {
+    st.sound = !st.sound;
+    if (st.sound) {
+      initAudio();
+      if (actx && actx.state === "suspended") actx.resume();
+      if (master && actx) master.gain.setTargetAtTime(0.085, actx.currentTime, 0.08);
+    } else {
+      if (master && actx) master.gain.setTargetAtTime(0.0, actx.currentTime, 0.08);
+    }
+    updateUI();
+  });
+
+  btnSave.addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-toward-the-most-numerous.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var needDraw = true;
+  var autoAcc = 0, lastNow = 0;
+
+  function frame(now) {
+    var dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0;
+    lastNow = now;
+    if (rev.active) stepReverse(now);
+    else if (st.auto) {
+      autoAcc += dt;
+      var per = 1 / 16;
+      while (autoAcc >= per) {
+        autoAcc -= per;
+        flipOne(randCoin(), false);
+      }
+    }
+    if (needDraw) {
+      draw(now);
+      needDraw = false;
+    } else if (flash.i >= 0 && now - flash.t < 220) {
+      draw(now);
+    }
+    updateUIThrottled(now);
+    requestAnimationFrame(frame);
+  }
+
+  var lastUI = 0;
+  function updateUIThrottled(now) {
+    if (now - lastUI > 80) { updateUI(); lastUI = now; }
+  }
+
+  // ---------------------------------------------------------------- boot
+  buildStat(128);
+  resetRun();
+  resize();
+  updateUI();
+  window.addEventListener("resize", function () { resize(); needDraw = true; });
+
+  window.ChiS = {
+    state: function () {
+      return {
+        N: st.N, k: st.k, flips: hist.length, kseqLen: kseq.length,
+        noise: st.noise, auto: st.auto, sound: st.sound, reversing: rev.active,
+        lnW: stat.lnw[st.k], sHat: stat.shat[st.k],
+        p: Math.exp(stat.lnw[st.k] - st.N * Math.LN2),
+        ret: Math.exp(-st.N * Math.LN2),
+        grid: { cols: grid.cols, rows: grid.rows, r: grid.r },
+        mountain: { lines: st.N + 1, pitch: stat.pitch, base: MYB, top: MYB - MH, hmax: MH, x0: stat.x[0], x64: stat.x[Math.floor(st.N / 2)], xN: stat.x[st.N], expDots: expDots, col0: stat.col[0], colMid: stat.col[Math.floor(st.N / 2)] },
+        coins: Array.prototype.slice.call(coins),
+        msg: st.msg, cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH
+      };
+    },
+    setN: setN, flip: flip, flipAt: flipAt, reverse: startReverse, reset: reset, setNoise: setNoise, setAuto: setAuto,
+    coinPos: coinPos
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
