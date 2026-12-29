@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한 줄만 말이 되는 쪽 — The Page Where Only One Line Makes Sense · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .78) 0%, rgba(10, 9, 8, .40) 8%, rgba(10, 9, 8, 0) 19%,
+      rgba(10, 9, 8, 0) 80%, rgba(10, 9, 8, .56) 93%, rgba(10, 9, 8, .80) 100%);
+  }
+  #sheet::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, rgba(10, 9, 8, 0) 52%, rgba(10, 9, 8, .50) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title { z-index: 2; }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.6%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 10px; line-height: 1;
+    letter-spacing: .20em; text-transform: uppercase;
+    padding: 8px 7px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(180, 174, 164, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf5e8; }
+  .tool[aria-pressed="true"]::before {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(240, 160, 64, .20);
+  }
+  #panel {
+    position: absolute; right: 1.6%; top: 7.2%; z-index: 2;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+    text-align: right; pointer-events: none;
+    padding: 12px 3.0% 16px 54px;
+    background: radial-gradient(ellipse 76% 74% at 70% 48%, rgba(10, 9, 8, .97) 0%, rgba(10, 9, 8, .93) 52%, rgba(10, 9, 8, 0) 100%);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .98), 0 0 18px rgba(10, 9, 8, .9);
+  }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.6px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+  }
+  .stat .k span { opacity: .72; letter-spacing: .1em; }
+  .stat .v {
+    margin-top: 2px; font-size: 12px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #v-now { color: rgba(198, 157, 107, .92); }
+  #hint {
+    position: absolute; left: 50%; bottom: 12.4%; transform: translateX(-50%);
+    width: 86%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .86); font-size: 11.5px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.6s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; bottom: 9.4%; transform: translateX(-50%);
+    width: 86%; text-align: center; z-index: 2; pointer-events: none;
+    font-style: italic; font-size: 10px; letter-spacing: .03em; line-height: 1.5;
+    color: rgba(180, 174, 164, .70);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .9);
+    transition: opacity 1.6s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 5.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.4px; letter-spacing: .38em; text-indent: .38em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    transition: color .8s ease;
+  }
+  #note {
+    position: absolute; left: 0; right: 0; bottom: 17.6%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 12px; letter-spacing: .05em; font-style: italic;
+    color: rgba(236, 231, 219, .92);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .7s ease;
+  }
+  #note.show { opacity: 1; }
+  #controls {
+    position: absolute; left: 3.0%; bottom: 2.2%; z-index: 3;
+    display: flex; gap: 1px; align-items: center;
+  }
+  .pre {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(180, 174, 164, .56);
+    font: inherit; font-size: 9px; line-height: 1;
+    letter-spacing: .22em; text-transform: uppercase;
+    padding: 7px 6px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .pre:hover { color: rgba(236, 231, 219, .9); }
+  .pre:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .pre::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(180, 174, 164, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .pre[aria-pressed="true"] { color: var(--bronze); }
+  .pre[aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 0 3px rgba(240, 160, 64, .20); }
+  #series {
+    position: absolute; right: 3.6%; bottom: 2.6%; z-index: 2; pointer-events: none;
+    font-style: italic; font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+    color: rgba(106, 104, 110, .92);
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 1.3%; }
+    #title .num { font-size: 8px; letter-spacing: .28em; }
+    #title .nm { font-size: 10.5px; margin-top: 3px; }
+    #title .nm span { font-size: 8.6px; }
+    #tools { right: 2.2%; top: 5.6%; }
+    .tool { font-size: 7.8px; letter-spacing: .10em; padding: 6px 4px; }
+    .tool::before { margin-right: 4px; width: 3px; height: 3px; }
+    #panel { right: 0.8%; top: 9.4%; gap: 4px; padding: 8px 2.4% 10px 30px; }
+    .stat .k { font-size: 6.0px; letter-spacing: .14em; color: rgba(200, 193, 180, .82); }
+    .stat .v { font-size: 8.6px; margin-top: 1px; }
+    #hint { bottom: 12.4%; font-size: 9.2px; width: 90%; }
+    #hint-en { bottom: 9.6%; font-size: 7.8px; width: 90%; }
+    #motto { bottom: 5.4%; font-size: 7.2px; letter-spacing: .26em; text-indent: .26em; }
+    #note { bottom: 18.6%; font-size: 9.6px; }
+    #controls { left: 2.0%; bottom: 2.4%; }
+    .pre { font-size: 7.6px; letter-spacing: .14em; padding: 6px 4px; }
+    #series { right: 2.6%; bottom: 2.8%; font-size: 6.8px; letter-spacing: .14em; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="The Page Where Only One Line Makes Sense: one page of the Library of Babel, 40 columns by 80 rows, 3,200 cells. Each cell holds one of twenty-five symbols, but no symbol is drawn. Light appears only on the 6,280 boundaries between neighbours — the surprisal of each cell given the one before it in reading order, brightness (s / log2 25)^1.6 — and the five-by-five code distance of the two symbols only sets how far up the bronze-to-ivory ramp the boundary may sit: the same symbol gives no light at all, the widest difference flashes ivory. A new page is random noise — 4.644 bits per symbol. Long-press a line and that line is rewritten by a 25 by 25 English bigram Markov chain at 1.300 bits per symbol: its boundaries go dark and only the inside of its 40 cells carries ivory light, the redundancy r = 1 − s / log2 25. GRAMMAR turns the grammar line on and off; off, every boundary is a difference. New page or a tap draws a new page. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 81</div>
+    <div class="nm">한 줄만 말이 되는 쪽 <span>The Page Where Only One Line Makes Sense</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New page</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="panel">
+    <div class="stat"><div class="k">Entropy h <span>(bit/symbol)</span></div><div class="v" id="v-h">4.644 (random) / 1.30 (grammar)</div></div>
+    <div class="stat"><div class="k">Bits on this page</div><div class="v" id="v-bits">14,860 / 4,160</div></div>
+    <div class="stat"><div class="k">P(line is grammatical)</div><div class="v" id="v-p">5.4 × 10⁻⁴¹</div></div>
+    <div class="stat"><div class="k">This page</div><div class="v" id="v-now">h 4.644 · 14,860 bit</div></div>
+  </div>
+  <div id="hint">줄을 길게 누르면 그 줄이 문법이 됩니다 — 판을 탭하면 새 쪽</div>
+  <div id="hint-en">long-press a line to make it grammatical — tap the plate for a new page</div>
+  <div id="motto">ONE LINE IS GRAMMATICAL — THE REST IS DIFFERENCE</div>
+  <div id="note"></div>
+  <div id="controls">
+    <button class="pre" id="btn-grammar" type="button" aria-pressed="true">Grammar</button>
+  </div>
+  <div id="series">Series XI · Pattern — II</div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     The Page Where Only One Line Makes Sense (한 줄만 말이 되는 쪽), 2026 — CHI
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     One page of the Library of Babel: 40 columns × 80 rows = 3,200 cells.
+     Every cell holds a symbol x ∈ {0…24}; no symbol is ever drawn.
+
+       surprisal   s = −log2 P(x′ | x)   in reading order (top → bottom, left → right)
+       brightness  b = (s / log2 25)^1.6
+       code distance  d = |Δr| + |Δc|,  r = ⌊x / 5⌋, c = x mod 5
+         d only sets how far up the ramp a boundary may sit: d = 0 → no light,
+         d = 1 → scrap bronze … d = 8 (the widest difference) → ivory flash.
+
+     3,160 + 3,120 = 6,280 boundaries. All rows are i.i.d. uniform noise
+     (s = log2 25 = 4.6439 bit) except, when GRAMMAR is on, one row drawn from
+     a 25 × 25 English bigram Markov chain tempered to entropy rate 1.300
+     bit/symbol: its boundaries go dark and only the inside of its 40 cells
+     carries light — the redundancy r = 1 − s / log2 25.
+
+     Page buffer 540 × 720 (a cell 12 × 7.8 px = 0.3 of the 1800 × 2400 plate),
+     redrawn only when a new page or a new grammar line is made.
+     ====================================================================== */
+
+  var COLS = 40, ROWS = 80, NC = COLS * ROWS, NSYM = 25;
+  var S_MAX = Math.log2(25);                 // 4.643856189774724 bit
+  var GRAM_DEFAULT = 50;                     // height 0.625 — the golden place
+  var CODE_Q = [0.0, 0.22, 0.34, 0.46, 0.60, 0.74, 0.86, 0.94, 1.0];
+  var LINE_T = [0.00, 0.30, 0.70, 1.00];
+  var LINE_RGB = [[10, 9, 8], [106, 75, 46], [198, 157, 107], [236, 231, 219]];
+  var IVORY_RGB = [237, 228, 207];
+  var FILL_ALPHA = 0.18, FILL_SCALE = 2.5;   // the ivory fill inside the grammar-row cells
+  var HALF = 0.21;                           // core half width, buffer px (1.4 px at plate scale)
+
+  // ------------------------------------------------------------ the bigram chain
+  // Symbols 0…24: a b c d e f g h i k l m n o p r s t u v w y . , (space)
+  // Five public-domain English novels (Project Gutenberg #11 #98 #1342 #1661 #2701),
+  // 3,357,917 bigram pairs mapped to 25 symbols, +0.5 smoothed → raw entropy rate 3.3795 bit;
+  // tempered Q ∝ P0^β (β = 3.38701) → entropy rate 1.3000 bit/symbol (Shannon 1951's upper bound).
+  // PI is the stationary marginal of Q — the first symbol of a grammar row is drawn from it.
+var Q = [
+    [2.7559e-12,5.5058e-04,1.1496e-03,7.0462e-03,4.2528e-11,1.3766e-05,2.2002e-04,1.4675e-06,4.5800e-03,7.8507e-05,2.9827e-02,7.1721e-04,6.3019e-01,7.6756e-10,2.4936e-04,6.0594e-02,7.2889e-02,1.7579e-01,1.9389e-05,8.5368e-04,2.1856e-05,9.8204e-04,4.1412e-08,4.6289e-07,1.4228e-02],
+    [2.9735e-03,2.0277e-05,7.9211e-16,2.6999e-10,8.9040e-01,7.9211e-16,3.2719e-14,8.9133e-11,9.7783e-04,7.9211e-16,2.6010e-02,3.9569e-09,2.6668e-12,2.1149e-02,7.9211e-16,2.6151e-03,8.1989e-05,6.4356e-06,4.9816e-02,4.8690e-09,1.8459e-13,5.9357e-03,6.6971e-08,3.7900e-06,1.1910e-05],
+    [9.2291e-02,5.4778e-16,1.3948e-04,3.9899e-13,2.5337e-01,2.2626e-14,5.4778e-16,2.8416e-01,2.9360e-03,1.2631e-02,1.3268e-03,5.4778e-16,2.2626e-14,3.3653e-01,3.9899e-13,3.3280e-03,1.9252e-08,1.2058e-02,1.1766e-03,5.4778e-16,5.4778e-16,4.3901e-05,2.0839e-08,1.3600e-07,1.0994e-05],
+    [8.6698e-05,9.0926e-14,3.6651e-14,1.2218e-06,6.0068e-03,2.5335e-09,1.0064e-07,4.2784e-12,7.6454e-04,2.8481e-12,1.7156e-06,5.5960e-09,8.6870e-08,4.1216e-04,3.6651e-14,1.2872e-05,3.5876e-05,6.8877e-12,1.2723e-06,3.7121e-08,3.7790e-10,3.1956e-06,3.7389e-05,7.3039e-04,9.9191e-01],
+    [2.0291e-03,3.1419e-09,5.8205e-05,9.6774e-03,5.2302e-04,6.5700e-06,1.2024e-06,4.3793e-08,1.5042e-05,3.3170e-07,6.4668e-04,7.8714e-05,9.8656e-03,3.9672e-08,5.7159e-06,6.4602e-02,6.8806e-03,3.1287e-04,5.7288e-09,5.1822e-05,1.8894e-06,1.9965e-05,6.5637e-05,7.4456e-04,9.0441e-01],
+    [4.1416e-03,8.2628e-15,2.0004e-16,2.0004e-16,4.7777e-03,5.0809e-04,1.4570e-13,8.2628e-15,4.9357e-03,2.0004e-16,1.1141e-04,4.6615e-14,1.4570e-13,6.2918e-02,2.0004e-16,4.4378e-03,2.9671e-09,4.1847e-04,2.6400e-04,2.0004e-16,1.4570e-13,1.8534e-08,1.3902e-06,3.8675e-05,9.1745e-01],
+    [3.0104e-03,1.6655e-08,3.6192e-16,1.0889e-11,3.9083e-02,5.3229e-12,7.7673e-06,5.4780e-02,7.8705e-04,3.6192e-16,5.6182e-04,1.1729e-08,2.9603e-05,3.4056e-03,1.4949e-14,2.6831e-03,1.3357e-04,5.5402e-07,7.8952e-05,3.6192e-16,4.0725e-11,7.4677e-08,5.9937e-05,1.1200e-03,8.9426e-01],
+    [5.1529e-02,2.4970e-10,1.1132e-16,1.3463e-11,9.2019e-01,9.0975e-11,1.1132e-16,3.9637e-14,2.1906e-02,3.9637e-14,1.4087e-09,3.1822e-09,2.3498e-10,2.4626e-03,3.7478e-13,3.1659e-06,7.3605e-09,9.5740e-05,3.6660e-06,4.5982e-15,4.2079e-11,1.7493e-07,3.1312e-07,5.8608e-06,3.8017e-03],
+    [7.0119e-05,3.4179e-06,1.5795e-03,1.2070e-03,9.5041e-04,1.2636e-04,5.1937e-04,4.2333e-12,7.5756e-09,8.2777e-06,2.5567e-03,1.6586e-03,8.4150e-01,1.6133e-03,9.0119e-06,8.7658e-04,7.9127e-02,6.5547e-02,1.6036e-06,1.0603e-04,3.7956e-16,9.1889e-18,1.1319e-08,2.6805e-08,2.5379e-03],
+    [1.4179e-06,1.3727e-10,6.4035e-15,6.4035e-15,7.0747e-01,4.7729e-07,2.6218e-10,4.7956e-06,2.6761e-02,6.4035e-15,2.4507e-05,1.0869e-09,1.3543e-02,2.1947e-08,2.6451e-13,1.5681e-09,1.1767e-03,1.4922e-12,7.1140e-02,6.4035e-15,5.4193e-08,3.7241e-06,2.6353e-04,2.9143e-03,1.7670e-01],
+    [2.9531e-02,5.1591e-09,5.7831e-09,1.7235e-02,4.4513e-01,3.0937e-04,1.3973e-09,7.7326e-13,1.0799e-01,7.6486e-06,2.1207e-01,2.2986e-05,9.7219e-09,3.6251e-02,4.4619e-07,5.1405e-08,1.5608e-04,4.4599e-05,1.9871e-04,1.9875e-06,1.1563e-06,4.8565e-02,1.7988e-05,3.0475e-04,1.0217e-01],
+    [1.5156e-01,1.1157e-04,4.2388e-09,8.2439e-14,7.0819e-01,7.2996e-08,3.5377e-16,1.4613e-14,1.8773e-02,3.5377e-16,3.6895e-08,9.7896e-05,3.0571e-07,4.0754e-02,2.3281e-03,8.0307e-04,3.2317e-04,6.0047e-11,1.2815e-03,2.5767e-13,1.4613e-14,4.0513e-03,1.2129e-04,7.5284e-04,7.0844e-02],
+    [1.8421e-04,2.7698e-10,1.4216e-03,2.5970e-01,3.3040e-02,1.6359e-06,1.2911e-01,3.9663e-09,5.4052e-04,3.2967e-05,1.4549e-05,1.5475e-09,2.2681e-05,1.4746e-02,6.2799e-10,2.6579e-09,1.5392e-03,2.5786e-02,1.0990e-06,8.7990e-07,1.4258e-08,3.5748e-05,8.0442e-05,9.4172e-04,5.3280e-01],
+    [4.0648e-05,1.5270e-05,5.0733e-05,1.9638e-04,1.5432e-06,8.1389e-02,1.6527e-06,4.3796e-07,4.1322e-05,1.2027e-04,1.5316e-03,1.1049e-02,2.7221e-01,4.2476e-03,1.7081e-04,1.0326e-01,1.3082e-03,8.7852e-03,2.9785e-01,1.0848e-04,1.0691e-02,9.8569e-07,1.2339e-06,2.2737e-05,2.0691e-01],
+    [8.0388e-02,5.9085e-10,4.1168e-12,9.8790e-11,5.6358e-01,1.8930e-09,2.4128e-15,1.1060e-04,1.0290e-02,2.7151e-10,2.9094e-02,2.7349e-08,1.4304e-11,1.6848e-01,9.9430e-03,1.2022e-01,6.6959e-04,3.4781e-03,1.4101e-03,2.4128e-15,1.1215e-08,9.0503e-06,9.3273e-06,1.5936e-04,1.2155e-02],
+    [5.5329e-03,7.8049e-07,2.7856e-05,6.3510e-04,5.8721e-01,5.3702e-07,1.2747e-05,1.9061e-07,1.2989e-02,1.9192e-05,2.4051e-05,6.6067e-05,2.3171e-04,1.8041e-02,4.6341e-06,1.6895e-04,4.2978e-03,1.6982e-03,6.1228e-05,3.3106e-06,1.4927e-07,1.4723e-03,5.6632e-04,1.2141e-03,3.6572e-01],
+    [1.5099e-03,8.5548e-09,2.4389e-05,1.8385e-10,2.8156e-02,1.4135e-08,2.9312e-10,4.2047e-03,2.2488e-03,3.0199e-06,5.1917e-06,1.8459e-06,6.5113e-08,2.5531e-03,2.2276e-04,3.6921e-12,1.5375e-03,3.9876e-02,3.8411e-04,1.3554e-11,1.7483e-06,2.1715e-07,2.2195e-04,2.5803e-03,9.1647e-01],
+    [3.1103e-04,2.5228e-13,1.4838e-07,3.0952e-15,6.9256e-03,1.4489e-09,5.4579e-14,7.6777e-01,1.9501e-03,7.4932e-17,2.1793e-05,2.1726e-09,4.0811e-09,1.1884e-02,3.0791e-13,1.1376e-04,5.4726e-05,6.7908e-05,3.1688e-05,1.8141e-18,1.4401e-06,9.5633e-06,2.0893e-05,2.2361e-04,2.1062e-01],
+    [3.6245e-04,4.0602e-04,8.9006e-03,2.5345e-04,2.3800e-03,2.4074e-06,8.5608e-03,6.1045e-16,7.4401e-04,9.5313e-09,9.1505e-02,5.8249e-04,1.1444e-01,2.7858e-06,9.6416e-03,3.2767e-01,1.5192e-01,2.6238e-01,2.5215e-14,7.3143e-09,2.5215e-14,5.4052e-10,3.5069e-06,1.5807e-05,2.0226e-02],
+    [2.7039e-04,3.5439e-16,3.5439e-16,3.5439e-16,9.9507e-01,3.5439e-16,3.5439e-16,3.5439e-16,4.5580e-03,3.5439e-16,1.4639e-14,3.5439e-16,1.1931e-12,9.8069e-05,3.5439e-16,2.3280e-09,1.4639e-14,3.5439e-16,1.0317e-09,3.5439e-16,3.5439e-16,5.5705e-08,2.3280e-09,1.4639e-14,3.1816e-11],
+    [3.0837e-01,7.8872e-11,8.2520e-12,1.0676e-07,8.4058e-02,2.8771e-09,2.8039e-13,3.8802e-01,1.8608e-01,2.2113e-09,4.1897e-06,1.5901e-14,1.8362e-03,1.6463e-02,8.9707e-14,1.3528e-05,2.4448e-05,2.0905e-11,3.8309e-10,3.8495e-16,3.8495e-16,1.7893e-09,7.6788e-06,1.7221e-04,1.4945e-02],
+    [5.1249e-07,1.7153e-08,1.3240e-11,1.7455e-07,5.7409e-04,7.1997e-11,1.1026e-13,3.4284e-11,4.3424e-06,6.4623e-17,8.9079e-09,2.9695e-08,1.8812e-10,1.2005e-02,1.0691e-08,3.6877e-09,8.6975e-05,7.9542e-07,6.4623e-17,5.6346e-09,8.1778e-10,6.4623e-17,1.7226e-04,2.3222e-03,9.8483e-01],
+    [9.6797e-15,4.1538e-17,4.1538e-17,2.9274e-12,2.4625e-13,1.7158e-15,4.1538e-17,4.1538e-17,4.1538e-17,4.1538e-17,4.1538e-17,1.7158e-15,4.1538e-17,4.1538e-17,4.1538e-17,4.1538e-17,1.3985e-13,1.7158e-15,4.1538e-17,4.1538e-17,1.7158e-15,4.1538e-17,5.1621e-11,9.6824e-06,9.9999e-01],
+    [3.4848e-07,1.9019e-07,5.9693e-08,3.0655e-08,3.2769e-09,3.5041e-08,3.3349e-09,4.1778e-07,2.9042e-07,3.5053e-10,3.5348e-08,7.2099e-08,1.5488e-08,1.1172e-08,2.2840e-08,1.4810e-08,5.6481e-07,1.0370e-06,4.0204e-11,4.2857e-11,1.2758e-07,3.8254e-09,8.8941e-09,2.9908e-05,9.9997e-01],
+    [1.9492e-01,1.0348e-02,5.2232e-03,2.1927e-03,5.0550e-04,4.1466e-03,2.7164e-04,5.1938e-02,5.3355e-02,2.8922e-05,1.6041e-03,9.1759e-03,9.8556e-04,2.4735e-02,1.3964e-03,4.8661e-04,5.4509e-02,5.4145e-01,8.8595e-05,1.5435e-05,4.2320e-02,2.9846e-04,2.4629e-09,7.9997e-19,7.9997e-19]
+  ];
+  var PI = [6.5481e-02,2.8572e-03,1.6678e-03,1.9478e-02,1.5656e-01,2.0939e-03,8.4832e-03,1.4578e-01,2.1337e-02,3.8282e-05,3.8100e-03,2.7281e-03,6.4686e-02,1.1761e-02,4.5156e-04,1.6783e-02,2.3186e-02,1.6421e-01,3.6975e-03,7.1877e-05,1.1657e-02,3.9056e-04,3.5449e-05,3.2576e-04,2.7243e-01];
+
+  var QC = [], PIC = [];                     // cumulative tables for sampling
+  (function () {
+    var i, j, s;
+    for (i = 0; i < NSYM; i++) {
+      s = 0; QC[i] = new Float32Array(NSYM);
+      for (j = 0; j < NSYM; j++) { s += Q[i][j]; QC[i][j] = s; }
+      for (j = 0; j < NSYM; j++) QC[i][j] /= s;
+    }
+    s = 0; PIC = new Float32Array(NSYM);
+    for (j = 0; j < NSYM; j++) { s += PI[j]; PIC[j] = s; }
+    for (j = 0; j < NSYM; j++) PIC[j] /= s;
+  })();
+
+  function sampleCum(cum) {
+    var r = rnd(), lo = 0, hi = NSYM - 1;
+    while (lo < hi) { var m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
+    return lo;
+  }
+
+  // ------------------------------------------------------------ a small deterministic PRNG (mulberry32)
+  var prngState = 0x1E51941;
+  function reseed(s) { prngState = s >>> 0; }
+  function rnd() {
+    prngState = (prngState + 0x6D2B79F5) >>> 0;
+    var t = prngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  // ------------------------------------------------------------ buffer geometry (0.3 × the plate)
+  var SC = 0.3;
+  var BW = Math.round(1800 * SC), BH = Math.round(2400 * SC);         // 540 × 720
+  var MXB = 100 * SC, MYB = 160 * SC, CWB = 40 * SC, CHB = 26 * SC;   // 30, 48, 12, 7.8
+
+  var EXPO = 1.05, S_MIX = 0.42, VIG = 0.60, GRAIN = 0.009;
+  var EDGE_FADE = 40 * SC;
+  var HALO_K1 = 0.52, HALO_K2 = 0.14, HALO_R1 = 1, HALO_R2 = 3;
+  var GLOW_K = 0.22, GLOW_R1 = 2, GLOW_R2 = 9;
+  var BLOOM_T = 0.22, BLOOM_K = 0.38, BLOOM_R = 4;
+
+  var min = Math.min, max = Math.max, floor = Math.floor, sqrt = Math.sqrt, pow = Math.pow, abs = Math.abs, log2 = Math.log2;
+
+  // ------------------------------------------------------------ tone curve (same finish as the still plate)
+  function aces(x) {
+    return min(1, max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)));
+  }
+  function toneC(x) {
+    var y = aces(x * EXPO);
+    y = pow(min(1, max(0, y)), 1 / 2.2);
+    return y * (y * y * (3 - 2 * y)) * S_MIX + y * (1 - S_MIX);
+  }
+  var ITN = 2048, ITX = new Float32Array(ITN + 1), ITY = new Float32Array(ITN + 1);
+  (function () {
+    for (var i = 0; i <= ITN; i++) { var x = 6 * i / ITN; ITX[i] = x; ITY[i] = toneC(x); }
+  })();
+  function invTone(c) {
+    if (c <= 0) return 0;
+    if (c >= 1) return ITX[ITN];
+    var lo = 0, hi = ITN;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (ITY[m] < c) lo = m; else hi = m; }
+    var y0 = ITY[lo], y1 = ITY[hi];
+    var t = (y1 > y0) ? (c - y0) / (y1 - y0) : 0;
+    return ITX[lo] + (ITX[hi] - ITX[lo]) * t;
+  }
+
+  var bgLin = [invTone(10 / 255), invTone(9 / 255), invTone(8 / 255)];
+  var RL = 256, rampAdd = new Float32Array(RL * 3), ivoryAdd = [0, 0, 0];
+  (function () {
+    var k, j, c, t, f, disp;
+    for (k = 0; k < RL; k++) {
+      t = k / (RL - 1); j = 0;
+      while (j < 2 && t > LINE_T[j + 1]) j++;
+      f = (t - LINE_T[j]) / (LINE_T[j + 1] - LINE_T[j]);
+      if (f < 0) f = 0; else if (f > 1) f = 1;
+      for (c = 0; c < 3; c++) {
+        disp = (LINE_RGB[j][c] + (LINE_RGB[j + 1][c] - LINE_RGB[j][c]) * f) / 255;
+        rampAdd[k * 3 + c] = invTone(disp) - bgLin[c];
+      }
+    }
+    for (c = 0; c < 3; c++) ivoryAdd[c] = invTone(IVORY_RGB[c] / 255) - bgLin[c];
+  })();
+
+  // ------------------------------------------------------------ buffers
+  var NP = BW * BH * 3;
+  var L = new Float32Array(NP), CORE = new Float32Array(NP), FILL = new Float32Array(NP);
+  var OUT = new Float32Array(NP), S1 = new Float32Array(NP), S2 = new Float32Array(NP);
+
+  // ------------------------------------------------------------ the page
+  var page = new Uint8Array(NC);
+  var gSur = new Float32Array(COLS);          // surprisals of the grammar-row cells
+  var st = {
+    gramRow: GRAM_DEFAULT, grammarOn: true, seed: 1941,
+    soundOn: false, audio: "off", fps: 0,
+    diffCount: 0, gramCount: 0, bells: 0
+  };
+  var BOOT_B64 = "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";
+
+  function decodeBoot() {
+    var bin = atob(BOOT_B64);
+    var bit = 0, k, b, v, byteIdx, bitIdx;
+    for (k = 0; k < NC; k++) {
+      v = 0;
+      for (b = 0; b < 5; b++) {
+        byteIdx = bit >> 3; bitIdx = bit & 7;
+        if ((bin.charCodeAt(byteIdx) >> bitIdx) & 1) v |= (1 << b);
+        bit++;
+      }
+      page[k] = v;
+    }
+  }
+
+  function cdist(a, b) {
+    var ra = (a / 5) | 0, ca = a % 5, rb = (b / 5) | 0, cb = b % 5;
+    return abs(ra - rb) + abs(ca - cb);
+  }
+
+  // ------------------------------------------------------------ blur helpers
+  function boxH(src, dst, r) {
+    var w = BW, h = BH, win = 2 * r + 1, y, c, x, acc, rowBase, xadd, xrem;
+    for (y = 0; y < h; y++) {
+      rowBase = y * w * 3;
+      for (c = 0; c < 3; c++) {
+        acc = 0;
+        for (x = 0; x <= r && x < w; x++) acc += src[rowBase + x * 3 + c];
+        acc += r * src[rowBase + c];
+        for (x = 0; x < w; x++) {
+          dst[rowBase + x * 3 + c] = acc / win;
+          xadd = x + r + 1; if (xadd >= w) xadd = w - 1;
+          xrem = x - r; if (xrem < 0) xrem = 0;
+          acc += src[rowBase + xadd * 3 + c] - src[rowBase + xrem * 3 + c];
+        }
+      }
+    }
+  }
+  function boxV(src, dst, r) {
+    var w = BW, h = BH, win = 2 * r + 1, y, c, x, acc, yadd, yrem, i0, i1, i2;
+    for (x = 0; x < w; x++) {
+      for (c = 0; c < 3; c++) {
+        acc = 0;
+        for (y = 0; y <= r && y < h; y++) acc += src[(y * w + x) * 3 + c];
+        acc += r * src[x * 3 + c];
+        for (y = 0; y < h; y++) {
+          dst[(y * w + x) * 3 + c] = acc / win;
+          yadd = y + r + 1; if (yadd >= h) yadd = h - 1;
+          yrem = y - r; if (yrem < 0) yrem = 0;
+          acc += src[(yadd * w + x) * 3 + c] - src[(yrem * w + x) * 3 + c];
+        }
+      }
+    }
+  }
+  function blur3(src, r, dst) {
+    // three box passes ≈ gaussian with sigma ≈ r
+    boxH(src, S1, r); boxV(S1, S2, r);
+    boxH(S2, S1, r); boxV(S1, S2, r);
+    boxH(S2, S1, r); boxV(S1, dst, r);
+  }
+  function blurTight(src, dst) {
+    // 3 × 3 binomial [1 2 1] / 4 in each direction
+    var w = BW, h = BH, x, y, c, i0, i1, i2;
+    for (y = 0; y < h; y++) {
+      var rb = y * w * 3;
+      for (x = 0; x < w; x++) {
+        i0 = (x > 0 ? x - 1 : 0) * 3 + rb; i1 = x * 3 + rb; i2 = (x < w - 1 ? x + 1 : w - 1) * 3 + rb;
+        for (c = 0; c < 3; c++) S1[i1 + c] = (src[i0 + c] + 2 * src[i1 + c] + src[i2 + c]) * 0.25;
+      }
+    }
+    for (x = 0; x < w; x++) {
+      for (y = 0; y < h; y++) {
+        i0 = ((y > 0 ? y - 1 : 0) * w + x) * 3; i1 = (y * w + x) * 3; i2 = ((y < h - 1 ? y + 1 : h - 1) * w + x) * 3;
+        for (c = 0; c < 3; c++) dst[i1 + c] = (S1[i0 + c] + 2 * S1[i1 + c] + S1[i2 + c]) * 0.25;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ the page renderer
+  var bufCanvas = document.createElement("canvas");
+  bufCanvas.width = BW; bufCanvas.height = BH;
+  var bctx = bufCanvas.getContext("2d");
+  var imgData = bctx.createImageData(BW, BH);
+  var pix = imgData.data;
+  var vign = new Float32Array(BW * BH), edgeM = new Float32Array(BW * BH);
+  (function () {
+    var x, y, dx, dy, e, rvx, rvy, rv, tt;
+    for (y = 0; y < BH; y++) {
+      for (x = 0; x < BW; x++) {
+        var i = y * BW + x;
+        dx = min(x + 0.5, BW - x - 0.5); dy = min(y + 0.5, BH - y - 0.5);
+        e = min(dx, dy) / EDGE_FADE; if (e > 1) e = 1;
+        edgeM[i] = e * e * (3 - 2 * e);
+        rvx = (x + 0.5 - BW * 0.5) / (BW * 0.72); rvy = (y + 0.5 - BH * 0.5) / (BH * 0.72);
+        rv = sqrt(rvx * rvx + rvy * rvy);
+        tt = (rv - 0.5) / 0.8; if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        vign[i] = 1 - VIG * (tt * tt * (3 - 2 * tt));
+      }
+    }
+  })();
+
+  function renderPage() {
+    var g = st.grammarOn ? st.gramRow : -1;
+    var i, j, x, y, c, k, off, w, t, idx;
+    if (g >= 0 && g < ROWS) {
+      var base = g * COLS;
+      gSur[0] = -log2(PI[page[base]]);
+      for (i = 1; i < COLS; i++) gSur[i] = -log2(Q[page[base + i - 1]][page[base + i]]);
+    }
+    L.fill(0);
+    // ---- how many boundaries carry a difference, and how many belong to the grammar row
+    st.diffCount = 0; st.gramCount = 0;
+    for (j = 0; j < ROWS - 1; j++) {
+      for (i = 0; i < COLS; i++) {
+        if (cdist(page[j * COLS + i], page[(j + 1) * COLS + i]) > 0) st.diffCount++;
+        if (g >= 0 && j + 1 === g) st.gramCount++;
+      }
+    }
+    for (j = 0; j < ROWS; j++) {
+      for (i = 0; i < COLS - 1; i++) {
+        if (cdist(page[j * COLS + i], page[j * COLS + i + 1]) > 0) st.diffCount++;
+        if (g >= 0 && j === g) st.gramCount++;
+      }
+    }
+
+    // ---- horizontal boundary lines (between row j and row j+1): 40 segments × 12 px
+    var wr = [0, 0, 0, 0];
+    for (j = 0; j < ROWS - 1; j++) {
+      var y0 = MYB + CHB * (j + 1);
+      var r0 = floor(y0 - 1.5);
+      for (k = 0; k < 4; k++) { w = HALF + 0.5 - abs(r0 + k + 0.5 - y0); wr[k] = w > 0 ? w : 0; }
+      var isG = (g >= 0 && j + 1 === g);
+      for (i = 0; i < COLS; i++) {
+        var a = page[j * COLS + i], b = page[(j + 1) * COLS + i];
+        var d = cdist(a, b);
+        var s = isG ? gSur[i] : S_MAX;
+        t = min(1, s / S_MAX) * CODE_Q[d];
+        idx = ((t * (RL - 1) + 0.5) | 0) * 3;
+        var ar = rampAdd[idx], ag = rampAdd[idx + 1], ab = rampAdd[idx + 2];
+        var xa = MXB + CWB * i, xb = xa + CWB;
+        for (k = 0; k < 4; k++) {
+          w = wr[k]; if (w <= 0) continue;
+          var rr = r0 + k; if (rr < 0 || rr >= BH) continue;
+          off = (rr * BW + xa) * 3;
+          for (x = xa; x < xb; x++, off += 3) { L[off] += w * ar; L[off + 1] += w * ag; L[off + 2] += w * ab; }
+        }
+      }
+    }
+    // ---- vertical boundary lines (between col i and col i+1): 80 segments over y = 48 … 672
+    var wc = [0, 0, 0, 0];
+    var yEnd = MYB + ROWS * CHB;
+    for (i = 0; i < COLS - 1; i++) {
+      var x0 = MXB + CWB * (i + 1);
+      var c0 = floor(x0 - 1.5);
+      for (k = 0; k < 4; k++) { w = HALF + 0.5 - abs(c0 + k + 0.5 - x0); wc[k] = w > 0 ? w : 0; }
+      for (y = MYB; y < yEnd; y++) {
+        var jj = floor((y + 0.5 - MYB) / CHB); if (jj >= ROWS) jj = ROWS - 1;
+        var a2 = page[jj * COLS + i], b2 = page[jj * COLS + i + 1];
+        var d2 = cdist(a2, b2);
+        var isG2 = (g >= 0 && jj === g);
+        var s2 = isG2 ? gSur[i + 1] : S_MAX;
+        t = min(1, s2 / S_MAX) * CODE_Q[d2];
+        idx = ((t * (RL - 1) + 0.5) | 0) * 3;
+        var ar2 = rampAdd[idx], ag2 = rampAdd[idx + 1], ab2 = rampAdd[idx + 2];
+        for (k = 0; k < 4; k++) {
+          w = wc[k]; if (w <= 0) continue;
+          var xx = c0 + k; if (xx < 0 || xx >= BW) continue;
+          off = (y * BW + xx) * 3;
+          L[off] += w * ar2; L[off + 1] += w * ag2; L[off + 2] += w * ab2;
+        }
+      }
+    }
+
+    // ---- the halo of the boundary light
+    CORE.set(L);
+    blurTight(CORE, OUT);
+    for (i = 0; i < NP; i++) L[i] += HALO_K1 * OUT[i];
+    blur3(CORE, HALO_R2, OUT);
+    for (i = 0; i < NP; i++) L[i] += HALO_K2 * OUT[i];
+
+    // ---- the inner (redundancy) light of the 40 grammar-row cells
+    FILL.fill(0);
+    if (g >= 0 && g < ROWS) {
+      var yF0 = MYB + CHB * g, yF1 = yF0 + CHB;
+      for (i = 0; i < COLS; i++) {
+        var r = 1 - gSur[i] / S_MAX; if (r < 0) r = 0;
+        var a3 = FILL_SCALE * FILL_ALPHA * r; if (a3 > 1) a3 = 1;
+        var xf0 = MXB + CWB * i, xf1 = xf0 + CWB;
+        for (y = floor(yF0); y < yF1 && y < BH; y++) {
+          var cov = min(y + 1, yF1) - max(y, yF0); if (cov <= 0) continue;
+          for (x = xf0; x < xf1; x++) {
+            off = (y * BW + x) * 3;
+            FILL[off] = a3 * cov * ivoryAdd[0]; FILL[off + 1] = a3 * cov * ivoryAdd[1]; FILL[off + 2] = a3 * cov * ivoryAdd[2];
+          }
+        }
+      }
+      for (i = 0; i < NP; i++) L[i] += FILL[i];
+      blur3(FILL, GLOW_R1, OUT);
+      for (i = 0; i < NP; i++) L[i] += GLOW_K * OUT[i];
+      blur3(FILL, GLOW_R2, OUT);
+      for (i = 0; i < NP; i++) L[i] += GLOW_K * OUT[i];
+    }
+
+    // ---- the ground, edge fade (linear), then bloom (light above 0.22, × 0.38)
+    for (y = 0; y < BH; y++) {
+      for (x = 0; x < BW; x++) {
+        var ii = y * BW + x, e = edgeM[ii], o = ii * 3;
+        L[o] = (L[o] + bgLin[0]) * e; L[o + 1] = (L[o + 1] + bgLin[1]) * e; L[o + 2] = (L[o + 2] + bgLin[2]) * e;
+      }
+    }
+    for (i = 0; i < NP; i++) { CORE[i] = L[i] > BLOOM_T ? L[i] - BLOOM_T : 0; }
+    blur3(CORE, BLOOM_R, OUT);
+    for (i = 0; i < NP; i++) L[i] += BLOOM_K * OUT[i];
+
+    // ---- tone → vignette → grain → pixels
+    reseed(0xC0FFEE);
+    var pr, dr, dg, db, vg, gr;
+    for (y = 0; y < BH; y++) {
+      for (x = 0; x < BW; x++) {
+        var p = y * BW + x, o3 = p * 3, o4 = p * 4;
+        vg = vign[p];
+        gr = (rnd() - 0.5) * 2 * GRAIN;
+        dr = toneC(L[o3]) * vg + gr;
+        dg = toneC(L[o3 + 1]) * vg + gr;
+        db = toneC(L[o3 + 2]) * vg + gr;
+        pix[o4] = dr <= 0 ? 0 : (dr >= 1 ? 255 : (dr * 255 + 0.5) | 0);
+        pix[o4 + 1] = dg <= 0 ? 0 : (dg >= 1 ? 255 : (dg * 255 + 0.5) | 0);
+        pix[o4 + 2] = db <= 0 ? 0 : (db >= 1 ? 255 : (db * 255 + 0.5) | 0);
+        pix[o4 + 3] = 255;
+      }
+    }
+    bctx.putImageData(imgData, 0, 0);
+    dirty = true;
+    updateUI();
+  }
+
+  // ------------------------------------------------------------ UI
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, dirty = true;
+
+  var elMotto = document.getElementById("motto");
+  var elHint = document.getElementById("hint"), elHintEn = document.getElementById("hint-en");
+  var elNote = document.getElementById("note");
+  var elNow = document.getElementById("v-now");
+  var btnGrammar = document.getElementById("btn-grammar");
+  var btnSound = document.getElementById("btn-sound");
+  var btnNew = document.getElementById("btn-new");
+  var btnSave = document.getElementById("btn-save");
+
+  function fmtInt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function updateUI() {
+    var hasG = st.grammarOn && st.gramRow >= 0;
+    btnGrammar.setAttribute("aria-pressed", hasG ? "true" : "false");
+    elMotto.textContent = hasG ? "ONE LINE IS GRAMMATICAL — THE REST IS DIFFERENCE"
+                               : "A PAGE OF DIFFERENCE — NO LINE IS GRAMMATICAL";
+    var s = 0, i;
+    if (hasG) { for (i = 0; i < COLS; i++) s += gSur[i]; }
+    var bits = hasG ? ((NC - COLS) * S_MAX + s) : NC * S_MAX;
+    elNow.textContent = "h " + (bits / NC).toFixed(3) + " · " + fmtInt(bits) + " bit";
+  }
+
+  var noteTimer = 0;
+  function flashNote(txt) {
+    elNote.textContent = txt;
+    elNote.classList.add("show");
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { elNote.classList.remove("show"); }, 3200);
+  }
+  function hideHint() { elHint.classList.add("gone"); elHintEn.classList.add("gone"); }
+
+  // ------------------------------------------------------------ resize
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = min(2, window.devicePixelRatio || 1);
+    cw = max(2, Math.round(r.width * DPR));
+    ch = max(2, Math.round(r.height * DPR));
+    canvas.width = cw; canvas.height = ch;
+    dirty = true;
+  }
+  window.addEventListener("resize", resize);
+
+  // ------------------------------------------------------------ a new page / a grammar line
+  var pageNo = 0;
+  function newPage() {
+    pageNo++;
+    reseed((0x9E3779B9 ^ Math.imul(pageNo, 2654435761)) >>> 0);
+    for (var k = 0; k < NC; k++) page[k] = (rnd() * NSYM) | 0;
+    st.gramRow = -1; st.grammarOn = false; st.seed = 1941 + pageNo;
+    hideHint();
+    renderPage();
+  }
+
+  function makeGrammar(row) {
+    row = max(0, min(ROWS - 1, row | 0));
+    var base = row * COLS, x, i;
+    x = sampleCum(PIC); page[base] = x;
+    for (i = 1; i < COLS; i++) { x = sampleCum(QC[x]); page[base + i] = x; }
+    st.gramRow = row; st.grammarOn = true;
+    hideHint();
+    renderPage();
+    flashNote("너는 그 줄을 문법으로 만들었다 — you made that line grammatical");
+  }
+
+  function toggleGrammar() {
+    hideHint();
+    if (st.gramRow < 0) {
+      makeGrammar(GRAM_DEFAULT);                 // no grammar line yet: the golden row becomes one
+    } else {
+      st.grammarOn = !st.grammarOn;
+      renderPage();
+    }
+  }
+
+  btnGrammar.addEventListener("click", toggleGrammar);
+  btnNew.addEventListener("click", function () { newPage(); });
+
+  function savePlate() {
+    var name = "chi-the-page-where-only-one-line-makes-sense.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.download = name;
+        a.href = URL.createObjectURL(blob);
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      }, "image/png");
+    } else {
+      var a2 = document.createElement("a"); a2.download = name; a2.href = canvas.toDataURL("image/png"); a2.click();
+    }
+  }
+  btnSave.addEventListener("click", savePlate);
+
+  // ------------------------------------------------------------ sound (off by default)
+  var AC = null, master = null, hissGain = null;
+  function initAudio() {
+    if (AC) return;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { st.audio = "unavailable"; return; }
+    try {
+      AC = new Ctx();
+      master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
+      var len = floor(AC.sampleRate * 2);
+      var buf = AC.createBuffer(1, len, AC.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+      var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2100; bp.Q.value = 0.6;
+      hissGain = AC.createGain(); hissGain.gain.value = 0;
+      src.connect(bp); bp.connect(hissGain); hissGain.connect(master);
+      src.start();
+      st.audio = AC.state;
+    } catch (err) { AC = null; st.audio = "unavailable"; }
+  }
+  function updateAudio() {
+    if (!st.soundOn || !AC || !master) return;
+    var t = AC.currentTime;
+    master.gain.setTargetAtTime(0.5, t, 0.20);
+    var diff = max(1, st.diffCount);
+    hissGain.gain.setTargetAtTime(0.015 + 0.075 * (diff / 6029), t, 0.15);
+  }
+  function bell() {
+    if (!st.soundOn || !AC || !master) return;
+    st.bells++;
+    var t = AC.currentTime;
+    var g = AC.createGain(); g.gain.value = 0.0001; g.connect(master);
+    var o1 = AC.createOscillator(); o1.type = "sine"; o1.frequency.value = 110;
+    var o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.value = 220.6;
+    var g2 = AC.createGain(); g2.gain.value = 0.16;
+    o1.connect(g); o2.connect(g2); g2.connect(g);
+    g.gain.exponentialRampToValueAtTime(0.42, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    o1.start(t); o2.start(t); o1.stop(t + 2.9); o2.stop(t + 2.9);
+  }
+  btnSound.addEventListener("click", function () {
+    st.soundOn = !st.soundOn;
+    if (st.soundOn) {
+      initAudio();
+      if (AC) {
+        if (AC.state === "suspended" && AC.resume) { try { AC.resume(); } catch (e) {} }
+        st.audio = AC.state;
+        updateAudio();
+      }
+    } else {
+      if (AC && master) { try { master.gain.setTargetAtTime(0, AC.currentTime, 0.06); } catch (e) {} }
+      st.audio = "off";
+    }
+    btnSound.setAttribute("aria-pressed", st.soundOn ? "true" : "false");
+    btnSound.textContent = st.soundOn ? "Sound on" : "Sound off";
+  });
+
+  // ------------------------------------------------------------ pointer: tap → new page, long-press a line → grammar
+  var press = { id: -1, x: 0, y: 0, t: 0, timer: 0, fired: false, moved: false, belled: false };
+
+  function rowAt(clientY) {
+    var r = canvas.getBoundingClientRect();
+    var gy = (clientY - r.top) / r.height * BH;
+    return floor((gy - MYB) / CHB);
+  }
+
+  function onDown(e) {
+    if (press.id !== -1) return;
+    e.preventDefault();
+    press.id = e.pointerId; press.x = e.clientX; press.y = e.clientY;
+    press.t = Date.now(); press.fired = false; press.moved = false; press.belled = false;
+    var row = rowAt(e.clientY);
+    if (st.soundOn && st.grammarOn && st.gramRow >= 0 && row === st.gramRow) { bell(); press.belled = true; }
+    clearTimeout(press.timer);
+    press.timer = setTimeout(function () {
+      if (press.id === e.pointerId && !press.moved) { press.fired = true; makeGrammar(rowAt(press.y)); }
+    }, 480);
+  }
+  function onMove(e) {
+    if (e.pointerId !== press.id) return;
+    if (!press.moved && (abs(e.clientX - press.x) > 10 || abs(e.clientY - press.y) > 10)) {
+      press.moved = true; clearTimeout(press.timer);
+    }
+    if (st.soundOn && st.grammarOn && st.gramRow >= 0 && !press.belled && rowAt(e.clientY) === st.gramRow) {
+      bell(); press.belled = true;
+    }
+  }
+  function onUp(e) {
+    if (e.pointerId !== press.id) return;
+    clearTimeout(press.timer);
+    var wasTap = !press.fired && !press.moved && (Date.now() - press.t) < 480;
+    press.id = -1; press.fired = false;
+    if (wasTap) newPage();
+  }
+  function onCancel(e) { if (e.pointerId === press.id) { clearTimeout(press.timer); press.id = -1; } }
+
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onCancel);
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  // ------------------------------------------------------------ the loop
+  var lastT = 0, fpsN = 0, fpsT = 0, frameI = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (dirty) {
+      vctx.imageSmoothingEnabled = true;
+      vctx.imageSmoothingQuality = "high";
+      vctx.drawImage(bufCanvas, 0, 0, cw, ch);
+      dirty = false;
+    }
+    frameI++;
+    if ((frameI & 15) === 0) updateAudio();
+    if (fpsT === 0) { fpsT = t; fpsN = 0; }
+    fpsN++;
+    if (t - fpsT >= 1000) { st.fps = fpsN * 1000 / (t - fpsT); fpsN = 0; fpsT = t; }
+    lastT = t;
+  }
+
+  // ------------------------------------------------------------ boot
+  decodeBoot();
+  resize();
+  renderPage();
+  requestAnimationFrame(frame);
+
+  // ------------------------------------------------------------ state for viewing / testing
+  window.ChiS = {
+    state: function () {
+      var hasG = st.grammarOn && st.gramRow >= 0;
+      var s = 0, i;
+      if (hasG) { for (i = 0; i < COLS; i++) s += gSur[i]; }
+      var bits = hasG ? ((NC - COLS) * S_MAX + s) : NC * S_MAX;
+      return {
+        W: COLS, H: ROWS, BW: BW, BH: BH, cw: cw, ch: ch, DPR: DPR,
+        fps: Math.round(st.fps * 10) / 10,
+        gramRow: st.gramRow, grammarOn: st.grammarOn,
+        soundOn: st.soundOn, audio: st.audio, bells: st.bells,
+        diffCount: st.diffCount, gramCount: st.gramCount,
+        h: Math.round((bits / NC) * 1000) / 1000, bits: Math.round(bits),
+        panelH: document.getElementById("v-h").textContent,
+        panelBits: document.getElementById("v-bits").textContent,
+        panelP: document.getElementById("v-p").textContent,
+        panelNow: elNow.textContent,
+        motto: elMotto.textContent,
+        grammarPressed: btnGrammar.getAttribute("aria-pressed"),
+        hintGone: elHint.classList.contains("gone"),
+        note: elNote.textContent, noteShown: elNote.classList.contains("show"),
+        row50Symbols: (function () { var a = [], k; for (k = 0; k < COLS; k++) a.push(page[50 * COLS + k]); return a; })(),
+        pageHash: (function () { var h = 0, k; for (k = 0; k < NC; k++) h = (Math.imul(h, 31) + page[k]) | 0; return h; })()
+      };
+    },
+    rowString: function (r) {
+      var S = "abcdefghiklmnoprstuvwy., ", a = [], k;
+      for (k = 0; k < COLS; k++) a.push(S.charAt(page[r * COLS + k]));
+      return a.join("");
+    },
+    rowSurprisal: function (r) {
+      var base = r * COLS, a = [-log2(PI[page[base]])], i;
+      for (i = 1; i < COLS; i++) a.push(-log2(Q[page[base + i - 1]][page[base + i]]));
+      return a;
+    },
+    symbols: function () { return page; },
+    makeGrammar: function (r) { makeGrammar(r); },
+    newPage: function () { newPage(); },
+    toggleGrammar: function () { toggleGrammar(); },
+    render: function () { renderPage(); }
+  };
+})();
+</script>
+</body>
+</html>
