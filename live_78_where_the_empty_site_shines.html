@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>빈칸이 빛나는 자리 — Where the Empty Site Shines · CHI</title>
+<style>
+  :root {
+    --deep: #04060d;
+    --paper: #f2ebe0;
+    --dim: rgba(242, 235, 224, .60);
+    --accent: #e9c58a;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .82), 0 2px 8px rgba(0, 0, 0, .6);
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #sheet::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(4, 6, 13, .70) 0%, rgba(4, 6, 13, .42) 7%, rgba(4, 6, 13, .10) 17%,
+      rgba(4, 6, 13, 0) 24%, rgba(4, 6, 13, 0) 79%,
+      rgba(4, 6, 13, .42) 91%, rgba(4, 6, 13, .70) 100%);
+  }
+  #sheet::after {
+    content: ""; position: absolute; inset: 0; z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, rgba(4, 6, 13, 0) 42%, rgba(4, 6, 13, .50) 100%);
+  }
+  #title, #hint, #hint-en, #tools, #axis { z-index: 2; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 2.0%;
+    color: rgba(246, 238, 226, .92);
+    text-shadow: 0 0 8px rgba(4, 6, 13, .95), 0 0 16px rgba(4, 6, 13, .8);
+    pointer-events: none; user-select: none;
+    line-height: 1.5;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .26em; opacity: .82; }
+  #title .nm  { font-size: 11.5px; letter-spacing: .12em; margin-top: 3px; }
+  #title .nm span { opacity: .62; }
+  #hint {
+    position: absolute; left: 50%; top: 6.2%;
+    transform: translateX(-50%);
+    font-size: 9.6px; letter-spacing: .04em; line-height: 1.6;
+    color: rgba(246, 238, 226, .88); text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .95), 0 0 14px rgba(4, 6, 13, .85);
+    pointer-events: none; white-space: normal; width: 86%;
+    transition: opacity 2.4s ease;
+  }
+  #hint-en {
+    position: absolute; left: 50%; top: 10.8%; transform: translateX(-50%);
+    font-size: 8.6px; letter-spacing: .05em; color: rgba(246, 238, 226, .60); width: 78%; text-align: center;
+    text-shadow: 0 0 7px rgba(4, 6, 13, .9), 0 0 12px rgba(4, 6, 13, .8);
+    pointer-events: none; white-space: normal; line-height: 1.5; transition: opacity 2.4s ease;
+  }
+  #hint.gone, #hint-en.gone { opacity: 0; }
+  #tools {
+    position: absolute; right: 2.2%; bottom: 6.4%;
+    display: flex; gap: 2px; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(232, 222, 206, .72);
+    font: 9.5px/1 ui-sans-serif, -apple-system, "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 8px 8px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 6px rgba(4, 6, 13, .95);
+  }
+  .tool:hover { color: rgba(252, 246, 236, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(233, 197, 138, .8); outline-offset: 2px; }
+  .tool::before {
+    content: ""; display: inline-block;
+    width: 4px; height: 4px; border-radius: 50%;
+    margin-right: 6px; vertical-align: 1px;
+    background: rgba(214, 204, 188, .32);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .tool[aria-pressed="true"] { color: #fbf4e8; }
+  .tool[aria-pressed="true"]::before {
+    background: #f0c684;
+    box-shadow: 0 0 0 3px rgba(240, 198, 132, .22);
+  }
+  #axis {
+    position: absolute; left: 6%; right: 6%; bottom: 2.4%;
+    height: 26px; touch-action: none; cursor: pointer;
+    outline: none;
+  }
+  #axis:focus-visible .axis-line { box-shadow: 0 0 0 1px rgba(233, 197, 138, .55); }
+  .axis-line {
+    position: absolute; left: 0; right: 0; top: 15px; height: 1px;
+    background: rgba(222, 212, 196, .40);
+  }
+  .axis-ticks {
+    position: absolute; left: 0; right: 0; top: 12px; height: 7px;
+    background-image: repeating-linear-gradient(to right, rgba(222, 212, 196, .26) 0 1px, transparent 1px 16.667%);
+    opacity: .75; pointer-events: none;
+  }
+  #axis-knob {
+    position: absolute; top: 15px; left: 33.3%;
+    width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    background: #f6ecdc;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(233, 197, 138, .16);
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute; left: 0; top: 0;
+    font-size: 8px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .62); pointer-events: none;
+  }
+  .axis-ends {
+    position: absolute; right: 0; top: 0;
+    font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(222, 212, 196, .55); pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    #title { left: 4%; top: 2.4%; }
+    #title .nm { font-size: 9px; letter-spacing: 0; }
+    #hint { font-size: 8.6px; letter-spacing: 0; top: 9.2%; white-space: normal; width: 94%; line-height: 1.45; }
+    #hint-en { display: none; }
+    #tools { right: 0.6%; bottom: 7.2%; }
+    .tool { padding: 7px 5px; letter-spacing: .10em; }
+    #axis { bottom: 2.0%; }
+  }
+</style>
+</head>
+<body>
+<main id="sheet">
+  <canvas id="c" role="img"
+    aria-label="Where the Empty Site Shines: a square plate of small tiles — a sandpile that has settled into its recurring state. Most tiles are bronze to dim ivory darkness in three steps; the empty sites, where the pile holds nothing, are turned into small cold white stars that lace the whole plate. Beneath the stars a heavy amber exposure remembers where the pile has collapsed: the warmest light lies where most topplings passed, and it cools toward the rim. Touch or hold the plate to drop sand at that place; grains collapse in parallel rounds and the light of each collapse travels outward as a wave, fading slowly like a long exposure. The lace of stars rearranges itself with every avalanche. A small panel in the corner keeps the score: the log-log distribution of avalanche sizes and the mean height of the plate, which always returns to its critical line. Sound stays off until you turn it on."></canvas>
+  <div id="title">
+    <div class="num">CHI — 78</div>
+    <div class="nm">빈칸이 빛나는 자리 <span>· Where the Empty Site Shines</span></div>
+  </div>
+  <div id="hint">판을 누르면 그 자리에 모래 한 알이 떨어집니다 — 누르고 있으면 한 줌이 이어집니다</div>
+  <div id="hint-en">touch the plate to drop a grain — hold to pour a handful; each collapse spreads round by round and leaves a wave of light</div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false">Sound off</button>
+    <button class="tool" id="btn-new" type="button">New plate</button>
+    <button class="tool" id="btn-save" type="button">Save</button>
+  </div>
+  <div id="axis" role="slider" tabindex="0" aria-label="Pace — parallel toppling rounds per frame, from slow (one round a frame) to fast (many rounds a frame)"
+       aria-valuemin="0" aria-valuemax="6" aria-valuenow="2">
+    <div class="axis-line"></div>
+    <div class="axis-ticks"></div>
+    <div id="axis-knob"></div>
+    <div class="axis-label">Pace</div>
+    <div class="axis-ends" id="axis-val">×4</div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ======================================================================
+     Where the Empty Site Shines (빈칸이 빛나는 자리), 2026 — CHI (78)
+     Interactive code painting. Canvas 2D + Web Audio, no external libraries.
+
+     A 256 × 256 Abelian sandpile (Bak–Tang–Wiesenfeld). Sites hold 0…3
+     grains; a site that reaches 4 topples (z −= 4) and gives one grain to
+     each of its four neighbours; grains off the edge are lost.
+
+     The plate opens at t* — the very moment the pile, filled from empty,
+     first enters its recurrent class and ⟨z⟩ reaches 17/8 = 2.125:
+     z = 0 on 4,797 of the 65,536 sites (7.32 %; the exact recurrent share
+     is 2/π² − 4/π³ = 7.3636 %).  That state and the amber memory of the
+     fill (per-site toppling counts, quantised) are embedded below, so the
+     living plate is the very same plate as the still print.
+
+     From here on the plate keeps falling. Every site with z = 0 is flipped
+     into a small cold white star; z = 1 · 2 · 3 are drawn as the three steps
+     of darkness (bronze → dim ivory); the toppling history is a heavy amber
+     exposure that fades with τ = 12 s.  A drop lands where you touch, and
+     the toppling spreads in parallel rounds, each round leaving a pulse of
+     light.  Sound (off by default) is synthesised in the browser: a dry
+     tick for every grain, a low drone, and eight voices driven by the
+     1/f^α (α ≈ 1.59) bands of the toppling activity A(t); the lowest voices
+     open only after a large avalanche.
+     ====================================================================== */
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, exp = Math.exp, sqrt = Math.sqrt, abs = Math.abs, min = Math.min, max = Math.max, floor = Math.floor, pow = Math.pow, hypot = Math.hypot;
+
+  // ------------------------------------------------------------ stage units (1200 × 1600 → 3:4)
+  var UW = 1200, UH = 1600;
+  var L = 256, NN = L * L;
+  var PLATE = 1024, PX0 = 88, PY0 = 288, CELLU = 4;
+
+  // ------------------------------------------------------------ the embedded t* state (z_b64, amber_b64)
+  var ZB64 = "ttrFl/OIetvmnvpab4yzOzXvt89urnnaz+e9dqva5Dp/206dvtFt8ok2N9+0WYaptteuveeOz7pt/N3+rJf37zanqvfvvT3KW0++u6xfeffe3qVZZ/5zf30es5m+9c3Wq5n7mqq/upVu3K6vfuv88aJ3/tivrvPo/35r9ZryL8eK5e9e53f9+LP8eoy+d3f7eOz3u9267d5o/u+dtc7+8s3PzK+v/Lru+3+n/is63n9+a7r5x+n4o36Onqu3Wt3net/zfCT/6Zve27yrv/4fqb/fc/jSO/XunszKritrvl+87X7LomMyfx+7WXf0/++2PqbLZut+u/3qtzfd356n7av9lp/v02a6e99Gs5+fbb+p2vz/avk7rrbz7avLt1na2q97ereZ+39rn/Ov17iq8/av2t9K9zeKzWuteov1fsv+vLepet/Pb/p9ed4ou662Zf+6e/eOz71v76V+m+6iv+4kvvq/uf5up956O1/vb3i5+3F6e8rden43T6r6X/s0aWXmOMrn/ck5+Z1zttvS36/+75J2//n5196z5v3t+ve/33Se2u+6XP383OG6t76K+3fLd833rpu/7+zufv65ffL+/v/68XL/7ub/6dj/27rO6tam6M68Zv+83tr+3760V6lv37Fly/5WTtv/38Xqb+n2m+5r75js9x56V+6v2fv/a7eqq/9t9bq6h+KvSZ+f7z1f+f/4Omuz++ffmrSx7//XZpte3zx9qX/7XzN/2q+3uux/y6t74vTu/Z/OY4wfn3K+WDuT33vlH+vrt/hvNaPaO3/0t+tbqcnRou/t12yd41/9/vf7/vft75e/tk9/eV69Lu6fvafbvc5luqn6u7ycnuft3HH+nJvr9X6/7r72Zuf1O40tjn7zb2/X9v6L96u7j37zeqaWj3X+fLn9cet6fulu/es43sap7/P/Pzcvu+78zt7X7//z/L5vvuHje43S7/Y6n/y2be49zyO7928qOpeNq5z+3/ov3W2+5bZds5+1Kf7f7/vu76p2efuvi+P+u3/+3Z9//t/+4fUvevW6/eZ4m72e68r+2rq3cvHn/Pyvbb92vva2771zy33r7Kqt0qbu+eNnt9rnPbuet3tvmryqre9p+rP3k6u33b7e/hzarr1Kbru2hzuf/8vu5+Kn457/lm9Z3buv76/z/fn/f+vju5i/LqJ/y+n/v6GjzpqP7lI6+m7tu7rtfj3P+ben6/mzvru+Nz5q/+r/P6t/a3rqOvP8dC/q2/J72pTp5ay+roq+/+quK+6i23fdyf7y3t+5tR2X43eau/fe+iab/n56vnL7577/13p3977dfK73zak/H/7763mrsbX9xm7nbPe7/T33jbjffp//O+3x3vRz+v/dj++/6F4/l+3+tlO/np4+9m+n66vH9uapu9vc3/+T7e2nezKq1//8O7fbLWv+Xp5lqv/iGpd9dfuz78h+q7a5fe9n4y3N6Kv75rL7lW2ey/Npm871nZ7vWv9t7dHj7Puy7+nba+f3oos37/u+i5nPv6n339u+o/40+W3/3/gyHrnpOnvH87qpc66qP+vpz/+3/b7387n3vNu3W5u/t7Knts+SaXU+q1v/933oyqf7rth9W/o+84nf3dzv3qK3vvp5W/ftL2d2L93rVmePXmzb+OZVxu9r3ku/+qanu+/tTour+uf2rXMqGfp/V7e1evo2+Xe1u/93dXez+7q/yz3vJudvbvZ+/85pTr//veq7i+3f7ZqO5WvX9vbO7b2/1va7nd/Zfb3/errurdp9n92e+e/9U9/TzKuZVipu4+PPM/u6/xu5/7i83+tu3eUz2q++uLa7K96rea3H3rwYzrY3vbqb39qPrfb5sfL+pdvPiP9cbLun2f+e5//M9+/+Jq7++Ke7X9Hz31t/zs/iv/36kvv766ZvvXxfZr+n7u/O6v/ePupc+1ya23vvq+f+sd+63uf9Xvl2d3/p36i133u94S+Om9vf7zrveq927T839faoq+z95S6L+buz3e3eeht5e/G2nS67tpp7jobr+fezrbq+N//ZzMkc+uN73ff7dur/+t+YP8q+bf7PfIf1/+rN/Vc25+/tths1n/qbnWLl1vm337673r+rvv83j6aO2+qpva/6/7J2u+++vWlennvqzm2VPu5c+W7f6eq/bTvuvt/uu+71dZ/+/udHmyq3/77bZv/HrDervuOKt/Mfuu40269J6f/67jteWsvliretd3729/vu92flq/Hr+nbo5us7t+bbYv7h/+Tq9s3v+2O66C9u9j9f3zyu6Lm855fM/vr45nrbpqu74u7xnmtLtTeG8/XJpv/qf6/m/raqh67jq67O9T/Ob+PbPi1vbf8vLX/iur+e46+P/kuevqh/q9Plue4xu18/7qm7Lq//29/7fv69vvrp/ueitnuv/+3n99u1bYvJ9vvWse+u7PpX93q6tlx/Nr729OqvvnM+v7q67KP7ZmPjXM9+c/bprZ5+/5qnb/2NWNN7lufF2fG7vzu3G/trf5urvb/1+nre/vW16nvnf/e/Ot+Ly/W21vjPm86333s/7+1+p2evazf76ffOvvLc///u975v/83K7V7fv9np2P/v4r81+9f//yrrvGn6m7q/+vTX5u/Hr36+v4/f3/L0fL71Wom+zbXe6/yRm/q+XvnYu6prf397v0culja/b3vTp9/nym5vbZfP4/unqbdzzrpfvp9zf6+f77frPip+f5466yqe36j/49bJrn5G7Yvjtn3dXeyYzx7vp/quv/bfb6p+m7e9POf+6io+rXvPWe6K6v9l7hypY5fOqf+372W//5dp6uvi7erf/38vfvprvm/7/P/Pyv652H3us5xXPG2pn+1deu3btp6q3vLXf7eHebp8m/5v//fj4mk2s6KObzP6/N2f/2rT/tPaq19zqe/fm5Zzv376r/vXp5va/fe/tvr16/7m+Y6q6s/PXu6+u3vvom7z+/emnr8/va7Oq+7qty+a/qvm98v2tUq36jct7/Svae3Ld1PL6Ne9+XVpHH/c7tvbNi/5avf6XfVrWq2d/u9NPk7Z6D+Wx9sxm/v78f24t7fJ+++r7ha/zkzv3ri3n/7K9Jfb9376n/r+X7+hd9e2893229f/Hf67+9z4uu7J9ZfvOjvmu+ty6/d37JnLv/rvPvp7Wm2ue6v5p7ctn27r462/+t/2iO+q/+rr9sjio+67Zf+eq/Kn9tuujV+H5+fxtv/q2yU69755zK/v9q6vlfXnuvXr+ub7/di98n7+i6euvmyR7t5fvUtb5/bpt/rzvm77fLuP9+PLrt4u+/96v1t5q7/vry41/vpsl/Ymcrp5jPrP/qOrnX7y1n9vuFyb84eP//n89rba/4rat5/fOKPbur6WLlrr5/v337fZvrbfndzZcr+9967Z32U7bj751ve5damfvrtev972k9/nd9+u15Tq815jdedff/qe866Nr635rubvrs6n7rlqzvrqsth6V5/3iX6/fr5544feqt5/c7N75nak/rv/9rltL/f3/Puvkuvc7tz0+uGft76z33/3euG5t+fiVpa/T/8lW6+f5r1vq//+nvRauDubviuunXc3t7/qannv7u/j71p/rH996bu+66f7ru/fvMZq2yzubfud4nuh3/i+p/7/b+n9v+vb7ruuf78vv5l/9+znn4+d+rfuis3vOdudu7nc66upbnqmq2vGnMd3xsb2Lz/rS/u+P+2p6+4q+942O/2NP5t5vq/3+r3b3fn9d6u/tv/rtvbd5VZr/Y+qv2+0me+n8/+//uij+lvnz673mc+t3/7+q3q+8f9v96OnXP45frr2+5a32frqqN7n0n+uei+X7+q3277+3Humjnn/d2t26bW+7tG79++qd/2nee/bn3LTxrat/o/jYbe+PbPp8+qKXjvzpr+/4W3r/a/5tJ75v/xen//2Or8azzcX+ebv7av+i3Nf+zVv/6be+v3una+bf711vh99Tv7Lbcv62f37+j3v/Ypet4vf7Lntu7ptjzb/1s/hzNqJvv3m7vtvPOovXv5P+2/mu97fd8/UVy7ua+t2f369tXv7+Xa/j7aqufryO9+z3va7d/vrubqsovbu3OK/+ypr7s2ftKrPkb77tqR7fq7zq3dG0/Pdf5vbe5+p1t3uyLn76vOqNurq5qqt3/Kplf9q+2Tl01Nvi/7/U9v7n2/79f21f/9/fe7viPW3WrfreLFl277mf877dpa35/hrrfqr7Vy1VVX7v15339fbtzeJ5dj+sn++//e33v4Wzqdt+df/3POq7aqcf72Y7ttiuvff77vLrMo8+u76a96jn3Nv/6rq/3m+roi7mlv5juu7b/v15bf+SpN6fWO9/3xfSj9fvf2VZ5au/3ev2n8rr91n6+jk777Vzkuubu5dfnhru0Vn+Hyvfdu2i+rejb/q+rrvfm+rvuku7p3q5UmrOvf+rabt66p//tq7ef/7/zPlu53ub+3m/nH1+dZ2zatq77q73y5++/+3r6qx/DW/+Z7uY699e/tzth9m7b7sf9//e/T7346X5593v/+mroqrq21nnu26J7a5Xb19uuP3J92L9fzta++zyJxnW972a3rrr67fyebarp27G7fGr36v/Ojare9ttNWtZ/Ka5unr9n//2v866u98u96uz+M/vsuvv4fP69yKnmu27/6Wv/mX2qul/b5uTu+nx7b/fv/sp9avbN7r/c/fXnQ+Pz71zx/u25au/20+p+T+z+5b8q6/1KPmedq+re71581K3+Pb+3ip/mt7l3O14dv26Ve/1hnn9fr2Ne38+bt2pv7e9zarbTN/3tvzrPvP7X7ofe/qr7/r+3iuN7/f2m9r7/PdNY8ybi+3Or9+N99773f+7/7/6Vp+sbqtv29evv9ou6z7i469fqGL3KV3rKyf+Z67JLr337d7s//PIr9P+8X+z+drauv+Sut2qfd/izuupEnOpm7+Y+vv9dXfv+9q2+d3zOl9376nur3udu+buh+57v/I/S2/8rjT+utan7I/q32/796+l/epq3m/7O/Pb7r69b3/cb6/1u/83shil+v4Xu+rW4jzuY7v+58+7dbo+iTjuffO69d/a6t+/39Xr2ehh+v2Le6y/Kp/hv+XqIt+bvfnverYX56n77i+qOnxnX8vnn6f9r/WZbj//z9+6/u3vpbe57/aNbW9lDfv7273/vt/bt/3tvvf9NuP39362vvmGeW6T/vZbOru3/9vuj7/+Omv+bVzuv+mbu9Yj7Eu61ff6+n6upY+49u7vHaazvub6++0eD9q69f2+n/d4qmb++rLk2vbfO/7yrq4ebtZf7vt8e3v+Z9N8+Lbvm/v2157/37fhfe+tefc97K9q2Olfz6tvbn3Xs9ejtO2f3eu+/u77+1n47v8/frHp/a9rqnbt286Y//ru/qLs9zW763+u3ej+6ot9uz+b8u6/f6/36SVetXiOHP+/Xk8fbm9+rRNcqf9u97us195fywj/+Oer+7Hj+7bvT6/59//99a/f8WO/le7l+u//Hu+qe5z+G6v+e5+nvau9d75c/vL1qIu/t6Y39x8tPX+Kf+v/mb/d1zvnf7u3eb1keb3XOuZV/v37n7763//pX+lcb7YrH24vxu2N6u7d8e+67wrrtun79f+O/b+/07fTbe376nl97cy++pKamr2Yn+unbL9Z//966a3L22Zp5paXu1ppnvvlTZ9fuH/2+131brzvvn/f6P4mf+u6q93c3+He+S3Ob67/vri9ujov/Z/+5+77/9mJ42nyvzP96+y4v7u+v38Gef+91/7//7zr19ve2feumZ+rpOu8yxlvo/9ruf7jsudn+L866zW6ny/jI/ierU6q+rt76/z/MvGb//r8/K6uv655N37b7knu97K32f9/66Mjbou563tOq79zrX3eee/dPavbe//d7PNYv/fmffvv37un7b1/Ovu7jxaqOd9r+nu/6u3et2b7ea2vv6y3/HsX/r++7zv5bx+L9+p6vZ/m+/P02/yer75t77Xv+OXaOuyumFM/7dHrbGy/ve86be7n/kobo6/5L3j35mze2yre7x/eOa537uvuvbv/7+sXqtuv6v/zPXmeqsbbavmfemO69qr/qvzf/e++Vqc7p6Zhv3/9rXns6t/9dz0q/5v7vnP/H7HH6aa0/vdo975+9luf3a6768rvb9687ev3nNu+p+u7Ya3fdipt3a+bfitue9q9G/7rTd/d7u2J+o63b5W/u7vqp+teu+VfrV3N94bPY93fm/8q9s4n+u+bve8U/und6mv5ff7G48967667mpn3m89n3P2Rv/+1/5etH/ar137oWvqz8s7/+h/eObj3XN9v/u/z7m76SWtcl3eHb9+057xPjuvmv7nuinOm3Zo/+PX3Xeabu5qr3lv9r3pvO9t5q++vtmbW/3X4ZPLfre7umWn/f3W5vPbqvq8v7Kyp5r2znPut26Jb35v2+T7snrfnSu7j7r+1rnzKn/aPR37l37kzb3pOX/nXae/bh27nZbr3izqtR67/j4u97O/1jk7vn/v1pyyrP30s/y6/99/Tr+uvfav3iu/Pma7i+F3+r6ztv+/vq+Pneuv/33717a/yvrf48q/vkitb97403yvtnqpJ495vW/meruv7YX0zPXaH/Zvijm5nq993XGvuKvh9e+jbf7fo/vNN96Ld/vm9yjSj5rt3qLqb9X/zf+LTvvvZq/s3/7trm6zuPvvv/srvq77br/7b8qya/7a9OaufVfn3X+Mp/7ipP7vX6mv/DXn7nm++//a/rq33+ZNtqqt7hudG787udg3r1qlGuP3ZD6P36r+l9W///y1/69yvHXv+tz8f+qfuv+3nu9+ze/vuvFrlWni/6m+7m6r/vr/1+X2//dv9++rxrL/a+3mSn+Sbntjk6u3qFu7v25y77d/+NqvX19c7b/2PvKy+7lzqY6vnu7Hal+V+7u/zm5/m/vvm69NnZf8XH5v1/2d7+P5d6fHyz7L9nv/Xr0jO3/rsuJtH7ff+m2fbb7f+tzt9//vhfN/34y6Pc/nPfrFuZftsvdqu/+Kp+562c+qeGnv+P7q/7Vjd+v25u6aqXi5t/ruMq86c6ub/8/uqql6loxbu///teq5/78uytXr69x0+1++4v299W67sX/75tqo7rXj3pO65/n6Luc/d397LeqjJ98qrvpvXr7jm4ev7f/5f3mvx9yp1vqZ7Ky+d2/zv+v6/392K0/v/qtHu9e7+7nq6ds+3/ted3gn/e//q+44/uuma22nvjPLqzrt+Sxfr/adivu6mvv/5Sp3aefKp9tupE7Wvra7/r5/+pbnx0irPivd+Z8t+a/m/96Tsqq35zrfv35/d/rf+ry+9l59+uFc/5vTlru9vq/r+b+zft7a+nv+e6rzep6v/f/2mv227P+3r3wmvZV/+xx3+3WesWbdudv5ilrLvuun7r+1482p95Nr9vjmcmRO71fv74q7/3+Va+tvTls/eSmvs72Z5/8W6rzq6o+3XJeu44u5i/f7rI7Lst/qX2I60m/Yf693WvoqO3/er/2f9+z+uLhazu3KT9bfXf/u07L/7u5t/12r2ttuv73515/u3P+Zb57+mrvt9fp9c73rn+99y1sXv6+t7p7p5n3Gs3//u7v++Lrlqr35vMsyu/xqn+Xm29jcHz6bv7P+c/bym3rf//lrbf8oph0yfc+feJf2+H957fP3e/v/Zrbzvqreu682+rblo93Z5yt772a/M3pu69r77u+v9/J72pp6b28nyyuZvjnG4//rf4r/ffqdfh9e12s247Fui/6796/eqpr0+/WG7H3Yd364v//V4664v6+fvnvl8t9Jvyft3J3f/z53676rvu8xq6h/993n53nf79+aXqvKof6//H/67ijmX4b+/89j/+7bfuwli+a2lvbp/qwva63ruv+f/e/0t9rxs7o86lm39qq+sju/rJ4vma/Mq2j55tt75NO5nvv/Vvxu+rav67O6i/u6nu22/p3fceqquz7afbN2Zv6/9tr5+h5tqtN7Le6LO/+3M3vv6vuhv3zq75r560+b2X4t6++f/9Pu+rp8h6u2+uu5771+3yt2+er2e/7n43q+3P/HSH37vuvrto++b27yqqrp8rndtp+6Xsr/ud+j36Yuu8uV67srVstP795nq5w7568ynvqev6O+LIvL+uziX6azbd/N590+faR+p8/K/+pa7q3h6/p46/8+ty++6fofy2d/e9sd/v/nu//esXl97qc/e7+z3cqqnfn77u8vK/usy9epO+rY92re8pz//t39/q2n6+z7+/vKyv5+yv70pivJJq+rfPNv9Izfvdb7Ln8n/eard4r/Pe3+61708b6q26v3d3VrLcnT/urvZ4spxtr6XfN1eN+qJZuy9/7fqf+797/jz+q3m1umu53n6W8X55VPuu1dd/q3/Sfr7z3rv757q2vv+2u/qXcv9Z+26n166Ser/r6a+37v6oaqbi9t79/i/1rnuOv/ytvpv/63+92/9u/U+zO5K8t+3UlrPT0p+rtdttv/2v3Klrub7uuSyRvva3Pmno3+7rr2J1b5v5/ZnW//5X93vf5k++X0ni1vtX+/f6v4zv3+X+ezXpve/9Pbu+nU9qS5uru+3a7Zp+rfe2l7b63xtz/7qu29q+pqa7mur/alaV+6K8uH2r//+577eX6uf/q/rfzztfuthuld/1pzfqqu+mvzn7/rXbf2/76+v0r+z6fnvr5/1WyGt/t9LL7tx7u/+Per57f/1fvn26ubt9b+/vbL1r+7/77rtnuu/zpN3//tV4b6sm54mjQr/+fW7u25z7rza776vv/968+ee2anV59lT7r+tjb3def49/z0q9v/lt7tXuep28suy3e964z/h3n6zu7i7fr/pumnbrtWr9esq7vfJao/d17fv1u+S+vZ77l/Zv2+utOerlX3/6/e4/w8+cmetry/q93d78cvZ9uvr/y7v96Hu5m3r26H7Njnp+Gquv085b065ma+3eq9dm96GOrut67957r9vkYtO0+KfaZtrXvN6Xa3unyd/267+v/5+L5977fHc//brq8za9/6xtJftW/uf7p//Xp6eP+Y/9+74+6z+zavdX+Zts2vtrerzdnN7urpv6/6+9Xl3em8tuv+f6nmvevd5f+7+2/trf/o/fbnl/8/36/3/MZ/o+qpf+/z+Pf/uNuK/6/e6n2z7X+7l09un+Ou0vqzee97af3MO/a469NM926njXr28u1O/8fp7f31spf/+7f2nvm9dul7i6sjeY5j6tez+myvuj7m5niW6S3vv774fz6n5fpqv9X/57z7vV/5LN7dn5ul/W1vP5aPf/bfq+jbnnjf9/yrM28q+7a+64vnXu773e3+v7qb+r1cMx+N77zjtrvv9+l/mOx191/+6Xe+vausb4kja/97p8vvhysqu36+t9evi55sfdv3/C6569166/+6s+es3a36/dv857b3O34dre4yu7lXu/zo+rro63n/e7ivnm7+Xf566y3v/Sv5XsfOu328e6fvbl33+f1o+/23ui9+66/uu+ft78o77rN675+L+bt7+I/aS4fvf+Y2y7/m6b73fs6Ozp+m36Lvtm+7q7Hl+qztbd9/3u+K6XfqeKGu9+R/c9dW++2u9bV+fruPunps6/8s93rbbvYx2373/ubabNqnt+4tLqdf3frXeH2/97vi3+S5+tn+fv+Phv/b74nv5en994fWy1/f+I+zOfefs56ann/vu/3eqyNr897v6/Jaj/3ivf1sv37e/q53fnr5f4/L1dojv3pOu7lX8//8Sf/ut9m27/rVoc/87/LY/eu+7+78+i5e9qq7/e7onmznzr65aN2/td32u2FVqte2W3/jr4rv3baj7s85/+rPzv0b+/av7+fPe4+t7q/7rn/iasfZK2n97nPu+3z6//7+Gqt6bu7qS++vu+yv8v75/TT2/ve/u63Uppa4bq/tbtXNa1vtdTaz+2+f2X13O4u/fS797vZr/92ut6/K+6G+lG6Z+jM2b7/zzW6y/X5xb+r9v/u+/9puv693muruu2xvnt2arl+7n/hvc+/vdnX/rsv+qi2e6na/iPvu52umuX//H6Z/d+31//Zunvu2W77YMunIKvrL2n2d7rr/93Pv8no6eW+q7/uffr8s77br8/+3ui6b7P3Xrm9tbl353ujvjf/Tn/r66sk7jr7Puc7e/s13//rGry/783p6+y1+aqfX/v6//Nfd9rvfx8+xYn217/S++625ZqavfeG7qcY65Tu9n39/9Dhu7v+5nfu3ubL777no7rNvfc/qa+b/q7/qjp//r3ff+qfu49/f13uuOu3/p+f3vrm8++bv9Wfqer/10tflYrv++rc3z+4/j/KPtfv2ufbq+9sul+o///VzT3qv1ou4rdfWilXfuz7z47M7h/+uvnaj81qa/ivf6FuL7/66P/06t7E2ev6vzn7utikvZeulaqO+t83/ut/juOv1vt9um85Zn+h56PdvL0/e2na1ts7O+f7+PsrXutv6+8r63O26fGv9u3SLj7c5u6vfl+4tv+P/659vq2NzrX04216Xqepx6256b7a+6t/Y637v3O7nvfv73ar74re+vPq7H/f5Jov5Lpvmau+l3/Na3X83/2/+m9v/09L8X1f2/qJqn775Oa/u4uc+arvtd/bN8pr2LtceX7ea3HXllqOL1us8L4+/3ua7+jvp28ym99+sjV3Z5r+9ybv7pfz+tya/rr6+/fap+ttqY7e7l7tz7Z5vWd/kupPq+to/vrb18z39u76qPuN3iLvq6u077+q9+empsm1dL72+/tp+pqj/q27Zqom9ud6/6Jrjszut+N25YrfHPrrbneP3/+6pvsm3+/XU3ekt5569Zrkt6vFe67/47ub27eW7XLNru02+ZiL6vn7tr7uMX6qde3rN/rry65unt6r/L/9eXut/ufz577Pa6zL7665nz+Lz9jye2/73V6p/Mv7XL7+eq+Wdmk6rbX6/2+vufb7796nqd2vvlnmf/6ufLvd76T7mff7e///daNq3td8/47y9v8qrn9mzouupT67n+HvPvY/uujJ687f+v+6n8bvnh/Tx7BmaX77lp97+Zm6L/Yvpf9NvLqmb3/2tjO9bu957LKan6ym3v2f6//aly+b2tqM3eeqnvu8/6emny59p6573ftvn0v70p3a9/KKt/rH6b9Gut5Iub7rvue9x3/Z4Xuf//e+yLOP/KfPPt3iSernutbu/f8+/ne+jvf6KH2abv4zr6/+Ov376dt7/6+Suqp725HjsX/9Srsvc+3436v/+mzu/59/50n/3XL2b6s7Zeu7Oat7nfmuz7vL76mbe9r66vumaf7J3rNnfd46Nf/v/3/q34ull+4/6/bKP51dbH1fqy+m/2ujnp/tvNz7r79rNXrv+3jf/Or6ulCfbzs6XddL9OK/c7vfOc/vdvXNeo3eL/rv650s5q/67vfZ/5H3+S/tnstr9trtKurarhrf+fq8nx3i6y7sa6bu/+ztvtbn7yV/+iq79vWv4buZe5rff/nO3b3+6rxqn+fXj/n/OqZ7+y/+/9s433u/buXbJvKS6/pwrna9e+67muoz3+938z+Zt1udtrp7O/7i/rttON7O+7qtp5tyqjp5/62rvtr9za36pTm7Wu6rj7Lvut12559ranKm/8p5iO/m/dz7/W/1L6Y03mTo/q7aVt7+Fnqavbs+p1O3q97T5Ut/z3X+V3jWdT3urL6emPX+WVzpur/xcKr+bV+XN3/pvb7/fS792ez6u7N59un17un7c+qu759r0b++2+72qf+zeOXP9/tjba5vv//nnRn/fu93n9/nfs79njOmq/73y6fd356/1nXv/9+urq99dnkpe7387vXX7y5V8299nj/Xrp4cvtrz7mo2+39J/duu/TvvcX1e+3j2v9+k47/+87G9nzKPkZ3x/rbOz2b73v+/e3Xeure3c2vr3dvv629u3mfN1cveL7z7/3fi906/ebu//2qnzi5rp+XR96n/Njjtluv9n6f/6vI+eneq+etR5c/9O/tfn6Yr+u8s15n636Gq/f/dv74q6eu/i9+e3u7lk+au+/zfecf76/be3odiWbtqfm6+ty9f7m+/+3pub72/r45Nj79v7fPpml7q33is3W/0q77ntqm72f327j43erX67xvrd686KrZe///7/77xaLd5fX2Onir7n9Eu//+p+ebequnObcibv99r2eb+qqtumb8q4fZNtfK36tJ3fu73vvrnr+Z7e9r5s+6bOlNe/5+u3u6+68z2nbj3lW6+2neT8PZ12+zf/ev5+6+G5orbvv3++e3puq2Prvnd+LdvP7r6jn5qj7rvX+2Zs63u729vbmlt7rWu1zt/637TG7auXt/X/PSvu2rRX2y/Oq6rqSlfN7Y57r8v7zMaa+/953nO3quGn1/7ON/65166M2enpO7v+3u/f43ruYu6/f+yvf77+s97v/93761q/6mF4b6vuaOauWv7/7v/+9n/Hve+uSrrur/6m9v6sbrqea++6Wpvi7W33+I8+O4/r5qa9f98aJc/zcbad2v7b5Lnb63v1P//e+daXrNU3z3nv9+bru2Z6q+m/Y59Pnyv6vP6zt6f6b885v7tx5bv2yam6Wv94dm83vsqv//fPfru//uprV6/K+ftt93+j4vlKuZp9SYvnK7+srNvju/u+a3r/eqf7+tukro6j/6u0Njr+X/usv+534+dbr88r1ue/Wu4+ze/5uenV27v6XTt3r9I5vu0u75zpyboeX/Fiv9WuGr9fu3wn+4s+93Kev6P/n7Pe/165968bryz9uP9u89/rl6+oLeaL34hrmv7rbv+n76W1m7vr9qkvu/83p90773d2vPfv/7r33X78+qP8p3rreq6O3uKF7bl/z97T11zcvPO3e7Z/vvq9ryi37ZtxNhvrk/73zL7e73Sz9//maUtuqn//fG3tqz7v7+umn+Pzs9a5/ar6q7q06b70+2/e/9N8fe42hvvlumLual6a7/u/spor7u/77W++r7qhv7vi3b7Lkd97e3V3es93/yvmmru/N+7O3l3/p/std/P+vyR6v43Or6uIn/3qf0b7oyft+p27vd+nyG7Vq0m3/vvta9/mqVvv34qfrM+8/rVe/626q8368azNvPqf6297xu+r+dv3/t7p9+r4v+Lq5v+r23T/I5/vuOeenrz+1q19Pq4mbm6ta356z+Zt4rJ8+5eb+lp/03/u/z3Z4tp26fvz4qvvP9+mSyrz77+rv/9r5ra7u/6usobnfN/um3cyG6/st4r+znb5+d6+7b/Vd22jc1Mr96ni/F53v35nv7ez/vbsx/vs3L/3ii6ffnrN2TP+zqt5zzv6/9/7nZp7/5r+5qrZeri19tn/vKqzmp0f+6r/f+t5benK22zufJ6tvp996+hZuutWp2v26Wbnsd/15twu+a+8u8a6uS362vb7s7/+/Oqq7Wzj1Ie/zvfe13uuoqyu/+zNtv/flq6z52Nfd1/e/+rdyy+t17z5+7/rXSubvm//tn7vvX/u/vq97sr/ztmcm5/J7u/+m17pP+3NPfv7br/67uv5rp+mr1lr8/mI/7+iG77k7bmv89uz+/anr+lnbpa286c5t16/33+u+7H5eb+3/qbm59W7/rNq9a52e97n8/9oynxuf7d7/x3X+6J3/J7W727n6H/mr53/e5/qzL0us3uxncf/2Y3T/e9+2/ejr+uL4dPtrhd98/mu613/e95sj3hesZ3u0ovf3m51ca7/e/u764t/vd9Pqbqud6rZ3z/77/27e7no/6auu42/Lp2m+p77qr235zn+tq+P7vvx+/s/76m76pmW//r17v+e3Izeb5qqurfdtuuP/94f22+Hrq/3s93K9+N/vnqcjv7vKB6zm/X/zlvvWv13rdfjPXrz9efOqq6/+50v32Tb6q/3svi3/c2avj/69zS2vnfzmuZryLtpqj7X9qOuOuN+ub26T6oWZ/ivl99vfr+O3+ez+9qI//8u+m2m/Wc/a7t537/+qNXWK8+9x6/9bLruvq19pver9smcpzqn6d9sqvp3nuO6916b9LHSqk9/c65rH36rbov5rW3tM1K/t7mqfLrqyK7+tserlv6Vj+rzrNvfqvf/z3n773vZ6ePbyrM9n0W2v/7+/2v/naj9h6+z7fit62vrnaWh+/mvz87u11P6+3lb64u/T6u6X3rv1vk67d1vXe+/q+e7j+/f57rrsXz/m+67uNcuXv/Lby3+eOT+6zW6jv6ri5/Wi636bajm+aJ9/xm33r5vNrL4Xtv95/5yN9OFmzhm4r9vtv/5qM+ectvpreq27cu7//Z+y9rrp97n77p//b23P/9y7e/63qmdv9q7r/ln/7p7f9ema76vK2q3t6er7/dvjv+/fN97346mY/el63v6XKPK+T3z/GUrtq3qZzrj7arXb4vnSvmLq+bSP7p+z16Kj8bkr5363fuL++7/PSv/pDq6v2r/6Ls7O//ie/64/f6vvtfz2zKtm/q3G5/7/+r6v1847p9u+7Ntn82zuvzn3/3v/eLlu9v89v/4cbbzL5vsvfZs3e3/ra6obG7vt6/+6rubfxr/b7mLz/3uP9t6893995e5kqu+6tf/tv/u3L3zm/3f5v5c5Va7yrmn/7t79u67ms1bT7q6+51x99poolsb6rW2rrWbvnmP/upM515q8ne/7//udje/ZaqrmNv9/c2Z8//tbef9b+vr0jb+vS9P7//z4v7tu67/m7vW+u7J7u7prr5z/2afuqNa/zm72l6eM3P8j77vWrqq8Xmi7bT2S75eOvfnP6vrhX5q5+f42/nfza9/Xq/zvza7vn4p+zLu67/OOT/ncrLfusm5576163pvu7Y6fn+e+K6+iqf/X676qu//Jnsn7vrWcjnzr9x6Vr+f4ziX7776fiv7vb/2HXsc3+Pb+6+//to77rv6eM/xvv2q4al6buejzPWLa7Wr/yyPafu3/Pdv6OiaLHpze6y7aXrrur+nHuq96/nL7Oqr/7tsyb9/eH7Hrr1vzi/e7m3b5Hvr435q6/3KeeO993uvb+e+r7fVy3733f55r7j1bc5nKqdG7vv//rPt9/oyn5/s6bu1nknvu186q+5m/sUbrp9ot/t776i2vuj27v/u+r2+vnJOrrr2y/53eu/nudfan7vjfjsavaWL6bftp86+27mIW6v/TZsn78zP9+7ddafjXW19d9b/f+a3f59nn65jZfK36uuZ9rjPbr306r+/16n7y2tt/6n/ve50evv3Yv5+/+p52/fd33r9fu2931+ibLf0S68uebFa/H2nLqvK56nvnr9/v2r+p+msbf2qZP46fu7O7pbLGXJe57asvt79p87r/7cartzzXfP43/j7fe/e//tv/Mv3r5fT/3Y739er6d+Gnn/+NJ/f6tv/us/sba62+uL/+vu+n7vX3Vfmu9u6/7mav/eb69mnu/5vlf8mvrY68o9j23zO/Pfcm/R47ns9Ks/67l366zXjz8jdj9Luup3tmql2tr3r4ovvTX/ft/SpWT9f+tLve242q67zoz+N/u1iv/j+Ls/b+57f2ZI167Z+e/d3N22ef3f2/f11aan6+9t+5u12v51v/feb/a6fMaut79p8WOTbiXr6Lqvoq53HutvWWb6frLGxeKv9i+7/bLb/52W+/XN/v9v/7/oah89l33Psxapufutc3rtc27+7sirjr3Y7+rfdLV66hv+53K3v7zszts+++Yf/KNdr3svHd3zn73e37Bvy5uJ1q7to+q63zWvNy78j1524+fy6a++u6m7+rqjz3PnfvrYrN37ebqa/vby+23/8l5q3j7//e/7Z3/az7ar3P8oeOaura6e+/7nLdnrOvK++M6/O2nsoy/f2f+8p75/PtMu33P3tv9tt/ozK7/Ta6Sk/3j1q+/a39bx6fOxrrd+6l675qn+vnb1b5/7y/bPZf66Xs77943+eq831/a7Y7et+377P3zvf5u/2+qv+775r/77q5/juub1OrqPvuLSm9639a310h2K++WfrPiNri5vuenecf3nNP9q7h7VutVebju6urXPr6e3Vnat8r6yK/ifvoTszbf57/zzP3W/fZe7j43/rLt53n3Lmn9je3+6Wi3213+3rPtv2uXo+/au8qHu5d/IfPf3Fs+N26uvv6hufF9v4rtKs52u3s/PpI96NpvzK9NueLv/v6Tw6Luvv+uf7P77ecv72uTOvrn5x+ea+z63v7/+N732+O+PJqyd/qq/33vVr7dP135e+7+6u1+vW6lvX7N7kv6/1+99/txr73ma17Urf3jXecqv+/vu3TPb1xZ+b7y35l/z+L/rr/ovrrd3f+5unLun/er4Wtf/p7zX/f6v6Z51rXu4uZ9fuYtvvb/mtt+Rd9366zvdu4vo6q9q1T+2xTt6//6u2/pebu/W+bf5b6/1tWiu/rq7zHZnOerm1Zv41smfk/WmyFtsq3ix+efyv/cbSu2//5+mne/s9z7qtd//v3d/+fbvv/q//o7onf9v8262/qbwnPe/tuvrR6b/rtvpvasW/d+vevUvvtu2r3636v7to3fbG6++9uTzubu3/Hof8OjfdPK/5/W84r/auJ+co+vOfp3ZW7+vMrvf5eZK/93m7z7/9L6rnt5eu9um/stL47vmS/iGqrrrOyt/zdqb2L4u9meaurjj3n9P0+++u+uduvP5/+Uk36r+fpLu7+p6u3WMl7fzpX/jkeq51P+vu46+++6t/+drhb/e1vnSq/uqt0/3N/qzf9d737n7V88296fva6Teu6+uz7J+rdoje6/q7eX/Jlmd3/tjcm4f2Z+nLG/la+zuOf8d/7Lfe/I/63NvuvK6Xfm6nt8Xsr75rmoaTpn9bn33O72mn37fq4q27p3ru5qfet2/+r37+zzrnqtu3/+/+6rXru86cuvvf3eK7Lno/N/nid2t7Pvftv7Kpae0j/tTvuX/+x167/yi+e/vu/n698qbft3HSfyv7v69i9+/kevfm9q6r0qz+2bbpf/evl6Pv19Mq3tpzjWmtd/su7/+nIz+6G7ejz/36ms7Kl4i3rzxH/uiffj31T+fr37l3as+/H9sf+/Zys5dv+ij+Xv7+vT/m9vd//17r9dfsXjr96vvazf/9q5uvdp139XuqPvOO3p2KrjzrXZa7a/P+89PuzKnt5nmbr6af5nua+i7mpd6mfvmV6/6ez2+6e7/zc7u+p328d+fd9q3M/94sr++/ue76rujdT6t+a/Tsvvy+tO73+vq+6Xi3fHr9+r/mz7p38053y5Jr/75/2/67e2yqvH/9bidvrq5tvi2t2z6X8nk/o/6z/+rn2O+vm7vH4p+z+a/e/6bP63J+Pq26Lv+nn/au5qvrqvvb3pl9+3b/araxs1vv5+OWbn/Zc/r+e5897hv7fO6d/93tLimym5fku7Tz89z2q+b9U+/v28l16j55/M7y89k8/Xm9v++6kS5fuWzl2+7e/1v58r5vzZhm669tervpFe9+uetrv338Xb73r/gzt8n+trnfhq86+7XH/s+uPT1te67L2+d08u5r/6/7v2U1b6v6vr/9buf/78v2v7102ruj6Pu6qb7Lu+nfv9nXXO6/Hm6dt6gc46y79W33+6bq/8/2s/74/+3j+Gqe7iiu761X4ocq3vni27P7ot//+/2r3yun6do2/ey6r065X/+5PP67To/vv8p/eu2+09/bn+M6vrcu78f3ere7feKu+fXp7+06V6P77+6r72t+3tzrm4vurf7PrveerEz6/vjo/l+H39/xnfvuN5neyDf//W393Z6eb837vq56TPm4Sr4fmuNW7/bn7PrrrubnlzqKZus/c1qT79K6OC+v7//7ycu7bue3qquXn75q+1v73/t36v/9ff+3z2Zf1m/Pup/T/8fqucvPPP82x3sxvvdse2yP/Zq6vtyv/O/Mq78uvf9dJ7tve5uT7MX+qpKnzrmjqsrquO3Vzuyq+5/972uuej3b83+7rZ+c7b33uxsvr+c+27/6uu6n/arvryirm//da+9tSj6+uYvvy/+evbP+J8Ze6R626/z2L5Z6vame/XZ6566fmBu27n+Puqib7yWu+3N+qt/atk+n8fS7+mbuKe9L7uWf8e/6+v7eepPbcq+/6m6s6fx7d/qb7v/25pLf5/9z2K3/rvKjc2/m5+erH9u87Trvrav+ntbf/75371+e6j3+/X82u8qPf/3fr87KXavze+5/66aK2rfa6f++55zd7/flsvpee6zr5jeWo76SK/btvfzpX7dv7j2yKe+zqtLyGZvf/ur9emvbuKb3urpH/sdb/Ha37L7O6znzO7uuetbN+/7OzWe+H4f+yt5Lt4uv2P9t9zaa9ab/y/35/Pf/Pu77m63P9y5PS+txdTqv/2f//Y7VN+9f6p3ae9mGzt6u/nfap3+bnn7/j+/q6+//um+a/3Nv724mO+4r62b/v373fpQvvtx4v7dK+z76/L3FKxffs+H75jXaPe/P/nt+1O6Xvq+e5s9s//nnr//feudu46z/mv4f6257+5br2c6+359rtK7eiZfevfnyq/P9/q/++rf97M2++9v+vdO99rud92/4sr7/viPOUf56ueP9Xo/vOf7jfY6d57/jr/+ntef9fovP7636v8+8ae7mzL15vl1/2+N5dO+aOvn465/P4r7u3c+7VX/obe7zh6Mfen/97/nSfa+f2ufz3yHz5v6WZtv/mauKrejVS9cv6v7+7u5l11btk/79yZ/ifzPbm6va6fM9V55l6+/vLb3KpW46n9/++OPjLrvb//Wqv/2+/9qf8m79tjbTu+m7476Vll1ytvvp9pqZ83rrviqPKn6r+2q+7m/cv6PN+X3/vu2Xeu8Z+i//7fw+t8rNznc35+Z+27iS6+3t/677Hrpq//u69z+e76euc1qey6rJ9m/eytTPXn2lW4/n5xpv96p/zvqz+ytlvref2qf+9y2j2v3las2/n39ub7uPa6/ev2yOl3f+/2anv4uqy5t/o6d5drs+vrv5v+Xq+/1t47n29GWl/vXmf/txux/reZb+7+z/p/eyLfer/+vKaq/m/FnLZ7+9/6u6uv99r9t/fOen/v2h9lvrKN7e/7Httc64n/aann6brOq6vap6Tvo4t/e3/V35f5tt3ytnPt66sq232Lir72bcb+c6OO/94+rvu773LZ7s6r9/vVTejt37rq67zv+xdK72eHPo1bvba/q/m5Z+f8z7a47N3eW6rv+r26v6nXNt2+Mtzeuits38S15e0vf7vtfM9L+//r7+53v3sv7fbv7x3h56t7y7bfsqp/8t/fenWv97tppzN/prrv/8ttq7zeO92vP/rj67b/+u7/8+22nzqu7zu7a7+Lq9X15y8+a23iqzvx4n5U+L46jW//O/s4/v1++d7qrmnbfnvj3Ov/+3TLdvmtuvzKPbvetP56t2evlW7H17+Cub2pzbzOa1p79+LnP/rr/eOP17rfz6p4+3/v/ai+u97J72s29q6THn978q5XWO7L675PNnt+ZNj75x+Lr47i2u5mz/pr6rNvqq1XOtMuqjrr//56UrrnXu7976eatK3p+PmPfpnb/OHzf+1y+q+PfXmm8v82/95/7re+od757frV2zrTr3r+Pv/q3+57l93jfzmd/3r4m8Itr737rzv/vp4/5Olevcfu/mGv7P7rbH6Ve/t9mGn2ur/N97/zKZa+3c7pr7e9Tuv4uqO+v28iWp7kv6/7b3i/7j687T/uvcm6j//763uueu7rvM7tZo/++ep/nvutP/6W0n7+y7z+5q5nr+9+3eLqk+q7SejrfpfUv/e/bi63k7633ut6nvXtt+u2vS+v9/suLWs3rO6ZNqv4/aNvWs+ImrtrepubL7bv8zPdcl32dX+vg/vl5+f/ebRv5/e3r7uvNb+tq/2vteXuurmV4u466mM5rH27u+Fz/++7l/c9+vtenqh9e36e/q3b7/v67r5/vmjMa7Ptfv/XlXi+lv6k++zo7vm/ee3fqz+7/ra/+77Xan26OoHf6H4+7e4vmP/7r78Tp//z+Oq99sPt77d+vTbO6uuvrn6+668vtf+7e53drs7nKyNO9Oenr8LtrWiOX+73/sVfb2f434nZw3XuP4vtv3+S7e/4e4j53rr6lx61vW5vYqa/vf+z/b+JPj4y5tpvP2++5/2/v1+rjj2b+f4593dvvPnFfu9t+bv6Xva5NuuzP7h3t/5p7H4bH/+bH1v/wr/77rqC7tmuIvisvKaf5snb015vb6ferevr3n+vcqX/976m/3f75q35uffT///eObfaqj7jfrvb0p56v7vfmv+Kw+fm7uP916aqvm+vsfz/tv37xc4i0f++vjc+vsy63m7n69LnWnfvmqarv5t6mm8z3/j+3Np7fv7n+7Mzr9sfnvtp0fruub178+/8dde2mOk/mv7yl7f+V+uW13Ht6e2rypT26/t5i6e7uZymrjvv6/n7vt9/2ce/t6/+Z3r7rdaP7/+OR/equ/ttJ/fue762unt9Lc+JyfrdN3pv/pf675b7P+q3und67LrvSUmua5Kapri5je+17k3yq3+nvozrPnZtv3zljeo878G+39+2/Ky3/v/fb+/txv/8Wr6flsy02P29Gqe2+X6beeKzrfNm+79fefK6qr7716PT+vaqmVj//a+ft/v49+u7bfzqb566Xf+Omm7W83/z/7f/u77X98uyWu/7e17X+pvtv9bnvuaPJvJet0pv3teeurzOvuvf+SvludH2p4+//p+rVfO7t3/n/PWrauu/d5v9c79r7p+Zefo98v8zdv+tx99nP7364brv955n57/8q3tbrpjq5p6iHvNf25d5vzryLvfvjXq49n299/pt3j/Jnu9F/+5d2tffvzuN2sh+/nb+vmu5ka3/d747kY+Xa3r23v//nlb3rq0r//1amvu6Wubqrfe4f7OmOb39zv783Kq8//Fv6+6Lu/jqv18+2ll9t53/7e/9rfbXo+u6e59WN2nfb4m+mev366t+bv/rj+fsZ/frub6WvtN+f176arNvP2K992m+LHjLne2a/+K7rz52y7K773j/cv+v+vrG//3ZizLev817bH/dPq/T7+3o/+enrz+06r/nez1/+e3+uod66WW+u/te7UOv653+ntb/+bc369TWt/9/fj397IuZ5P3//fm/7+bd257j3+3fyuxpgr337f27+57n91z1W7qv9ruqaqbPro26/bZ3ae+416q2e/7r9++a3T98r1ba3++2c45u55b7+f6xu+n7vuu536//c+Z4vvt9syf++4+rxcu/02tW+/vaqPb2/97tszbnPZPu+j+q8vm9fdjff+vqa1pt/qu/+m0Xrupo7qbf+mG86PrvX+q6Oj1njL3v9f6zbR6us7y3bue+h9i/X/v9HfP+6b+b6K5n1u6/9tHraor9vybe9uevn6nqk7ebmev//5/ryj6rXa5ubreTfb2Zmj66dPf3s/fqf2sfvqV5irW2y+uvsaph/qPt65F+8+587/32u/neu3+/3vf4dvrbSme6+uVt+r9bs613TfO9/W3ec6nfmn+b3oj/+lr6r6z2+e896ea/+/vnrjs//499jjSlszdzPzbFrLm3Mr877b+lun+Nwut+fez1meb7W/3ve6s/tzrnQzv5z3tu5rev+rj6lXn/5zd56nrU7bX275fqTO9t5rjf974Z243rZso+rOuZ5uyVcqd7/L9+Oy6T+5KuuP+2ar+PfeXj9V72sq5+Ip3U1VuUx9K0u+ytb16/er/dv38Z8q6irHmWePr61Z+HO/86g/3lye5vbrHVZ3Lg==";
+  var AB64 = "EREREREiESIRISIiIiIiIiIiIiIiIjIzIiIiIiIiIiIiIiIiIiMyIyIiIiIiIiIiIiIiIiIiIiIiEhIRERERASEiIiIiIiIiIiIyMzMzMzMzMzMzQ0RERERERERERDQzM0REREREREREMzMzMzMzNDMzMzMzMzMzMyIiIiIiEQEhIiIiMzMzMzMzM0NERERERERERERVVVVVVUVERERERERUVURVVURERERERERERERERERERERENDMzMyIiIhIRITIzMzMzMzMzQ0RERERERERUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVEREREMzMzMyIiESEyMzMzREREREREVFVVVVVVVVVVZmZmZmZmZmZmZmZWZWZmZmZmZmZmVVVVVVVmZmZmVlVVVVVFREREMzMzIhEhMjMzRERERERUVVVVVVVVVWZmZmZmdmdmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZlVVVVVEREQ0MyISITIzQ0RERFRVVVVVZmZmZmZmZmZ3d3d3d3d3d3d3d3d3d3d3d3d3d3dmZmZmdnd3d3d3ZmZmVlVVVURERDMjEiEyM0REVFVVVVVVZmZmZmZmZnd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3ZmZWVVVVREQzIxIiM0NERFVVVVVlZmZmZnd3d3d3d3eHiHiHiHh3h3h3d4eIeHeHiIiIeHd3d3d3d3d3d3d3d3dmZmZVVUVENCMiIjNDRFRVVVVmZmZmZnd3d3d3d4eIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiId3d3Z2ZmVlVVREQzIiIzQ0RUVVVlZmZmd3d3d4eIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIh3d3dnZmZVVUVEMyMiM0RUVVVVZmZmd3d3d4eIiIiIiIiIiIiImJmZmZmZmZmZmZmZmZmZiYiIiIiIiIiIiIiIiHd3d2ZmVlVVRDQjMjNEVFVVZmZmd3d3d4eIiIiIiJiZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiIiIiIiIh4d3dnZmZVVUQ0IzJDRFVVZWZmdnd3d3eIiIiImJmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZiIiIiHd3d2ZmVlVENCIyQ0RVVWVmZnd3d3eIiIiImZmZmZmZmZmZmaqqqqqamZmZmZmZmZmZmZmZmZmZmZmZmZmJiIh4d3dmZlZVRTQiMkNEVVVmZnZ3d3eIiIiImJmZmZmpqqqqqqqqqqqqqqqqmZmZmaqqqqqZmZmZmZmZmZmZmYiIiHd3Z2ZmVUU0IzJDVFVlZmZ3d3eHiIiIiJmZmZmpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpmZmZmZmZmJiIh4d3dmZlVFNCMyQ1RVZWZmd3eHiIiIiJmZmZmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmpmZmZmZmYiIiHd3Z2ZVRTQjMkRVVWZmdnd3h4iIiJmZmZmqqqqqqqqqqqqqqru7qqqqqqqqqqqqqqqqqqqqqqqamZmZmZmJiIh3d2dmVlVEIzJEVVVmZnZ3d4iIiJiZmZmpqqqqqqqqu7u7u7u7u7u7u6uqqqqqqqqqqqqqqqqqqqqqmpmZmYiIeHdnZlZVRCMyRFRlZmZ3d4eIiIiZmZmZqqqqqqq7u7u7u7u7u7u7u7u7u7u7u7u7u6uqqqqqqqqqqqqZmZmJiHh3d2ZWVUQjMkNUZWZ2d3eIiIiZmZmZqqqqqqq7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7uqqqqqqqqqmpmZmYiId3dmVlVEIzJDVGVmdnd3iIiImZmZqaqqqqq7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u6qqqqqqqqqZmZmJiHh3Z2ZVRCMyQ1VlZnZ3h4iImJmZmaqqqqq7u7u7u7u7u7u7u7u8u7u7u7u7u7u7u7u7u7u7q6qqqqqqmpmZmYiId2dmVUQjMkNVZWZ3d4eIiJiZmamqqqq7u7u7u7u7u8vMzMzMzMy8u7u7u7u7u7u7u7u7u7u7qqqqqqqZmZmJiHdnZlVFIzJEVWVmd3eIiIiZmZmqqqq6u7u7u7vLzMzMzMzMzMzMzMzMzMzMzMy8u7u7u7u7u7uqqqqqmpmZiYh3Z2ZVRSMyRFVlZnd3iIiImZmpqqqquru7u7vMzMzMzMzMzMzMzMzMzMzMzMzMzMzMvLu7u7u7u6qqqqqZmYmIeHdmVkUjMkRVZmZ3h4iImJmZqaqquru7u7vLzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMy7u7u7u7u7qqqqmZmJiHh3ZlZFIzJEVWZmd4eIiJmZmaqqqru7u7u7y8zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMvLu7u7u7u6uqqpqZiYh4d2dWRSMyRFVmZneHiJiZmZmqqrq7u7u7u8zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMy8u7u7u7urqqqZmZmIeHdnVkUjMkRVZmZ3h4iZmZmpqqq6u7u7u8vMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzLu7u7u7q6qqmZmZiHh3Z2ZFIzJEVWZ2d4eImZmZqqqqu7u7u7vMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMy8u7u7u7uqqpqZmYiId2dmRSQyRFVmdneIiJmZqaqquru7u7vLzMzMzMzc3d3d3czc3d3dzMzMzMzMzMzMzMzMzLy7u7u7qqqamZmIiHdnZkUkMkRVZnZ3iIiZmaqqqrq7u7vLzMzMzMzc3d3d3d3d3d3d3d3MzMzM3d3dzczMzMzMvLu7u6uqmpmZiIh3Z2ZFJDJEVWZ2d4iYmZmqqqq7u7u7zMzMzMzM3d3d3d3d3d3d3d3d3d3d3d3d3d3NzMzMzLy7u7urqqqZmYmId2dmRSQyRFVmdneImJmpqqqqu7u7y8zMzMzM3N3d3d3d3d3d3d3d3d3d3d3d3d3d3czMzMzMu7u7q6qqmpmJiHdnZkUkMkRVZneHiJmZqaqquru7u8zMzMzMzN3d3d3d3d3d3d3d3d3d3d3d3d3d3d3dzMzMzLy7u7uqqpqZiYh4d2ZFJDJEZWZ3h4iZmamqqru7u8vMzMzMzNzd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3czMzMzMu7u7qqqqmZmIeHdWRSQyVGV2d4iImZmqqqq7u7vLzMzMzMzd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3NzMzMzLy7u6uqqpmZiHh3VkUkMlRldneIiJmZqqqqu7u7y8zMzMzd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3c3MzMy8u7urqqqamYl4d2ZVNEJUZnZ3iJiZqaqqqru7u8vMzMzM3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3NzMzMzLu7u6qqmpmJiHdmVTRCVGZ3h4iYmaqqqqq7u7vMzMzM3N3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3czMzMy7u7urqpqZiYh3ZlU0QlRmd4eImZmqqqq6u7u7zMzMzN3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3NzMzMvLu7q6qqmYmId2ZVJEJVZneHiJmpqqqquru7u8zMzMzd3d3d3d3d3d3d3d3t7t3d3d3d3d3d3d3d3d3d3czMzLy7u6uqqpmZiHdnVTRCVGZ3h5iZqaqqqru7u7vMzMzc3d3d3d3d3d3d3d3d7u7u7u7e3d3d3d3d3d3d3d3NzMzMu7u7qqqZmYh3Z1Y0QlRmd4iYmamqqrq7u7u7zMzM3N3d3d3d3d3u3t7u7u7u7u7u7u7u7t7d3d3d3d3dzczMzLy7u6qqmZmIeGdWNEJUZneImJmpqqq6u7u7y8zMzN3d3d3d3d3t7u7u7u7u7u7u7u7u7u7u3t3d3d3d3d3MzMy8u7uqqpmZiHhnVjRDVGZ3iJiZqaqqu7u7u8vMzMzc3d3d3e7u7u7u7u7u7u7u7u7u7u7u7u7e3d3d3d3dzczMvLu7q6qZmYh4Z1Y0QlRmd4eYmamqqru7u7vLzMzM3d3d3e3u7u7u7u7u7u7u7u7u7u7u7u7u3t3d3d3d3c3MzMy7u6uqmpmIeGdWNDJUZneHmJmpqrq7u7u7y8zMzN3d3d3u7u7u7u7u7u7u7u7u7u7u7u7u7u7u3d3d3d3NzMzMvLurqpqZiHhnVjQyVGZ3h5iZqaq6u7u7u8vMzMzd3d3d7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7d3d3d3czMzLy7u6qamYl4Z1YkMlRmd4eYmamquru7u7vMzMzM3d3d7e7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u3t3d3d3MzMy8u7uqmpmJeGdWNDJUZneHiJmpqrq7u7u7zMzM3N3d3e7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7t7d3d3dzczMvLu7qqqZiXhnVTQyVGZ3h5iZqaqqu7u7y8zMzNzd3d3u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u3d3d3c3MzLy7u6qqmYl4Z1U0MlRmd4eYmaqqqru7u8zMzMzc3d3t7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7t7d3d3NzMy8u7uqmpmJeGdVJDJUZneHmJmqqqq7u7vMzMzM3d3d7e7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7e3d3d3czMzLu7qpqZiHhnVSQyVGZ3iJiZqqqqu7vLzMzM3N3d3e7u7u7u7u7u7u7u7u7+/+/u7u7u7u7u7u7u7t3d3d3MzMy7u6qamYh4Z1UkMlRmd4iYmaqquru7y8zMzNzd3d3u7u7u7u7u7u7u7u7+///////u7u7u7u7u7u7d3d3dzMzMu7uqmpmId2ZVNDJUZneImJmpqrq7u8vMzMzd3d3d7u7u7u7u7u7u7u7u////////7+7u7u7u7u7u3d3d3czMzLu7qpqZiHdmRSQyVGZ3iJiZqaq6u7vLzMzM3d3d7e7u7u7u7u7u7u7u///////////u7u7u7u7u7t3d3d3MzMy7u6qamYh3ZkUjMlRmd4iYmaqquru7zMzM3N3d3e3u7u7u7u7u7u7u/////////////+/u7u7u7u7e3d3dzMzMu7uqmpmId2ZFJDJUZneImJmqqrq7u8zMzN3d3d3u7u7u7u7u7u7u/v/////////////v7u7u7u7u3d3d3czMzLu7qpqZiHdmRSQyVGZ3h5iZqqq6u7vMzMzd3d3d7u7u7u7u7v7//////////////////+7u7u7u7t3d3d3MzMy7u6qamYh3ZlUkMlRmd4eYmaqquru7zMzc3d3d7e7u7u7u7v/////////////////////u7u7u7u7e3d3dzMy8u7uqmpmIeGdVJDJUZneHiJmpqrq7u8zM3N3d3e7u7u7u7u7/////////////////////7u7u7u7u3t3d3czMvLu7qpqZiHhnVSQyVGZ3h4iZqaq6u8vMzNzd3d3u7u7u7u7u/////////////////////+/u7u7u7t7d3d3MzMy7u6qamYh4Z1UkMlRldoeImamqurvLzMzd3d3d7u7u7u7u7v7////////////////////v7u7u7u7e3d3dzczMu7uqmpmIeGdVJDJUZXaHiJmpqrq7u8zM3N3d3e7u7u7u7u7+////////////////////7+7u7u7u7t3d3c3MzLu7qpqZiHhnVSQyVGV2h4iZqaq6u8vMzNzd3d3u7u7u7u7u7v/////////////////////u7u7u7u7d3d3NzMy7u6qamYh4Z1UkMlRldoeImamquru7zMzc3d3d7u7u7u7u7u7/////////////////////7u7u7u7u3t3dzczMu7uqmpmIeGdWJDJUZXaHiJmpqrq7u8zM3N3d3e7u7u7u7u7u/////////////////////+7u7u7u7t7d3c3MzLu7qpqZiHhnViQyVGV2d4iZmaq6u7vMzNzd3d3u7u7u7u7u7v/////////////////////u7u7u7u7u3d3NzMy7u6qamYh4Z1UkMkRldneImJmquru7zMzc3d3d7u7u7u7u7u7////////////////////v7u7u7u7u7t3dzczMu7uqmpmIeGdVJDJEZXZ3iJiZqrq7u8zM3N3d3e7u7u7u7u7u////////////////////7+7u7u7u7t7d3c3MzLu7qpqZiHhnVTQyRFVmd4iYmaq6u7vMzNzd3d3u7u7u7u7u7u7////////////////////u7u7u7u7e3d3NzMy7u6qamYh4Z1UkMkRVZneImJmquru7zMzc3d3d7e7u7u7u7u7u/v//////////////////7u7u7u7u3d3dzczMu7uqqpmIeGdVNDJEVWZ3iJiZqrq7u8zM3N3d3e3u7u7u7u7u7u7//////////////////+7u7u7u7t3d3c3MzLu7qqqZiHhnVTQyVFVmd4iYmaq6u7vMzMzd3d3t7u7u7u7u7u7u/v/////////////////u7u7u7t7d3d3NzMy7u6uqmYh4Z1UkMlRlZneImJmqurvLzMzM3d3d7e7u7u7u7u7u7v7////////////////v7u7u7u7e3d3dzczMu7urqpmIeGdWJDJUZWZ3iJiZqrq7u8zMzN3d3e3u7u7u7u7u7u7u////////////////7+7u7u7u3d3d3c3MzLu7qqqZiHhnVSQyVGVmd4iYmaq6u8vMzMzc3d3t7u7u7u7u7u7u7v7//////////////+7u7u7u7t3d3d3MzMy7u6qqmYh4Z1UkMlRldneImJmqqru7zMzM3N3d3e7u7u7u7u7u7u7u/////////////+/u7u7u7u7d3d3dzMzMu7uqqpmIeGdVJDJUZXZ3iJiZqrq7u8zMzNzd3d3t7u7u7u7u7u7u7v7////////////u7u7u7u7e3d3d3czMzLu7qqqZiHhnVSQyVGV2h4iZmaqqu7vMzMzc3d3d7e7u7u7u7u7u7u7u7u7+///////v7u7u7u7u3t3d3d3MzMy7u6qqmYh4Z1U0MlRldoeImJmqqru7zMzM3N3d3d3u7u7u7u7u7u7u7u7u7v7/////7u7u7u7u7t7d3d3dzMzMu7uqqpmId2ZVJDJUZneHiJiZqqq7u8zMzNzd3d3d7u7u7u7u7u7u7u7u7u7u////7+7u7u7u7u7e3d3dzczMvLu7qqqZiHdnVSQyVGZ3h4iYmaqqu7vLzMzc3d3d3e3u7u7u7u7u7u7u7u7u7v7v7u7u7u7u7u7u3d3d3c3MzLy7u6qqmYh3Z1UkMlRmd4eImJmqqru7y8zM3N3d3d3d7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7t3d3d3NzMy8u7uqqpmId2dWJDJUZneHiJiZqqq7u8vMzMzd3d3d3e7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7t7d3d3dzMzMu7u7qqqZiHhnVjQyVGV3h4iYmaqqu7u7zMzM3d3d3d3t7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7d3d3d3czMvLu7u6qamYh3Z1YkMlRldoeImJmqqrq7u8zMzNzd3d3d7e7u7u7u7u7u7u7u7u7u7u7u7u7u7u7e3d3d3c3MzLy7u6uqmpmId2dVJDJUZnaHiJiZqqq6u7vMzMzM3d3d3e3u7u7u7u7u7u7u7u7u7u7u7u7u7u7e3d3d3d3MzMy8u7urqpqZiHdmVSQyVGZ2h4iYmamquru7zMzMzN3d3d3d7e7u7u7u7u7u7u7u7u7u7u7u7u7u3d3d3d3NzMzMu7u7qqqamYh3ZkUkMlRldneImJmpqrq7u8vMzMzc3d3d3d3d7d3d3e7u7u7u7u7u7u7u7u7u3d3d3d3dzMzMvLu7u6qqmYmId2ZFNDJUZXZ3iJiZqaq6u7vLzMzMzN3d3d3d3d3d3d3d3d3t3d3u7u7u7u7u3d3d3d3dzczMzLy7u6uqqpmJiHdmRSQyVGV2d4iYmamqqru7u8zMzMzc3d3d3d3d3d3d3d3d3d3d3d3t7u7d3d3d3d3d3czMzMy7u7urqpqZiYh3ZkUkMlRldneImJmpqqq7u7vMzMzM3N3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3c3MzMy8u7u7qqqamYh4d2ZFJDJUZWZ3iIiZmaqqu7u7zMzMzMzc3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3MzMzMvLu7u6qqmZmIeGdmRSQyVGVmd4eImZmqqrq7u8zMzMzMzMzc3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3NzMzMzLu7u6uqqpmZiHhnVkUkMkRVZneHiJiZqaq6u7vLzMzMzMzMzMzc3d3d3d3d3d3d3d3d3d3d3d3d3d3NzMzMzLy7u7urqpqZiYh4Z1ZFJDJEVWZ3h4iYmamqqru7u8zMzMzMzMzMzN3d3d3d3d3d3d3d3d3d3d3d3czMzMzMzMy7u7u7qqqamYmId2dWRSMyRFVmd3eImJmpqqq7u7vLzMzMzMzMzMzMzMzMzMzd3d3d3czM3N3dzczMzMzMzMy8u7u7q6qqmpmJiHdmVkUjMkNVZnd3iIiZmaqqu7u7u7vMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMy8u7u7u6qqqpmZiIh3ZlZFIzJEVWZ2d4iImZmqqrq7u7u7u7vMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMu7u7u7uqqpqZmYh4d2ZWRSMyRFVldneIiJmZqqqqu7u7u7u7u8zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMu7u7u7urqqqamYmIeHdmVkUjMkRUZXZ3h4iYmamqqqq7u7u7u7u7zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMu7u7u7u7qqqqmpmJiHh3ZlZFIzJEVGVmd4eImJmpqqqqqru7u7u7u7u7zMzMzMzMzMzMzMzMzMzMzMzMvLu7u7u7u7u7q6qqqpmZiIh4d2ZWRSMyRFRlZnd3iIiZmaqqqqqquru7u7u7u7u7u7u7u7u7u8vMvLu7u7u7u7u7u7u7u7u7q6qqqpqZmYiIeHdmVUQjMkRUZWZ3d4iImZmZqqqqqqq6u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7q6qqqqqZmYmIiHd3ZlVEIzJDVFVmdneHiJiZmaqqqqqqqqq6u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7urqqqqqqqamZmJiIh3Z2ZVRCMyQ1RVZnZ3h4iImZmZqaqqqqqqqqq6u7u7u7u7u7u7u7u7u7u7u7u7u7u7u6qqqqqqqqqqmZmJiIh4d2dWVUQjMkRUVWZmd3eIiJmZmZmZqaqqqqqqqqq7u7u7u7u7u7u7u7u7u7u7q6qqqqqqqqqqqqqqmZmZiYiId3dmVkVEIzJEVFVlZnZ3h4iImZmZmZmZqaqqqqqqqqqqu7u7u6uqqqqqqqqqqqqqqqqqqqqqqqqqmZmZiYiIiHd3ZlZFNCMyRFRVZWZ2d3eIiJiZmZmZmZmZmamqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqZmZmZmZmZmYiIiHh3Z2ZWRTQjMkRUVVVmZnd3h4iImZmZmZmZmZmZmaqqqqqqqqqqqqqqqqqqqqqqqqqqqpmZmZmZmZmZmYmIiIh3d2ZmVUU0IzJERFVVZWZ2d3eIiIiIiIiYmZmZmZmZqaqqqqqqqqqqqqqqqpqZmZmZmZmZmZmZmZmZmYmIiIh4d2dmVlVFNCIyQ0RUVWVmZnd3d4iIiIiIiIiImJmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYmImYiIiIiId3dmZlZVRTQiMkNEVFVVZmZ2d3d3iIiIiIiIiIiImZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmJiIiIiIiIiIiId3d3ZmZVVUQzIjIzRERVVWVmZnZ3d3eHiIiIiIiIiIiIiJiZmZmZmZmZmYiIiIiIiIiIiIiIiIiIiIiIiIh4d3d3Z2ZWVVVEMyIiM0NEVFVVZWZmdnd3d3d3d3d3h4iIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiHd3d3d3d2ZmVVVERDMiIjNDRERUVVVmZmZmd3d3d3d3d3d3d4eIiIiIiIiIiIiIiIiIiIiIiIiIiIiHd3d3d3d3d3d3d2ZmVVVFRDQjEiIzM0NERFVVVWZmZmZ2d3dmdmd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3dnZmZmVlVFREQ0IxIiMzMzRERUVVVVVWZmZmZmZmZmZmZ2d3d3d3d3d3d3d3d3d3d3d3d3d3d3d2d3ZmZmZmZmZmZmVlVFREREMyMSITIzMzNERFRVVVVVVWVmZlVlVlVmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZVVVVVREREMzMjEiEiIjIzM0REREREVVVVVVVVVVVVVVVVVVZVZmZVZWZWVVVlVWVmZmZmZmZVVVVVVVVVVVVVVVVVRERENDMzIhIRIiIiIjMzQ0RERERERERERERERERUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUVEREREREREREQzMzMzIiISESIiEiIiMjMzMzMzQ0REQzQzMzNDRERERERERERERERERERERERERERERERERERENDMzRDQzMzMzMzMiIiIiERARERERISIiIiIiIiIiIiIiIiIiIiIyMzMzMjMzIyIiIiIjIiIyMzIjMjMzMyIiIiIiIiIiIiIiIiISISIREQE=";
+  var AMBER_MAX = 488.25;
+  var ZREF = 489.0;
+  var EXP_GAMMA = 2.7;
+
+  function b64bytes(s) {
+    var b = atob(s), n = b.length, a = new Uint8Array(n);
+    for (var i = 0; i < n; i++) a[i] = b.charCodeAt(i);
+    return a;
+  }
+
+  // ------------------------------------------------------------ deterministic helpers
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { var n = sin(x * 127.1 + y * 311.7) * 43758.5453; return n - floor(n); }
+
+  // ------------------------------------------------------------ state arrays
+  var z = new Int16Array(NN);            // heights (0…3 stable; a toppling round may push it higher briefly)
+  var heat = new Float32Array(NN);       // amber memory (topple exposure, τ = 12 s)
+  var pulse = new Float32Array(NN);      // the fast flash of the wavefront (τ = 0.35 s)
+  var zStar = new Int16Array(NN);        // the exact t* plate
+  var heatStar = new Float32Array(NN);   // the amber exposure of the fill
+  var tmask = new Float32Array(NN);      // rim fade of the plate (cells)
+  var vary = new Float32Array(NN);       // per-tile brightness variation
+  var vmask = new Float32Array(NN);      // tmask * vary
+  var starB = new Float32Array(NN);      // energy of the star a site becomes when z = 0
+  var starPh = new Float32Array(NN), starSp = new Float32Array(NN);
+
+  var EDGE_FADE = 20.0;
+  var TAU_HEAT = 12.0;                   // memory of topplings (s)
+  var TAU_PULSE = 0.35;                  // the wavefront flash (s)
+  var HEAT_TOPPLE = 0.36;                // heat laid down by one toppling at the default pace
+  var heatScale = 1.0;                   // keeps the memory's size independent of pace
+  var HEAT_CAP = 5.0;
+  var BIG_S = 20000;                     // an avalanche larger than this opens the lowest voices
+
+  function decodeState() {
+    var zb = b64bytes(ZB64);
+    for (var i = 0; i < NN; i++) z[i] = (zb[i >> 2] >> ((i & 3) * 2)) & 3;
+    zStar.set(z);
+    var ab = b64bytes(AB64);
+    for (var y = 0; y < 128; y++) {
+      for (var x = 0; x < 128; x++) {
+        var idx = y * 128 + x, byte = ab[idx >> 1];
+        var nib = (idx & 1) ? (byte >> 4) : (byte & 15);
+        var v = nib / 15.0, tc = v * v * AMBER_MAX;
+        var e = pow(min(tc / ZREF, 1.2), EXP_GAMMA);
+        var i0 = (y * 2) * L + x * 2;
+        heat[i0] = e; heat[i0 + 1] = e; heat[i0 + L] = e; heat[i0 + L + 1] = e;
+      }
+    }
+    heatStar.set(heat);
+  }
+
+  function buildStatics() {
+    var rng = mulberry32(7878);
+    for (var y = 0; y < L; y++) {
+      for (var x = 0; x < L; x++) {
+        var i = y * L + x;
+        var dx = Math.min(x, L - 1 - x), dy = Math.min(y, L - 1 - y);
+        var dd = Math.min(dx, dy);
+        var t = dd / EDGE_FADE; if (t > 1) t = 1; t = t * t * (3 - 2 * t);
+        tmask[i] = t;
+        vary[i] = 1.0 + 0.24 * (rng() * 2 - 1);
+        vmask[i] = t * vary[i];
+        // the star energy distribution of the still plate: mostly pin-pricks, a few bright
+        var cls = rng();
+        var e;
+        if (cls < 0.80) e = 0.055 + 0.11 * rng();
+        else if (cls < 0.95) e = 0.18 + 0.26 * rng();
+        else e = 0.48 + 1.25 * pow(rng(), 1.8);
+        starB[i] = e;
+        starPh[i] = rng() * TAU;
+        starSp[i] = 0.40 + 1.10 * rng();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ the tone curve (same as the still plate)
+  var NLUT = 1024, LMAX = 4.0;
+  var LUT = new Uint8Array(NLUT + 1);
+  (function () {
+    for (var i = 0; i <= NLUT; i++) {
+      var x = (i / NLUT) * LMAX;
+      var y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);      // ACES
+      if (y > 1) y = 1; if (y < 0) y = 0;
+      y = 1.08 * y;
+      var g = pow(min(y, 1), 1 / 2.2);
+      g = g * g * (3 - 2 * g) * 0.40 + g * 0.60;                             // gentle S
+      LUT[i] = Math.round(255 * min(1, max(0, g)));
+    }
+  })();
+
+  // ------------------------------------------------------------ colours (linear light, as the still plate)
+  // z = 1 · 2 · 3 — bronze → bronze → dim ivory
+  var TLr = new Float32Array([0, 0.0018, 0.0052, 0.0160]);
+  var TLg = new Float32Array([0, 0.0011, 0.0032, 0.0120]);
+  var TLb = new Float32Array([0, 0.00055, 0.0017, 0.0075]);
+  // the amber exposure
+  var BOOST = 5.0;                        // tile boost per unit heat (as the still plate)
+  var EMIT = 0.072;                       // emission amplitude per unit heat
+  var EM_RAMP = 1.176;                    // hue ramp: thin → red-amber, heavy → gold
+  var TINTK = 2.25;                       // hue filter strength on the tiles
+  var ALR = 1.00, ALG = 0.330, ALB = 0.060;   // thin exposure
+  var AHR = 1.00, AHG = 0.640, AHB = 0.210;   // heavy exposure (gold)
+  var PR = 0.26, PG = 0.17, PB = 0.075;   // the pulse of one toppling round
+
+  // ------------------------------------------------------------ canvases
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var bgCv = document.createElement("canvas"), bgCtx = bgCv.getContext("2d");
+  var W = 0, Hh = 0, cw = 0, chh = 0, DPR = 1, kx = 1, ky = 1;
+
+  var bodyCv = document.createElement("canvas"); bodyCv.width = L; bodyCv.height = L;
+  var bctx = bodyCv.getContext("2d");
+  var bodyImg = bctx.createImageData(L, L);
+  var starCv = document.createElement("canvas"); starCv.width = L; starCv.height = L;
+  var sctx = starCv.getContext("2d");
+  var starImg = sctx.createImageData(L, L);
+  var glow32 = document.createElement("canvas"); glow32.width = 32; glow32.height = 32;
+  var g32 = glow32.getContext("2d");
+  var glow48 = document.createElement("canvas"); glow48.width = 48; glow48.height = 48;
+  var g48 = glow48.getContext("2d");
+
+  // ------------------------------------------------------------ the simulation
+  var PACE_STOPS = [1, 2, 4, 8, 12, 16, 24];     // parallel rounds per frame
+  var PACE_DEF = 2;                              // ×4
+  var paceIdx = PACE_DEF;
+  var DROP_GAP = 0.04;                           // pause after a drop before the next grain (s)
+  var dropWait = 0;
+  var simT = 0, roundN = 0;
+  var avActive = false, avSize = 0, avRounds = 0, avStat = false;
+  var lastAv = null;
+  var avCount = 0, bigCount = 0, cleanCount = 0;
+  var bigGate = 0;                               // 1 right after a big avalanche, decays τ = 4 s
+  var dropCount = 0, touchDrops = 0, toppTotal = 0;
+  var z0Count = 0, meanNow = 2.11815;
+  var meanTimer = 0;
+  var prng = mulberry32(78780);
+
+  var actIdx = new Int32Array(NN), actT = new Int16Array(NN);
+
+  function roundTopple() {
+    var na = 0, n = 0, i, t;
+    var zz = z;
+    for (i = 0; i < NN; i++) {
+      t = zz[i] >> 2;
+      if (t > 0) { actIdx[na] = i; actT[na] = t; na++; n += t; }
+    }
+    if (na === 0) return 0;
+    for (var k = 0; k < na; k++) {
+      i = actIdx[k]; t = actT[k];
+      zz[i] -= 4 * t;
+      var hv = heat[i] + t * HEAT_TOPPLE * heatScale;
+      heat[i] = hv > HEAT_CAP ? HEAT_CAP : hv;
+      if (pulse[i] < 1) pulse[i] = 1;
+      var x = i % L, y = (i / L) | 0;
+      if (x > 0) zz[i - 1] += t;
+      if (x < L - 1) zz[i + 1] += t;
+      if (y > 0) zz[i - L] += t;
+      if (y < L - 1) zz[i + L] += t;
+    }
+    return n;
+  }
+
+  // ------------------------------------------------------------ avalanche statistics + A(t) ring
+  var AVN = 4096;
+  var avSizes = new Int32Array(AVN), avIdx = 0;
+  var A_N = 2048, aRing = new Float32Array(A_N), aRingIdx = 0, aRingFill = 0;
+
+  function aPush(v) {
+    aRing[aRingIdx] = v; aRingIdx = (aRingIdx + 1) % A_N;
+    if (aRingFill < A_N) aRingFill++;
+  }
+
+  var dbgLog = [];
+  function finishAvalanche() {
+    if (avSize > 0) {
+      if (window.__LOG) dbgLog.push({s: avSize, r: avRounds, tt: toppTotal, clean: avStat, t: simT});
+      avCount++;
+      lastAv = { size: avSize, rounds: avRounds, clean: avStat };
+      if (avStat) {
+        avSizes[avIdx % AVN] = avSize; avIdx++;
+        cleanCount++;
+      }
+      if (avSize > BIG_S) { bigGate = 1.0; bigCount++; Sound.bigOpen(avSize); }
+    }
+    avActive = false; avSize = 0; avRounds = 0; avStat = false;
+  }
+
+  function dropAuto() {
+    var cx = (prng() * L) | 0, cy = (prng() * L) | 0;
+    var i = cy * L + cx;
+    z[i] += 1;
+    dropCount++;
+    if (!avActive) { avActive = true; avSize = 0; avRounds = 0; avStat = true; }
+    else avStat = false;
+    Sound.grainTick(cx, cy);
+  }
+  function dropAtCell(cx, cy, n) {
+    if (cx < 0 || cx >= L || cy < 0 || cy >= L) return false;
+    var i = cy * L + cx;
+    z[i] += n;
+    dropCount++; touchDrops++;
+    if (!avActive) { avActive = true; avSize = 0; avRounds = 0; avStat = false; }
+    else avStat = false;
+    Sound.grainTick(cx, cy);
+    return true;
+  }
+
+  function stepSim(dt) {
+    simT += dt;
+    var paceNow = PACE_STOPS[paceIdx];
+    heatScale = PACE_STOPS[PACE_DEF] / paceNow;
+    var roundSec = dt / paceNow;                 // the time one parallel round represents at this pace
+    var roundsLeft = paceNow;
+    var guard = 0;
+    while (roundsLeft > 0 && guard++ < 512) {
+      roundsLeft--;
+      if (!avActive) {
+        dropWait -= roundSec;
+        if (dropWait > 0) continue;              // an idle round, waiting for the next grain
+        dropAuto();
+        dropWait = DROP_GAP;
+      }
+      var cnt = roundTopple();
+      roundN++;
+      if (cnt > 0) {
+        avSize += cnt; avRounds++; toppTotal += cnt;
+        aPush(cnt);
+      } else {
+        if (avActive) finishAvalanche();
+      }
+    }
+    bigGate *= exp(-dt / 4.0); if (bigGate < 0.001) bigGate = 0;
+    // mean height of the plate
+    meanTimer -= dt;
+    if (meanTimer <= 0) {
+      meanTimer = 0.4;
+      var s = 0;
+      for (var i = 0; i < NN; i++) s += z[i];
+      meanNow = s / NN;
+      pushMean(simT, meanNow);
+    }
+  }
+
+  // ------------------------------------------------------------ mean-height trace
+  var MN = 300, mTraceT = new Float32Array(MN), mTraceV = new Float32Array(MN), mIdx = 0, mFill = 0;
+  function pushMean(t, v) {
+    mTraceT[mIdx] = t; mTraceV[mIdx] = v; mIdx = (mIdx + 1) % MN;
+    if (mFill < MN) mFill++;
+  }
+
+  // ------------------------------------------------------------ avalanche histogram + fit (τ)
+  var histo = { tau: 0, ok: false, pts: [], fit: null, total: 0, t: -1 };
+  function updateHisto() {
+    var n = min(avIdx, AVN);
+    if (n < 40) { histo.ok = false; histo.total = n; return; }
+    var NB = 22, LO = 0.0, HI = 5.6, step = (HI - LO) / NB;
+    var counts = new Float64Array(NB), sum = 0;
+    for (var k = 0; k < n; k++) {
+      var s = avSizes[k];
+      if (s < 1) continue;
+      var b = floor((Math.log10(s) - LO) / step);
+      if (b < 0) b = 0; if (b >= NB) b = NB - 1;
+      counts[b]++; sum++;
+    }
+    var cum = new Float64Array(NB), acc = 0;
+    for (var b2 = NB - 1; b2 >= 0; b2--) { acc += counts[b2]; cum[b2] = acc; }
+    // least squares on log10 cum vs log10 x_mid (bins with cum ≥ 12)
+    var sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0, x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 0;
+    var pts = [];
+    for (var b3 = 0; b3 < NB; b3++) {
+      if (cum[b3] < 12) continue;
+      var lx = LO + (b3 + 0.5) * step;
+      var ly = Math.log10(cum[b3]);
+      sx += lx; sy += ly; sxx += lx * lx; sxy += lx * ly; m++;
+      pts.push([lx, ly]);
+      if (lx < x0) { x0 = lx; y0 = ly; }
+      if (lx > x1) { x1 = lx; y1 = ly; }
+    }
+    if (m >= 5) {
+      var sl = (m * sxy - sx * sy) / (m * sxx - sx * sx);
+      var ic = (sy - sl * sx) / m;
+      histo.tau = 1 - sl;
+      histo.ok = isFinite(histo.tau) && histo.tau > 0.5 && histo.tau < 2.5;
+      histo.slope = sl;
+      histo.ic = ic;
+      histo.xr = [LO, HI];
+      histo.pts = pts;
+      histo.ymax = Math.log10(max(1, cum[0]));
+    } else histo.ok = false;
+    histo.total = sum;
+    histo.t = simT;
+  }
+
+  // ------------------------------------------------------------ the frame image (body + stars)
+  var frameNo = 0;
+  function compose(dt) {
+    var hFade = exp(-dt / TAU_HEAT), pFade = exp(-dt / TAU_PULSE);
+    var bd = bodyImg.data, sd = starImg.data;
+    var z0c = 0;
+    var t = simT;
+    for (var i = 0, o = 0; i < NN; i++, o += 4) {
+      var h = heat[i] * hFade; heat[i] = h;
+      var pu = pulse[i] * pFade; pulse[i] = pu;
+      var zi = z[i];
+      var mv = vmask[i];
+      var bst = 1 + BOOST * h;
+      var tint = TINTK * h; if (tint > 1) tint = 1;
+      var ef = EM_RAMP * h; if (ef > 1) ef = 1;
+      var tk = tmask[i];
+      var em = EMIT * h * tk, pu2 = pu * tk;
+      var lr = TLr[zi] * mv * bst + em * (ALR + (AHR - ALR) * ef) + pu2 * PR;
+      var lg = TLg[zi] * mv * bst * (1 - 0.20 * tint) + em * (ALG + (AHG - ALG) * ef) + pu2 * PG;
+      var lb = TLb[zi] * mv * bst * (1 - 0.48 * tint) + em * (ALB + (AHB - ALB) * ef) + pu2 * PB;
+      var ir = (lr * 256) | 0; if (ir > NLUT) ir = NLUT; if (ir < 0) ir = 0;
+      var ig = (lg * 256) | 0; if (ig > NLUT) ig = NLUT; if (ig < 0) ig = 0;
+      var ib = (lb * 256) | 0; if (ib > NLUT) ib = NLUT; if (ib < 0) ib = 0;
+      bd[o] = LUT[ir]; bd[o + 1] = LUT[ig]; bd[o + 2] = LUT[ib]; bd[o + 3] = 255;
+      if (zi === 0) {
+        z0c++;
+        var sb = starB[i] * (0.74 + 0.26 * sin(t * starSp[i] + starPh[i])) * tmask[i];
+        if (sb > 0.004) {
+          var i1 = (sb * 0.760 * 256) | 0; if (i1 > NLUT) i1 = NLUT;
+          var i2 = (sb * 0.875 * 256) | 0; if (i2 > NLUT) i2 = NLUT;
+          var i3 = (sb * 256) | 0; if (i3 > NLUT) i3 = NLUT;
+          sd[o] = LUT[i1]; sd[o + 1] = LUT[i2]; sd[o + 2] = LUT[i3]; sd[o + 3] = 255;
+        } else { sd[o] = 0; sd[o + 1] = 0; sd[o + 2] = 0; sd[o + 3] = 0; }
+      } else { sd[o] = 0; sd[o + 1] = 0; sd[o + 2] = 0; sd[o + 3] = 0; }
+    }
+    z0Count = z0c;
+    bctx.putImageData(bodyImg, 0, 0);
+    sctx.putImageData(starImg, 0, 0);
+  }
+
+  // ------------------------------------------------------------ the small panels (the score of the plate)
+  var AX = 88, AY = 1322, AW = 304, AH = 158;
+  var BX = 432, BY = 1322, BW = 304, BH = 158;
+
+  function ptext(s, x, y, size, col, align, track) {
+    ctx.font = size + "px ui-sans-serif, -apple-system, 'Helvetica Neue', 'Apple SD Gothic Neo', sans-serif";
+    ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = col;
+    if (track && ctx.letterSpacing !== undefined) { ctx.letterSpacing = track; }
+    ctx.fillText(s, x, y);
+    if (track && ctx.letterSpacing !== undefined) { ctx.letterSpacing = "0px"; }
+  }
+
+  function drawPanels() {
+    var ink = "rgba(206,218,242,0.62)", ink2 = "rgba(206,218,242,0.34)", gold = "rgba(240,186,104,0.85)";
+    ctx.lineWidth = 0.9;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+
+    // ---- A · avalanche size s, log-log cumulative
+    ptext("AVALANCHE SIZE s", AX, AY + 13, 14.5, "rgba(206,218,242,0.56)");
+    var px0 = AX, py0 = AY + 26, pw = AW - 56, ph = AH - 36;
+    ctx.strokeStyle = ink2; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(px0, py0 + ph); ctx.lineTo(px0 + pw, py0 + ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px0, py0 + ph); ctx.stroke();
+    // decade marks
+    for (var d = 0; d <= 4; d += 2) {
+      var tx = px0 + (d / 5.6) * pw;
+      ctx.beginPath(); ctx.moveTo(tx, py0 + ph); ctx.lineTo(tx, py0 + ph + 3); ctx.stroke();
+      ptext("10" + ["⁰", "¹", "²", "³", "⁴"][d], tx, py0 + ph + 14, 11.5, "rgba(206,218,242,0.44)", "center");
+    }
+    if (histo.ok && histo.pts.length > 2) {
+      var ymax = histo.ymax, ylo = 0;
+      var X = function (lx) { return px0 + (lx / 5.6) * pw; };
+      var Yraw = function (ly) { return py0 + ph - (ly / ymax) * ph; };
+      var Y = function (ly) { return min(py0 + ph, max(py0, Yraw(ly))); };
+      ctx.strokeStyle = "rgba(200,216,244,0.80)"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (var k = 0; k < histo.pts.length; k++) {
+        var p = histo.pts[k];
+        if (k === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1]));
+      }
+      ctx.stroke();
+      // the fit line
+      var xa = 0.15, xb = 4.3;
+      ctx.strokeStyle = gold; ctx.lineWidth = 1.0;
+      ctx.setLineDash([3, 2.4]);
+      ctx.beginPath(); ctx.moveTo(X(xa), Y(histo.ic + histo.slope * xa)); ctx.lineTo(X(xb), Y(histo.ic + histo.slope * xb)); ctx.stroke();
+      ctx.setLineDash([]);
+      ptext("τ " + histo.tau.toFixed(2), px0 + pw + 14, py0 + ph - 34, 16, gold);
+      ptext("P(s > s′)", px0 + pw + 14, py0 + ph - 16, 11.5, "rgba(206,218,242,0.46)");
+    } else {
+      ptext("gathering avalanches…", px0 + 6, py0 + ph - 10, 12, "rgba(206,218,242,0.42)");
+    }
+
+    // ---- B · mean height ⟨z⟩ and its critical line 17/8
+    ptext("MEAN HEIGHT ⟨z⟩", BX, BY + 13, 14.5, "rgba(206,218,242,0.56)");
+    var qx0 = BX, qy0 = BY + 26, qw = BW - 100, qh = BH - 36;
+    ctx.strokeStyle = ink2; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(qx0, qy0 + qh); ctx.lineTo(qx0 + qw, qy0 + qh); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(qx0, qy0); ctx.lineTo(qx0, qy0 + qh); ctx.stroke();
+    var ylo2 = 2.105, yhi2 = 2.145;
+    var YM = function (v) { return qy0 + qh - ((v - ylo2) / (yhi2 - ylo2)) * qh; };
+    // 17/8 line
+    ctx.strokeStyle = gold; ctx.lineWidth = 0.9; ctx.setLineDash([3, 2.4]);
+    ctx.beginPath(); ctx.moveTo(qx0, YM(2.125)); ctx.lineTo(qx0 + qw, YM(2.125)); ctx.stroke();
+    ctx.setLineDash([]);
+    ptext("17/8 = 2.125", qx0 + qw + 10, YM(2.125) + 4, 11.5, "rgba(240,186,104,0.80)");
+    // the trace of the last 120 s
+    var span = 120.0, t1 = simT, t0 = t1 - span;
+    if (mFill > 1) {
+      ctx.strokeStyle = "rgba(200,216,244,0.85)"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      var started = false;
+      for (var k2 = 0; k2 < mFill; k2++) {
+        var idx = (mIdx - mFill + k2 + MN) % MN;
+        var tt = mTraceT[idx], vv = mTraceV[idx];
+        if (tt < t0) continue;
+        var xx = qx0 + ((tt - t0) / span) * qw;
+        var yy = YM(min(yhi2, max(ylo2, vv)));
+        if (!started) { ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    }
+    ptext("⟨z⟩ " + meanNow.toFixed(4), qx0 + qw + 10, qy0 + 12, 13, "rgba(206,218,242,0.78)");
+    ptext("z=0 " + (100 * z0Count / NN).toFixed(2) + "%", qx0 + qw + 10, qy0 + 28, 12, "rgba(206,218,242,0.56)");
+  }
+
+  // ------------------------------------------------------------ render
+  var simMs = 0, renderMs = 0;
+  function render(dt) {
+    var _p0 = (window.performance && performance.now) ? performance.now() : 0;
+    compose(dt);
+
+    var dw = cw, dh = chh;
+    kx = cw / UW; ky = chh / UH;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(bgCv, 0, 0);
+
+    // the plate: 256 × 256 tiles as body, then the cold stars of z = 0 over them
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(bodyCv, 0, 0, L, L, PX0 * kx, PY0 * ky, PLATE * kx, PLATE * ky);
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(starCv, 0, 0, L, L, PX0 * kx, PY0 * ky, PLATE * kx, PLATE * ky);
+    // star bloom: the same starfield down-sampled and spread back
+    g32.globalCompositeOperation = "source-over";
+    g32.clearRect(0, 0, 32, 32);
+    g32.drawImage(starCv, 0, 0, 32, 32);
+    ctx.globalAlpha = 0.62;
+    ctx.drawImage(glow32, 0, 0, 32, 32, PX0 * kx, PY0 * ky, PLATE * kx, PLATE * ky);
+    ctx.globalAlpha = 1;
+    // amber halation: the body down-sampled and spread back
+    g48.clearRect(0, 0, 48, 48);
+    g48.drawImage(bodyCv, 0, 0, 48, 48);
+    ctx.globalAlpha = 0.34;
+    ctx.drawImage(glow48, 0, 0, 48, 48, PX0 * kx, PY0 * ky, PLATE * kx, PLATE * ky);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    // the panels (stage units)
+    ctx.setTransform(kx, 0, 0, ky, 0, 0);
+    drawPanels();
+
+    // finger halo while pressing the plate
+    if (ptr.down) {
+      var hr = 34.0, hx = ptr.ux, hy = ptr.uy;
+      ctx.globalCompositeOperation = "lighter";
+      var hg = ctx.createRadialGradient(hx, hy, hr * 0.08, hx, hy, hr);
+      hg.addColorStop(0.0, "rgba(246,244,236,0.14)");
+      hg.addColorStop(0.5, "rgba(232,226,214,0.05)");
+      hg.addColorStop(1.0, "rgba(214,210,200,0)");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(238,240,246,0.22)"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(hx, hy, hr * 0.86, 0, TAU); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    var _p1 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_p0) renderMs += (_p1 - _p0 - renderMs) * 0.08;
+  }
+
+  // ============================================================ sound (Web Audio, off by default)
+  var Sound = (function () {
+    var ac = null, master = null, on = false, noiseBuf = null;
+    var VN = 8, VF = [55, 110, 220, 440, 880, 1760, 3520, 7040];
+    var vOsc = [], vG = [];
+    var droneOsc = null, droneG = null;
+    var gains = [0, 0, 0, 0, 0, 0, 0, 0], shares = [0, 0, 0, 0, 0, 0, 0, 0];
+    var specT = 0, bigAge = 99;
+    var win = null;
+
+    function init() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
+      var len = floor(ac.sampleRate * 1.0);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      for (var k = 0; k < VN; k++) {
+        var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = VF[k];
+        var g = ac.createGain(); g.gain.value = 0.0;
+        o.connect(g); g.connect(master); o.start();
+        vOsc.push(o); vG.push(g);
+      }
+      droneOsc = ac.createOscillator(); droneOsc.type = "sine"; droneOsc.frequency.value = 36.71;
+      droneG = ac.createGain(); droneG.gain.value = 0.0;
+      droneOsc.connect(droneG); droneG.connect(master); droneOsc.start();
+      // Hann window for the band analysis
+      win = new Float32Array(A_N);
+      for (var n = 0; n < A_N; n++) win[n] = 0.5 - 0.5 * cos(TAU * n / (A_N - 1));
+      return true;
+    }
+    function setOn(v) {
+      if (v && !ac) { if (!init()) return; }
+      on = v;
+      if (ac) {
+        if (ac.state === "suspended") ac.resume();
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(on ? 0.9 : 0.0, ac.currentTime, 0.15);
+      }
+      var btn = document.getElementById("btn-sound");
+      btn.textContent = on ? "Sound on" : "Sound off";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function isOn() { return on; }
+    function stateText() { return !on ? "off" : (ac ? ac.state : "none"); }
+
+    function grainTick(cx, cy) {
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.85 + Math.random() * 0.5;
+      var f = ac.createBiquadFilter(); f.type = "bandpass";
+      f.frequency.value = 1900 + 2600 * Math.random(); f.Q.value = 3.2;
+      var g = ac.createGain();
+      var amp = 0.030 + 0.035 * Math.random();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(amp, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.040);
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t, Math.random() * 0.8, 0.06);
+    }
+    function bigOpen(size) {
+      bigAge = 0;
+      if (!on || !ac) return;
+      var t = ac.currentTime;
+      var o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(41.2, t);
+      o.frequency.exponentialRampToValueAtTime(55.0, t + 0.9);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.085, t + 0.30);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.7);
+    }
+
+    // eight octave bands of the toppling activity A(t): band k = [2^(k−9), 2^(k−8)] cycles per round
+    // (k = 0 is the slowest fluctuation → the 55 Hz voice; k = 7 the fastest → the 7040 Hz voice)
+    var tabs = null, bandSm = [0, 0, 0, 0, 0, 0, 0, 0];
+
+    function buildTabs() {
+      tabs = [];
+      for (var k = 0; k < VN; k++) {
+        var fl = pow(2, k - 9);
+        for (var p = 0; p < 3; p++) {
+          var f = fl * pow(2, 0.25 + 0.25 * p);
+          var c = new Float32Array(A_N), s2 = new Float32Array(A_N);
+          var w = TAU * f;
+          for (var j = 0; j < A_N; j++) { c[j] = cos(w * j); s2[j] = sin(w * j); }
+          tabs.push({ c: c, s: s2 });
+        }
+      }
+    }
+
+    function analyse() {
+      if (!tabs) buildTabs();
+      var n = min(aRingFill, A_N);
+      if (n < 128) { for (var q = 0; q < VN; q++) { shares[q] = 0; bandSm[q] *= 0.5; } return; }
+      var k, p, j, i0, re, im, v;
+      var total = 0;
+      for (k = 0; k < VN; k++) {
+        var pw = 0;
+        for (p = 0; p < 3; p++) {
+          var tb = tabs[k * 3 + p], tc = tb.c, ts = tb.s;
+          re = 0; im = 0;
+          for (j = 0; j < n; j++) {
+            i0 = (aRingIdx - n + j + A_N) % A_N;
+            v = aRing[i0] * win[j];
+            re += v * tc[j]; im += v * ts[j];
+          }
+          pw += (re * re + im * im) / (n * n);
+        }
+        pw /= 3;
+        bandSm[k] = bandSm[k] * 0.72 + pw * 0.28;
+        total += bandSm[k];
+      }
+      if (total <= 0) { for (var q2 = 0; q2 < VN; q2++) shares[q2] = 0; return; }
+      for (var m = 0; m < VN; m++) shares[m] = bandSm[m] / total;
+    }
+
+    function tick(dt) {
+      bigAge += dt;
+      if (!on || !ac) return;
+      specT += dt;
+      if (specT > 0.18) {
+        specT = 0;
+        analyse();
+        var t = ac.currentTime;
+        var gate = 0.10 + 0.90 * bigGate;          // the lowest voices open only after a big avalanche
+        for (var k = 0; k < VN; k++) {
+          var g = 0.008 + 0.42 * pow(shares[k], 0.85);
+          if (k < 2) g *= gate;
+          if (g > 0.40) g = 0.40;
+          gains[k] += (g - gains[k]) * 0.5;
+          vG[k].gain.setTargetAtTime(gains[k], t, 0.14);
+        }
+        var dg = 0.020 + 0.008 * sin(simT * 0.23);
+        droneG.gain.setTargetAtTime(dg, t, 0.5);
+      }
+    }
+    return {
+      setOn: setOn, isOn: isOn, stateText: stateText, tick: tick, grainTick: grainTick, bigOpen: bigOpen,
+      debug: function () { return { on: on, audio: stateText(), gains: gains.slice(), shares: shares.slice(), bigGate: bigGate, voices: VF.slice(), bigAge: bigAge }; }
+    };
+  })();
+
+  // ============================================================ layout & loop
+  function buildBackground() {
+    bgCv.width = cw; bgCv.height = chh;
+    var g = bgCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    var lg = g.createLinearGradient(0, 0, 0, chh);
+    lg.addColorStop(0, "rgb(7,10,20)");
+    lg.addColorStop(0.55, "rgb(5,7,14)");
+    lg.addColorStop(1, "rgb(3,4,9)");
+    g.fillStyle = lg; g.fillRect(0, 0, cw, chh);
+    var rg = g.createRadialGradient(cw * 0.5, chh * 0.5, 0, cw * 0.5, chh * 0.5, max(cw, chh) * 0.62);
+    rg.addColorStop(0, "rgba(14,20,36,0.20)");
+    rg.addColorStop(0.55, "rgba(8,11,20,0.08)");
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, cw, chh);
+  }
+  function layout() {
+    var r = sheet.getBoundingClientRect();
+    var ww = Math.round(r.width), hh = Math.round(r.height);
+    if (!ww || !hh) return;
+    W = ww; Hh = hh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(20, Math.round(W * DPR)); chh = Math.max(20, Math.round(Hh * DPR));
+    canvas.width = cw; canvas.height = chh;
+    buildBackground();
+    render(0);
+  }
+
+  var raf = 0, last = 0, emaMs = 16, frameMs = 16;
+  function frame(now) {
+    if (document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!last) last = now;
+    var rawMs = now - last;
+    var dt = Math.min(0.05, rawMs / 1000);
+    last = now;
+    var _t0 = (window.performance && performance.now) ? performance.now() : 0;
+    stepSim(dt);
+    var _t1 = (window.performance && performance.now) ? performance.now() : 0;
+    if (_t0) simMs += (_t1 - _t0 - simMs) * 0.08;
+    // pointer drip (hold to pour)
+    if (ptr.down && !document.hidden) {
+      var cc = cellFromUnits(ptr.ux, ptr.uy);
+      if (cc.ok && simT - ptr.lastDrop > 0.11) {
+        ptr.lastDrop = simT;
+        dropAtCell(cc.cx, cc.cy, 1);
+      }
+    }
+    frameNo++;
+    if (frameNo % 30 === 0) updateHisto();
+    render(dt);
+    Sound.tick(dt);
+    if (rawMs > 0 && rawMs < 400) emaMs += (rawMs - emaMs) * 0.08;
+    frameMs = emaMs;
+  }
+  function start() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // ============================================================ input
+  var ptr = { down: false, id: -1, ux: 0, uy: 0, lastDrop: 0, moved: 0, downT: 0 };
+  function toUnits(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * UW, y: (clientY - r.top) / r.height * UH };
+  }
+  function cellFromUnits(ux, uy) {
+    var cx = floor((ux - PX0) / CELLU), cy = floor((uy - PY0) / CELLU);
+    return { cx: cx, cy: cy, ok: cx >= 0 && cx < L && cy >= 0 && cy < L };
+  }
+  function cellCenter(cx, cy) { return { x: PX0 + (cx + 0.5) * CELLU, y: PY0 + (cy + 0.5) * CELLU }; }
+
+  var hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    var h1 = document.getElementById("hint"), h2 = document.getElementById("hint-en");
+    if (h1) h1.className = "gone";
+    if (h2) h2.className = "gone";
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    if (ptr.id !== -1) return;
+    ptr.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+    var p = toUnits(e.clientX, e.clientY);
+    ptr.down = true; ptr.ux = p.x; ptr.uy = p.y; ptr.moved = 0; ptr.downT = simT;
+    var cc = cellFromUnits(p.x, p.y);
+    if (cc.ok) { ptr.lastDrop = simT; dropAtCell(cc.cx, cc.cy, 1); }
+    hideHint();
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptr.down || e.pointerId !== ptr.id) return;
+    var p = toUnits(e.clientX, e.clientY);
+    ptr.moved += hypot(p.x - ptr.ux, p.y - ptr.uy);
+    ptr.ux = p.x; ptr.uy = p.y;
+    var cc = cellFromUnits(p.x, p.y);
+    if (cc.ok && simT - ptr.lastDrop > 0.045) {
+      ptr.lastDrop = simT;
+      dropAtCell(cc.cx, cc.cy, 1);
+    }
+  });
+  function endPointer(e) {
+    if (e.pointerId !== ptr.id && e.pointerId !== undefined) return;
+    ptr.id = -1; ptr.down = false;
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("lostpointercapture", function () { if (ptr.down) { ptr.id = -1; ptr.down = false; } });
+  window.addEventListener("pointerup", function () { if (ptr.down) { ptr.id = -1; ptr.down = false; } });
+
+  // ============================================================ PACE slider (parallel rounds per frame)
+  var axis = document.getElementById("axis"), knob = document.getElementById("axis-knob"), axisVal = document.getElementById("axis-val");
+  function stopLabel() { return "×" + PACE_STOPS[paceIdx]; }
+  function syncAxis() {
+    if (!knob) return;
+    var f = paceIdx / (PACE_STOPS.length - 1);
+    knob.style.left = (f * 100).toFixed(1) + "%";
+    axisVal.textContent = stopLabel();
+    axis.setAttribute("aria-valuenow", String(paceIdx));
+  }
+  function setStop(i) {
+    i = max(0, min(PACE_STOPS.length - 1, Math.round(i)));
+    if (i === paceIdx) return;
+    paceIdx = i;
+    heatScale = PACE_STOPS[PACE_DEF] / PACE_STOPS[paceIdx];
+    syncAxis();
+  }
+  var axisDrag = false;
+  function axisFromEvent(e) {
+    var r = axis.getBoundingClientRect();
+    var f = max(0, min(1, (e.clientX - r.left) / r.width));
+    setStop(Math.round(f * (PACE_STOPS.length - 1)));
+  }
+  axis.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); axisDrag = true;
+    try { axis.setPointerCapture(e.pointerId); } catch (err) { }
+    axisFromEvent(e);
+  });
+  axis.addEventListener("pointermove", function (e) { if (axisDrag) axisFromEvent(e); });
+  axis.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("pointercancel", function () { axisDrag = false; });
+  axis.addEventListener("lostpointercapture", function () { axisDrag = false; });
+  window.addEventListener("pointerup", function () { axisDrag = false; });
+  axis.addEventListener("keydown", function (e) {
+    var v = paceIdx;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= 1;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") v += 1;
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = PACE_STOPS.length - 1;
+    else return;
+    e.preventDefault();
+    setStop(v);
+  });
+
+  var btnSound = document.getElementById("btn-sound"), btnNew = document.getElementById("btn-new"), btnSave = document.getElementById("btn-save");
+  btnSound.addEventListener("click", function () { Sound.setOn(!Sound.isOn()); });
+  btnNew.addEventListener("click", newPlate);
+  btnSave.addEventListener("click", saveImage);
+
+  function newPlate() {
+    z.set(zStar);
+    heat.set(heatStar);
+    pulse.fill(0);
+    paceIdx = PACE_DEF; syncAxis();
+    simT = 0; roundN = 0; avActive = false; avSize = 0; avRounds = 0; avStat = false;
+    lastAv = null; avCount = 0; bigCount = 0; cleanCount = 0; avIdx = 0; bigGate = 0;
+    dropCount = 0; touchDrops = 0; dropWait = 0; meanTimer = 0; meanNow = 2.11815;
+    aRing.fill(0); aRingIdx = 0; aRingFill = 0;
+    mIdx = 0; mFill = 0;
+    histo = { tau: 0, ok: false, pts: [], fit: null, total: 0, t: -1 };
+    prng = mulberry32(78780);
+    heatScale = 1.0;
+    ptr.down = false; ptr.id = -1;
+    render(0);
+  }
+  function saveImage() {
+    if (!cw) return;
+    var name = "chi-where-the-empty-site-shines.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }, "image/png");
+    }
+  }
+
+  window.addEventListener("resize", function () { layout(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop(); else { last = 0; start(); }
+  });
+
+  // ============================================================ probe / state for checks
+  function zCountsNow() {
+    var c = [0, 0, 0, 0];
+    for (var i = 0; i < NN; i++) { var v = z[i]; if (v >= 0 && v < 4) c[v]++; }
+    return c;
+  }
+  function meanHeightNow() {
+    var s = 0;
+    for (var i = 0; i < NN; i++) s += z[i];
+    return s / NN;
+  }
+  function heatStats() {
+    var mx = 0, sm = 0, n = 0;
+    for (var i = 0; i < NN; i++) { var v = heat[i]; sm += v; if (v > mx) mx = v; if (v > 0.01) n++; }
+    return { mean: sm / NN, max: mx, lit: n };
+  }
+
+  window.ChiS = {
+    state: function () {
+      return {
+        t: simT, round: roundN, paceIdx: paceIdx, pace: PACE_STOPS[paceIdx], paceLabel: stopLabel(),
+        avActive: avActive, avSize: avSize, avRounds: avRounds, lastAv: lastAv, avCount: avCount, toppTotal: toppTotal,
+        cleanCount: cleanCount, bigCount: bigCount, bigGate: bigGate, dropCount: dropCount, touchDrops: touchDrops,
+        z0: z0Count, z0frac: z0Count / NN, mean: meanNow, heat: heatStats(),
+        histoTau: histo.ok ? histo.tau : null, histoTotal: histo.total,
+        sound: Sound.isOn(), audio: Sound.stateText(),
+        frameMs: frameMs, simMs: simMs, renderMs: renderMs, raf: !!raf,
+        cw: cw, ch: chh, DPR: DPR, W: W, H: Hh,
+        ptrDown: ptr.down, ptrU: [ptr.ux, ptr.uy]
+      };
+    },
+    geom: function () {
+      return { UW: UW, UH: UH, L: L, PLATE: PLATE, PX0: PX0, PY0: PY0, CELLU: CELLU,
+        TAU_HEAT: TAU_HEAT, TAU_PULSE: TAU_PULSE, HEAT_TOPPLE: HEAT_TOPPLE, BIG_S: BIG_S,
+        PACE_STOPS: PACE_STOPS, PACE_DEF: PACE_DEF, DROP_GAP: DROP_GAP, EDGE_FADE: EDGE_FADE,
+        AX: AX, AY: AY, AW: AW, AH: AH, BX: BX, BY: BY, BW: BW, BH: BH };
+    },
+    cellCenter: function (cx, cy) { return cellCenter(cx, cy); },
+    cellAt: function (ux, uy) { return cellFromUnits(ux, uy); },
+    zAt: function (cx, cy) { return z[cy * L + cx]; },
+    zAtI: function (i) { return z[i]; },
+    heatAt: function (cx, cy) { return heat[cy * L + cx]; },
+    pulseAt: function (cx, cy) { return pulse[cy * L + cx]; },
+    zCounts: zCountsNow,
+    meanHeight: meanHeightNow,
+    heatStats: heatStats,
+    drop: function (cx, cy, n) { return dropAtCell(cx, cy, n || 1); },
+    // the first cell (row-major) with the given height — handy to test one avalanche exactly
+    findCell: function (v, from) {
+      for (var i = (from || 0); i < NN; i++) if (z[i] === v) return { i: i, cx: i % L, cy: (i / L) | 0 };
+      return null;
+    },
+    stepRounds: function (n) {
+      // run n toppling rounds regardless of the frame loop (for deterministic probes)
+      var tot = 0;
+      for (var k = 0; k < n; k++) {
+        var c = roundTopple(); roundN++;
+        if (c > 0) { tot += c; if (!avActive) { avActive = true; avSize = 0; avRounds = 0; avStat = false; } avSize += c; avRounds++; aPush(c); }
+        else { if (avActive) finishAvalanche(); break; }
+      }
+      return tot;
+    },
+    cool: function (f) {
+      // multiply the amber memory by f (as if time had passed) — used by the probes after a fast run
+      for (var i3 = 0; i3 < NN; i3++) { heat[i3] *= f; pulse[i3] *= f; }
+      render(0);
+      return heatStats();
+    },
+    runDrops: function (n) {
+      // run n complete single-grain avalanches immediately (for deterministic probes)
+      var done = 0, guard = 0, topp = 0;
+      while (done < n && guard++ < 4000000) {
+        if (!avActive) { dropAuto(); dropWait = 0; }
+        var c = roundTopple(); roundN++;
+        if (c > 0) { avSize += c; avRounds++; aPush(c); topp += c; }
+        else { if (avActive) finishAvalanche(); done++; }
+      }
+      var s2 = 0; for (var i2 = 0; i2 < NN; i2++) s2 += z[i2]; meanNow = s2 / NN;
+      pushMean(simT, meanNow);
+      updateHisto();
+      return { done: done, topplings: topp, mean: meanNow };
+    },
+    histo: function () { return { tau: histo.tau, ok: histo.ok, total: histo.total, pts: histo.pts, ic: histo.ic, slope: histo.slope, ymax: histo.ymax }; },
+    avSizes: function () { var n = min(avIdx, AVN), o = []; for (var k = 0; k < n; k++) o.push(avSizes[k]); return o; },
+    meanTrace: function () { var o = []; for (var k = 0; k < mFill; k++) { var idx = (mIdx - mFill + k + MN) % MN; o.push([mTraceT[idx], mTraceV[idx]]); } return o; },
+    voices: function () { return Sound.debug(); },
+    dbg: function () { return { log: (window.__LOG ? dbgLog.slice(-40) : []) }; },
+    sound: function (v) { Sound.setOn(v === undefined ? !Sound.isOn() : v); },
+    setStop: setStop,
+    getStop: function () { return paceIdx; },
+    reset: newPlate,
+    save: saveImage,
+    press: function (ux, uy) { ptr.down = true; ptr.ux = ux; ptr.uy = uy; ptr.moved = 0; ptr.downT = simT; var cc = cellFromUnits(ux, uy); if (cc.ok) { ptr.lastDrop = simT; dropAtCell(cc.cx, cc.cy, 1); } },
+    moveTo: function (ux, uy) { ptr.ux = ux; ptr.uy = uy; },
+    release: function () { ptr.down = false; ptr.id = -1; },
+    embed: function () { return { zlen: ZB64.length, alen: AB64.length, zStar0: (function(){var c=0;for(var i=0;i<NN;i++) if(zStar[i]===0) c++; return c;})(), heatStarMean: (function(){var s=0;for(var i=0;i<NN;i++) s+=heatStar[i];return s/NN;})() }; }
+  };
+
+  // ============================================================ boot
+  decodeState();
+  buildStatics();
+  syncAxis();
+  layout();
+  start();
+})();
+</script>
+</body>
+</html>
