@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>맞닿은 것은 끝까지 이어진다 — What Touches Reaches the End · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 7.9%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 7.9%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.5;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #stats {
+    position: absolute; left: 6.6%; right: 6.6%; top: 91.6%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 0.72fr 0.72fr 1.28fr 0.98fr; }
+  .row.rs2 { grid-template-columns: 1.10fr 0.80fr 1.00fr 1.10fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 3;
+    display: flex; align-items: center;
+  }
+  #rRate { top: 84.17%; }
+  #rBtn { top: 88.33%; }
+  .sl { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 52px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .26; cursor: default; }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 98.75%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 5.4px; top: 8.78%; line-height: 1.3; }
+    #note { font-size: 5.4px; top: 8.78%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 98.75%; }
+    #stats { top: 91.6%; gap: 0; left: 6.6%; right: 6.6%; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .05em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    .lbl { font-size: 5.9px; letter-spacing: .11em; }
+    .val { font-size: 7.2px; min-width: 32px; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">100 · SERIES XIX · WEB</div>
+    <div class="nm">맞닿은 것은 끝까지 이어진다<span>What Touches Reaches the End</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">p 를 움직이거나 판을 누르세요 — 문턱을 넘으면 끝까지 이어진다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">p</div><div class="v" id="v-p">0.5927</div></div>
+      <div class="stat"><div class="k">SPAN</div><div class="v" id="v-span">—</div></div>
+      <div class="stat"><div class="k">LARGEST CLUSTER</div><div class="v" id="v-smax">0</div></div>
+      <div class="stat"><div class="k">s_max / N</div><div class="v" id="v-sfrac">0.0000</div></div>
+    </div>
+    <div class="row stats rs2">
+      <div class="stat"><div class="k">SPANS / SAMPLES</div><div class="v" id="v-ss">0 / 0</div></div>
+      <div class="stat"><div class="k">R̂(p)</div><div class="v" id="v-rhat">—</div></div>
+      <div class="stat"><div class="k">R_128(p) · REF</div><div class="v" id="v-r128">0.503</div></div>
+      <div class="stat"><div class="k">p_c</div><div class="v" id="v-pc">0.59274605</div></div>
+    </div>
+  </div>
+  <div class="ctl" id="rRate">
+    <div class="sl">
+      <span class="lbl">p</span>
+      <input id="sl-p" type="range" min="0.40" max="0.80" step="0.0001" value="0.5927" aria-label="site occupation probability p">
+      <span class="val" id="v-p2">0.5927</span>
+    </div>
+  </div>
+  <div class="ctl togs" id="rBtn">
+    <button class="b" id="btn-resample">RESAMPLE</button>
+    <button class="b" id="btn-run64">RUN 64</button>
+    <button class="b" id="btn-sound2" aria-pressed="false">SOUND</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">PAST ONE POINT, IT REACHES THE END.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var N = 128, NN = N * N;                              // 16,384 cells
+  var BX = 66, BY = 180, CS = 6, BS = N * CS;           // board box x 66..834, y 180..948
+  var PC = 0.59274605079210;
+  var P_MIN = 0.40, P_MAX = 0.80, P_STEP = 0.0001, P_DEF = 0.5927;
+  var SEED0 = 10021000;
+  var CURVE_Y0 = 1162, CURVE_Y1 = 1179;                 // R = 1 at top, R = 0 at bottom
+
+  var COL_CLOSED = [0x12, 0x10, 0x0E];
+  var COL_OPEN = [0xA5, 0x7C, 0x50];
+  var COL_BIG = [0xF3, 0xEC, 0xDD];
+
+  // STUDY 23 계산 1 — L = 128 참조 곡선 R_128(p), p = 0.50 … 0.70 (1,500장)
+  var R128_P = [0.50, 0.51, 0.52, 0.53, 0.54, 0.55, 0.56, 0.57, 0.58, 0.59, 0.60,
+                0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.70];
+  var R128_V = [0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0020, 0.0113, 0.0433, 0.1753, 0.4240, 0.7147,
+                0.9047, 0.9807, 0.9960, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000];
+
+  function r128(p) {
+    if (p <= R128_P[0]) return 0.0;
+    if (p >= R128_P[R128_P.length - 1]) return 1.0;
+    var f = (p - R128_P[0]) / 0.01;
+    var k = Math.floor(f + 1e-9);
+    if (k >= R128_P.length - 1) return R128_V[R128_V.length - 1];
+    var t = (p - R128_P[k]) / (R128_P[k + 1] - R128_P[k]);
+    return R128_V[k] + (R128_V[k + 1] - R128_V[k]) * t;
+  }
+
+  // ---------------------------------------------------------------- state
+  var occ = new Uint8Array(NN);
+  var parent = new Int32Array(NN);
+  var sz = new Int32Array(NN);
+  var topF = new Uint8Array(NN);
+  var botF = new Uint8Array(NN);
+  var cls = new Uint8Array(NN);          // 0 closed · 1 other open · 2 largest (spanning) cluster
+
+  var S = {
+    p: P_DEF, span: false, smax: 0, spans: 0, samples: 0,
+    sound: false, seed: SEED0, flash: 0, resamples: 0
+  };
+
+  function rnd() {
+    var s = S.seed;
+    s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+    S.seed = s;
+    return s / 4294967296;
+  }
+
+  function find(a) {
+    while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; }
+    return a;
+  }
+
+  function union(a, b) {
+    a = find(a); b = find(b);
+    if (a === b) return;
+    if (sz[a] < sz[b]) { var t = a; a = b; b = t; }
+    parent[b] = a;
+    sz[a] += sz[b];
+    if (topF[b]) topF[a] = 1;
+    if (botF[b]) botF[a] = 1;
+  }
+
+  // one 128 × 128 site-percolation draw at p → fills cls[], returns {span, smax}
+  function sampleBoard(p) {
+    var i, r, c;
+    for (i = 0; i < NN; i++) {
+      occ[i] = (rnd() < p) ? 1 : 0;
+      parent[i] = i; sz[i] = 1; topF[i] = 0; botF[i] = 0;
+    }
+    for (i = 0; i < NN; i++) {
+      if (!occ[i]) continue;
+      r = (i / N) | 0; c = i & (N - 1);
+      if (r === 0) topF[i] = 1;
+      if (r === N - 1) botF[i] = 1;
+    }
+    for (i = 0; i < NN; i++) {
+      if (!occ[i]) continue;
+      c = i & (N - 1);
+      if (c > 0 && occ[i - 1]) union(i, i - 1);
+      if (i >= N && occ[i - N]) union(i, i - N);
+    }
+    var bestSpan = -1, bestSpanSize = 0, bestAll = -1, bestAllSize = 0;
+    for (i = 0; i < NN; i++) {
+      if (!occ[i]) continue;
+      if (find(i) !== i) continue;
+      if (sz[i] > bestAllSize) { bestAllSize = sz[i]; bestAll = i; }
+      if (topF[i] && botF[i] && sz[i] > bestSpanSize) { bestSpanSize = sz[i]; bestSpan = i; }
+    }
+    var chosen = (bestSpan >= 0) ? bestSpan : bestAll;
+    for (i = 0; i < NN; i++) {
+      if (!occ[i]) cls[i] = 0;
+      else cls[i] = (find(i) === chosen) ? 2 : 1;
+    }
+    return { span: bestSpan >= 0, smax: sz[chosen] };
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var boardCv = document.createElement("canvas");
+  boardCv.width = N; boardCv.height = N;
+  var bdctx = boardCv.getContext("2d");
+  var bdImg = bdctx.createImageData(N, N);
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 10021000;
+    function brnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (brnd() * 2 - 1);
+        var gr = (brnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function paintBoardImage() {
+    var d = bdImg.data, i, o, c;
+    for (i = 0; i < NN; i++) {
+      c = cls[i] === 2 ? COL_BIG : (cls[i] === 1 ? COL_OPEN : COL_CLOSED);
+      o = i * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+    bdctx.putImageData(bdImg, 0, 0);
+  }
+
+  function xOfP(p) { return BX + BS * (p - P_MIN) / (P_MAX - P_MIN); }
+  function yOfR(r) { return CURVE_Y1 - (CURVE_Y1 - CURVE_Y0) * r; }
+
+  function drawCurve() {
+    var i, x, y;
+    // R = 1/2 hairline
+    var yh = yOfR(0.5);
+    vctx.lineWidth = 0.8;
+    vctx.strokeStyle = "rgba(106,104,110,0.24)";
+    vctx.beginPath(); vctx.moveTo(BX, yh); vctx.lineTo(BX + BS, yh); vctx.stroke();
+    // p_c hairline
+    x = xOfP(PC);
+    vctx.strokeStyle = "rgba(106,104,110,0.34)";
+    vctx.beginPath(); vctx.moveTo(x, CURVE_Y0 - 3); vctx.lineTo(x, CURVE_Y1 + 3); vctx.stroke();
+    // the reference curve R_128(p) — flat 0 below 0.50, 21 measured points, flat 1 above 0.70
+    vctx.strokeStyle = "rgba(106,104,110,0.92)";
+    vctx.lineWidth = 0.8;
+    vctx.lineJoin = "round";
+    vctx.beginPath();
+    vctx.moveTo(BX, yOfR(0));
+    vctx.lineTo(xOfP(R128_P[0]), yOfR(R128_V[0]));
+    for (i = 0; i < R128_P.length; i++) vctx.lineTo(xOfP(R128_P[i]), yOfR(R128_V[i]));
+    vctx.lineTo(BX + BS, yOfR(1));
+    vctx.stroke();
+    // current p on the curve
+    var px = xOfP(S.p), py = yOfR(r128(S.p));
+    vctx.fillStyle = "rgba(243,236,221,0.95)";
+    vctx.beginPath(); vctx.arc(px, py, 2.3, 0, Math.PI * 2); vctx.fill();
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    paintBoardImage();
+    vctx.imageSmoothingEnabled = false;
+    vctx.drawImage(boardCv, BX, BY, BS, BS);
+    vctx.imageSmoothingEnabled = true;
+    // frame
+    vctx.lineWidth = 0.8;
+    vctx.strokeStyle = "rgba(165,124,80,0.26)";
+    vctx.strokeRect(BX + 0.5, BY + 0.5, BS - 1, BS - 1);
+    // crossing flash — the moment p passes p_c
+    if (S.flash > 0) {
+      var a = S.flash * S.flash * 0.36;
+      vctx.fillStyle = "rgba(243,236,221," + a.toFixed(4) + ")";
+      vctx.fillRect(BX, BY, BS, BS);
+      vctx.lineWidth = 1.4;
+      vctx.strokeStyle = "rgba(243,236,221," + (a * 1.8).toFixed(4) + ")";
+      vctx.strokeRect(BX - 0.5, BY - 0.5, BS + 1, BS + 1);
+    }
+    drawCurve();
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+  function fmtInt(v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function updateReadouts() {
+    el("v-p").textContent = S.p.toFixed(4);
+    el("v-p2").textContent = S.p.toFixed(4);
+    el("v-span").textContent = S.span ? "YES" : "NO";
+    el("v-smax").textContent = fmtInt(S.smax);
+    el("v-sfrac").textContent = (S.smax / NN).toFixed(4);
+    el("v-ss").textContent = fmtInt(S.spans) + " / " + fmtInt(S.samples);
+    el("v-rhat").textContent = (S.samples > 0) ? (S.spans / S.samples).toFixed(3) : "—";
+    el("v-r128").textContent = r128(S.p).toFixed(3);
+    el("v-pc").textContent = "0.59274605";
+    if (Math.abs(parseFloat(el("sl-p").value) - S.p) > 1e-9) el("sl-p").value = String(S.p);
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    el("btn-sound2").setAttribute("aria-pressed", S.sound ? "true" : "false");
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2600);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null, lastVerdict: 0 };
+
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.9;
+      audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+
+  function tone(freq, start, dur, gain, type, glideTo) {
+    if (!S.sound || !audio.ctx) return;
+    try {
+      var ctx = audio.ctx, t0 = ctx.currentTime + (start || 0);
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      if (glideTo) o.frequency.linearRampToValueAtTime(glideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+
+  // spanning: two tones A3 220.0 + E4 329.6 Hz — not spanning: a low sustained 110.0 Hz
+  function spanChord() { tone(220.0, 0, 0.9, 0.060, "sine"); tone(329.63, 0, 0.9, 0.052, "sine"); }
+  function noSpanTone() { tone(110.0, 0, 0.8, 0.075, "sine"); }
+
+  // passing p_c: the two tones swap places — a short mirror glissando
+  function mirrorGlide() {
+    tone(220.0, 0, 0.45, 0.055, "sine", 329.63);
+    tone(329.63, 0, 0.45, 0.050, "sine", 220.0);
+  }
+  function clickTone() { if (S.sound && audio.ctx) tone(880.0, 0, 0.035, 0.030, "triangle"); }
+
+  function playVerdict(force) {
+    if (!S.sound || !audio.ctx) return;
+    var now = audio.ctx.currentTime;
+    if (!force && now - audio.lastVerdict < 0.14) return;
+    audio.lastVerdict = now;
+    if (S.span) spanChord(); else noSpanTone();
+  }
+
+  function soundOn() {
+    S.sound = true;
+    ensureAudio();
+    note("SOUND ON · span 220.0 · 329.6 Hz · no span 110.0 Hz · p crossing the mirror glides", 2800);
+    playVerdict(true);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    note("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function snapP(v) {
+    v = Math.round(v / P_STEP) * P_STEP;
+    return Math.max(P_MIN, Math.min(P_MAX, +v.toFixed(4)));
+  }
+
+  function applyP(v, opts) {
+    opts = opts || {};
+    v = snapP(v);
+    var old = S.p;
+    if (Math.abs(v - old) < 1e-9 && opts.force !== true) return false;
+    S.p = v;
+    S.spans = 0; S.samples = 0;
+    var crossed = ((old - PC) * (S.p - PC) < 0);
+    var res = sampleBoard(S.p);
+    S.span = res.span; S.smax = res.smax;
+    S.resamples++;
+    if (crossed) {
+      S.flash = 1;
+      if (S.sound) mirrorGlide();
+    } else if (opts.sound !== false) {
+      playVerdict(false);
+    }
+    if (opts.note !== false || crossed) {
+      note("p = " + S.p.toFixed(4) + (crossed ? " · crossed p_c · " : " · ") + (S.span ? "SPAN yes" : "SPAN no") +
+        " · s_max " + fmtInt(S.smax), crossed ? 2600 : 2200);
+    }
+    updateReadouts();
+    dirty = true;
+    return true;
+  }
+
+  function doResample() {
+    var res = sampleBoard(S.p);
+    S.span = res.span; S.smax = res.smax;
+    S.spans = 0; S.samples = 0;
+    S.resamples++;
+    if (S.sound && audio.ctx) { clickTone(); playVerdict(true); }
+    note("RESAMPLE · p = " + S.p.toFixed(4) + " · " + (S.span ? "SPAN yes · s_max " + fmtInt(S.smax) : "SPAN no · s_max " + fmtInt(S.smax)), 2200);
+    updateReadouts();
+    dirty = true;
+    return res;
+  }
+
+  function run64() {
+    var cnt = 0, last = null, k;
+    for (k = 0; k < 64; k++) {
+      last = sampleBoard(S.p);
+      if (last.span) cnt++;
+    }
+    S.spans += cnt; S.samples += 64;
+    S.span = last.span; S.smax = last.smax;
+    S.resamples += 64;
+    var rhat = (S.spans / S.samples).toFixed(3);
+    note("RUN 64 · " + cnt + " / 64 span at p = " + S.p.toFixed(4) + " · R̂(p) = " + rhat +
+      " · R_128(p) = " + r128(S.p).toFixed(3), 2800);
+    if (S.sound) playVerdict(true);
+    updateReadouts();
+    dirty = true;
+    return cnt;
+  }
+
+  function resetAll() {
+    S.p = P_DEF; S.seed = SEED0; S.spans = 0; S.samples = 0; S.flash = 0; S.resamples = 0;
+    var res = sampleBoard(S.p);
+    S.span = res.span; S.smax = res.smax;
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-what-touches-reaches-the-end.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer: click the board to resample, the strip to set p
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    var cx = (ev.clientX - r.left) / r.width * LW;
+    var cy = (ev.clientY - r.top) / r.height * LH;
+    return [cx, cy];
+  }
+
+  canvas.addEventListener("click", function (ev) {
+    var q = logicalXY(ev), lx = q[0], ly = q[1];
+    if (lx >= BX && lx <= BX + BS && ly >= BY && ly <= BY + BS) {
+      doResample();
+      return;
+    }
+    if (lx >= BX && lx <= BX + BS && ly >= CURVE_Y0 - 8 && ly <= CURVE_Y1 + 6) {
+      var v = P_MIN + (lx - BX) / BS * (P_MAX - P_MIN);
+      applyP(v);
+      return;
+    }
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var frameNo = 0, lastT = 0;
+  function frame(now) {
+    frameNo++;
+    if (S.flash > 0) {
+      var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+      S.flash -= dt / 0.7;
+      if (S.flash < 0) S.flash = 0;
+      dirty = true;
+    }
+    lastT = now;
+    if (dirty) { renderScene(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("sl-p").addEventListener("input", function () { applyP(parseFloat(this.value), { note: false }); });
+  el("btn-resample").addEventListener("click", function () { doResample(); });
+  el("btn-run64").addEventListener("click", function () { run64(); });
+  el("btn-reset").addEventListener("click", function () { resetAll(); });
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-sound2").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") applyP(S.p + 0.002, { note: false });
+    else if (ev.key === "ArrowLeft") applyP(S.p - 0.002, { note: false });
+    else if (ev.key === "r" || ev.key === "R") doResample();
+    else if (ev.key === "n" || ev.key === "N") run64();
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "0") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  (function () {
+    var res = sampleBoard(S.p);
+    S.span = res.span; S.smax = res.smax; S.resamples = 1;
+  })();
+  updateReadouts();
+  dirty = true;
+  renderScene();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function getState() {
+    return {
+      p: S.p, span: S.span, smax: S.smax, smaxFrac: S.smax / NN,
+      spans: S.spans, samples: S.samples, rhat: S.samples > 0 ? S.spans / S.samples : null,
+      r128: r128(S.p), pc: PC, resamples: S.resamples,
+      sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      seed: S.seed, flash: S.flash,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      boardBox: [BX, BY, BX + BS, BY + BS], cell: CS, N: N,
+      curveBox: [BX, CURVE_Y0, BX + BS, CURVE_Y1],
+      board: Array.prototype.slice.call(cls),
+      note: el("note").textContent, hint: el("hint").textContent,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent,
+      labels: {
+        p: el("v-p").textContent, p2: el("v-p2").textContent, span: el("v-span").textContent,
+        smax: el("v-smax").textContent, sfrac: el("v-sfrac").textContent,
+        ss: el("v-ss").textContent, rhat: el("v-rhat").textContent,
+        r128: el("v-r128").textContent, pc: el("v-pc").textContent
+      }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    resample: doResample,
+    run64: run64,
+    setP: function (v) { return applyP(v, { note: false }); },
+    toggleSound: toggleSound,
+    reset: resetAll,
+    r128: r128
+  };
+})();
+</script>
+</body>
+</html>
