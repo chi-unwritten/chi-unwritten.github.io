@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>보이지 않을 때, 두 길은 서로를 보탠다 — Unseen, Two Paths Add Up · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.4%; top: 2.1%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 8.8%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 8.8%; transform: translateX(-50%);
+    width: 88%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 1.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #stats {
+    position: absolute; left: 3.0%; right: 3.0%; top: 72.4%; z-index: 3;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 80.6%; bottom: 3.4%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .stats { justify-content: space-between; gap: 4px; }
+  .stat { min-width: 0; }
+  .stat .k.gr, .lbl.gr { text-transform: none; letter-spacing: .08em; }
+  .stat .k {
+    font-size: 7.0px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 12.4px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 260px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 5.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .presets { justify-content: space-between; gap: 1px; }
+  .togs { justify-content: space-between; gap: 1px; }
+  @media (max-width: 520px) {
+    #title { top: 1.7%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 7.0px; top: 9.4%; }
+    #note { font-size: 7.0px; top: 9.4%; }
+    #motto { font-size: 5.4px; letter-spacing: .12em; bottom: 0.7%; }
+    #stats { top: 72.4%; gap: 3px; }
+    .stat .k { font-size: 5.2px; letter-spacing: .12em; }
+    .stat .v { font-size: 8.4px; margin-top: 0; }
+    #bottom { top: 80.8%; bottom: 2.6%; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; }
+    .val { font-size: 7.2px; min-width: 24px; }
+    .b { font-size: 6.6px; letter-spacing: .05em; padding: 4.5px 3px; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">89 · SERIES XIV · CONTEST</div>
+    <div class="nm">보이지 않을 때, 두 길은 서로를 보탠다<span>Unseen, Two Paths Add Up</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">WATCH D를 밀면 무늬가 번진다 · BALANCE p로 두 길의 무게를 · STEP으로 위상 한 걸음</div>
+  <div id="stats">
+    <div class="row stats">
+      <div class="stat"><div class="k">D</div><div class="v" id="v-d">0.000</div></div>
+      <div class="stat"><div class="k">V</div><div class="v" id="v-v">1.000000</div></div>
+      <div class="stat"><div class="k gr">V² + D²</div><div class="v" id="v-vd">1.000000</div></div>
+      <div class="stat"><div class="k">p</div><div class="v" id="v-p">0.50</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k">P</div><div class="v" id="v-P">0.0000</div></div>
+      <div class="stat"><div class="k gr">P² + V²</div><div class="v" id="v-pv">1.000000</div></div>
+      <div class="stat"><div class="k gr">I_max</div><div class="v" id="v-imax">2.0000</div></div>
+      <div class="stat"><div class="k gr">I_min</div><div class="v" id="v-imin">0.0000</div></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div class="row sl">
+      <span class="lbl gr">WATCH D</span>
+      <input id="sl-d" type="range" min="0" max="1" step="0.005" value="0" aria-label="watch D">
+      <span class="val" id="v-din">0.000</span>
+    </div>
+    <div class="row sl">
+      <span class="lbl gr">BALANCE p</span>
+      <input id="sl-p" type="range" min="0.50" max="1.00" step="0.01" value="0.50" aria-label="balance p">
+      <span class="val" id="v-pin">0.50</span>
+    </div>
+    <div class="row presets">
+      <button class="b" id="p-unwatched">UNWATCHED</button>
+      <button class="b" id="p-half">HALF</button>
+      <button class="b" id="p-watched">WATCHED</button>
+      <button class="b" id="p-reset">RESET</button>
+    </div>
+    <div class="row togs">
+      <button class="b" id="t-phasor" aria-pressed="true">PHASOR</button>
+      <button class="b" id="t-fit" aria-pressed="true">FIT</button>
+      <button class="b" id="btn-step">STEP</button>
+    </div>
+  </div>
+  <div id="motto">THE LESS YOU KNOW THE WAY, THE MORE TWO PATHS ADD UP</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2, DEG = Math.PI / 180;
+  var LW = 900, LH = 1200;                         // logical stage
+
+  // the strip — 900 × 420, five fringes (spacing 180 px)
+  var STRIP_Y0 = 190, STRIP_H = 420, STRIP_W = 900, STRIP_N = 5, STRIP_FRINGE = 180;
+
+  // the quarter-circle inset (V–D), left
+  var Q = { x0: 165, y0: 622, size: 240, px0: 191, px1: 395, py0: 640, py1: 844 };
+
+  // the phasor-sum inset (1 + e^{iδ}), right
+  var P = { x0: 495, y0: 622, size: 240, cx: 611, cy: 740, R: 100, ox: 511 };
+
+  var D_DEF = 0, P_DEF = 0.5;
+  var PHI_RATE = 0.55;                             // rad per second
+  var STEP_PHI = Math.PI / 6;                      // one step = 30°
+  var SLATE = [106, 104, 110], SLATE_LUM = 106 * 0.30 + 104 * 0.59 + 110 * 0.11;
+  var RAMP = [[0.00, 113, 89, 67], [0.35, 181, 147, 99], [0.65, 221, 196, 154], [0.85, 236, 217, 182], [1.00, 253, 250, 245]];
+  var RAMP_AXIS = [[0.00, "#35291F"], [0.35, "#6A4B2E"], [0.65, "#A57C50"], [0.85, "#C69D6B"], [1.00, "#F3ECDD"]];
+
+  // ---------------------------------------------------------------- state
+  var st = { D: D_DEF, p: P_DEF, phi: 0, auto: true, hold: false, phasor: true, fit: true, note: "", noteTimer: null };
+
+  function visV(D, p) { return 2 * Math.sqrt(p * (1 - p)) * Math.sqrt(Math.max(0, 1 - D * D)); }
+  function predP(p) { return Math.abs(2 * p - 1); }
+
+  function rampDisp(b) {
+    if (b < 0) b = 0; else if (b > 1) b = 1;
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], cc = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (cc[0] - a[0])));
+    return [Math.round(a[1] + (cc[1] - a[1]) * f), Math.round(a[2] + (cc[2] - a[2]) * f), Math.round(a[3] + (cc[3] - a[3]) * f)];
+  }
+  // the same tone curve the still plate is printed through:
+  // ACES(1.05·x) → gamma 2.2 → S curve (0.42 · 0.58), the light laid down at PATTERN_GAIN
+  var TONE_EXPO = 1.05, TONE_S = 0.42, PATTERN_GAIN = 0.45, WASH_POW = 1.6;
+  function toneFwd(x) {
+    var v = x * TONE_EXPO;
+    var a = Math.min(1, Math.max(0, (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)));
+    var y = Math.pow(a, 1 / 2.2);
+    return y * (y * y * (3 - 2 * y)) * TONE_S + y * (1 - TONE_S);
+  }
+  var INVT = (function () {
+    var n = 1024, xs = new Float64Array(n), ys = new Float64Array(n), i;
+    for (i = 0; i < n; i++) { xs[i] = 8 * i / (n - 1); ys[i] = toneFwd(xs[i]); }
+    return { xs: xs, ys: ys };
+  })();
+  function invTone(c) {
+    var xs = INVT.xs, ys = INVT.ys, lo = 0, hi = ys.length - 1, mid;
+    if (c <= ys[0]) return 0;
+    if (c >= ys[hi]) return xs[hi] + (c - ys[hi]) * 8;
+    while (hi - lo > 1) { mid = (lo + hi) >> 1; if (ys[mid] <= c) lo = mid; else hi = mid; }
+    var f = (c - ys[lo]) / (ys[hi] - ys[lo]);
+    return xs[lo] + (xs[hi] - xs[lo]) * f;
+  }
+  function linOf(c255) { return [invTone(c255[0] / 255), invTone(c255[1] / 255), invTone(c255[2] / 255)]; }
+  function patternCol(b, wash) {
+    var c = rampDisp(b);
+    var lin = linOf(c);
+    if (wash > 0.001) {
+      var lum = 0.30 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+      var f = Math.min(1.25, lum / SLATE_LUM);
+      var g = linOf([Math.min(255, SLATE[0] * f), Math.min(255, SLATE[1] * f), Math.min(255, SLATE[2] * f)]);
+      lin = [lin[0] + (g[0] - lin[0]) * wash, lin[1] + (g[1] - lin[1]) * wash, lin[2] + (g[2] - lin[2]) * wash];
+    }
+    return [Math.round(255 * toneFwd(lin[0] * PATTERN_GAIN)),
+            Math.round(255 * toneFwd(lin[1] * PATTERN_GAIN)),
+            Math.round(255 * toneFwd(lin[2] * PATTERN_GAIN))];
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var tileCanvas = document.createElement("canvas"), tctx = tileCanvas.getContext("2d");
+  var tileW = 0, tileH = 0, tileKey = "";
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    paintBg();
+    buildTile(true);
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 89123040;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- the strip tile (one fringe, periodic)
+  function buildTile(force) {
+    var key = st.D.toFixed(4) + "|" + st.p.toFixed(3) + "|" + SC.toFixed(4);
+    if (!force && key === tileKey) return;
+    tileKey = key;
+    tileW = Math.max(2, Math.round(STRIP_FRINGE * SC));
+    tileH = Math.max(2, Math.round(STRIP_H * SC));
+    tileCanvas.width = tileW; tileCanvas.height = tileH;
+    var im = tctx.createImageData(tileW, tileH);
+    var d = im.data;
+    var V = visV(st.D, st.p);
+    var wash = Math.pow(Math.max(0, 1 - V), WASH_POW);
+    var cols = new Uint8ClampedArray(tileW * 3);
+    var x;
+    for (x = 0; x < tileW; x++) {
+      var phi = TAU * (x + 0.5) / tileW;           // one period, bright at the tile's left edge
+      var I = 0.5 * (1 + V * Math.cos(phi));
+      var b = 0.05 + 0.95 * Math.pow(Math.max(0, Math.min(1, I)), 1.5);
+      var c = patternCol(b, wash);
+      cols[x * 3] = c[0]; cols[x * 3 + 1] = c[1]; cols[x * 3 + 2] = c[2];
+    }
+    for (var y = 0; y < tileH; y++) {
+      var row = y * tileW * 4;
+      for (x = 0; x < tileW; x++) {
+        var o = row + x * 4;
+        d[o] = cols[x * 3]; d[o + 1] = cols[x * 3 + 1]; d[o + 2] = cols[x * 3 + 2]; d[o + 3] = 255;
+      }
+    }
+    tctx.putImageData(im, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- small drawing helpers (logical space)
+  function arrowHead(ctx, x, y, ang, size, col) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang - 0.42), y - size * Math.sin(ang - 0.42));
+    ctx.lineTo(x - size * Math.cos(ang + 0.42), y - size * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+  }
+  function arrow(ctx, x0, y0, x1, y1, col, lw, head) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    arrowHead(ctx, x1, y1, Math.atan2(y1 - y0, x1 - x0), head, col);
+  }
+  function tinyLabel(ctx, txt, x, y, align, size, col) {
+    ctx.font = size + "px Georgia, 'Times New Roman', serif";
+    ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = col; ctx.fillText(txt, x, y);
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function draw(now) {
+    var V = visV(st.D, st.p);
+    var Pv = predP(st.p);
+
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.drawImage(bgCanvas, 0, 0);
+
+    // ---- the strip (pixel space): six shifted copies of the one-fringe tile
+    var yPx = Math.round(STRIP_Y0 * SC);
+    var hPx = Math.round(STRIP_H * SC);
+    vctx.save();
+    vctx.beginPath(); vctx.rect(0, yPx, cw, hPx); vctx.clip();
+    var pxBase = (90 - st.phi * STRIP_FRINGE / TAU) * SC;   // logical bright centre of fringe 0 → px
+    for (var k = -2; k <= 6; k++) {
+      vctx.drawImage(tileCanvas, Math.round(pxBase) + k * tileW, yPx);
+    }
+    vctx.restore();
+
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    vctx.lineCap = "round"; vctx.lineJoin = "round";
+
+    // strip hairlines
+    vctx.strokeStyle = "rgba(198,157,107,0.30)"; vctx.lineWidth = 1.0;
+    vctx.beginPath();
+    vctx.moveTo(0, STRIP_Y0); vctx.lineTo(STRIP_W, STRIP_Y0);
+    vctx.moveTo(0, STRIP_Y0 + STRIP_H); vctx.lineTo(STRIP_W, STRIP_Y0 + STRIP_H);
+    vctx.stroke();
+
+    // ---- FIT — the curve 1 + V cos φ drawn over the strip (0 at the bottom, 2 at the top)
+    if (st.fit) {
+      vctx.strokeStyle = "rgba(198,157,107,0.30)"; vctx.lineWidth = 1.0;
+      vctx.setLineDash([3, 6]);
+      vctx.beginPath(); vctx.moveTo(0, STRIP_Y0 + STRIP_H * 0.5); vctx.lineTo(STRIP_W, STRIP_Y0 + STRIP_H * 0.5); vctx.stroke();
+      vctx.setLineDash([]);
+      vctx.beginPath();
+      for (var x = 0; x <= STRIP_W; x += 2) {
+        var phx = TAU * (STRIP_N * (x / STRIP_W) - 0.5) + st.phi;
+        var val = 1 + V * Math.cos(phx);
+        var yy = STRIP_Y0 + STRIP_H - (val / 2) * STRIP_H;
+        if (x === 0) vctx.moveTo(x, yy); else vctx.lineTo(x, yy);
+      }
+      vctx.strokeStyle = "rgba(243,236,221,0.34)"; vctx.lineWidth = 3.2; vctx.stroke();
+      vctx.strokeStyle = "rgba(243,236,221,0.92)"; vctx.lineWidth = 1.35; vctx.stroke();
+    }
+
+    // ---- the quarter-circle inset (V–D)
+    vctx.strokeStyle = "rgba(198,157,107,0.18)"; vctx.lineWidth = 1.0;
+    vctx.strokeRect(Q.x0, Q.y0, Q.size, Q.size);
+    vctx.strokeStyle = "rgba(198,157,107,0.42)"; vctx.lineWidth = 1.1;
+    vctx.beginPath();
+    vctx.moveTo(Q.px0, Q.py0); vctx.lineTo(Q.px0, Q.py1); vctx.lineTo(Q.px1, Q.py1);
+    vctx.stroke();
+    // faint fill of the quarter disc (D² + V² ≤ 1)
+    vctx.beginPath();
+    vctx.moveTo(Q.px0, Q.py1);
+    vctx.lineTo(Q.px1, Q.py1);
+    for (var i = 0; i <= 64; i++) {
+      var a = (i / 64) * Math.PI / 2;
+      vctx.lineTo(Q.px0 + (Q.px1 - Q.px0) * Math.cos(a), Q.py1 - (Q.py1 - Q.py0) * Math.sin(a));
+    }
+    vctx.closePath();
+    vctx.fillStyle = "rgba(198,157,107,0.055)"; vctx.fill();
+    // the arc V = √(1 − D²)
+    vctx.beginPath();
+    vctx.moveTo(Q.px1, Q.py1);
+    for (i = 0; i <= 64; i++) {
+      a = (i / 64) * Math.PI / 2;
+      var ax = Q.px0 + (Q.px1 - Q.px0) * Math.cos(a), ay = Q.py1 - (Q.py1 - Q.py0) * Math.sin(a);
+      if (i === 0) vctx.moveTo(ax, ay); else vctx.lineTo(ax, ay);
+    }
+    vctx.strokeStyle = "rgba(243,236,221,0.22)"; vctx.lineWidth = 4.0; vctx.stroke();
+    vctx.strokeStyle = "rgba(243,236,221,0.86)"; vctx.lineWidth = 1.35; vctx.stroke();
+    // the p-scaled arc — the ceiling when the two paths are unbalanced
+    if (st.p < 0.999) {
+      vctx.setLineDash([2.5, 4.5]);
+      vctx.beginPath();
+      for (i = 0; i <= 48; i++) {
+        var dd = i / 48;
+        var vv = visV(dd, st.p);
+        var sx = Q.px0 + (Q.px1 - Q.px0) * dd, sy = Q.py1 - (Q.py1 - Q.py0) * vv;
+        if (i === 0) vctx.moveTo(sx, sy); else vctx.lineTo(sx, sy);
+      }
+      vctx.strokeStyle = "rgba(198,157,107,0.62)"; vctx.lineWidth = 1.1; vctx.stroke();
+      vctx.setLineDash([]);
+    }
+    // guides and the live point (D, V)
+    var qx = Q.px0 + (Q.px1 - Q.px0) * st.D, qy = Q.py1 - (Q.py1 - Q.py0) * V;
+    vctx.strokeStyle = "rgba(236,231,219,0.22)"; vctx.lineWidth = 1.0;
+    vctx.setLineDash([2, 4]);
+    vctx.beginPath(); vctx.moveTo(qx, qy); vctx.lineTo(qx, Q.py1); vctx.moveTo(qx, qy); vctx.lineTo(Q.px0, qy); vctx.stroke();
+    vctx.setLineDash([]);
+    var pulse = 0.5 + 0.5 * Math.cos((now % 2600) / 2600 * TAU);
+    var rg = vctx.createRadialGradient(qx, qy, 0, qx, qy, 16);
+    rg.addColorStop(0, "rgba(243,236,221," + (0.22 + 0.10 * pulse).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(243,236,221,0)");
+    vctx.fillStyle = rg; vctx.beginPath(); vctx.arc(qx, qy, 16, 0, TAU); vctx.fill();
+    vctx.fillStyle = "rgba(251,247,239,0.97)"; vctx.beginPath(); vctx.arc(qx, qy, 3.4, 0, TAU); vctx.fill();
+    tinyLabel(vctx, "V", Q.px0 - 4, Q.py0 - 6, "right", 9, "rgba(200,193,180,0.72)");
+    tinyLabel(vctx, "D", Q.px1 + 5, Q.py1 + 1, "left", 9, "rgba(200,193,180,0.72)");
+    tinyLabel(vctx, "1", Q.px0 - 4, Q.py0 + 4, "right", 8, "rgba(200,193,180,0.55)");
+    tinyLabel(vctx, "1", Q.px1 + 4, Q.py1 + 12, "left", 8, "rgba(200,193,180,0.55)");
+    tinyLabel(vctx, "0", Q.px0 - 5, Q.py1 + 11, "right", 8, "rgba(200,193,180,0.55)");
+
+    // ---- the phasor-sum inset — the circle 1 + e^{iδ}
+    vctx.strokeStyle = "rgba(198,157,107,0.18)"; vctx.lineWidth = 1.0;
+    vctx.strokeRect(P.x0, P.y0, P.size, P.size);
+    // circle
+    vctx.beginPath(); vctx.arc(P.cx, P.cy, P.R, 0, TAU);
+    vctx.strokeStyle = "rgba(243,236,221,0.20)"; vctx.lineWidth = 3.6; vctx.stroke();
+    vctx.strokeStyle = "rgba(243,236,221,0.84)"; vctx.lineWidth = 1.35; vctx.stroke();
+    // faint fan to the twelve dots (every 30°)
+    vctx.strokeStyle = "rgba(198,157,107,0.17)"; vctx.lineWidth = 1.0;
+    for (i = 0; i < 12; i++) {
+      var fa = i * 30 * DEG;
+      vctx.beginPath(); vctx.moveTo(P.ox, P.cy); vctx.lineTo(P.cx + P.R * Math.cos(fa), P.cy - P.R * Math.sin(fa)); vctx.stroke();
+    }
+    // twelve dots
+    for (i = 0; i < 12; i++) {
+      var da = i * 30 * DEG;
+      vctx.fillStyle = "rgba(198,157,107,0.85)";
+      vctx.beginPath(); vctx.arc(P.cx + P.R * Math.cos(da), P.cy - P.R * Math.sin(da), 2.1, 0, TAU); vctx.fill();
+    }
+    // origin — where both paths start
+    vctx.fillStyle = "rgba(243,236,221,0.95)";
+    vctx.beginPath(); vctx.arc(P.ox, P.cy, 2.9, 0, TAU); vctx.fill();
+
+    // δ readout (canvas label under the circle)
+    var deg = ((st.phi / DEG) % 360 + 360) % 360;
+    tinyLabel(vctx, "δ " + Math.round(deg) + "°", P.cx + 4, P.y0 + P.size - 8, "center", 9, "rgba(200,193,180,0.78)");
+
+    if (st.phasor) {
+      var bxp = P.cx + P.R * Math.cos(st.phi), byp = P.cy - P.R * Math.sin(st.phi);   // tip of 1 + e^{iδ}
+      var r = 2 * Math.abs(Math.cos(st.phi / 2));
+      // arc for δ at the circle centre (1, 0)
+      if (deg > 0.5) {
+        vctx.beginPath();
+        vctx.arc(P.cx, P.cy, 24, 0, -st.phi, st.phi > 0);
+        vctx.strokeStyle = "rgba(198,157,107,0.60)"; vctx.lineWidth = 1.0; vctx.stroke();
+      }
+      // A: 1 — from the origin to (1, 0)
+      arrow(vctx, P.ox, P.cy, P.cx - 5, P.cy, "rgba(198,157,107,0.95)", 1.5, 6.5);
+      // B: e^{iδ} — tip to tail, from (1, 0) to 1 + e^{iδ}
+      arrow(vctx, P.cx, P.cy, bxp - 5.5 * Math.cos(st.phi), byp + 5.5 * Math.sin(st.phi), "rgba(180,174,164,0.95)", 1.5, 6.5);
+      // the sum — from the origin to 1 + e^{iδ}
+      if (r > 0.06) {
+        vctx.strokeStyle = "rgba(243,236,221,0.26)"; vctx.lineWidth = 4.2;
+        vctx.beginPath(); vctx.moveTo(P.ox, P.cy); vctx.lineTo(bxp, byp); vctx.stroke();
+        vctx.strokeStyle = "rgba(251,247,239,0.96)"; vctx.lineWidth = 1.7;
+        vctx.beginPath(); vctx.moveTo(P.ox, P.cy); vctx.lineTo(bxp, byp); vctx.stroke();
+        var sa = Math.atan2(byp - P.cy, bxp - P.ox);
+        arrowHead(vctx, bxp, byp, sa, 6.5, "rgba(251,247,239,0.96)");
+      }
+      // the sum point
+      vctx.fillStyle = "rgba(251,247,239,0.98)";
+      vctx.beginPath(); vctx.arc(bxp, byp, 2.6, 0, TAU); vctx.fill();
+      // r label near the middle of the sum
+      if (r > 0.3) {
+        var mx = (P.ox + bxp) / 2, my = (P.cy + byp) / 2;
+        var nx = -(byp - P.cy), ny = (bxp - P.ox);
+        var nl = Math.hypot(nx, ny) || 1;
+        tinyLabel(vctx, "r " + r.toFixed(2), mx + nx / nl * 11, my + ny / nl * 11, "center", 8.5, "rgba(243,236,221,0.80)");
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- controls / readouts
+  var elNote = document.getElementById("note");
+  var slD = document.getElementById("sl-d"), slP = document.getElementById("sl-p");
+  var elDin = document.getElementById("v-din"), elPin = document.getElementById("v-pin");
+  var elD = document.getElementById("v-d"), elV = document.getElementById("v-v"), elVD = document.getElementById("v-vd");
+  var elP = document.getElementById("v-p"), elPred = document.getElementById("v-P"), elPV = document.getElementById("v-pv");
+  var elImax = document.getElementById("v-imax"), elImin = document.getElementById("v-imin");
+  var btnPhasor = document.getElementById("t-phasor"), btnFit = document.getElementById("t-fit");
+  var elHint = document.getElementById("hint");
+  var hintTimer = setTimeout(function () { elHint.classList.add("gone"); }, 7000);
+
+  function hideHint() { elHint.classList.add("gone"); elHint.style.transition = "opacity .25s ease"; elHint.style.opacity = "0"; }
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+    if (st.noteTimer) clearTimeout(st.noteTimer);
+    if (m) { hideHint(); st.noteTimer = setTimeout(function () { elNote.classList.remove("show"); }, 2600); }
+  }
+
+  function updateLive() {
+    var V = visV(st.D, st.p), Pv = predP(st.p);
+    elD.textContent = st.D.toFixed(3);
+    elV.textContent = V.toFixed(6);
+    elVD.textContent = (V * V + st.D * st.D).toFixed(6);
+    elP.textContent = st.p.toFixed(2);
+    elPred.textContent = Pv.toFixed(4);
+    elPV.textContent = (Pv * Pv + V * V).toFixed(6);
+    elImax.textContent = (1 + V).toFixed(4);
+    elImin.textContent = (1 - V).toFixed(4);
+    elDin.textContent = st.D.toFixed(3);
+    elPin.textContent = st.p.toFixed(2);
+    slD.value = String(st.D);
+    slP.value = String(st.p);
+  }
+
+  function setD(d, quiet) {
+    d = Number(d);
+    if (!isFinite(d)) return;
+    st.D = Math.max(0, Math.min(1, Math.round(d * 200) / 200));
+    hideHint();
+    buildTile(false);
+    if (!quiet) {
+      if (st.noteTimer) clearTimeout(st.noteTimer);
+      elNote.classList.remove("show"); elNote.textContent = ""; st.note = "";
+    }
+    updateLive();
+  }
+  function setP(p2) {
+    p2 = Number(p2);
+    if (!isFinite(p2)) return;
+    st.p = Math.max(0.50, Math.min(1.00, Math.round(p2 * 100) / 100));
+    hideHint();
+    if (st.noteTimer) clearTimeout(st.noteTimer);
+    elNote.classList.remove("show"); elNote.textContent = ""; st.note = "";
+    buildTile(false);
+    updateLive();
+  }
+  function setPhi(rad) {
+    rad = Number(rad);
+    if (!isFinite(rad)) return;
+    st.phi = ((rad % TAU) + TAU) % TAU;
+    updateLive();
+  }
+  function setPreset(nm) {
+    if (nm === "UNWATCHED") { setD(0, true); st.auto = true; setNote("UNWATCHED · NO ONE SEES THE WAY"); }
+    else if (nm === "HALF") { setD(0.5, true); st.auto = true; setNote("HALF · THE FRINGE BLURS"); }
+    else if (nm === "WATCHED") { setD(1, true); st.auto = true; setNote("WATCHED · ONLY ONE WAY REMAINS"); }
+    else if (nm === "RESET") { resetAll(); }
+    updateLive();
+  }
+  function resetAll() {
+    st.D = D_DEF; st.p = P_DEF; st.phi = 0; st.auto = true; st.hold = false;
+    st.phasor = true; st.fit = true;
+    btnPhasor.setAttribute("aria-pressed", "true");
+    btnFit.setAttribute("aria-pressed", "true");
+    elNote.classList.remove("show"); elNote.textContent = ""; st.note = "";
+    buildTile(true);
+    updateLive();
+  }
+  function stepOnce(dphi) {
+    dphi = (dphi === undefined) ? STEP_PHI : Number(dphi);
+    if (!isFinite(dphi) || dphi <= 0) return;
+    st.auto = false;
+    st.phi = ((st.phi + dphi) % TAU + TAU) % TAU;
+    var deg = Math.round(st.phi / DEG);
+    setNote("STEP · δ " + deg + "° · r " + (2 * Math.abs(Math.cos(st.phi / 2))).toFixed(2));
+    updateLive();
+  }
+  function togglePhasor() {
+    st.phasor = !st.phasor;
+    btnPhasor.setAttribute("aria-pressed", st.phasor ? "true" : "false");
+    hideHint();
+  }
+  function toggleFit() {
+    st.fit = !st.fit;
+    btnFit.setAttribute("aria-pressed", st.fit ? "true" : "false");
+    hideHint();
+  }
+  function setHold(on) { st.hold = !!on; }
+
+  document.getElementById("p-unwatched").addEventListener("click", function () { setPreset("UNWATCHED"); });
+  document.getElementById("p-half").addEventListener("click", function () { setPreset("HALF"); });
+  document.getElementById("p-watched").addEventListener("click", function () { setPreset("WATCHED"); });
+  document.getElementById("p-reset").addEventListener("click", resetAll);
+  document.getElementById("btn-step").addEventListener("click", function () { stepOnce(); });
+  slD.addEventListener("input", function () { st.auto = true; setD(slD.value, false); });
+  slP.addEventListener("input", function () { setP(slP.value); });
+  btnPhasor.addEventListener("click", togglePhasor);
+  btnFit.addEventListener("click", toggleFit);
+
+  // tapping the strip centres the nearest bright fringe on the finger
+  var dragging = false;
+  function logicalFromEvent(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function stripFromLogical(lx, ly) {
+    return lx >= 0 && lx <= STRIP_W && ly >= STRIP_Y0 && ly <= STRIP_Y0 + STRIP_H;
+  }
+  function phiFromStripX(lx) {
+    // φ(x) = 2π(5·x/900 − 0.5) + phi ≡ 0  →  phi = −2π(5·x/900 − 0.5)
+    return -TAU * (STRIP_N * (lx / STRIP_W) - 0.5);
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    var p = logicalFromEvent(ev);
+    if (!stripFromLogical(p[0], p[1])) return;
+    dragging = true; hideHint();
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    st.auto = true;
+    setPhi(phiFromStripX(p[0]));
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (!dragging) return;
+    var p = logicalFromEvent(ev);
+    setPhi(phiFromStripX(p[0]));
+  });
+  function endDrag() { dragging = false; }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-unseen-two-paths-add-up.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastNow = 0, uiClock = 0;
+  function frame(now) {
+    if (st.auto && !st.hold) {
+      if (lastNow === 0) lastNow = now;
+      var dtReal = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      st.phi = (st.phi + dtReal * PHI_RATE) % TAU;
+    } else { lastNow = now; }
+    draw(now);
+    if (now - uiClock > 80) { uiClock = now; updateLive(); }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateLive();
+  window.addEventListener("resize", function () { resize(); });
+
+  window.ChiS = {
+    state: function () {
+      var V = visV(st.D, st.p), Pv = predP(st.p);
+      return {
+        D: st.D, p: st.p, V: V, P: Pv, sumVD: V * V + st.D * st.D, sumPV: Pv * Pv + V * V,
+        Imax: 1 + V, Imin: 1 - V, phi: st.phi, phiDeg: st.phi / DEG,
+        r: 2 * Math.abs(Math.cos(st.phi / 2)),
+        auto: st.auto, hold: st.hold, phasor: st.phasor, fit: st.fit,
+        cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH,
+        strip: { y0: STRIP_Y0, h: STRIP_H, n: STRIP_N, fringe: STRIP_FRINGE, w: STRIP_W },
+        quad: { x0: Q.x0, y0: Q.y0, size: Q.size, px0: Q.px0, px1: Q.px1, py0: Q.py0, py1: Q.py1,
+                pointPx: [Q.px0 + (Q.px1 - Q.px0) * st.D, Q.py1 - (Q.py1 - Q.py0) * V] },
+        phasorInset: { x0: P.x0, y0: P.y0, size: P.size, cx: P.cx, cy: P.cy, R: P.R, ox: P.ox,
+                       tipPx: [P.cx + P.R * Math.cos(st.phi), P.cy - P.R * Math.sin(st.phi)] },
+        tileW: tileW, tileH: tileH
+      };
+    },
+    setD: setD, setP: setP, setPhi: setPhi, step: stepOnce, preset: setPreset, reset: resetAll,
+    togglePhasor: togglePhasor, toggleFit: toggleFit, hold: setHold,
+    visV: visV, predP: predP,
+    phiFromStripX: phiFromStripX
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
