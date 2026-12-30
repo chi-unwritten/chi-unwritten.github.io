@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>두 갈래로 갈라지는 화살 — An Arrow That Splits in Two · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #panelL, #panelR {
+    position: absolute; top: 9.0%; z-index: 2;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+    text-align: left; pointer-events: none;
+  }
+  #panelL { left: 3.4%; }
+  #panelR { left: 50.2%; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.2px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 11.6px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #v-r { color: rgba(198, 157, 107, .95); font-size: 12.4px; }
+  #v-dn { color: rgba(243, 236, 221, .98); }
+  #note {
+    position: absolute; left: 0; right: 0; bottom: 16.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 11px; letter-spacing: .05em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 11.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #hint {
+    position: absolute; left: 50%; bottom: 13.2%; transform: translateX(-50%);
+    width: 88%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #ctl {
+    position: absolute; left: 2.0%; right: 2.0%; bottom: 1.3%; z-index: 3;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .crow { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.4px; line-height: 1;
+    letter-spacing: .13em; text-transform: uppercase;
+    padding: 6px 6px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .jb { letter-spacing: .08em; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 2px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .val {
+    font-size: 9.2px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: center;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 230px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .sp { flex: 1 1 auto; }
+  @media (max-width: 520px) {
+    #title .num { font-size: 7.2px; letter-spacing: .30em; }
+    #title .nm { font-size: 10.5px; }
+    #title .nm span { font-size: 8.8px; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #panelL { left: 3.2%; right: 3.2%; top: 10.4%; flex-direction: row; align-items: flex-start; gap: 12px; }
+    #panelR { left: 3.2%; right: 3.2%; top: 14.5%; flex-direction: row; align-items: flex-start; gap: 12px; }
+    .stat .k { font-size: 5.6px; letter-spacing: .14em; }
+    .stat .v { font-size: 8.8px; margin-top: 0; }
+    #v-r { font-size: 9.4px; }
+    #note { font-size: 7.6px; letter-spacing: .02em; bottom: 20.2%; }
+    #motto { font-size: 6.4px; letter-spacing: .17em; bottom: 14.2%; }
+    #hint { font-size: 8.2px; bottom: 16.2%; }
+    .b { font-size: 7.1px; letter-spacing: .08em; padding: 5px 3.5px; }
+    .jb { letter-spacing: .04em; padding: 5px 2.6px; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; margin: 0 1px 0 1px; }
+    .val { font-size: 7.4px; min-width: 24px; }
+    #l-tree { font-size: 5.4px; letter-spacing: .06em; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">86 · SERIES XIII · ARROW</div>
+    <div class="nm">두 갈래로 갈라지는 화살<span>An Arrow That Splits in Two</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="panelL">
+    <div class="stat"><div class="k">r · LOGISTIC MAP</div><div class="v" id="v-r">3.830000</div></div>
+    <div class="stat"><div class="k">λ(r) · 20,000 STEPS</div><div class="v" id="v-lam">−0.3695</div></div>
+    <div class="stat"><div class="k">PERIOD · ≤ 32</div><div class="v" id="v-per">3</div></div>
+  </div>
+  <div id="panelR">
+    <div class="stat"><div class="k" id="l-dn">δ · NEAREST PAIR</div><div class="v" id="v-dn">4.6692</div></div>
+    <div class="stat"><div class="k">N_p · ln(Δ/δ₀)/λ</div><div class="v" id="v-np">—</div></div>
+    <div class="stat"><div class="k">x_n</div><div class="v" id="v-x">0.30000</div></div>
+  </div>
+  <div id="note"></div>
+  <div id="motto">EVERY FORK HALVES THE LIGHT; THE SUM STAYS ONE</div>
+  <div id="hint">판을 누르면 한 걸음 · MAP r로 매개변수를 · JUMP로 갈라짐의 문턱을</div>
+  <div id="ctl">
+    <div class="crow">
+      <span class="lbl">MAP r</span>
+      <input id="sl-r" type="range" min="2.8" max="4" step="0.001" value="3.83" aria-label="map parameter r">
+      <span class="val" id="v-rv">3.830</span>
+      <button class="b" id="btn-step">STEP</button>
+      <button class="b" id="btn-auto" aria-pressed="false">AUTO</button>
+      <button class="b" id="btn-reset">RESET</button>
+    </div>
+    <div class="crow">
+      <button class="b jb" id="j1" title="first bifurcation b1">b₁ 3.000</button>
+      <button class="b jb" id="j2" title="bifurcation b2">b₂ 3.449</button>
+      <button class="b jb" id="j3" title="bifurcation b3">b₃ 3.544</button>
+      <button class="b jb" id="j4" title="bifurcation b4">b₄ 3.564</button>
+      <button class="b jb" id="j5" title="bifurcation b5">b₅ 3.569</button>
+      <button class="b jb" id="jwin" title="period-3 window">3-WINDOW 3.8284</button>
+      <button class="b jb" id="jr3" title="superstable period 3">R₃ 3.8319</button>
+      <button class="b jb" id="jmax" title="r = 4">r=4 4.000</button>
+    </div>
+    <div class="crow">
+      <button class="b" id="btn-delta" aria-pressed="false">δ</button>
+      <button class="b" id="btn-tree" aria-pressed="false">TREE</button>
+      <span class="sp"></span>
+      <span class="lbl" id="l-tree"></span>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2, DEG = Math.PI / 180;
+  var LW = 900, LH = 1200;                        // logical stage
+  var GN = 16;                                    // 16 × 16 arrows
+  var GX0 = 452, GSTEP = 28, GYTOP = 260;         // cx = 452 + 28c (452…872); j = 15 at top y 260, j = 0 at bottom y 680
+  var ALEN = 19, AHALF = 9.5, AHEAD = 4.5, ACORE = 2.0, AHALO = 4.8, AHALO_A = 0.16;
+  var BX = 42, BY = 265, BS = 390;                // cobweb box: x → right, value → up
+  var TX0 = 150, TX1 = 860, TY0 = 692, TY1 = 930; // the bifurcation tree, r ∈ [2.80, 4.00]
+  var R_MIN = 2.80, R_MAX = 4.00;
+  var R_LO = 3.40, R_SPAN = 0.60;                 // r_c = 3.40 + 0.60·c/15
+  var WARM = 10000, NSTEP = 100000, X0 = 0.3;
+  var DEF_R = 3.83;
+  var AUTO_MS = 125;                              // 8 steps per second
+  var MAXTRAIL = 48;
+  var LN1E5 = Math.log(1e5);                      // ln(Δ/δ₀), δ₀ = 1e-6, Δ = 0.1
+  var RAMP = [[0.00, 53, 41, 31], [0.35, 106, 75, 46], [0.65, 165, 124, 80], [0.85, 198, 157, 107], [1.00, 243, 236, 221]];
+  var BIF = [null, 3.000000000000, 3.449489742783, 3.544090359552, 3.564407266095, 3.568759419544,
+             3.569691609801, 3.569891259378, 3.569934018374, 3.569943176048, 3.569945137342, 3.569945557391];
+  var DELTA = [null, null];
+  for (var dn_ = 2; dn_ <= 10; dn_++) DELTA[dn_] = (BIF[dn_] - BIF[dn_ - 1]) / (BIF[dn_ + 1] - BIF[dn_]);
+  var SUB = ["", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉", "₁₀", "₁₁"];
+
+  function fmap(r, x) { return r * x * (1 - x); }
+
+  // ---------------------------------------------------------------- the two axes of the grid
+  var COL_R = [], ROW_X = [];
+  for (var c0 = 0; c0 < GN; c0++) COL_R.push(R_LO + R_SPAN * c0 / (GN - 1));      // 3.40 … 4.00
+  for (var j0 = 0; j0 < GN; j0++) ROW_X.push((j0 + 0.5) / GN);                     // 0.03125 … 0.96875
+
+  // densities: each column c, x_0 = 0.3, 10,000 transient steps, 100,000 counted steps
+  var DENS = [], BRI = [], PHI = [], LITN = [];
+  (function () {
+    var c, j, k, r, x, cnt, rho;
+    for (c = 0; c < GN; c++) {
+      r = COL_R[c]; x = X0;
+      for (k = 0; k < WARM; k++) x = fmap(r, x);
+      cnt = new Array(GN);
+      for (j = 0; j < GN; j++) cnt[j] = 0;
+      for (k = 0; k < NSTEP; k++) {
+        j = Math.floor(GN * x);
+        if (j > GN - 1) j = GN - 1;
+        cnt[j]++;
+        x = fmap(r, x);
+      }
+      var dr = [], br = [], pr = [], lit = 0;
+      for (j = 0; j < GN; j++) {
+        rho = cnt[j] / NSTEP;
+        dr.push(rho);
+        br.push(rho > 0 ? 0.05 + 0.95 * Math.sqrt(rho) : 0.02);
+        pr.push(180 * (1 - fmap(r, ROW_X[j])));
+        if (cnt[j] > 0) lit++;
+      }
+      DENS.push(dr); BRI.push(br); PHI.push(pr); LITN.push(lit);
+    }
+  })();
+  var LITTOT = 0, BSUM = 0, BMAX = 0;
+  (function () {
+    for (var c = 0; c < GN; c++) {
+      LITTOT += LITN[c];
+      for (var j = 0; j < GN; j++) { BSUM += BRI[c][j]; if (BRI[c][j] > BMAX) BMAX = BRI[c][j]; }
+    }
+  })();
+  var BMEAN = BSUM / (GN * GN);
+
+  function rampDisp(b) {
+    if (b < 0) b = 0; else if (b > 1) b = 1;
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], cc = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (cc[0] - a[0])));
+    return [Math.round(a[1] + (cc[1] - a[1]) * f), Math.round(a[2] + (cc[2] - a[2]) * f), Math.round(a[3] + (cc[3] - a[3]) * f)];
+  }
+
+  // ---------------------------------------------------------------- the readouts of an r
+  function lyapunov(r) {
+    var x = X0, i, d, s = 0;
+    for (i = 0; i < 20000; i++) x = fmap(r, x);
+    for (i = 0; i < 20000; i++) {
+      d = Math.abs(r * (1 - 2 * x));
+      s += (d > 0 ? Math.log(d) : -50);
+      x = fmap(r, x);
+    }
+    return s / 20000;
+  }
+  function detectPeriod(r) {
+    var x = X0, i, p, k, ok, xs = new Array(400);
+    for (i = 0; i < 20000; i++) x = fmap(r, x);
+    for (i = 0; i < 400; i++) { xs[i] = x; x = fmap(r, x); }
+    for (p = 1; p <= 32; p++) {
+      ok = true;
+      for (k = 200; k < 400 - p; k++) {
+        if (Math.abs(xs[k + p] - xs[k]) > 1e-7) { ok = false; break; }
+      }
+      if (ok) return p;
+    }
+    return 0;
+  }
+  function derive(r) {
+    var lam = lyapunov(r), per = detectPeriod(r);
+    var best = 2, bd = 1e9, n, mid, d;
+    for (n = 2; n <= 10; n++) {
+      mid = (BIF[n] + BIF[n + 1]) / 2;
+      d = Math.abs(r - mid);
+      if (d < bd) { bd = d; best = n; }
+    }
+    var np = lam > 0 ? LN1E5 / lam : null;
+    var tc = (r < R_LO - 0.0005) ? -1 : Math.max(0, Math.min(GN - 1, Math.round((r - R_LO) / R_SPAN * (GN - 1))));
+    return { lam: lam, period: per, dnIdx: best, dn: DELTA[best], np: np, treeCol: tc,
+             treeR: tc >= 0 ? COL_R[tc] : null };
+  }
+
+  // ---------------------------------------------------------------- state
+  var st = { r: DEF_R, x: X0, n: 0, orbit: [X0], auto: false, delta: false, tree: false, note: "", nextAuto: 0 };
+  var cur = derive(st.r);
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var statCanvas = document.createElement("canvas"), sctx = statCanvas.getContext("2d");
+  var bloomCanvas = document.createElement("canvas"), bctx = bloomCanvas.getContext("2d");
+  var bw = 0, bh = 0;
+  var treeCanvas = null;
+  var TREE_W = TX1 - TX0, TREE_H = TY1 - TY0;
+
+  function buildTree() {
+    var acc = new Float32Array(TREE_W * TREE_H);
+    var i, k, r, x, y;
+    for (i = 0; i < TREE_W; i++) {
+      r = R_MIN + (R_MAX - R_MIN) * i / (TREE_W - 1);
+      x = X0;
+      for (k = 0; k < 120; k++) x = fmap(r, x);
+      for (k = 0; k < 220; k++) {
+        x = fmap(r, x);
+        y = Math.floor((1 - x) * (TREE_H - 1));
+        if (y < 0) y = 0; else if (y > TREE_H - 1) y = TREE_H - 1;
+        acc[y * TREE_W + i] += 1;
+      }
+    }
+    var cv = document.createElement("canvas");
+    cv.width = TREE_W; cv.height = TREE_H;
+    var g = cv.getContext("2d");
+    var im = g.createImageData(TREE_W, TREE_H);
+    var d = im.data;
+    for (k = 0; k < acc.length; k++) {
+      var v = acc[k];
+      if (v <= 0) continue;
+      var a = 1 - Math.exp(-v * 0.55);
+      d[k * 4] = 198; d[k * 4 + 1] = 157; d[k * 4 + 2] = 107;
+      d[k * 4 + 3] = Math.min(255, Math.round(a * 150));
+    }
+    g.putImageData(im, 0, 0);
+    treeCanvas = cv;
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    statCanvas.width = cw; statCanvas.height = ch;
+    bw = Math.max(8, Math.round(cw / 4)); bh = Math.max(8, Math.round(ch / 4));
+    bloomCanvas.width = bw; bloomCanvas.height = bh;
+    if (!treeCanvas) buildTree();
+    paintBg();
+    paintStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 86123040;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  function cellCX(c) { return GX0 + GSTEP * c; }
+  function cellCY(j) { return GYTOP + GSTEP * (GN - 1 - j); }   // j = 15 at top, j = 0 at bottom
+
+  function strokeArrow(ctx, cx, cy, phiDeg) {
+    var ph = phiDeg * DEG;
+    var ux = Math.sin(ph), uy = -Math.cos(ph);     // φ = 0 → 위, 90 → 오른쪽, 180 → 아래
+    var nx = -uy, ny = ux;
+    var tx = cx - ux * AHALF, ty = cy - uy * AHALF;
+    var hx = cx + ux * AHALF, hy = cy + uy * AHALF;
+    var ca = Math.cos(150 * DEG), sa = Math.sin(150 * DEG);
+    var e1x = hx + AHEAD * (ca * ux + sa * nx), e1y = hy + AHEAD * (ca * uy + sa * ny);
+    var e2x = hx + AHEAD * (ca * ux - sa * nx), e2y = hy + AHEAD * (ca * uy - sa * ny);
+    ctx.beginPath();
+    ctx.moveTo(tx, ty); ctx.lineTo(hx, hy);
+    ctx.moveTo(hx, hy); ctx.lineTo(e1x, e1y);
+    ctx.moveTo(hx, hy); ctx.lineTo(e2x, e2y);
+  }
+
+  // the static layer: dark ground + the 16 × 16 arrows + bloom + the tree of bifurcations
+  function paintStatic() {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.filter = "none";
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.drawImage(bgCanvas, 0, 0);
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    var c, j, b, col, cx, cy;
+    sctx.globalCompositeOperation = "lighter";
+    sctx.lineCap = "round";
+    sctx.lineJoin = "round";
+    for (j = 0; j < GN; j++) {
+      cy = cellCY(j);
+      for (c = 0; c < GN; c++) {
+        b = BRI[c][j];
+        col = rampDisp(b);
+        cx = cellCX(c);
+        strokeArrow(sctx, cx, cy, PHI[c][j]);
+        sctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + AHALO_A + ")";
+        sctx.lineWidth = AHALO;
+        sctx.stroke();
+        sctx.strokeStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+        sctx.lineWidth = ACORE;
+        sctx.stroke();
+      }
+    }
+    sctx.globalCompositeOperation = "source-over";
+
+    // bloom: quarter-size copy blurred back in
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.drawImage(statCanvas, 0, 0, bw, bh);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "lighter";
+    sctx.filter = "blur(3px)";
+    sctx.globalAlpha = 0.40;
+    sctx.drawImage(bloomCanvas, 0, 0, cw, ch);
+    sctx.filter = "none";
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = "source-over";
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    // the tree of bifurcations (r 2.80 → 4.00, x 0 → 1)
+    if (treeCanvas) {
+      sctx.imageSmoothingEnabled = true;
+      sctx.globalAlpha = 0.86;
+      sctx.drawImage(treeCanvas, TX0, TY0, TREE_W, TREE_H);
+      sctx.globalAlpha = 1;
+      sctx.strokeStyle = "rgba(198,157,107,0.26)";
+      sctx.lineWidth = 1.0;
+      sctx.strokeRect(TX0 + 0.5, TY0 + 0.5, TREE_W - 1, TREE_H - 1);
+    }
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function px(v) { return BX + v * BS; }
+  function py(v) { return BY + BS - v * BS; }
+  function trX(r) { return TX0 + (r - R_MIN) / (R_MAX - R_MIN) * TREE_W; }
+
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.filter = "none";
+    vctx.drawImage(statCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    var r = st.r, pulse = 0.5 + 0.5 * Math.cos((now % 2400) / 2400 * TAU);
+    var i, k, x0, y0, x1, y1;
+
+    // ---- (a) the map curve f_r(x) and the cobweb, left half
+    vctx.globalCompositeOperation = "source-over";
+    vctx.strokeStyle = "rgba(198,157,107,0.26)";
+    vctx.lineWidth = 1.0;
+    vctx.strokeRect(BX + 0.5, BY + 0.5, BS - 1, BS - 1);
+
+    // diagonal y = x
+    vctx.strokeStyle = "rgba(180,174,164,0.22)";
+    vctx.lineWidth = 1.0;
+    vctx.beginPath();
+    vctx.moveTo(px(0), py(0)); vctx.lineTo(px(1), py(1));
+    vctx.stroke();
+
+    // curve
+    vctx.globalCompositeOperation = "lighter";
+    vctx.strokeStyle = "rgba(236,231,219,0.80)";
+    vctx.lineWidth = 1.6;
+    vctx.lineJoin = "round";
+    vctx.beginPath();
+    for (i = 0; i <= 180; i++) {
+      x0 = i / 180;
+      if (i === 0) vctx.moveTo(px(x0), py(fmap(r, x0)));
+      else vctx.lineTo(px(x0), py(fmap(r, x0)));
+    }
+    vctx.stroke();
+
+    // cobweb trail: (x_k, 0) → (x_k, x_{k+1}) → (x_{k+1}, x_{k+1}) → …
+    var orb = st.orbit, m = orb.length;
+    if (m >= 2) {
+      var head = st.n < MAXTRAIL;      // still holds the true x_0
+      vctx.strokeStyle = "rgba(198,157,107,0.46)";
+      vctx.lineWidth = 1.1;
+      vctx.beginPath();
+      if (head) vctx.moveTo(px(orb[0]), py(0));
+      for (k = 0; k < m - 1; k++) {
+        vctx.lineTo(px(orb[k]), py(orb[k + 1]));
+        vctx.lineTo(px(orb[k + 1]), py(orb[k + 1]));
+      }
+      vctx.stroke();
+      // the last three steps are brighter
+      var ks = Math.max(0, m - 4);
+      vctx.strokeStyle = "rgba(243,236,221,0.92)";
+      vctx.lineWidth = 1.5;
+      vctx.beginPath();
+      vctx.moveTo(px(orb[ks]), py(orb[ks]));
+      for (k = ks; k < m - 1; k++) {
+        vctx.lineTo(px(orb[k]), py(orb[k + 1]));
+        vctx.lineTo(px(orb[k + 1]), py(orb[k + 1]));
+      }
+      vctx.stroke();
+    }
+
+    // the living point on the curve: (x_n, f_r(x_n)) + its foot x_n on the diagonal
+    var xn = st.x, yn = fmap(r, xn);
+    var gx = px(xn), gy = py(yn), dx = px(xn), dy = py(xn);
+    vctx.strokeStyle = "rgba(198,157,107,0.35)";
+    vctx.lineWidth = 1.0;
+    vctx.beginPath();
+    vctx.moveTo(gx, gy); vctx.lineTo(dx, dy);
+    vctx.stroke();
+    vctx.fillStyle = "rgba(243,236,221,0.9)";
+    vctx.beginPath(); vctx.arc(dx, dy, 2.2, 0, TAU); vctx.fill();
+    var ringR = 4.2 + 1.3 * pulse;
+    vctx.strokeStyle = "rgba(243,236,221," + (0.55 + 0.30 * pulse).toFixed(3) + ")";
+    vctx.lineWidth = 1.1;
+    vctx.beginPath(); vctx.arc(gx, gy, ringR, 0, TAU); vctx.stroke();
+    var rg = vctx.createRadialGradient(gx, gy, 0, gx, gy, 18);
+    rg.addColorStop(0, "rgba(243,236,221," + (0.14 + 0.08 * pulse).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(243,236,221,0)");
+    vctx.fillStyle = rg;
+    vctx.beginPath(); vctx.arc(gx, gy, 18, 0, TAU); vctx.fill();
+
+    // ---- (b) the tree: the r cursor, the bifurcations and the δ brackets
+    var xr = Math.max(TX0, Math.min(TX1, trX(r)));
+    vctx.strokeStyle = "rgba(243,236,221,0.55)";
+    vctx.lineWidth = 1.1;
+    vctx.beginPath();
+    vctx.moveTo(xr, TY0 - 10); vctx.lineTo(xr, TY1 + 8);
+    vctx.stroke();
+    vctx.fillStyle = "rgba(243,236,221,0.85)";
+    vctx.beginPath(); vctx.moveTo(xr - 3.2, TY0 - 14); vctx.lineTo(xr + 3.2, TY0 - 14); vctx.lineTo(xr, TY0 - 7); vctx.closePath(); vctx.fill();
+
+    if (st.delta) {
+      var nb = 11, xb = [], yb;
+      for (i = 1; i <= nb; i++) xb[i] = trX(BIF[i]);
+      for (i = 1; i <= nb; i++) {
+        vctx.strokeStyle = "rgba(236,231,219," + (i <= 5 ? 0.60 : 0.34) + ")";
+        vctx.lineWidth = 1.0;
+        vctx.beginPath();
+        vctx.moveTo(xb[i], TY0 - 4); vctx.lineTo(xb[i], TY1 + 6);
+        vctx.stroke();
+        vctx.fillStyle = "rgba(243,236,221,0.8)";
+        vctx.beginPath(); vctx.arc(xb[i], TY1 + 6, 1.8, 0, TAU); vctx.fill();
+      }
+      // rungs below the tree: one bracket for each gap b_n → b_{n+1}, staggered in three rows
+      for (i = 2; i <= 10; i++) {
+        yb = TY1 + 12 + ((i - 2) % 3) * 6.0;
+        vctx.strokeStyle = "rgba(198,157,107," + (0.86 - 0.05 * ((i - 2) % 3)) + ")";
+        vctx.lineWidth = 1.0;
+        vctx.beginPath();
+        vctx.moveTo(xb[i], yb - 3); vctx.lineTo(xb[i], yb);
+        vctx.lineTo(xb[i + 1], yb); vctx.lineTo(xb[i + 1], yb - 3);
+        vctx.stroke();
+      }
+    }
+
+    // ---- (c) TREE: highlight the column of the grid whose r_c is nearest r
+    if (st.tree && cur.treeCol >= 0) {
+      var cxh = cellCX(cur.treeCol);
+      var top = GYTOP - 14, hgt = GSTEP * (GN - 1) + 28;
+      var grd = vctx.createLinearGradient(cxh - 14, 0, cxh + 14, 0);
+      grd.addColorStop(0, "rgba(243,236,221,0)");
+      grd.addColorStop(0.5, "rgba(243,236,221,0.085)");
+      grd.addColorStop(1, "rgba(243,236,221,0)");
+      vctx.fillStyle = grd;
+      vctx.fillRect(cxh - 14, top, 28, hgt);
+      vctx.strokeStyle = "rgba(243,236,221,0.62)";
+      vctx.lineWidth = 1.0;
+      vctx.beginPath();
+      vctx.moveTo(cxh - 8, top - 3); vctx.lineTo(cxh + 8, top - 3);
+      vctx.moveTo(cxh - 8, top + hgt + 3); vctx.lineTo(cxh + 8, top + hgt + 3);
+      vctx.stroke();
+    }
+
+    vctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- controls
+  var elNote = document.getElementById("note");
+  var slR = document.getElementById("sl-r");
+  var elR = document.getElementById("v-r"), elRv = document.getElementById("v-rv");
+  var elLam = document.getElementById("v-lam"), elPer = document.getElementById("v-per");
+  var elDn = document.getElementById("v-dn"), elDnL = document.getElementById("l-dn");
+  var elNp = document.getElementById("v-np"), elX = document.getElementById("v-x");
+  var elTreeL = document.getElementById("l-tree");
+  var btnAuto = document.getElementById("btn-auto"), btnDelta = document.getElementById("btn-delta"), btnTree = document.getElementById("btn-tree");
+  var elHint = document.getElementById("hint");
+
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+  }
+  function nz(x, d) { return Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; }
+  function lamStr(v) {
+    var a = Math.abs(v).toFixed(4);
+    return (v < 0 ? "\u2212" : "+") + a;
+  }
+  function deltaLine() {
+    var s = [], n;
+    for (n = 2; n <= 7; n++) s.push("δ" + SUB[n] + " " + DELTA[n].toFixed(4));
+    return s.join(" · ");
+  }
+  function fmtX(v) { return v.toFixed(5); }
+
+  function updateUI() {
+    cur = derive(st.r);
+    elR.textContent = st.r.toFixed(6);
+    elRv.textContent = st.r.toFixed(3);
+    elLam.textContent = lamStr(cur.lam);
+    elPer.textContent = cur.period > 0 ? String(cur.period) : "—";
+    elDn.textContent = cur.dn.toFixed(4);
+    elDnL.textContent = "δ" + SUB[cur.dnIdx] + " · NEAREST PAIR";
+    elNp.textContent = (cur.np === null) ? "—" : cur.np.toFixed(2);
+    elX.textContent = fmtX(st.x);
+    btnAuto.setAttribute("aria-pressed", st.auto ? "true" : "false");
+    btnDelta.setAttribute("aria-pressed", st.delta ? "true" : "false");
+    btnTree.setAttribute("aria-pressed", st.tree ? "true" : "false");
+    if (st.tree) {
+      elTreeL.textContent = cur.treeCol >= 0 ? ("COLUMN " + cur.treeCol + " · r_c " + cur.treeR.toFixed(3)) : "r < 3.400 · OFF GRID";
+    } else {
+      elTreeL.textContent = "";
+    }
+  }
+  function updateX() { elX.textContent = fmtX(st.x); }
+
+  var hintTimer = setTimeout(function () { elHint.classList.add("gone"); }, 7000);
+  function hideHint() { clearTimeout(hintTimer); elHint.classList.add("gone"); }
+
+  function setR(x) {
+    x = Number(x);
+    if (!isFinite(x)) return;
+    x = Math.max(R_MIN, Math.min(R_MAX, x));
+    st.r = x;
+    st.x = X0; st.n = 0; st.orbit = [X0];
+    slR.value = x.toFixed(3);
+    hideHint();
+    updateUI();
+  }
+  function stepOnce() {
+    st.x = fmap(st.r, st.x);
+    st.n += 1;
+    st.orbit.push(st.x);
+    if (st.orbit.length > MAXTRAIL) st.orbit.shift();
+    updateX();
+  }
+  function setAuto(on) {
+    st.auto = !!on;
+    st.nextAuto = performance.now() + AUTO_MS;
+    hideHint();
+    updateUI();
+  }
+  function setDelta(on) {
+    st.delta = !!on;
+    if (st.delta) setNote(deltaLine()); else if (st.note && st.note.indexOf("δ") === 0) setNote("");
+    hideHint();
+    updateUI();
+  }
+  function setTree(on) {
+    st.tree = !!on;
+    hideHint();
+    updateUI();
+  }
+  function reset() {
+    st.auto = false;
+    st.x = X0; st.n = 0; st.orbit = [X0];
+    setNote("");
+    updateUI();
+  }
+
+  slR.addEventListener("input", function () { setR(Number(slR.value)); });
+  document.getElementById("btn-step").addEventListener("click", function () { hideHint(); stepOnce(); });
+  btnAuto.addEventListener("click", function () { setAuto(!st.auto); });
+  document.getElementById("btn-reset").addEventListener("click", reset);
+  btnDelta.addEventListener("click", function () { setDelta(!st.delta); });
+  btnTree.addEventListener("click", function () { setTree(!st.tree); });
+
+  var JUMPS = { j1: 3.0, j2: BIF[2], j3: BIF[3], j4: BIF[4], j5: BIF[5],
+                jwin: 3.828427125, jr3: 3.831874055, jmax: 4.0 };
+  Object.keys(JUMPS).forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () { setR(JUMPS[id]); });
+  });
+
+  canvas.addEventListener("pointerdown", function () { hideHint(); stepOnce(); });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-an-arrow-that-splits-in-two.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  function frame(now) {
+    if (st.auto && now >= st.nextAuto) {
+      stepOnce();
+      st.nextAuto = now + AUTO_MS;
+    }
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateUI();
+  window.addEventListener("resize", function () { resize(); });
+
+  window.ChiS = {
+    state: function () {
+      cur = derive(st.r);
+      return {
+        r: st.r, x: st.x, n: st.n, auto: st.auto, delta: st.delta, tree: st.tree, note: st.note,
+        lam: cur.lam, period: cur.period, dnIdx: cur.dnIdx, dn: cur.dn,
+        np: cur.np, treeCol: cur.treeCol, treeR: cur.treeR, orbitLen: st.orbit.length,
+        grid: { cols: GN, rows: GN, step: GSTEP, x0: GX0, ytop: GYTOP, x15: GX0 + GSTEP * (GN - 1),
+                y0: GYTOP + GSTEP * (GN - 1), len: ALEN, arrowTop: GYTOP - AHALF, arrowBottom: GYTOP + GSTEP * (GN - 1) + AHALF },
+        colR: COL_R, rowX: ROW_X, litCount: LITN, litTotal: LITTOT, bMax: BMAX, bMean: BMEAN,
+        dens: DENS, bri: BRI, phi: PHI,
+        box: { x: BX, y: BY, size: BS },
+        treeGeom: { x0: TX0, x1: TX1, y0: TY0, y1: TY1, rmin: R_MIN, rmax: R_MAX, bif: BIF, delta: DELTA },
+        cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH
+      };
+    },
+    setR: setR, step: stepOnce, advance: function (k) { for (var i = 0; i < k; i++) stepOnce(); },
+    setAuto: setAuto, reset: reset, setDelta: setDelta, setTree: setTree
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
