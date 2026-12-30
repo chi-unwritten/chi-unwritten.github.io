@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Ninety-eight works in space", 88, 356);
+  ctx.fillText("Ninety-nine works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("아흔여덟 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("아흔아홉 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -403,6 +403,7 @@ function titleWallTexture() {
     ["96", "At the Threshold the Liar Turns Half", "문턱에서 거짓말은 반이 된다"],
     ["97", "At the Threshold the Word Does Not Compress", "문턱에서 말은 압축되지 않는다"],
     ["98", "The Web Finds Its Way Without a Center", "중앙 없이 길을 찾는 망"],
+    ["99", "What Is Piled Becomes a Tree When It Falls", "쌓인 것은 무너질 때 나무가 된다"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -420,7 +421,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 9.05); ctx.lineTo(936, y + 9.05); ctx.stroke();
-    y += 8.30;
+    y += 8.20;
   }
 
   ctx.fillStyle = soft;

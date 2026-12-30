@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>쌓인 것은 무너질 때 나무가 된다 — What Is Piled Becomes a Tree When It Falls · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 7.9%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 7.9%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.5;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #stats {
+    position: absolute; left: 6.6%; right: 6.6%; top: 82.5%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 1.02fr 0.88fr 1.16fr 1.02fr; }
+  .row.rs2 { grid-template-columns: 0.84fr 0.84fr 1.28fr 1.28fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #formula {
+    position: absolute; left: 6.6%; right: 6.6%; top: 88.0%; z-index: 3;
+    display: flex; flex-direction: column; gap: 0; min-width: 0; pointer-events: none;
+  }
+  #formula .fl {
+    font-size: 7.5px; letter-spacing: .02em; line-height: 1.5;
+    color: rgba(226, 219, 204, .80); white-space: nowrap; overflow: hidden;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); min-width: 0;
+  }
+  #formula .fl.gold { color: rgba(214, 176, 128, .92); }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 3;
+    display: flex; align-items: center;
+  }
+  #rRate { top: 73.33%; }
+  #rBtn { top: 77.5%; }
+  .sl { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 52px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .26; cursor: default; }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 95.6%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #submotto {
+    position: absolute; left: 0; right: 0; top: 97.1%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 6.8px; letter-spacing: .20em; text-indent: .20em;
+    color: rgba(180, 174, 164, .62);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 5.4px; top: 8.78%; line-height: 1.3; }
+    #note { font-size: 5.4px; top: 8.78%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 95.6%; }
+    #submotto { font-size: 4.4px; letter-spacing: .10em; top: 97.1%; }
+    #stats { top: 82.5%; gap: 0; left: 6.6%; right: 6.6%; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .05em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    #formula { top: 88.0%; left: 6.6%; right: 6.6%; }
+    #formula .fl { font-size: 5.0px; letter-spacing: 0; line-height: 1.5; }
+    .lbl { font-size: 5.9px; letter-spacing: .11em; }
+    .val { font-size: 7.2px; min-width: 32px; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">99 · SERIES XIX · WEB</div>
+    <div class="nm">쌓인 것은 무너질 때 나무가 된다<span>What Is Piled Becomes a Tree When It Falls</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">DROP RATE를 올리거나 RUN · STEP · ⊕ e — 쌓이면 무너지고, 무너지면 나무가 된다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">GRAINS · Σz</div><div class="v" id="v-grains">9,320</div></div>
+      <div class="stat"><div class="k">⟨z⟩ · MEAN</div><div class="v" id="v-z">2.2754</div></div>
+      <div class="stat"><div class="k">⟨z⟩ / 2.125</div><div class="v" id="v-zr">1.0708</div></div>
+      <div class="stat"><div class="k">AVALANCHES</div><div class="v" id="v-av">0</div></div>
+    </div>
+    <div class="row stats rs2">
+      <div class="stat"><div class="k">LAST s</div><div class="v" id="v-last">0</div></div>
+      <div class="stat"><div class="k">MAX s</div><div class="v" id="v-max">0</div></div>
+      <div class="stat"><div class="k">τ_s · DENSITY [3.5, max/8]</div><div class="v" id="v-tau">—</div></div>
+      <div class="stat"><div class="k">c ⊕ e = c · CHECKS</div><div class="v" id="v-eq">0 · Δ0</div></div>
+    </div>
+  </div>
+  <div id="formula">
+    <div class="fl" id="v-f1">e = (6 − (6)°)° · L 64 · 9,320 grains · 2.2754 · P(0,1,2,3) 396 · 152 · 1,476 · 2,072</div>
+    <div class="fl gold" id="v-f2">c ⊕ e = c — ⊕ e adds 9,320 grains and changes 0 cells</div>
+    <div class="fl" id="v-f3">τ_s 1.084 (density, 9 bins) · 1.213 (cumulative) · ⟨z⟩ 2.10294 at L 63 · 17/8 = 2.125</div>
+  </div>
+  <div class="ctl" id="rRate">
+    <div class="sl">
+      <span class="lbl">DROP RATE</span>
+      <input id="sl-rate" type="range" min="4" max="480" step="2" value="150" aria-label="grains per second">
+      <span class="val" id="v-rate">150 /s</span>
+    </div>
+  </div>
+  <div class="ctl togs" id="rBtn">
+    <button class="b" id="btn-run" aria-pressed="false">RUN</button>
+    <button class="b" id="btn-step">STEP</button>
+    <button class="b" id="btn-reset">RESET</button>
+    <button class="b" id="btn-eq">⊕ e</button>
+    <button class="b" id="btn-sound2" aria-pressed="false">SOUND</button>
+  </div>
+  <div id="motto">NO ONE SETS THE EDGE.</div>
+  <div id="submotto">17/8 = 2.125 · P(0·1·2·3) = 0.0736 · 0.1739 · 0.3063 · 0.4461</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var N = 64, NN = 4096;
+  var BX = 130, BY = 180, CS = 10, BS = N * CS;          // board box x 130..770, y 180..820
+  var PAL = [[0x12, 0x10, 0x0E], [0x3A, 0x2A, 0x1D], [0xA5, 0x7C, 0x50], [0xF3, 0xEC, 0xDD]];
+  var HEIGHT_HZ = [110.0, 130.8, 155.6, 185.0];
+  var EQ_CHORD = [110.0, 123.5, 138.6, 155.6, 174.6, 220.0];
+  var RATE_MIN = 4, RATE_MAX = 480, RATE_STEP = 2, RATE_DEF = 150;
+  var SEED0 = 99123099;
+  var ETA = 2.125;
+  var EQ_GRAINS = 9320;
+
+  // ---------------------------------------------------------------- the identity e(64) = (6 − (6)°)°
+  function stabilizeGrid(z) {
+    var t = new Int32Array(NN), tot = 0, i, q, any, r, c;
+    while (true) {
+      any = 0;
+      for (i = 0; i < NN; i++) { q = z[i] >> 2; t[i] = q; any += q; }
+      if (!any) break;
+      tot += any;
+      for (i = 0; i < NN; i++) {
+        q = t[i]; if (!q) continue;
+        z[i] -= q << 2;
+        r = (i / N) | 0; c = i & (N - 1);
+        if (r > 0) z[i - N] += q;
+        if (r < N - 1) z[i + N] += q;
+        if (c > 0) z[i - 1] += q;
+        if (c < N - 1) z[i + 1] += q;
+      }
+    }
+    return tot;
+  }
+  function makeIdentity() {
+    var z = new Int32Array(NN), i;
+    for (i = 0; i < NN; i++) z[i] = 6;
+    stabilizeGrid(z);
+    for (i = 0; i < NN; i++) z[i] = 6 - z[i];
+    stabilizeGrid(z);
+    var e = new Int8Array(NN);
+    for (i = 0; i < NN; i++) e[i] = z[i];
+    return e;
+  }
+  var E64 = makeIdentity();
+
+  // ---------------------------------------------------------------- state
+  var board = new Int8Array(NN);
+  var hist = new Float64Array(20);
+  var S = {
+    drops: 0, avalanches: 0, lastS: 0, maxS: 0, tau: null,
+    eqCount: 0, eqDelta: 0, eqTopples: 0, eqSound: 0,
+    running: false, sound: false, rate: RATE_DEF, acc: 0,
+    flash: 0, grains: 0, meanZ: 0, counts: [0, 0, 0, 0], rngSeed: SEED0
+  };
+
+  function rnd() {
+    var s = S.rngSeed;
+    s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+    S.rngSeed = s;
+    return s / 4294967296;
+  }
+
+  var cur = new Int32Array(NN), nxt = new Int32Array(NN);
+  function stabilizeFrom(start) {
+    var s = 0, nc = 0, nn, k, idx, v, r, c, j, b, tmp;
+    if (board[start] >= 4) { cur[0] = start; nc = 1; }
+    while (nc > 0) {
+      nn = 0;
+      for (k = 0; k < nc; k++) {
+        idx = cur[k];
+        v = board[idx];
+        if (v < 4) continue;
+        board[idx] = v - 4; s++;
+        r = (idx / N) | 0; c = idx & (N - 1);
+        if (r > 0) { j = idx - N; b = board[j] + 1; board[j] = b; if (b === 4) nxt[nn++] = j; }
+        if (r < N - 1) { j = idx + N; b = board[j] + 1; board[j] = b; if (b === 4) nxt[nn++] = j; }
+        if (c > 0) { j = idx - 1; b = board[j] + 1; board[j] = b; if (b === 4) nxt[nn++] = j; }
+        if (c < N - 1) { j = idx + 1; b = board[j] + 1; board[j] = b; if (b === 4) nxt[nn++] = j; }
+        if (board[idx] >= 4) nxt[nn++] = idx;
+      }
+      tmp = cur; cur = nxt; nxt = tmp; nc = nn;
+    }
+    return s;
+  }
+
+  function drop() {
+    var p = (rnd() * NN) | 0;
+    board[p]++;
+    var s = stabilizeFrom(p);
+    S.drops++;
+    S.lastS = s;
+    if (s > 0) {
+      S.avalanches++;
+      if (s > S.maxS) S.maxS = s;
+      var k = 31 - Math.clz32(s);
+      if (k < hist.length) hist[k]++;
+      if (S.sound) avalancheTone(s);
+    } else if (S.sound) {
+      dropTone(board[p]);
+    }
+    S.tau = tauEstimate();
+    return s;
+  }
+
+  function tauEstimate() {
+    if (S.drops <= 0) return null;
+    var hi = Math.max(40, S.maxS / 8);
+    var xs = [], ys = [], k, ctr, P;
+    for (k = 0; k < 16; k++) {
+      ctr = Math.SQRT2 * Math.pow(2, k);
+      if (ctr < 3.5 || ctr > hi) continue;
+      if (hist[k] < 30) continue;
+      P = hist[k] / (S.drops * Math.pow(2, k));
+      xs.push(Math.log(ctr) / Math.LN10);
+      ys.push(Math.log(P) / Math.LN10);
+    }
+    if (xs.length < 3) return null;
+    var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i;
+    for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+    var den = n * sxx - sx * sx;
+    if (Math.abs(den) < 1e-12) return null;
+    return -(n * sxy - sx * sy) / den;
+  }
+
+  function recount() {
+    var g = 0, c0 = 0, c1 = 0, c2 = 0, c3 = 0, i, v;
+    for (i = 0; i < NN; i++) {
+      v = board[i]; g += v;
+      if (v === 0) c0++; else if (v === 1) c1++; else if (v === 2) c2++; else c3++;
+    }
+    S.grains = g; S.meanZ = g / NN;
+    S.counts = [c0, c1, c2, c3];
+    return g;
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var boardCv = document.createElement("canvas");
+  boardCv.width = N; boardCv.height = N;
+  var bdctx = boardCv.getContext("2d");
+  var bdImg = bdctx.createImageData(N, N);
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 99123099;
+    function brnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (brnd() * 2 - 1);
+        var gr = (brnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function paintBoardImage() {
+    var d = bdImg.data, i, o, v, c;
+    for (i = 0; i < NN; i++) {
+      v = board[i]; if (v > 3) v = 3; if (v < 0) v = 0;
+      c = PAL[v];
+      o = i * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+    bdctx.putImageData(bdImg, 0, 0);
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    paintBoardImage();
+    vctx.imageSmoothingEnabled = false;
+    vctx.drawImage(boardCv, BX, BY, BS, BS);
+    vctx.imageSmoothingEnabled = true;
+    // frame
+    vctx.lineWidth = 0.8;
+    vctx.strokeStyle = "rgba(165,124,80,0.26)";
+    vctx.strokeRect(BX + 0.5, BY + 0.5, BS - 1, BS - 1);
+    // ⊕ e flash — the screen lifts and returns to the same board
+    if (S.flash > 0) {
+      var a = S.flash * S.flash * 0.42;
+      vctx.fillStyle = "rgba(243,236,221," + a.toFixed(4) + ")";
+      vctx.fillRect(BX, BY, BS, BS);
+      vctx.lineWidth = 1.4;
+      vctx.strokeStyle = "rgba(243,236,221," + (a * 1.8).toFixed(4) + ")";
+      vctx.strokeRect(BX - 0.5, BY - 0.5, BS + 1, BS + 1);
+    }
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+  function fmtInt(v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function updateReadouts() {
+    recount();
+    el("v-grains").textContent = fmtInt(S.grains);
+    el("v-z").textContent = S.meanZ.toFixed(4);
+    el("v-zr").textContent = (S.meanZ / ETA).toFixed(4);
+    el("v-av").textContent = fmtInt(S.avalanches);
+    el("v-last").textContent = fmtInt(S.lastS);
+    el("v-max").textContent = fmtInt(S.maxS);
+    el("v-tau").textContent = (S.tau === null) ? "—" : S.tau.toFixed(3);
+    el("v-eq").textContent = S.eqCount + " · Δ" + S.eqDelta;
+    el("v-rate").textContent = S.rate + " /s";
+    el("sl-rate").value = String(S.rate);
+    if (S.eqCount > 0) {
+      el("v-f2").textContent = "c ⊕ e = c · Δ " + S.eqDelta + " cells · +9,320 grains · check " + S.eqCount +
+        " · topples " + fmtInt(S.eqTopples);
+    } else {
+      el("v-f2").textContent = "c ⊕ e = c — ⊕ e adds 9,320 grains and changes 0 cells";
+    }
+    el("btn-run").textContent = S.running ? "PAUSE" : "RUN";
+    el("btn-run").setAttribute("aria-pressed", S.running ? "true" : "false");
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    el("btn-sound2").setAttribute("aria-pressed", S.sound ? "true" : "false");
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2600);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null, drone: [], lastClick: 0, lastBlip: 0 };
+
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.9;
+      audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+
+  function buildDrone() {
+    var ctx = ensureAudio(); if (!ctx) return;
+    if (audio.drone.length) return;
+    for (var h = 0; h < 4; h++) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(HEIGHT_HZ[h], ctx.currentTime);
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(audio.master); o.start();
+      audio.drone.push({ o: o, g: g });
+    }
+    updateDroneGains(0.02);
+  }
+  function stopDrone() {
+    for (var i = 0; i < audio.drone.length; i++) {
+      try { audio.drone[i].o.stop(); audio.drone[i].o.disconnect(); audio.drone[i].g.disconnect(); } catch (e) {}
+    }
+    audio.drone = [];
+  }
+  function updateDroneGains(tc) {
+    if (!audio.ctx || !audio.drone.length) return;
+    var t = audio.ctx.currentTime;
+    for (var h = 0; h < 4; h++) {
+      var target = 0.015 + 0.22 * (S.counts[h] / NN);
+      try { audio.drone[h].g.gain.setTargetAtTime(target, t, tc || 0.25); } catch (e) {}
+    }
+  }
+
+  function blip(freq, dur, gain, type) {
+    if (!S.sound || !audio.ctx) return;
+    try {
+      var t = audio.ctx.currentTime;
+      var o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function avalancheTone(s) {
+    if (!audio.ctx) return;
+    var now = audio.ctx.currentTime;
+    if (now - audio.lastClick < 0.045) return;
+    audio.lastClick = now;
+    var lg = Math.log(Math.max(1, s)) / Math.LN2;
+    var f = 110 * Math.pow(2, lg / 6);
+    blip(Math.min(1400, f), 0.14, 0.085, "sine");
+  }
+  function dropTone(h) {
+    if (!audio.ctx) return;
+    var now = audio.ctx.currentTime;
+    if (now - audio.lastBlip < 0.05) return;
+    audio.lastBlip = now;
+    blip(HEIGHT_HZ[h & 3], 0.07, 0.05, "sine");
+  }
+  function eqChord() {
+    if (!S.sound || !audio.ctx) return;
+    var ctx = audio.ctx, t0 = ctx.currentTime;
+    for (var i = 0; i < EQ_CHORD.length; i++) {
+      try {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(EQ_CHORD[i], t0 + i * 0.022);
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.022);
+        g.gain.exponentialRampToValueAtTime(0.055, t0 + i * 0.022 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.022 + 0.5);
+        o.connect(g); g.connect(audio.master);
+        o.start(t0 + i * 0.022); o.stop(t0 + i * 0.022 + 0.55);
+      } catch (e) {}
+    }
+    S.eqSound++;
+  }
+  function soundOn() {
+    S.sound = true;
+    var ctx = ensureAudio();
+    buildDrone();
+    note("SOUND ON · 4 voices · 110 · 130.8 · 155.6 · 185 Hz · pile chord", 2600);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    stopDrone();
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    note("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function toggleRun() {
+    S.running = !S.running;
+    if (S.running) {
+      S.acc = 0;
+      note("RUN · " + S.rate + " grains/s · " + S.drops + " drops so far");
+    } else {
+      note("PAUSE · " + fmtInt(S.drops) + " drops · " + fmtInt(S.avalanches) + " avalanches · max s " + fmtInt(S.maxS));
+    }
+    updateReadouts();
+    dirty = true;
+  }
+
+  function step() {
+    var s = drop();
+    updateReadouts();
+    dirty = true;
+    note("STEP · one grain · s = " + fmtInt(s) + " · ⟨z⟩ " + S.meanZ.toFixed(4) + " · grains " + fmtInt(S.grains));
+    return s;
+  }
+
+  function setRate(v, opts) {
+    opts = opts || {};
+    v = Math.round(v / RATE_STEP) * RATE_STEP;
+    v = Math.max(RATE_MIN, Math.min(RATE_MAX, v));
+    S.rate = v;
+    updateReadouts();
+    dirty = true;
+    if (opts.note !== false) note("DROP RATE " + v + " grains/s");
+  }
+
+  function addIdentity() {
+    var before = new Int8Array(board);
+    var i, delta = 0;
+    for (i = 0; i < NN; i++) board[i] += E64[i];
+    var topples = stabilizeGrid(board);
+    for (i = 0; i < NN; i++) if (board[i] !== before[i]) delta++;
+    S.eqCount++;
+    S.eqDelta = delta;
+    S.eqTopples = topples;
+    S.flash = 1;
+    if (S.sound) eqChord();
+    updateReadouts();
+    dirty = true;
+    note("c ⊕ e = c · added 9,320 grains · Δ " + delta + " cells · topples " + fmtInt(topples) + " · check " + S.eqCount, 3200);
+    return delta;
+  }
+
+  function resetAll() {
+    board.set(E64);
+    S.drops = 0; S.avalanches = 0; S.lastS = 0; S.maxS = 0; S.tau = null;
+    for (var k = 0; k < hist.length; k++) hist[k] = 0;
+    S.eqCount = 0; S.eqDelta = 0; S.eqTopples = 0; S.eqSound = 0;
+    S.running = false; S.acc = 0; S.flash = 0; S.rngSeed = SEED0;
+    S.rate = RATE_DEF;
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-what-is-piled-becomes-a-tree-when-it-falls.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- frame loop
+  var frameNo = 0, lastT = 0;
+  function frame(now) {
+    frameNo++;
+    var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (S.running) {
+      S.acc += S.rate * dt;
+      var budget = 0;
+      while (S.acc >= 1 && budget < 48) { drop(); S.acc -= 1; budget++; }
+      if (S.acc > 48) S.acc = 0;
+      if (frameNo % 2 === 0) updateReadouts();
+      dirty = true;
+    }
+    if (S.flash > 0) {
+      S.flash -= dt / 0.7;
+      if (S.flash < 0) S.flash = 0;
+      dirty = true;
+    }
+    if (dirty) { renderScene(); dirty = false; }
+    if (S.sound && frameNo % 4 === 0) updateDroneGains(0.25);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("sl-rate").addEventListener("input", function () { setRate(parseFloat(this.value), { note: false }); });
+  el("btn-run").addEventListener("click", toggleRun);
+  el("btn-step").addEventListener("click", function () { step(); });
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-eq").addEventListener("click", function () { addIdentity(); });
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-sound2").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") setRate(S.rate + RATE_STEP, { note: false });
+    else if (ev.key === "ArrowLeft") setRate(S.rate - RATE_STEP, { note: false });
+    else if (ev.key === " ") { ev.preventDefault(); step(); }
+    else if (ev.key === "p" || ev.key === "P") toggleRun();
+    else if (ev.key === "e" || ev.key === "E") addIdentity();
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "r" || ev.key === "R") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  board.set(E64);
+  resize();
+  updateReadouts();
+  dirty = true;
+  renderScene();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function getState() {
+    return {
+      grains: S.grains, meanZ: S.meanZ, meanZRatio: S.meanZ / ETA, counts: S.counts.slice(),
+      drops: S.drops, avalanches: S.avalanches, lastS: S.lastS, maxS: S.maxS,
+      tau: S.tau, hist: Array.prototype.slice.call(hist, 0, 16),
+      eqCount: S.eqCount, eqDelta: S.eqDelta, eqTopples: S.eqTopples, eqSound: S.eqSound,
+      running: S.running, sound: S.sound, rate: S.rate, flash: S.flash,
+      audioState: audio.ctx ? audio.ctx.state : "none", voiceCount: audio.drone.length,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      boardBox: [BX, BY, BX + BS, BY + BS], cell: CS, N: N,
+      board: Array.prototype.slice.call(board),
+      note: el("note").textContent, hint: el("hint").textContent,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent, submotto: el("submotto").textContent,
+      labels: {
+        grains: el("v-grains").textContent, z: el("v-z").textContent, zr: el("v-zr").textContent,
+        av: el("v-av").textContent, last: el("v-last").textContent, max: el("v-max").textContent,
+        tau: el("v-tau").textContent, eq: el("v-eq").textContent, rate: el("v-rate").textContent,
+        f1: el("v-f1").textContent, f2: el("v-f2").textContent, f3: el("v-f3").textContent
+      }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    step: step,
+    toggleRun: toggleRun,
+    reset: resetAll,
+    addIdentity: addIdentity,
+    setRate: function (v) { setRate(v, { note: false }); },
+    toggleSound: toggleSound,
+    runDrops: function (n) { for (var i = 0; i < (n || 1); i++) drop(); updateReadouts(); dirty = true; return S.drops; },
+    E64: function () { return Array.prototype.slice.call(E64); },
+    board: function () { return Array.prototype.slice.call(board); },
+    tauEstimate: tauEstimate
+  };
+})();
+</script>
+</body>
+</html>
