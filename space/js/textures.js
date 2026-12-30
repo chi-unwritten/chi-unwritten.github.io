@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("One hundred works in space", 88, 356);
+  ctx.fillText("One hundred and one works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("백 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("백한 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -405,6 +405,7 @@ function titleWallTexture() {
     ["98", "The Web Finds Its Way Without a Center", "중앙 없이 길을 찾는 망"],
     ["99", "What Is Piled Becomes a Tree When It Falls", "쌓인 것은 무너질 때 나무가 된다"],
     ["100", "What Touches Reaches the End", "맞닿은 것은 끝까지 이어진다"],
+    ["101", "What Remains After Eight Smoothings", "여덟 번 매끄럽게 하면 남는 것"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -422,7 +423,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 9.05); ctx.lineTo(936, y + 9.05); ctx.stroke();
-    y += 8.10;
+    y += 8.00;
   }
 
   ctx.fillStyle = soft;

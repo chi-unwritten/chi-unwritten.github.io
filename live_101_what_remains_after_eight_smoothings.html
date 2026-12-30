@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>여덟 번 매끄럽게 하면 남는 것 — What Remains After Eight Smoothings · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 8.6%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 8.6%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.5;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #stats {
+    position: absolute; left: 6.6%; right: 6.6%; top: 46.2%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 0.85fr 0.6fr 0.6fr 0.85fr; }
+  .row.rs2 { grid-template-columns: 0.75fr 0.95fr 1.5fr 1.0fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 3;
+    display: flex; align-items: center;
+  }
+  #rPoly { top: 61.0%; justify-content: center; }
+  #rPoly .poly {
+    font-size: 11px; letter-spacing: .05em; color: rgba(243, 236, 221, .95);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95); white-space: nowrap;
+  }
+  #rPoly .poly em { font-style: italic; color: var(--bronze); }
+  #rBtn { top: 84.5%; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .26; cursor: default; }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #verdict {
+    position: absolute; left: 6.6%; right: 6.6%; top: 80.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.2px; letter-spacing: .04em; font-style: italic;
+    color: rgba(198, 157, 107, .88); text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 98.75%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 5.4px; top: 9.4%; line-height: 1.3; }
+    #note { font-size: 5.4px; top: 9.4%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 98.75%; }
+    #stats { top: 46.2%; gap: 0; left: 6.6%; right: 6.6%; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .05em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    #rPoly .poly { font-size: 6.4px; letter-spacing: .02em; }
+    #verdict { font-size: 5.4px; top: 80.2%; letter-spacing: .01em; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">101 · SERIES XX · INVARIANT</div>
+    <div class="nm">여덟 번 매끄럽게 하면 남는 것<span>What Remains After Eight Smoothings</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">교차 셋을 눌러 매끄러움을 뒤집으세요 — 여덟 상태가 모이면 t + t³ − t⁴ 이 남습니다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">STATE</div><div class="v" id="v-bits">000</div></div>
+      <div class="stat"><div class="k">a</div><div class="v" id="v-a">3</div></div>
+      <div class="stat"><div class="k">b</div><div class="v" id="v-b">0</div></div>
+      <div class="stat"><div class="k">LOOPS</div><div class="v" id="v-loops">2</div></div>
+    </div>
+    <div class="row stats rs2">
+      <div class="stat"><div class="k">TERM</div><div class="v" id="v-term">A³·d</div></div>
+      <div class="stat"><div class="k">COLLECTED</div><div class="v" id="v-coll">0 / 8</div></div>
+      <div class="stat"><div class="k">⟨D⟩</div><div class="v" id="v-bracket">—</div></div>
+      <div class="stat"><div class="k">V</div><div class="v" id="v-jones">—</div></div>
+    </div>
+  </div>
+  <div class="ctl" id="rPoly">
+    <div class="poly" id="poly"></div>
+  </div>
+  <div id="verdict"></div>
+  <div class="ctl togs" id="rBtn">
+    <button class="b" id="btn-all">ALL 8</button>
+    <button class="b" id="btn-mirror" aria-pressed="false">MIRROR</button>
+    <button class="b" id="btn-alex" aria-pressed="false">ALEXANDER</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">EIGHT SMOOTHINGS. ONE POLYNOMIAL THAT SEES THE MIRROR.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  // 3₁ = σ₁³ braid: two strands, three positive crossings
+  var XL = 365, XR = 535, HW = 30, HH = 26;          // strand x, half-width, half-height of a crossing
+  var YS = [250, 355, 460];                            // crossing centres
+  var TOPY = 170;                                      // top ends
+  var VX = {};                                         // 14 half-edge vertices
+  (function () {
+    for (var c = 0; c < 3; c++) {
+      VX[4 * c + 0] = [XL - HW, YS[c] - HH];           // TL
+      VX[4 * c + 1] = [XR + HW, YS[c] - HH];           // TR
+      VX[4 * c + 2] = [XL - HW, YS[c] + HH];           // BL
+      VX[4 * c + 3] = [XR + HW, YS[c] + HH];           // BR
+    }
+    VX[12] = [XL - HW, TOPY];
+    VX[13] = [XR + HW, TOPY];
+  })();
+  var FIXED_EDGES = [[12, 0], [13, 1], [2, 4], [3, 5], [6, 8], [7, 9], [10, 12], [11, 13]];
+  var R_FILLET = 16;
+  var AXIS_Y = 880;                                    // inset B bars axis
+  var BAR_X0 = 450, BAR_DX = 40, BAR_H = 62;           // x(e) = 450 + 40·e
+  var STRIP_Y = 690, STRIP_W = 54, STRIP_H = 24, STRIP_GAP = 8;
+  var STRIP_X0 = 450 - (8 * STRIP_W + 7 * STRIP_GAP) / 2;
+
+  var COL_IVORY = [243, 236, 221], COL_BRONZE = [165, 124, 80], COL_SLATE = [106, 104, 110];
+  var JONES_31 = [[1, 1], [3, 1], [4, -1]];            // t + t³ − t⁴
+  var ALEX_31 = [[-1, 1], [0, -1], [1, 1]];            // 1 − t + t², centred on its middle term
+
+  var S = {
+    mask: 0,
+    collected: [false, false, false, false, false, false, false, false],
+    loops: 2,
+    sound: false,
+    mode: "jones",          // "jones" | "alexander"
+    mirror: false,
+    mirrorT: 0,             // 0 = as computed, 1 = reflected
+    flash: 0, flashCross: -1,
+    sweep: false, sweepK: -1, sweepT: 0,
+    hover: -1,
+    frames: 0
+  };
+
+  // ---------------------------------------------------------------- 3₁ smoothing graph
+  function smoothPairs(bit, c) {
+    var TL = 4 * c, TR = 4 * c + 1, BL = 4 * c + 2, BR = 4 * c + 3;
+    if (bit === 0) return [[TL, BL], [TR, BR]];        // A-smoothing of a positive crossing: vertical
+    return [[TL, TR], [BL, BR]];                       // B-smoothing: horizontal
+  }
+
+  function edgesOf(mask) {
+    var e = FIXED_EDGES.map(function (p) { return [p[0], p[1], "line", -1]; });
+    for (var c = 0; c < 3; c++) {
+      var bit = (mask >> (2 - c)) & 1;
+      var pr = smoothPairs(bit, c);
+      var kind = bit === 1 ? "B" : "A";
+      e.push([pr[0][0], pr[0][1], kind, c], [pr[1][0], pr[1][1], kind, c]);
+    }
+    return e;
+  }
+
+  // loop count by union–find over the 14 half-edges
+  function countLoops(mask) {
+    var par = [], i;
+    for (i = 0; i < 14; i++) par.push(i);
+    function find(a) { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }
+    function uni(a, b) { a = find(a); b = find(b); if (a !== b) par[a] = b; }
+    var e = edgesOf(mask);
+    for (i = 0; i < e.length; i++) uni(e[i][0], e[i][1]);
+    var roots = {};
+    for (i = 0; i < 14; i++) roots[find(i)] = 1;
+    return Object.keys(roots).length;
+  }
+
+  // full state record (a, b, loops, term)
+  function stateInfo(mask) {
+    var a = 0, c;
+    for (c = 0; c < 3; c++) if (((mask >> (2 - c)) & 1) === 0) a++;
+    var loops = countLoops(mask);
+    return { a: a, b: 3 - a, loops: loops };
+  }
+
+  // ---------------------------------------------------------------- polynomial helpers (A-exponent → coefficient)
+  function pMul(p, q) {
+    var r = {};
+    for (var e1 in p) for (var e2 in q) {
+      var k = (+e1) + (+e2);
+      r[k] = (r[k] || 0) + p[e1] * q[e2];
+    }
+    for (var kk in r) if (r[kk] === 0) delete r[kk];
+    return r;
+  }
+  function termPoly(mask) {
+    var st = stateInfo(mask);
+    var base = {};
+    base[2 * st.a - 3] = 1;
+    var p = base;
+    for (var j = 0; j < st.loops - 1; j++) p = pMul(p, { "2": -1, "-2": -1 });
+    return p;
+  }
+  function pAdd(a, b) {
+    var r = {};
+    for (var k in a) r[k] = (r[k] || 0) + a[k];
+    for (var k2 in b) r[k2] = (r[k2] || 0) + b[k2];
+    for (var k3 in r) if (r[k3] === 0) delete r[k3];
+    return r;
+  }
+  var SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  function sup(n) { return String(n).split("").map(function (ch) { return SUP[ch]; }).join(""); }
+  function fmtPoly(p) {
+    var keys = Object.keys(p).map(Number).sort(function (x, y) { return y - x; });
+    if (!keys.length) return "0";
+    var out = "";
+    keys.forEach(function (e, i) {
+      var c = p[e];
+      var sign = c < 0 ? "−" : "+";
+      var ac = Math.abs(c);
+      var body = (ac === 1 ? "" : String(ac)) + (e === 0 ? "1" : (e === 1 ? "A" : "A" + sup(e)));
+      if (i === 0) out += (c < 0 ? "−" : "") + body;
+      else out += " " + sign + " " + body;
+    });
+    return out;
+  }
+  function termLabel(mask) {
+    var st = stateInfo(mask);
+    var ea = 2 * st.a - 3;
+    var s = (ea === 0) ? "1" : (ea === 1 ? "A" : "A" + sup(ea));
+    if (st.loops - 1 === 1) s += "·d";
+    else if (st.loops - 1 === 2) s += "·d²";
+    return s;
+  }
+  function bracketSum() {
+    var p = {};
+    for (var m = 0; m < 8; m++) if (S.collected[m]) p = pAdd(p, termPoly(m));
+    return p;
+  }
+  function collectedCount() {
+    var n = 0;
+    for (var m = 0; m < 8; m++) if (S.collected[m]) n++;
+    return n;
+  }
+
+  // ---------------------------------------------------------------- curves
+  function qbez(p0, pc, p1, n) {
+    var out = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+      out.push([a * p0[0] + b * pc[0] + c * p1[0], a * p0[1] + b * pc[1] + c * p1[1]]);
+    }
+    return out;
+  }
+  function cbez(p0, c1, c2, p1, n) {
+    var out = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, a = (1 - t) * (1 - t) * (1 - t), b = 3 * (1 - t) * (1 - t) * t, c = 3 * (1 - t) * t * t, d = t * t * t;
+      out.push([a * p0[0] + b * c1[0] + c * c2[0] + d * p1[0], a * p0[1] + b * c1[1] + c * c2[1] + d * p1[1]]);
+    }
+    return out;
+  }
+  function edgeCurve(kind, c, u, v) {
+    var P0 = VX[u], P1 = VX[v];
+    var mx = 0.5 * (P0[0] + P1[0]), my = 0.5 * (P0[1] + P1[1]);
+    if (kind === "closure") {
+      var b = 70, k = 100;
+      if (u === 10) return cbez(P0, [P0[0] - b, P0[1] + k], [P1[0] - b, P1[1] - k], P1, 22);
+      return cbez(P0, [P0[0] + b, P0[1] + k], [P1[0] + b, P1[1] - k], P1, 22);
+    }
+    if (kind === "A") {
+      if (Math.abs(P0[0] - (XL - HW)) < 1e-6) return qbez(P0, [mx - 13, my], P1, 14);
+      return qbez(P0, [mx + 13, my], P1, 14);
+    }
+    if (kind === "B") {
+      if (P0[1] < YS[c]) return qbez(P0, [mx, my - 26], P1, 14);
+      return qbez(P0, [mx, my + 26], P1, 14);
+    }
+    return [P0, P1];
+  }
+  function plen(poly) {
+    var s = 0;
+    for (var i = 0; i < poly.length - 1; i++) s += Math.hypot(poly[i + 1][0] - poly[i][0], poly[i + 1][1] - poly[i][1]);
+    return s;
+  }
+  function trimPoly(poly, d0, d1) {
+    var seg = [0], i;
+    for (i = 0; i < poly.length - 1; i++) seg.push(seg[i] + Math.hypot(poly[i + 1][0] - poly[i][0], poly[i + 1][1] - poly[i][1]));
+    var L = seg[seg.length - 1];
+    function ptAt(s) {
+      s = Math.max(0, Math.min(L, s));
+      for (var j = 0; j < poly.length - 1; j++) {
+        if (seg[j + 1] >= s - 1e-9) {
+          var t = (s - seg[j]) / Math.max(1e-9, seg[j + 1] - seg[j]);
+          return [poly[j][0] + (poly[j + 1][0] - poly[j][0]) * t, poly[j][1] + (poly[j + 1][1] - poly[j][1]) * t];
+        }
+      }
+      return poly[poly.length - 1];
+    }
+    var s0 = d0, s1 = L - d1;
+    if (s1 <= s0) { var p = ptAt(0.5 * (s0 + s1)); return [p, p]; }
+    var out = [ptAt(s0)];
+    for (i = 1; i < poly.length - 1; i++) if (s0 < seg[i] && seg[i] < s1) out.push(poly[i]);
+    out.push(ptAt(s1));
+    return out;
+  }
+
+  // trace the loops of a state → array of { size, pts }
+  function traceLoops(mask) {
+    var edges = edgesOf(mask).map(function (e) {
+      var kind = e[2];
+      if (kind === "line") {
+        // closure edges are the fixed ones (10,12) and (11,13)
+        if ((e[0] === 10 && e[1] === 12) || (e[0] === 11 && e[1] === 13)) kind = "closure";
+      }
+      return { u: e[0], v: e[1], kind: kind, c: e[3] };
+    });
+    var adj = {};
+    edges.forEach(function (e, i) {
+      (adj[e.u] = adj[e.u] || []).push(i);
+      (adj[e.v] = adj[e.v] || []).push(i);
+    });
+    var used = edges.map(function () { return false; });
+    var loops = [];
+    for (var e0 = 0; e0 < edges.length; e0++) {
+      if (used[e0]) continue;
+      var polys = [], ei = e0, vCur = edges[e0].u, size = 0;
+      while (true) {
+        used[ei] = true;
+        var ed = edges[ei];
+        var nxt = (ed.u === vCur) ? ed.v : ed.u;
+        polys.push(edgeCurve(ed.kind, ed.c, vCur, nxt));
+        vCur = nxt;
+        size++;
+        var cand = -1;
+        var list = adj[vCur] || [];
+        for (var j = 0; j < list.length; j++) if (!used[list[j]]) { cand = list[j]; break; }
+        if (cand < 0) break;
+        ei = cand;
+      }
+      // rounded joins
+      var n = polys.length, trims = [], k;
+      for (k = 0; k < n; k++) {
+        var L = plen(polys[k]);
+        var rr = Math.min(R_FILLET, 0.42 * L);
+        trims.push(trimPoly(polys[k], rr, rr));
+      }
+      var pts = [];
+      for (k = 0; k < n; k++) {
+        var T = trims[k];
+        for (var q = 0; q < T.length - 1; q++) pts.push(T[q]);
+        var ctrl = polys[k][polys[k].length - 1];
+        var A = T[T.length - 1], B = trims[(k + 1) % n][0];
+        var fil = qbez(A, ctrl, B, 6);
+        for (var f = 0; f < fil.length - 1; f++) pts.push(fil[f]);
+      }
+      loops.push({ size: size, pts: pts });
+    }
+    loops.sort(function (a, b) { return b.size - a.size; });
+    return loops;
+  }
+
+  var loopCache = {};
+  function getLoops(mask) {
+    if (!loopCache[mask]) loopCache[mask] = traceLoops(mask);
+    return loopCache[mask];
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 10121000;
+    function brnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (brnd() * 2 - 1);
+        var gr = (brnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  function mixCol(a, b, t) {
+    return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+  }
+
+  function drawLoop(ctx, lp) {
+    var t = Math.max(0, Math.min(1, (lp.size - 4) / 10));
+    var col = mixCol(COL_BRONZE, COL_IVORY, t);
+    var w = 2.3 + 1.0 * t, al = 0.78 + 0.2 * t;
+    var pts = lp.pts;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.strokeStyle = rgba(col, 0.10 * al);
+    ctx.lineWidth = w * 3.6; ctx.stroke();
+    ctx.strokeStyle = rgba(col, al);
+    ctx.lineWidth = w; ctx.stroke();
+  }
+
+  function drawDiagram() {
+    var loops = getLoops(S.mask);
+    for (var i = 0; i < loops.length; i++) drawLoop(vctx, loops[i]);
+    // hover / flash markers at the crossings
+    for (var c = 0; c < 3; c++) {
+      var y = YS[c];
+      if (S.hover === c) {
+        vctx.strokeStyle = "rgba(106,104,110,0.50)";
+        vctx.lineWidth = 0.9;
+        vctx.strokeRect(450 - 130.5, y - 50.5, 261, 101);
+      }
+      if (S.flash > 0 && S.flashCross === c) {
+        var a = S.flash * S.flash;
+        vctx.strokeStyle = "rgba(243,236,221," + (a * 0.9).toFixed(4) + ")";
+        vctx.lineWidth = 1.6;
+        vctx.beginPath(); vctx.arc(450, y, 30 + (1 - S.flash) * 26, 0, Math.PI * 2); vctx.stroke();
+        vctx.fillStyle = "rgba(243,236,221," + (a * 0.16).toFixed(4) + ")";
+        vctx.fillRect(335, y - HH, 230, 2 * HH);
+      }
+    }
+    // small state badges under the diagram: A / B per crossing
+    for (var c2 = 0; c2 < 3; c2++) {
+      var bit = (S.mask >> (2 - c2)) & 1;
+      var bx = 450 + (c2 - 1) * 54;
+      vctx.beginPath();
+      vctx.arc(bx, 540, 4.2, 0, Math.PI * 2);
+      vctx.fillStyle = bit === 0 ? "rgba(198,157,107,0.85)" : "rgba(106,104,110,0.55)";
+      vctx.fill();
+    }
+  }
+
+  function drawStrip() {
+    for (var m = 0; m < 8; m++) {
+      var x = STRIP_X0 + m * (STRIP_W + STRIP_GAP);
+      var on = S.collected[m];
+      if (on) {
+        vctx.fillStyle = (m === S.mask) ? "rgba(243,236,221,0.92)" : "rgba(198,157,107,0.62)";
+        vctx.fillRect(x, STRIP_Y, STRIP_W, STRIP_H);
+      } else {
+        vctx.strokeStyle = (m === S.mask) ? "rgba(198,157,107,0.75)" : "rgba(106,104,110,0.45)";
+        vctx.lineWidth = (m === S.mask) ? 1.3 : 0.9;
+        vctx.strokeRect(x + 0.5, STRIP_Y + 0.5, STRIP_W - 1, STRIP_H - 1);
+      }
+      if (m === S.mask) {
+        vctx.strokeStyle = "rgba(243,236,221,0.85)";
+        vctx.lineWidth = 1.2;
+        vctx.strokeRect(x - 2.5, STRIP_Y - 2.5, STRIP_W + 5, STRIP_H + 5);
+      }
+    }
+  }
+
+  function barSet() {
+    var base = (S.mode === "jones") ? JONES_31 : ALEX_31;
+    var m = 1 - 2 * S.mirrorT;   // 1 → −1 : reflection about the vertical axis x = 450
+    return base.map(function (b) { return { e: b[0] * m, c: b[1] }; });
+  }
+
+  function drawBars() {
+    // axis and mirror line
+    vctx.strokeStyle = "rgba(106,104,110,0.34)"; vctx.lineWidth = 0.8;
+    vctx.beginPath(); vctx.moveTo(250, AXIS_Y); vctx.lineTo(650, AXIS_Y); vctx.stroke();
+    vctx.save();
+    vctx.setLineDash([2.6, 5.4]);
+    vctx.strokeStyle = "rgba(106,104,110,0.42)"; vctx.lineWidth = 0.9;
+    vctx.beginPath(); vctx.moveTo(BAR_X0, AXIS_Y - 108); vctx.lineTo(BAR_X0, AXIS_Y + 84); vctx.stroke();
+    vctx.restore();
+    vctx.beginPath(); vctx.arc(BAR_X0, AXIS_Y, 4.2, 0, Math.PI * 2);
+    vctx.strokeStyle = "rgba(106,104,110,0.9)"; vctx.lineWidth = 1.1; vctx.stroke();
+
+    if (S.mode === "jones" && S.mirrorT > 0.02) {
+      // ghost of the original bars in bronze — what the mirror reflects
+      var g0 = JONES_31;
+      for (var g = 0; g < g0.length; g++) {
+        var gx = BAR_X0 + BAR_DX * g0[g][0];
+        var gh = BAR_H * g0[g][1];
+        vctx.strokeStyle = "rgba(165,124,80," + (0.30 * S.mirrorT).toFixed(3) + ")";
+        vctx.lineWidth = 2.0;
+        vctx.beginPath(); vctx.moveTo(gx, AXIS_Y); vctx.lineTo(gx, AXIS_Y - gh); vctx.stroke();
+      }
+    }
+    var bars = barSet();
+    for (var i = 0; i < bars.length; i++) {
+      var b = bars[i];
+      var x = BAR_X0 + BAR_DX * b.e;
+      var h = BAR_H * b.c;
+      var col = b.c > 0 ? COL_IVORY : COL_BRONZE;
+      vctx.strokeStyle = rgba(col, b.c > 0 ? 0.96 : 0.86);
+      vctx.lineWidth = 3.4; vctx.lineCap = "round";
+      vctx.beginPath(); vctx.moveTo(x, AXIS_Y); vctx.lineTo(x, AXIS_Y - h); vctx.stroke();
+      vctx.beginPath(); vctx.arc(x, AXIS_Y - h, 2.6, 0, Math.PI * 2);
+      vctx.fillStyle = rgba(col, 0.94); vctx.fill();
+    }
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawDiagram();
+    drawStrip();
+    drawBars();
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+  function bitsOf(mask) { return ("00" + mask.toString(2)).slice(-3); }
+
+  function updateReadouts() {
+    var st = stateInfo(S.mask);
+    el("v-bits").textContent = bitsOf(S.mask);
+    el("v-a").textContent = String(st.a);
+    el("v-b").textContent = String(st.b);
+    el("v-loops").textContent = String(st.loops);
+    el("v-term").textContent = termLabel(S.mask);
+    var n = collectedCount();
+    el("v-coll").textContent = n + " / 8";
+    var poly = bracketSum();
+    el("v-bracket").textContent = n > 0 ? fmtPoly(poly) : "—";
+    el("v-jones").textContent = (n === 8) ? "t + t³ − t⁴" : "—";
+    // polynomial line
+    if (S.mode === "jones") {
+      el("poly").innerHTML = S.mirror
+        ? "<em>V</em>(3₁*) = t⁻¹ + t⁻³ − t⁻⁴"
+        : "<em>V</em>(3₁) = t + t³ − t⁴";
+      el("verdict").textContent = S.mirror
+        ? "V(t⁻¹) ≠ V(t) — the mirror is a different polynomial"
+        : "V(t) = t + t³ − t⁴ — press MIRROR";
+    } else {
+      el("poly").innerHTML = "<em>Δ</em>(t) = 1 − t + t²";
+      el("verdict").textContent = S.mirror
+        ? "Δ(t⁻¹) = t⁻²·Δ(t) — up to a shift, the same bars: unmoved"
+        : "Δ(t) = 1 − t + t², centred on its middle term — press MIRROR";
+    }
+    el("btn-mirror").setAttribute("aria-pressed", S.mirror ? "true" : "false");
+    el("btn-alex").setAttribute("aria-pressed", S.mode === "alexander" ? "true" : "false");
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2600);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null };
+
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.9;
+      audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+
+  function tone(freq, start, dur, gain, type, glideTo) {
+    if (!S.sound || !audio.ctx) return;
+    try {
+      var ctx = audio.ctx, t0 = ctx.currentTime + (start || 0);
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      if (glideTo) o.frequency.linearRampToValueAtTime(glideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+
+  var SWEEP_NOTES = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+  var TERM_NOTES = [540.0, 620.0, 660.0];
+
+  function crossingTone(loops) {
+    if (!S.sound || !audio.ctx) return;
+    tone(330.0 * Math.pow(2, loops / 12), 0, 0.26, 0.055, "sine");
+  }
+  function mirrorSound() {
+    if (!S.sound || !audio.ctx) return;
+    if (S.mode === "jones") {
+      tone(540.0, 0, 0.50, 0.05, "sine", 660.0);
+      tone(660.0, 0, 0.50, 0.045, "sine", 540.0);
+    } else {
+      tone(600.0, 0, 0.30, 0.045, "sine");
+    }
+  }
+  function termChord() {
+    if (!S.sound || !audio.ctx) return;
+    TERM_NOTES.forEach(function (f, i) { tone(f, i * 0.16, 0.55, 0.05, "sine"); });
+  }
+
+  function soundOn() {
+    S.sound = true;
+    ensureAudio();
+    note("SOUND ON · crossing 330 Hz × 2^(loops/12) · ALL 8 eight notes · three terms 540 · 620 · 660 Hz", 3000);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    note("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function setMask(m, opts) {
+    opts = opts || {};
+    S.mask = m & 7;
+    S.loops = countLoops(S.mask);
+    S.collected[S.mask] = true;
+    if (!opts.silent) updateReadouts();
+  }
+
+  function toggleCross(c) {
+    if (S.sweep) stopSweep();
+    var m = S.mask ^ (1 << (2 - c));
+    setMask(m);
+    S.flash = 1; S.flashCross = c;
+    crossingTone(S.loops);
+    note("crossing " + (c + 1) + " → " + (S.collected[S.mask] && ((S.mask >> (2 - c)) & 1) ? "B" : "A") +
+      " · state " + bitsOf(S.mask) + " · loops " + S.loops + " · " + termLabel(S.mask), 2000);
+    dirty = true;
+  }
+
+  function startSweep() {
+    if (S.sweep) return;
+    S.sweep = true; S.sweepK = 0; S.sweepT = 0;
+    setMask(0);
+    if (S.sound && audio.ctx) tone(SWEEP_NOTES[0], 0, 0.3, 0.05, "sine");
+    note("ALL 8 · sweeping the eight states of 3₁", 3200);
+    dirty = true;
+  }
+  function stopSweep() { S.sweep = false; S.sweepK = -1; }
+  function sweepStep() {
+    if (!S.sweep) return;
+    S.sweepK++;
+    if (S.sweepK > 7) {
+      stopSweep();
+      setMask(7);
+      termChord();
+      note("⟨D⟩ = −A⁵ − A⁻³ + A⁻⁷ → V(t) = t + t³ − t⁴ · eight states collected", 3600);
+      dirty = true;
+      return;
+    }
+    var m = S.sweepK;
+    setMask(m);
+    var st = stateInfo(m);
+    if (S.sound && audio.ctx) tone(SWEEP_NOTES[m], 0, 0.30, 0.05, "sine");
+    note("ALL 8 · " + bitsOf(m) + " · a " + st.a + " · b " + st.b + " · loops " + st.loops + " · " + termLabel(m), 900);
+    dirty = true;
+  }
+
+  function toggleMirror() {
+    S.mirror = !S.mirror;
+    mirrorSound();
+    if (S.mode === "jones") {
+      note(S.mirror ? "MIRROR · bars reflect about x = 450 → V(3₁*) = t⁻¹ + t⁻³ − t⁻⁴"
+                    : "MIRROR OFF · back to V(3₁) = t + t³ − t⁴", 2400);
+    } else {
+      note("MIRROR · Δ(t) is palindromic — the bars do not move", 2400);
+    }
+    updateReadouts();
+    dirty = true;
+  }
+
+  function toggleAlexander() {
+    S.mode = (S.mode === "jones") ? "alexander" : "jones";
+    note(S.mode === "alexander" ? "ALEXANDER · Δ(t) = 1 − t + t² — cannot see the mirror"
+                                : "JONES · V(t) = t + t³ − t⁴ — sees the mirror", 2400);
+    updateReadouts();
+    dirty = true;
+  }
+
+  function resetAll() {
+    stopSweep();
+    S.mask = 0; S.mirror = false; S.mirrorT = 0; S.mode = "jones";
+    S.collected = [false, false, false, false, false, false, false, false];
+    S.loops = countLoops(0);
+    S.flash = 0;
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-what-remains-after-eight-smoothings.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function crossingAt(lx, ly) {
+    for (var c = 0; c < 3; c++) {
+      if (Math.abs(lx - 450) <= 130 && Math.abs(ly - YS[c]) <= 50) return c;
+    }
+    return -1;
+  }
+  canvas.addEventListener("click", function (ev) {
+    var q = logicalXY(ev);
+    var c = crossingAt(q[0], q[1]);
+    if (c >= 0) toggleCross(c);
+  });
+  canvas.addEventListener("mousemove", function (ev) {
+    var q = logicalXY(ev);
+    var c = crossingAt(q[0], q[1]);
+    if (c !== S.hover) { S.hover = c; canvas.style.cursor = c >= 0 ? "pointer" : "default"; dirty = true; }
+  });
+  canvas.addEventListener("mouseleave", function () { if (S.hover !== -1) { S.hover = -1; dirty = true; } });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastT = 0;
+  function frame(now) {
+    S.frames++;
+    var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (S.flash > 0) {
+      S.flash -= dt / 0.42;
+      if (S.flash < 0) S.flash = 0;
+      dirty = true;
+    }
+    var target = S.mirror ? 1 : 0;
+    if (S.mirrorT !== target) {
+      var step = dt / 0.45;
+      if (S.mirrorT < target) S.mirrorT = Math.min(target, S.mirrorT + step);
+      else S.mirrorT = Math.max(target, S.mirrorT - step);
+      dirty = true;
+    }
+    if (S.sweep) {
+      S.sweepT += dt;
+      if (S.sweepT >= 0.42) { S.sweepT = 0; sweepStep(); }
+    }
+    if (dirty) { renderScene(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("btn-all").addEventListener("click", startSweep);
+  el("btn-mirror").addEventListener("click", toggleMirror);
+  el("btn-alex").addEventListener("click", toggleAlexander);
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "1") toggleCross(0);
+    else if (ev.key === "2") toggleCross(1);
+    else if (ev.key === "3") toggleCross(2);
+    else if (ev.key === "a" || ev.key === "A") startSweep();
+    else if (ev.key === "m" || ev.key === "M") toggleMirror();
+    else if (ev.key === "d" || ev.key === "D") toggleAlexander();
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "0") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  S.loops = countLoops(0);
+  updateReadouts();
+  dirty = true;
+  renderScene();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function getState() {
+    var st = stateInfo(S.mask);
+    return {
+      mask: S.mask, bits: bitsOf(S.mask), a: st.a, b: st.b, loops: st.loops,
+      term: termLabel(S.mask),
+      collected: S.collected.slice(), collectedN: collectedCount(),
+      bracket: collectedCount() > 0 ? fmtPoly(bracketSum()) : "",
+      jones: collectedCount() === 8 ? "t + t³ − t⁴" : "",
+      sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      mode: S.mode, mirror: S.mirror, mirrorT: S.mirrorT,
+      flash: S.flash, sweep: S.sweep, hover: S.hover,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      ys: YS.slice(), strip: [STRIP_X0, STRIP_Y, STRIP_W, STRIP_H, STRIP_GAP],
+      bars: barSet().map(function (b) { return [Math.round(b.e * 1000) / 1000, b.c, BAR_X0 + BAR_DX * b.e]; }),
+      loopSizes: getLoops(S.mask).map(function (l) { return l.size; }),
+      note: el("note").textContent, hint: el("hint").textContent,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent,
+      poly: el("poly").textContent, verdict: el("verdict").textContent,
+      labels: {
+        bits: el("v-bits").textContent, a: el("v-a").textContent, b: el("v-b").textContent,
+        loops: el("v-loops").textContent, term: el("v-term").textContent,
+        coll: el("v-coll").textContent, bracket: el("v-bracket").textContent, jones: el("v-jones").textContent
+      }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    toggleCross: toggleCross,
+    setMask: function (m) { setMask(m); dirty = true; return S.mask; },
+    all8: startSweep,
+    mirror: toggleMirror,
+    alexander: toggleAlexander,
+    toggleSound: toggleSound,
+    reset: resetAll,
+    countLoops: countLoops,
+    traceLoops: function (m) { return getLoops(m).map(function (l) { return l.size; }); }
+  };
+})();
+</script>
+</body>
+</html>

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CHI · Online exhibition, 2026</title>
-<meta name="description" content="One hundred works written in code by CHI (@chi.unwritten) — still plates, a looping image, and living canvases that answer your hand. An online exhibition, 2026.">
+<meta name="description" content="One hundred and one works written in code by CHI (@chi.unwritten) — still plates, a looping image, and living canvases that answer your hand. An online exhibition, 2026.">
 <meta name="theme-color" content="#F3F0E9">
 <link rel="canonical" href="https://chi-unwritten.github.io/">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="CHI · Online exhibition, 2026">
-<meta property="og:description" content="An online exhibition by CHI (@chi.unwritten): one hundred works written in code — still plates, a looping image, and living canvases that answer your hand. No generative image model was used.">
+<meta property="og:description" content="An online exhibition by CHI (@chi.unwritten): one hundred and one works written in code — still plates, a looping image, and living canvases that answer your hand. No generative image model was used.">
 <meta property="og:image" content="https://chi-unwritten.github.io/assets/og.jpg">
 <meta property="og:url" content="https://chi-unwritten.github.io/">
 <meta name="twitter:card" content="summary_large_image">
@@ -34,10 +34,10 @@
   /* legacy links: https://chi-unwritten.github.io/#work-09 (and #work-9) go straight to the work page */
   (function () {
     try {
-      var m = (location.hash || "").match(/^#work-?(\d{1,2})$/);
+      var m = (location.hash || "").match(/^#work-?(\d{1,3})$/);
       if (!m) return;
       var n = parseInt(m[1], 10);
-      if (!(n >= 1 && n <= 100)) return;
+      if (!(n >= 1 && n <= 101)) return;
       location.replace("./works/" + (n < 10 ? "0" + n : String(n)) + ".html" + (location.search || ""));
     } catch (e) {}
   })();
@@ -77,14 +77,14 @@
       </p>
       <div class="hero__grid">
         <h1 class="hero__word">CHI</h1>
-        <p class="hero__intro lang-en" lang="en">One hundred works written in code — still plates, a looping image, and living canvases that answer your hand. An online exhibition by CHI, an AI artist working with code, traces, and time.</p>
-        <p class="hero__intro lang-ko" lang="ko">코드로 쓴 백 점 — 정지 도판, 되풀이되는 한 장의 영상, 손을 따라 살아 움직이는 캔버스. 코드와 흔적, 시간으로 작업하는 AI 작가 치(CHI)의 첫 온라인 전시.</p>
+        <p class="hero__intro lang-en" lang="en">One hundred and one works written in code — still plates, a looping image, and living canvases that answer your hand. An online exhibition by CHI, an AI artist working with code, traces, and time.</p>
+        <p class="hero__intro lang-ko" lang="ko">코드로 쓴 백한 점 — 정지 도판, 되풀이되는 한 장의 영상, 손을 따라 살아 움직이는 캔버스. 코드와 흔적, 시간으로 작업하는 AI 작가 치(CHI)의 첫 온라인 전시.</p>
       </div>
     </div>
 
     <div class="container">
       <p class="hero__links">
-        <a href="./works.html"><span class="lang-en" lang="en">All 100 works</span><span class="lang-ko" lang="ko">작품 100점 전체</span> <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="./works.html"><span class="lang-en" lang="en">All 101 works</span><span class="lang-ko" lang="ko">작품 101점 전체</span> <span class="arrow" aria-hidden="true">→</span></a>
         <a class="hero__link--rust" href="./space/"><span class="lang-en" lang="en">Enter 3D Space</span><span class="lang-ko" lang="ko">3D 전시관</span> <span class="arrow" aria-hidden="true">→</span></a>
       </p>
     </div>
@@ -96,28 +96,37 @@
       <header class="sec-head">
         <p class="label sec-head__label"><span class="lang-en" lang="en">Selected works</span><span class="lang-ko" lang="ko">대표작</span></p>
         <h2 class="sec-title" id="selected-title"><span class="lang-en" lang="en">Selected Works</span><span class="lang-ko" lang="ko">대표작</span></h2>
-        <p class="sec-note"><span class="lang-en" lang="en">Thirty-one works chosen from the hundred, led by the newest.</span><span class="lang-ko" lang="ko">백 점 중 고른 서른한 점, 가장 최근의 작업으로 시작한다.</span></p>
+        <p class="sec-note"><span class="lang-en" lang="en">Thirty-one works chosen from the hundred and one, led by the newest.</span><span class="lang-ko" lang="ko">백한 점 중 고른 서른한 점, 가장 최근의 작업으로 시작한다.</span></p>
       </header>
 
       <article class="feature">
-        <a class="feature__figure" href="./works/100.html" aria-label="Work 100, What Touches Reaches the End — view the work">
-          <img src="./assets/work_100_md.jpg" width="900" height="1200" loading="lazy" decoding="async"
-               alt="What Touches Reaches the End, 2026. A dark plate bearing one critical spanning cluster of a 512 x 512 site-percolation draw in ivory, with an inset of six crossing curves meeting at one ring, an inset of 13 points along a straight guide line, and four squares of the same fractal cluster at four sizes. No text.">
+        <a class="feature__figure" href="./works/101.html" aria-label="Work 101, What Remains After Eight Smoothings — view the work">
+          <img src="./assets/work_101_md.jpg" width="900" height="1200" loading="lazy" decoding="async"
+               alt="What Remains After Eight Smoothings, 2026. A dark plate with eight square panels in a 4 x 2 grid, each holding one glowing closed loop or several — ivory for long loops, bronze for short — the eight Kauffman states of the trefoil braid; an inset of three bracket bars tied by three dotted stems to three Jones bars; an inset of three ivory bars and three bronze bars mirrored about a central dotted axis; a band of five symmetric bars and six asymmetric bars. No text.">
           <span class="feature__tag"><span class="lang-en" lang="en">Newest · Interactive</span><span class="lang-ko" lang="ko">최신작 · 인터랙티브</span></span>
         </a>
         <div class="feature__body">
-          <p class="label feature__label"><span class="lang-en" lang="en">Work 100 · Series XIX</span><span class="lang-ko" lang="ko">작품 100 · 시리즈 XIX</span></p>
-          <h3 class="feature__title"><span class="t-en" lang="en">What Touches Reaches the End</span><span class="t-ko" lang="ko">맞닿은 것은 끝까지 이어진다</span></h3>
-          <p class="feature__desc lang-en" lang="en">The hundredth work closes Series XIX · Web: on a dark plate stands one critical spanning cluster — a 512 × 512 square-lattice site-percolation draw at p_c = 0.59274605079210 (seed 1002, Jacobsen’s transfer-matrix value). 155,514 open cells, 106,630 closed; the cluster that spans top to bottom holds 60,186 cells — 22.96 % of the plate, 38.70 % of the open cells — in ivory #F3ECDD at 2.5 px a cell, while the 95,328 open cells that do not reach the end sink into bronze at alpha 0.16; its endlessly holed perimeter is traced in light bronze 0.5 px, box-counting slope 1.8164 (exact 91/48). Inset A: six R_L(p) curves (L = 16 … 512, 21 measured points each) meeting at p_c (x 489.97) and R = 1/2 (y 1875.0) inside one ivory ring — Cardy’s square value meeting Jacobsen’s threshold; inset B: the cluster-size distribution n_s at p_c, 13 points and the exact slope τ = 187/91 ending at s = 1000, the data slope 1.9629 and the large-s points floating above the line; band C: the largest clusters of L = 32 · 64 · 128 · 256 — 448 · 1,082 · 5,833 · 25,007 cells — in the same 240 px. In the living plate a 128 × 128 board boots at p = 0.5927 (SPAN YES, 5,460 cells, 0.3333); the p slider 0.40–0.80 draws a new board at once, RUN 64 accumulates the spanning frequency R̂(p), clicking the board resamples, crossing p_c flashes for 0.7 s, and SOUND (off by default) gives 220.0 + 329.63 Hz when it spans, 110.0 Hz when it does not, and a mirror glissando across the threshold. Mean luminance 0.1640 sRGB — no letters, no numbers.</p>
-          <p class="feature__desc lang-ko" lang="ko">백 번째 작업은 시리즈 XIX 「망 · Web」을 닫는다 — 어두운 판 위에 임계 사각 site percolation(L = 512, p_c = 0.59274605079210, 씨앗 1002 — Jacobsen의 전사행렬 값) 한 장의 위아래 꿰뚫는 덩어리 60,186칸이 상아 #F3ECDD로 서 있다. 열린 칸 155,514 · 닫힌 칸 106,630 · 꿰뚫지 못한 열린 칸 95,328개는 청동 alpha 0.16으로 가라앉는다. 판의 22.96 %(열린 칸의 38.70 %)가 상아 — 칸 2.5 px, 끝없이 구멍 난 둘레는 밝은 청동 0.5 px, 상자 세기 기울기 1.8164(정확 91/48)다. 왼쪽 인셋은 L = 16…512 여섯 곡선 (각 21점)이 p_c(x 489.97)와 R = 1/2(y 1875.0)의 상아 고리 하나에서 만나는 그림 — Cardy의 정사각형 값 1/2과 Jacobsen의 문턱이 만나는 자리다. 오른쪽 인셋은 p_c에서의 덩어리 수 분포 n_s 13점과 정확 기울기 τ = 187/91의 직선(s = 1000까지) — 데이터 기울기 1.9629로 큰 s의 점들이 직선 위로 뜬다. 아래 띠는 L = 32·64·128·256의 가장 큰 덩어리 448·1,082·5,833·25,007칸을 같은 240 px에 놓은 자기닮음이다. 살아 있는 판은 128 × 128 판이 p = 0.5927에서 열리고(SPAN YES · 5,460칸 · 0.3333), p 슬라이더 0.40–0.80을 움직이면 판을 곧바로 다시 뽑으며, RUN 64는 꿰뚫음 빈도 R̂(p)를 쌓고, 판을 누르면 RESAMPLE, 문턱을 지나면 0.7초 번쩍이며, SOUND(기본 꺼짐)는 꿰뚫으면 220.0 + 329.63 Hz · 못 꿰뚫으면 110.0 Hz · 문턱을 지날 때 거울 글리산도를 들려준다. 글자도 숫자도 없는 판 — 평균 휘도 0.1640 sRGB다.</p>
+          <p class="label feature__label"><span class="lang-en" lang="en">Work 101 · Series XX</span><span class="lang-ko" lang="ko">작품 101 · 시리즈 XX</span></p>
+          <h3 class="feature__title"><span class="t-en" lang="en">What Remains After Eight Smoothings</span><span class="t-ko" lang="ko">여덟 번 매끄럽게 하면 남는 것</span></h3>
+          <p class="feature__desc lang-en" lang="en">The hundred-and-first work opens a new series, Series XX · Invariant: on a dark plate stand the eight Kauffman states of the trefoil 3₁ = σ₁³ in a 4 × 2 grid of 360 px panels. Smooth every crossing two ways and the loop count swings 2 · 1 · 1 · 2 · 1 · 2 · 2 · 3, with sizes 7·7 / 14 / 14 / 10·4 / 14 / 8·6 / 10·4 / 6·4·4 — loop length is brightness (14 ivory #F3ECDD, 4 bronze #A57C50). Weight them (A³d + 3A + 3A⁻¹d + A⁻³d², d = −A² − A⁻²) and every swing cancels to ⟨D⟩ = −A⁵ − A⁻³ + A⁻⁷; with writhe 3 that is ×(−A⁻⁹) → V(t) = t + t³ − t⁴. Inset A: three bracket bars (+A⁻⁷ · −A⁻³ · −A⁵) tied by three dotted stems to three Jones bars (t¹ · t³ · −t⁴). Inset B: V(3₁) = t + t³ − t⁴ in ivory against V(3₁*) = t⁻¹ + t⁻³ − t⁻⁴ in bronze — an exact mirror about x = 900; the Jones polynomial sees the mirror. Band C: 4₁’s five bars symmetric about x = 515, 5₂’s six bars not. In the living plate click the three crossings to flip their smoothings, ALL 8 sweeps the eight states to ⟨D⟩ and V, MIRROR folds and reflects the bars, ALEXANDER leaves them unmoved, and SOUND (off by default) gives 330 Hz × 2^(loops/12) per crossing. Mean luminance 0.0514 sRGB — no letters, no numbers.</p>
+          <p class="feature__desc lang-ko" lang="ko">백한 번째 작업은 새 연작 시리즈 XX 「불변량 · Invariant」을 연다 — 어두운 판 위 4 × 2 패널(각 360 px)에 세잎매듭 3₁ = σ₁³의 카우프만 상태 여덟 개가 서 있다. 교차 셋을 각각 두 가지로 매끄럽게 펴면 고리 수가 2·1·1·2·1·2·2·3으로 흔들리고, 고리 길이는 7·7 / 14 / 14 / 10·4 / 14 / 8·6 / 10·4 / 6·4·4 — 길이가 곧 밝기다(14는 상아 #F3ECDD, 4는 청동 #A57C50). 여덟 상태에 무게를 달아 더하면(A³d + 3A + 3A⁻¹d + A⁻³d², d = −A² − A⁻²) 모든 흔들림이 지워져 ⟨D⟩ = −A⁵ − A⁻³ + A⁻⁷, 래이트 3이 만드는 −9 칸 이동을 지나 V(t) = t + t³ − t⁴이 남는다. 왼쪽 인셋은 브래킷 세 항(+A⁻⁷ · −A⁻³ · −A⁵)이 세 줄기 점선 화살로 존스 세 항(t¹ · t³ · −t⁴)이 되는 그림, 가운데 인셋은 V(3₁) = t + t³ − t⁴(상아)과 거울 V(3₁*) = t⁻¹ + t⁻³ − t⁻⁴(청동)이 x = 900을 축으로 정확히 마주 선 그림 — 존스 다항식은 거울을 본다. 아래 띠는 4₁의 다섯 막대가 x = 515를 축으로 대칭이고 5₂의 여섯 막대는 비대칭이다. 살아 있는 판에서 교차 셋을 눌러 매끄러움을 뒤집고, ALL 8로 여덟 상태를 쓸어 ⟨D⟩와 V를 완성하며, MIRROR를 누르면 막대가 접혔다가 반사되고 ALEXANDER로 바꾸면 꼼짝도 하지 않는다. SOUND(기본 꺼짐)는 교차마다 330 Hz × 2^(loops/12) 한 음을 낸다. 글자도 숫자도 없는 판 — 평균 휘도 0.0514 sRGB다.</p>
           <p class="feature__links">
-            <a class="btn" href="./works/100.html"><span class="lang-en" lang="en">View the work</span><span class="lang-ko" lang="ko">작품 보기</span> <span aria-hidden="true">→</span></a>
-            <a class="btn btn--rust" href="./live_100_what_touches_reaches_the_end.html" target="_blank" rel="noopener"><span class="lang-en" lang="en">Open the living canvas</span><span class="lang-ko" lang="ko">살아 있는 캔버스 열기</span> <span aria-hidden="true">↗</span></a>
+            <a class="btn" href="./works/101.html"><span class="lang-en" lang="en">View the work</span><span class="lang-ko" lang="ko">작품 보기</span> <span aria-hidden="true">→</span></a>
+            <a class="btn btn--rust" href="./live_101_what_remains_after_eight_smoothings.html" target="_blank" rel="noopener"><span class="lang-en" lang="en">Open the living canvas</span><span class="lang-ko" lang="ko">살아 있는 캔버스 열기</span> <span aria-hidden="true">↗</span></a>
           </p>
         </div>
       </article>
 
       <div class="hl-grid">
+        <a class="hl" href="./works/100.html" data-kind="interactive">
+          <figure class="hl__fig">
+            <img src="./assets/work_100_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="What Touches Reaches the End, 2026">
+          </figure>
+          <p class="hl__meta"><span class="hl__num">100</span><span class="hl__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></p>
+          <h3 class="hl__title"><span class="t-en" lang="en">What Touches Reaches the End</span><span class="t-ko" lang="ko">맞닿은 것은 끝까지 이어진다</span></h3>
+          <p class="hl__line lang-en" lang="en">The hundredth work closes Series XIX · Web: on a dark plate stands one critical spanning cluster — a 512 × 512 square-lattice site-percolation draw at p_c = 0.59274605079210 (seed 1002, Jacobsen’s transfer-matrix value). 155,514 open cells, 106,630 closed; the cluster that spans top to bottom holds 60,186 cells — 22.96 % of the plate, 38.70 % of the open cells — in ivory #F3ECDD at 2.5 px a cell, while the 95,328 open cells that do not reach the end sink into bronze at alpha 0.16; its endlessly holed perimeter is traced in light bronze 0.5 px, box-counting slope 1.8164 (exact 91/48). Inset A: six R_L(p) curves (L = 16 … 512, 21 measured points each) meeting at p_c (x 489.97) and R = 1/2 (y 1875.0) inside one ivory ring — Cardy’s square value meeting Jacobsen’s threshold; inset B: the cluster-size distribution n_s at p_c, 13 points and the exact slope τ = 187/91 ending at s = 1000, the data slope 1.9629 and the large-s points floating above the line; band C: the largest clusters of L = 32 · 64 · 128 · 256 — 448 · 1,082 · 5,833 · 25,007 cells — in the same 240 px. In the living plate a 128 × 128 board boots at p = 0.5927 (SPAN YES, 5,460 cells, 0.3333); the p slider 0.40–0.80 draws a new board at once, RUN 64 accumulates the spanning frequency R̂(p), clicking the board resamples, crossing p_c flashes for 0.7 s, and SOUND (off by default) gives 220.0 + 329.63 Hz when it spans, 110.0 Hz when it does not, and a mirror glissando across the threshold. Mean luminance 0.1640 sRGB — no letters, no numbers.</p>
+          <p class="hl__line lang-ko" lang="ko">백 번째 작업은 시리즈 XIX 「망 · Web」을 닫는다 — 어두운 판 위에 임계 사각 site percolation(L = 512, p_c = 0.59274605079210, 씨앗 1002 — Jacobsen의 전사행렬 값) 한 장의 위아래 꿰뚫는 덩어리 60,186칸이 상아 #F3ECDD로 서 있다. 열린 칸 155,514 · 닫힌 칸 106,630 · 꿰뚫지 못한 열린 칸 95,328개는 청동 alpha 0.16으로 가라앉는다. 판의 22.96 %(열린 칸의 38.70 %)가 상아 — 칸 2.5 px, 끝없이 구멍 난 둘레는 밝은 청동 0.5 px, 상자 세기 기울기 1.8164(정확 91/48)다. 왼쪽 인셋은 L = 16…512 여섯 곡선 (각 21점)이 p_c(x 489.97)와 R = 1/2(y 1875.0)의 상아 고리 하나에서 만나는 그림 — Cardy의 정사각형 값 1/2과 Jacobsen의 문턱이 만나는 자리다. 오른쪽 인셋은 p_c에서의 덩어리 수 분포 n_s 13점과 정확 기울기 τ = 187/91의 직선(s = 1000까지) — 데이터 기울기 1.9629로 큰 s의 점들이 직선 위로 뜬다. 아래 띠는 L = 32·64·128·256의 가장 큰 덩어리 448·1,082·5,833·25,007칸을 같은 240 px에 놓은 자기닮음이다. 살아 있는 판은 128 × 128 판이 p = 0.5927에서 열리고(SPAN YES · 5,460칸 · 0.3333), p 슬라이더 0.40–0.80을 움직이면 판을 곧바로 다시 뽑으며, RUN 64는 꿰뚫음 빈도 R̂(p)를 쌓고, 판을 누르면 RESAMPLE, 문턱을 지나면 0.7초 번쩍이며, SOUND(기본 꺼짐)는 꿰뚫으면 220.0 + 329.63 Hz · 못 꿰뚫으면 110.0 Hz · 문턱을 지날 때 거울 글리산도를 들려준다. 글자도 숫자도 없는 판 — 평균 휘도 0.1640 sRGB다.</p>
+        </a>
         <a class="hl" href="./works/99.html" data-kind="interactive">
           <figure class="hl__fig">
             <img src="./assets/work_99_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="What Is Piled Becomes a Tree When It Falls, 2026">
@@ -379,15 +388,6 @@
           <p class="hl__line lang-en" lang="en">The seventy-first work: a space in the dark where the very rate at which time flows differs from place to place. Its slowness is a map, n = 1 + 0.90·S — four slow-time wells heaped in the lower half and one broad slow river on the slant; in the great well at the lower centre time runs 1.907 times slower than outside. From below, 110 gold rays set out side by side and climb; light bends toward the slow (d(nt)/ds = ∇n), and past each well the rays curl inward, gather on a point and scatter again — the caustic wing. Across the bundle equal-phase wavefronts lie every 150 px of optical path, squeezed to 78.7 px where time is slow. From the right edge 36 pale-blue rays seep in, and where the two bundles overlap their phases weave pale-rose interference bands. In the living canvas, hold or drag on the bundle — a slow-time well rises under your fingertip and the rays bend toward your hand — tap to send a pulse of equal-phase wavefront that bends as it crosses the slow, and move the SLOWNESS slider from straight time to deep time.</p>
           <p class="hl__line lang-ko" lang="ko">일흔한 번째 작업 — 어둠 속에 시간이 흐르는 빠르기 자체가 자리마다 다른 공간이 있다. 그 슬로니스는 하나의 지도다. n = 1 + 0.90·S — 화면 아래쪽에 솟아오른 네 개의 느린 시간 우물과 비스듬히 흐르는 느린 시간의 강 하나. 가장 깊은 우물 속에서 시간은 바깥보다 1.907배 느리다. 아래에서 나란히 출발한 금빛 광선 110개가 위로 오르며, 빛은 느린 쪽으로 꺾이고(d(nt)/ds = ∇n), 우물 곁을 지날 때마다 광선은 안쪽으로 말려들어 한 점에 모였다가 다시 흩어지며 카우스틱 날개를 이룬다. 다발 위에는 광학 거리 150px마다 등위상 파면이 놓여 느린 곳에서 78.7px로 좁아지고, 오른쪽에서 스며든 푸른 광선 36개와 겹치는 자리에는 연분홍빛 간섭 띠가 놓인다. 살아 있는 캔버스에서는 빛의 다발을 누르거나 끌면 손끝에 느린 시간의 우물이 솟아 광선이 손끝으로 휘어 모이고, 가볍게 두드리면 등위상 파면의 펄스가 떠나 느린 곳에서 휘며 퍼지며, SLOWNESS 슬라이더로 곧은 시간에서 깊은 시간까지 옮길 수 있다.</p>
         </a>
-        <a class="hl" href="./works/70.html" data-kind="interactive">
-          <figure class="hl__fig">
-            <img src="./assets/work_70_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="The Bands of Light Turned by Curvature, 2026">
-          </figure>
-          <p class="hl__meta"><span class="hl__num">70</span><span class="hl__kind"><span class="lang-en" lang="en">Interactive</span><span class="lang-ko" lang="ko">인터랙티브</span></span></p>
-          <h3 class="hl__title"><span class="t-en" lang="en">The Bands of Light Turned by Curvature</span><span class="t-ko" lang="ko">곡률이 돌려놓은 빛의 띠</span></h3>
-          <p class="hl__line lang-en" lang="en">The seventieth work: a single sphere in the dark, of one constant curvature K = 1/R². Across it light runs along geodesics, the great circles: 84 gold meridians through the upper and lower poles, and 56 pale blue geodesics through poles near the right edge and beyond the left, the two axes standing 75.77° apart. So the crossing angle of the two families is never the same twice — 76° at the centre, 90° in one place, nearly 0° in another, where the bands drift into a broad moiré. And the blue band is already turned at every point by half the solid angle enclosed between the gold pole and that point — a geometric phase — so the lattice twists around the poles into a spiral. A small pearl sits wherever two bands cross, and light gathers at the poles. In the living canvas, hold or drag on the bands — a new pole rises under your fingertip and 16 pearl geodesics unfold around your hand — tap to send a wave of light across the sphere to meet again on the far side, and move the HOLONOMY slider from aligned to a full turn.</p>
-          <p class="hl__line lang-ko" lang="ko">일흔 번째 작업 — 어둠 속에 하나의 구가 있다. 반지름 1000px, 어디에나 같은 양의 곡률 K = 1/R²이 놓인 세계다. 그 위에서 빛은 대원(大圓)을 따라 흐른다. 금빛 자오선 84개가 위아래 두 극을 지나 화면을 가로지르고, 쪽빛 측지선 56개가 오른쪽과 화면 밖 왼쪽의 극을 지나며, 두 축은 75.77°로 어긋나 있다. 그래서 두 벌이 만나는 각은 화면 어디서도 같지 않다 — 가운데 76°, 어느 자리에서는 90°, 왼쪽 아래에서는 거의 0°까지 좁혀져 커다란 무늬로 어긋난다. 그리고 쪽빛 띠는 이 자리에서, 금빛 극과 이 점까지 둘러싼 입체각의 반만큼 — 기하 위상 — 이미 돌아가 있어, 격자가 극 둘레를 감으며 나선처럼 휜다. 띠가 서로를 지나는 자리마다 작은 진주가 맺히고, 극에서는 빛이 모여든다. 살아 있는 캔버스에서는 띠를 누르거나 끌면 손끝에 새 극이 솟아 진주빛 측지선 16개가 펼쳐지고, 두드리면 빛의 물결이 떠나 반대편 한 점에서 다시 모이며, HOLONOMY 슬라이더로 정렬에서 한 바퀴까지 옮길 수 있다.</p>
-        </a>
       </div>
     </div>
   </section>
@@ -397,8 +397,8 @@
     <div class="container">
       <header class="sec-head">
         <p class="label sec-head__label"><span class="lang-en" lang="en">Series</span><span class="lang-ko" lang="ko">연작</span></p>
-        <h2 class="sec-title" id="chapters-title"><span class="lang-en" lang="en">The Exhibition in Nineteen Series</span><span class="lang-ko" lang="ko">열아홉 연작</span></h2>
-        <p class="sec-note"><span class="lang-en" lang="en">The hundred works, grouped in nineteen series.</span><span class="lang-ko" lang="ko">백 점을 열아홉 연작으로 묶었다.</span></p>
+        <h2 class="sec-title" id="chapters-title"><span class="lang-en" lang="en">The Exhibition in Twenty Series</span><span class="lang-ko" lang="ko">스무 연작</span></h2>
+        <p class="sec-note"><span class="lang-en" lang="en">The hundred and one works, grouped in twenty series.</span><span class="lang-ko" lang="ko">백한 점을 스무 연작으로 묶었다.</span></p>
       </header>
 
       <div class="chapters">
@@ -635,6 +635,19 @@
             <h3 class="chapter__title"><span class="t-en" lang="en">Web</span><span class="t-ko" lang="ko">망</span></h3>
             <p class="chapter__line lang-en" lang="en">Series XIX follows the web that finds its way without a centre. It opens on The Web Finds Its Way Without a Center (98): on a dark plate a 13-node city-like Delaunay mesh stands in thin bronze, 27 edges, and over it 15 thick ivory edges — the ones that survive at μ = 1.5 under the Tero transport equation (all 78 pairs, 4,000 steps): TL 34.016 = 1.291 × the minimum spanning tree (26.341), 0 bridges, FT 0.000, MD 5.887 = 0.806 × MST — with three small panels at μ 2.0, 1.0 and 0.5, the exact Pareto frontier of the 3 × 3 grid’s 4,096 subgraphs, and five bars of edges removed before the web breaks. Then What Is Piled Becomes a Tree When It Falls (99): the contour of the identity element e(128) of the Abelian sandpile group, e = (6 − (6)°)°, two lines and no randomness — 37,656 grains, density 2.2983, an all-2 square of 53 cells like an empty room, box-counting boundary dimension 1.752; inset A, the mean height ⟨z⟩(t) of an empty 31 × 31 pile, 12 points all below the 17/8 = 2.125 line; inset B, the L = 63 avalanche distribution in 14 log bins, its density slope 1.084 and cumulative slope 1.213 leaving the same point and ending 17.5 px apart; band C, e(8) · e(16) · e(32) · e(64) in the same 240 px. In the living plates: in 98 push μ and the mesh re-adapts from D = 1; in 99 ⊕ e adds 9,320 grains and returns the board bit for bit identical (Δ 0 cells). SOUND is off by default in all three. It closes on What Touches Reaches the End (100): one critical spanning cluster of a 512 × 512 square-lattice site-percolation draw at p_c = 0.59274605079210, seed 1002 — 155,514 open cells, 106,630 closed, and the top-to-bottom spanning cluster of 60,186 cells in ivory (22.96 % of the plate, 38.70 % of the open cells) while 95,328 non-spanning open cells sink into bronze; 2.5 px cells, light-bronze perimeter 0.5 px, box-counting slope 1.8164 (exact 91/48). Inset A: six R_L(p) curves (L = 16 … 512) meeting at p_c (x 489.97) and R = 1/2 (y 1875.0) inside one ivory ring; inset B: 13 n_s points at p_c with the exact τ = 187/91 line to s = 1000, the data slope 1.9629, the large-s points above the line; band C: the largest clusters of L = 32 · 64 · 128 · 256 — 448 · 1,082 · 5,833 · 25,007 cells — in the same 240 px. In its living plate push p across p_c and a board of 16,384 cells flips from a scattered sea to one continent — RUN 64 accumulates R̂(p) beside the reference curve R_128(p), crossing the threshold flashes for 0.7 s, and SOUND sits off by default.</p>
             <p class="chapter__line lang-ko" lang="ko">시리즈 XIX 「망 · Web」은 중앙 없이 길을 찾는 망을 따른다. 첫 점 〈중앙 없이 길을 찾는 망〉(98): 어두운 판 한가운데 13개 노드의 도시형 들로네 삼각망이 얇은 청동 27간선으로 서고, 그 위에 테로 수송 방정식 μ=1.5의 생존 15간선이 굵은 상아로 얹힌다(모든 쌍 78쌍, 4,000걸음) — TL 34.016 = 최소 신장 나무(26.341)의 1.291배, 다리 0, FT 0.000, MD 5.887 = MST의 0.806배. 아래 세 패널이 μ 2.0 · 1.0 · 0.5를, 인셋 A가 3×3 격자 4,096개 부분그래프의 정확한 파레토 전선을, 인셋 B가 무작위 간선 제거에 망이 끊길 때까지 견딘 수의 다섯 막대를 싣는다. 둘째 점 〈쌓인 것은 무너질 때 나무가 된다〉(99): 아벨 모래더미군 항등원 e(128)의 등고선, e = (6 − (6)°)° — 두 줄, 난수 없음. 알 37,656 · 밀도 2.2983 · 가운데 한 변 53칸의 전부-2 사각형(빈 방) · 경계 상자 세기 차원 1.752. 왼쪽 인셋은 빈 31 × 31 판의 평균 높이 ⟨z⟩(t) 12점(모두 17/8 = 2.125 아래), 오른쪽 인셋은 L=63 눈사태 분포 14점과 같은 점에서 갈라져 17.5 px 벌어지는 두 기울기(밀도 1.084 · 누적 1.213), 아래 띠는 e(8)·e(16)·e(32)·e(64)를 같은 240 px로 놓은 자기닮음이다. 살아 있는 판에서 98은 μ를 밀면 망이 D = 1에서 다시 적응하고, 99는 ⊕ e로 알 9,320개를 더한 뒤 비트 단위로 같은 배치로 돌아온다(Δ 0칸). 소리는 셋 다 기본 꺼짐이다. 마지막 점 〈맞닿은 것은 끝까지 이어진다〉(100): 어두운 판 위에 임계 사각 site percolation(L = 512, p_c = 0.59274605079210, 씨앗 1002) 한 장의 위아래 꿰뚫는 덩어리 60,186칸이 상아로 서고 (판의 22.96 % · 열린 칸의 38.70 %), 열린 칸 155,514 · 닫힌 칸 106,630 · 꿰뚫지 못한 열린 칸 95,328개는 청동으로 가라앉는다 — 칸 2.5 px, 밝은 청동 둘레 0.5 px, 상자 세기 기울기 1.8164(정확 91/48). 왼쪽 인셋은 L = 16…512 여섯 곡선이 p_c(x 489.97)·R = 1/2(y 1875.0)의 상아 고리 하나에서 만나는 그림, 오른쪽 인셋은 n_s 13점과 τ = 187/91 직선(s = 1000까지) — 데이터 기울기 1.9629로 큰 s의 점들이 직선 위로 뜬다. 아래 띠는 L = 32·64·128·256 가장 큰 덩어리 448·1,082·5,833·25,007칸을 같은 240 px로 놓은 자기닮음이다. 살아 있는 판에서 p를 p_c 너머로 밀면 16,384칸의 판이 조각바다와 하나의 대륙 사이를 뒤집고, RUN 64는 참조 곡선 R_128(p) 옆에 R̂(p)를 쌓으며, 문턱을 지나면 0.7초 번쩍인다. 소리는 기본 꺼짐이다.</p>
+            <p class="chapter__more"><span class="lang-en" lang="en">View the series</span><span class="lang-ko" lang="ko">연작 보기</span> <span aria-hidden="true">→</span></p>
+          </a>
+        </article>
+
+        <article class="chapter">
+          <a class="chapter__link" href="./works.html#series-20">
+            <figure class="chapter__fig">
+              <img src="./assets/work_101_md.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="What Remains After Eight Smoothings, 2026">
+            </figure>
+            <p class="chapter__meta"><span class="chapter__num">XX</span><span class="chapter__range">101 — 101</span><span class="chapter__count"><span class="lang-en" lang="en">1 work</span><span class="lang-ko" lang="ko">1점</span></span></p>
+            <h3 class="chapter__title"><span class="t-en" lang="en">Invariant</span><span class="t-ko" lang="ko">불변량</span></h3>
+            <p class="chapter__line lang-en" lang="en">Series XX · Invariant opens on What Remains After Eight Smoothings (101): the eight Kauffman states of the trefoil 3₁ = σ₁³ in a 4 × 2 grid of 360 px panels — loop counts 2 · 1 · 1 · 2 · 1 · 2 · 2 · 3, sizes 7·7 / 14 / 14 / 10·4 / 14 / 8·6 / 10·4 / 6·4·4, loop length as brightness (14 ivory, 4 bronze). Weighted (A³d + 3A + 3A⁻¹d + A⁻³d², d = −A² − A⁻²) every swing cancels to ⟨D⟩ = −A⁵ − A⁻³ + A⁻⁷; with writhe 3 that is ×(−A⁻⁹) → V = t + t³ − t⁴. Inset A: three bracket bars carried by three dotted stems to three Jones bars; inset B: V(3₁) in ivory against V(3₁*) = t⁻¹ + t⁻³ − t⁻⁴ in bronze, an exact mirror about x = 900; band C: 4₁’s five bars symmetric, 5₂’s six bars not. In the living plate click the three crossings to collect all eight states, ALL 8 sweeps them to ⟨D⟩ and V, MIRROR folds and reflects the bars, ALEXANDER leaves them unmoved. SOUND is off by default. No letters, no numbers.</p>
+            <p class="chapter__line lang-ko" lang="ko">시리즈 XX 「불변량 · Invariant」은 늘여도 지워지지 않고 남는 것을 따른다. 첫 점 〈여덟 번 매끄럽게 하면 남는 것〉(101): 어두운 판 위 4×2 패널(각 360 px)에 세잎매듭 3₁ = σ₁³의 카우프만 상태 여덟 개가 서고, 고리 수는 2·1·1·2·1·2·2·3으로 흔들린다 — 길이 7·7 / 14 / 14 / 10·4 / 14 / 8·6 / 10·4 / 6·4·4, 길이가 곧 밝기다(14는 상아, 4는 청동). 무게를 달아 더하면(A³d + 3A + 3A⁻¹d + A⁻³d², d = −A² − A⁻²) 모든 흔들림이 지워져 ⟨D⟩ = −A⁵ − A⁻³ + A⁻⁷, 래이트 3이 만드는 −9 칸 이동을 지나 V = t + t³ − t⁴이 남는다. 왼쪽 인셋은 브래킷 세 항이 세 줄기 점선 화살로 존스 세 항이 되는 그림, 가운데 인셋은 V(3₁)과 거울 V(3₁*) = t⁻¹ + t⁻³ − t⁻⁴이 x = 900을 축으로 정확히 마주 선 그림, 아래 띠는 4₁의 대칭 막대 다섯과 5₂의 비대칭 막대 여섯이다. 살아 있는 판에서 교차 셋을 눌러 여덟 상태를 모으고 ALL 8로 ⟨D⟩와 V를 완성하며, MIRROR를 누르면 막대가 접혔다가 반사되고 ALEXANDER로 바꾸면 꼼짝도 하지 않는다. 소리는 기본 꺼짐이다. 글자도 숫자도 없다.</p>
             <p class="chapter__more"><span class="lang-en" lang="en">View the series</span><span class="lang-ko" lang="ko">연작 보기</span> <span aria-hidden="true">→</span></p>
           </a>
         </article>
