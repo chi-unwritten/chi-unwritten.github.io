@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>작은 자로 잴수록 길어진다 — Finer the Ruler, Longer the Coast · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .82) 0%, rgba(10, 9, 8, .46) 5%, rgba(10, 9, 8, 0) 11%,
+      rgba(10, 9, 8, 0) 90%, rgba(10, 9, 8, .40) 94%, rgba(10, 9, 8, .78) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 9.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 9.4%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 0.7%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #stats {
+    position: absolute; left: 3.0%; right: 3.0%; top: 46.9%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 78.0%; bottom: 2.5%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .stats { justify-content: space-between; gap: 4px; }
+  .stat { min-width: 0; }
+  .stat .k.gr, .lbl.gr { text-transform: none; letter-spacing: .08em; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b[aria-pressed="true"].soft { background: rgba(243, 236, 221, .10); box-shadow: inset 0 0 0 1px rgba(243, 236, 221, .34); }
+  .togs { justify-content: space-between; gap: 1px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 6px 2px; font-size: 8.2px; letter-spacing: .05em; }
+  .jpre { justify-content: space-between; gap: 1px; }
+  .jpre .b { flex: 1 1 0; text-align: center; padding: 5px 1px; font-size: 8.0px; letter-spacing: .03em; }
+  .jpre .b[aria-pressed="true"] { background: rgba(243, 236, 221, .12); box-shadow: inset 0 0 0 1px rgba(243, 236, 221, .42); }
+  .trans { justify-content: space-between; gap: 1px; }
+  .trans .b { flex: 1 1 0; text-align: center; }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 6.8px; top: 10.0%; }
+    #note { font-size: 6.8px; top: 10.0%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; bottom: 0.5%; }
+    #stats { top: 46.9%; gap: 0.5px; }
+    .stat .k { font-size: 3.5px; letter-spacing: .08em; line-height: 1.05; }
+    .stat .v { font-size: 5.4px; margin-top: 0; line-height: 1.1; }
+    #bottom { top: 78.2%; bottom: 2.0%; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; }
+    .val { font-size: 7.2px; min-width: 22px; }
+    .b { font-size: 6.4px; letter-spacing: .04em; padding: 4.5px 2.5px; }
+    .togs .b { font-size: 5.6px; padding: 4.5px 1px; letter-spacing: .01em; }
+    .jpre .b { font-size: 5.6px; padding: 4px 1px; letter-spacing: 0; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">92 · SERIES XV · APERIODIC</div>
+    <div class="nm">작은 자로 잴수록 길어진다<span>Finer the Ruler, Longer the Coast</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">ZOOM 을 올리면 c₀ 가 열 배씩 좁혀진다 · 판을 끌어 중심을 옮긴다 · JULIA 를 켜고 판을 누르면 그 c 의 줄리아 집합</div>
+  <div id="stats">
+    <div class="row stats">
+      <div class="stat"><div class="k">ZOOM</div><div class="v" id="v-zoom">×1</div></div>
+      <div class="stat"><div class="k gr">WINDOW</div><div class="v" id="v-win">2.70</div></div>
+      <div class="stat"><div class="k gr">M INSIDE</div><div class="v" id="v-inside">0.20598</div></div>
+      <div class="stat"><div class="k">MAXITER</div><div class="v" id="v-iter">600</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k">LEVEL</div><div class="v" id="v-level">10</div></div>
+      <div class="stat"><div class="k">BOXES</div><div class="v" id="v-boxes">—</div></div>
+      <div class="stat"><div class="k gr">D</div><div class="v" id="v-slope">—</div></div>
+      <div class="stat"><div class="k gr">AREA</div><div class="v" id="v-area">1.51281</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k gr">max|z| 1500</div><div class="v" id="v-maxz">1.025642</div></div>
+      <div class="stat"><div class="k gr">|z|→0 · step</div><div class="v" id="v-minz">7.27e−8 · 998</div></div>
+      <div class="stat"><div class="k gr">|c₀+1|</div><div class="v" id="v-c0p1">0.288265</div></div>
+      <div class="stat"><div class="k gr">H-DIM ∂M</div><div class="v" id="v-hdim">2</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k gr">3π/8</div><div class="v" id="v-c3pi8">1.178097</div></div>
+      <div class="stat"><div class="k gr">π/16</div><div class="v" id="v-pi16">0.196350</div></div>
+      <div class="stat"><div class="k gr">7π/16</div><div class="v" id="v-7pi16">1.374447</div></div>
+      <div class="stat"><div class="k gr">JULIA McM</div><div class="v" id="v-julia">—</div></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div class="row sl">
+      <span class="lbl">ZOOM</span>
+      <input id="sl-zoom" type="range" min="0" max="4" step="1" value="0" aria-label="zoom">
+      <span class="val" id="v-zoom2">×1</span>
+    </div>
+    <div class="row sl">
+      <span class="lbl">MAXITER</span>
+      <input id="sl-iter" type="range" min="100" max="2000" step="100" value="600" aria-label="maxiter">
+      <span class="val" id="v-iter2">600</span>
+    </div>
+    <div class="row sl">
+      <span class="lbl">LEVEL</span>
+      <input id="sl-level" type="range" min="2" max="10" step="1" value="10" aria-label="box level">
+      <span class="val" id="v-level2">10</span>
+    </div>
+    <div class="row togs">
+      <button class="b" id="b-center">CENTER c₀</button>
+      <button class="b" id="t-box" aria-pressed="false">BOX</button>
+      <button class="b" id="t-julia" aria-pressed="false">JULIA</button>
+      <button class="b" id="t-ladder" aria-pressed="true">LADDER</button>
+      <button class="b" id="t-spectrum" aria-pressed="true">SPECTRUM</button>
+    </div>
+    <div class="row jpre">
+      <button class="b" id="j-0">c=0</button>
+      <button class="b" id="j-m1">c=−1</button>
+      <button class="b" id="j-i">c=i</button>
+      <button class="b" id="j-rabbit">RABBIT</button>
+      <button class="b" id="j-q">c=1/4</button>
+    </div>
+    <div class="row trans">
+      <button class="b" id="btn-step">STEP</button>
+      <button class="b" id="btn-play" aria-pressed="false">PLAY</button>
+      <button class="b" id="btn-reset">RESET</button>
+    </div>
+  </div>
+  <div id="motto">FINER THE RULER, LONGER THE COAST</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var LW = 900, LH = 1200;
+  var C0R = -0.743643887037158704752191506114774, C0I = 0.131825904205311970493132056385139;
+  var C0R_S = "743643887037158704752191506114774", C0I_S = "131825904205311970493132056385139";
+  var WIN_W0 = 2.70, DEF_CX = -0.70, DEF_CY = 0.0;
+  var ZOOMS = [1, 10, 100, 1000, 10000];
+  var BOX_MITER = 400;                       // STUDY_15 §6.5 条件: 2048 격자 · maxiter 400
+  var PAN_W = 900, PAN_H = 560;
+  var SQX0 = 170, SQS = 560;                 // square window frame in the panel (x 170..730, y 0..560)
+  var LAD = { x0: 24, y0: 664, w: 420, h: 268, ox: 84, oy: 912, pu: 60.0, pv: 25.0 };
+  var SPC = { x0: 456, y0: 664, w: 420, h: 268, ox: 522, oy: 912, pu: 96.0, pv: 24.5 };
+  var JUL = { x: 616, y: 292, s: 264, N: 256, R: 1.6, maxiter: 240 };
+  var PI = Math.PI;
+  var SQRT3 = Math.sqrt(3.0);
+
+  // ---------------------------------------------------------------- study numbers
+  var AREA_TBL = { "100": 1.54663, "200": 1.52618, "300": 1.51963, "400": 1.51615, "500": 1.51425,
+    "600": 1.51281, "700": 1.51193, "800": 1.51124, "900": 1.51076, "1000": 1.51032, "1100": 1.50995,
+    "1200": 1.50968, "1300": 1.50943, "1400": 1.50922, "1500": 1.50906, "1600": 1.50890, "1700": 1.50874,
+    "1800": 1.50861, "1900": 1.50851, "2000": 1.50838 };
+  var JPRE = [
+    { name: "c=0", re: 0, im: 0, mcm: 1.0000 },
+    { name: "c=−1", re: -1, im: 0, mcm: 1.26835 },
+    { name: "c=i", re: 0, im: 1, mcm: 0 },
+    { name: "RABBIT", re: -0.122561166876654, im: 0.744861766619744, mcm: 1.3934 },
+    { name: "c=1/4", re: 0.25, im: 0, mcm: 1.0812 }
+  ];
+  var LAD_RAYS = [
+    { name: "cantor", col: "#6A686E", D: 0.6309297536, ks: 10, f: function (k) { return [k * Math.log10(3), k * Math.log10(2)]; } },
+    { name: "koch", col: "#F3ECDD", D: 1.2618595071, ks: 10, f: function (k) { return [k * Math.log10(3), Math.log10(3) + k * Math.log10(4)]; } },
+    { name: "sierpinski", col: "#C69D6B", D: 1.5849625007, ks: 16, f: function (k) { return [k * Math.log10(2), k * Math.log10(3)]; } },
+    { name: "carpet", col: "#A57C50", D: 1.8927892607, ks: 9, f: function (k) { return [k * Math.log10(3), k * Math.log10(8)]; } },
+    { name: "menger", col: "#6A4B2E", D: 2.7268330279, ks: 6, f: function (k) { return [k * Math.log10(3), k * Math.log10(20)]; } }
+  ];
+  var SPC_LINES = [
+    { name: "white", col: "#6A686E", beta: 0.0, w: 1.0 },
+    { name: "pink", col: "#F3ECDD", beta: 1.0, w: 1.15 },
+    { name: "brown", col: "#A57C50", beta: 2.0, w: 1.3 },
+    { name: "fbm", col: "#C69D6B", beta: 2.5, w: 1.4 }
+  ];
+
+  // ---------------------------------------------------------------- tone / colour tables
+  function acesf(x) {
+    var v = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+  function toneFwd(x) {
+    if (x <= 0) return 0;
+    var y = acesf(x * 1.05);
+    if (y <= 0) return 0;
+    y = Math.pow(y, 1 / 2.2);
+    return y * (y * y * (3 - 2 * y)) * 0.42 + y * 0.58;
+  }
+  function hexRGB(h) {
+    return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255];
+  }
+  var IT_N = 4096, IT_X = new Float64Array(IT_N + 1), IT_Y = new Float64Array(IT_N + 1);
+  (function () {
+    for (var i = 0; i <= IT_N; i++) {
+      var x = i * 8.0 / IT_N;
+      IT_X[i] = x; IT_Y[i] = toneFwd(x);
+    }
+  })();
+  function invTone(c) {
+    if (c <= IT_Y[0]) return 0;
+    if (c >= IT_Y[IT_N]) return IT_X[IT_N];
+    var lo = 0, hi = IT_N;
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (IT_Y[mid] < c) lo = mid; else hi = mid; }
+    var t = (c - IT_Y[lo]) / Math.max(1e-12, IT_Y[hi] - IT_Y[lo]);
+    return IT_X[lo] + (IT_X[hi] - IT_X[lo]) * t;
+  }
+  function colLin(h) { var c = hexRGB(h); return [invTone(c[0]), invTone(c[1]), invTone(c[2])]; }
+  function sstep(t) { if (t <= 0) return 0; if (t >= 1) return 1; return t * t * (3 - 2 * t); }
+
+  var CL = { bg: colLin("#0A0908"), db: colLin("#35291F"), dz: colLin("#6A4B2E"), lb: colLin("#C69D6B"),
+             i0: colLin("#2A2018"), i1: colLin("#35291F") };
+  var OUT_LUT = new Uint8Array(1024 * 3), INSIDE_LUT = new Uint8Array(512 * 3);
+  (function () {
+    var i, t, a, b, al, r, g, bl, o;
+    for (i = 0; i < 1024; i++) {
+      t = i / 1023;
+      a = sstep(t / 0.5); b = sstep((t - 0.5) / 0.5);
+      r = (CL.db[0] * (1 - a) + CL.dz[0] * a) * (1 - b) + CL.lb[0] * b;
+      g = (CL.db[1] * (1 - a) + CL.dz[1] * a) * (1 - b) + CL.lb[1] * b;
+      bl = (CL.db[2] * (1 - a) + CL.dz[2] * a) * (1 - b) + CL.lb[2] * b;
+      al = Math.min(0.90, 0.90 * t);
+      o = i * 3;
+      OUT_LUT[o] = Math.round(255 * toneFwd(CL.bg[0] * (1 - al) + r * al));
+      OUT_LUT[o + 1] = Math.round(255 * toneFwd(CL.bg[1] * (1 - al) + g * al));
+      OUT_LUT[o + 2] = Math.round(255 * toneFwd(CL.bg[2] * (1 - al) + bl * al));
+    }
+    for (i = 0; i < 512; i++) {
+      t = sstep(i / 511);
+      o = i * 3;
+      INSIDE_LUT[o] = Math.round(255 * toneFwd(CL.i0[0] * (1 - t) + CL.i1[0] * t));
+      INSIDE_LUT[o + 1] = Math.round(255 * toneFwd(CL.i0[1] * (1 - t) + CL.i1[1] * t));
+      INSIDE_LUT[o + 2] = Math.round(255 * toneFwd(CL.i0[2] * (1 - t) + CL.i1[2] * t));
+    }
+  })();
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var statCv = document.createElement("canvas"), sctx = statCv.getContext("2d");
+  var panCv = document.createElement("canvas"); panCv.width = PAN_W; panCv.height = PAN_H;
+  var pctx = panCv.getContext("2d");
+  var panImg = pctx.createImageData(PAN_W, PAN_H), panData = panImg.data;
+  var boxCv = document.createElement("canvas"); boxCv.width = PAN_W; boxCv.height = PAN_H;
+  var bctx = boxCv.getContext("2d");
+  var julCv = document.createElement("canvas"); julCv.width = JUL.N; julCv.height = JUL.N;
+  var jctx = julCv.getContext("2d");
+  var julImg = jctx.createImageData(JUL.N, JUL.N);
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    statCv.width = cw; statCv.height = ch;
+    renderStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = sctx.createImageData(w, h), d = im.data;
+    var seed = 92123092;
+    function rnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    sctx.putImageData(im, 0, 0);
+  }
+
+  function renderStatic() {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    paintBg();
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawInset(sctx, "ladder");
+    drawInset(sctx, "spectrum");
+  }
+
+  // ---------------------------------------------------------------- insets (vector)
+  function drawInset(ctx, which) {
+    if (which === "ladder") {
+      var B = LAD;
+      ctx.strokeStyle = "rgba(198,157,107,0.22)"; ctx.lineWidth = 1;
+      ctx.strokeRect(B.x0 + 0.5, B.y0 + 0.5, B.w - 1, B.h - 1);
+      if (!S.ladder) { ctx.fillStyle = "rgba(198,157,221,0.50)"; ctx.font = "10px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText("OFF", B.x0 + B.w / 2, B.y0 + B.h / 2); ctx.textAlign = "left"; return; }
+      for (var q = 0; q < LAD_RAYS.length; q++) {
+        var ray = LAD_RAYS[q];
+        ctx.strokeStyle = ray.col; ctx.fillStyle = ray.col;
+        ctx.globalAlpha = 0.86; ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        for (var k = 1; k <= ray.ks; k++) {
+          var uv = ray.f(k);
+          var px = B.ox + B.pu * uv[0], py = B.oy - B.pv * uv[1];
+          if (k === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        for (k = 1; k <= ray.ks; k++) {
+          uv = ray.f(k);
+          px = B.ox + B.pu * uv[0]; py = B.oy - B.pv * uv[1];
+          ctx.beginPath(); ctx.arc(px, py, 1.9, 0, 2 * PI); ctx.fill();
+        }
+      }
+      ctx.fillStyle = "#F3ECDD";
+      ctx.beginPath(); ctx.arc(B.ox, B.oy, 1.6, 0, 2 * PI); ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (which === "spectrum") {
+      var Bs = SPC;
+      ctx.strokeStyle = "rgba(198,157,107,0.22)"; ctx.lineWidth = 1;
+      ctx.strokeRect(Bs.x0 + 0.5, Bs.y0 + 0.5, Bs.w - 1, Bs.h - 1);
+      if (!S.spectrum) { ctx.fillStyle = "rgba(198,157,221,0.50)"; ctx.font = "10px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText("OFF", Bs.x0 + Bs.w / 2, Bs.y0 + Bs.h / 2); ctx.textAlign = "left"; return; }
+      for (var i = 0; i < SPC_LINES.length; i++) {
+        var ln = SPC_LINES[i];
+        var x0 = Bs.ox + Bs.pu * 0, x1 = Bs.ox + Bs.pu * 3;
+        var y0 = Bs.oy, y1 = Bs.oy - Bs.pv * (ln.beta * 3);
+        ctx.strokeStyle = ln.col; ctx.fillStyle = ln.col;
+        ctx.globalAlpha = 0.92; ctx.lineWidth = ln.w;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.globalAlpha = 1;
+        for (var u = 1; u <= 4; u++) {
+          var px = Bs.ox + Bs.pu * (u - 1), py = Bs.oy - Bs.pv * (ln.beta * (u - 1));
+          ctx.beginPath(); ctx.arc(px, py, 1.7, 0, 2 * PI); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---------------------------------------------------------------- state
+  var S = {
+    zoomIdx: 0, zoom: 1, cx: DEF_CX, cy: DEF_CY, custom: false,
+    maxiter: 600,
+    box: false, boxLevel: 10, boxLevels: null, boxCounts: null, boxSlope: 0, boxN: 0, boxGen: -1,
+    julia: false, juliaIdx: 1, juliaName: JPRE[1].name, juliaRe: JPRE[1].re, juliaIm: JPRE[1].im, juliaMcM: JPRE[1].mcm,
+    juliaDhat: 0, juliaBounded: 0, juliaGen: -1,
+    ladder: true, spectrum: true,
+    playing: false, sound: false,
+    gen: 0, panGen: 0, fracGen: 0, insideFrac: null,
+    pick: null
+  };
+  var jobs = [];
+  var orbit = null;
+
+  // ---------------------------------------------------------------- high-precision c0 orbit (BigInt, 40 decimals)
+  function orbitHP() {
+    var SCALE = BigInt("1" + "0".repeat(40));
+    var cr = -BigInt(C0R_S + "0000000");
+    var ci = BigInt(C0I_S + "0000000");
+    var zr = 0n, zi = 0n;
+    var maxSq = 0n, minSq = null, minStep = 0, z997 = 0n;
+    for (var k = 1; k <= 1500; k++) {
+      var zr2 = (zr * zr - zi * zi) / SCALE + cr;
+      var zi2 = (2n * zr * zi) / SCALE + ci;
+      zr = zr2; zi = zi2;
+      var sq = zr * zr + zi * zi;
+      if (sq > maxSq) maxSq = sq;
+      if (k > 3 && (minSq === null || sq < minSq)) { minSq = sq; minStep = k; }
+      if (k === 997) z997 = sq;
+    }
+    function absOf(sq) { return Math.sqrt(Number(sq)) / 1e40; }
+    return {
+      maxAbsZ: absOf(maxSq), minAbsZ: absOf(minSq), minStep: minStep,
+      absZ997: absOf(z997), c0p1: Math.hypot(C0R + 1.0, C0I)
+    };
+  }
+
+  // ---------------------------------------------------------------- job queue
+  function frameBudget() { return 6.0; }
+
+  // ivory hairline on the rendered M: inside pixels touching the outside (solid cluster only)
+  var panIns = new Uint8Array(PAN_W * PAN_H);
+  function blendIvory(d, idx, wgt) {
+    var o = idx * 4;
+    d[o] = Math.round(d[o] * (1 - wgt) + 243 * wgt);
+    d[o + 1] = Math.round(d[o + 1] * (1 - wgt) + 236 * wgt);
+    d[o + 2] = Math.round(d[o + 2] * (1 - wgt) + 221 * wgt);
+  }
+  function applyHairline(d, ins, W, H, aSolid, aDust, aOuter) {
+    var j, i, idx;
+    for (j = 1; j < H - 1; j++) {
+      var row = j * W;
+      for (i = 1; i < W - 1; i++) {
+        idx = row + i;
+        if (!ins[idx]) continue;
+        var n8 = ins[idx - 1] + ins[idx + 1] + ins[idx - W] + ins[idx + W]
+               + ins[idx - W - 1] + ins[idx - W + 1] + ins[idx + W - 1] + ins[idx + W + 1];
+        if (n8 === 8) continue;
+        if (ins[idx - 1] && ins[idx + 1] && ins[idx - W] && ins[idx + W]) continue;
+        blendIvory(d, idx, (n8 >= 3) ? aSolid : aDust);
+      }
+    }
+    if (aOuter > 0) {
+      for (j = 1; j < H - 1; j++) {
+        var row2 = j * W;
+        for (i = 1; i < W - 1; i++) {
+          idx = row2 + i;
+          if (ins[idx]) continue;
+          var q, m8, ok = false;
+          var nbs = [idx - 1, idx + 1, idx - W, idx + W];
+          for (q = 0; q < 4; q++) {
+            if (!ins[nbs[q]]) continue;
+            m8 = ins[nbs[q] - 1] + ins[nbs[q] + 1] + ins[nbs[q] - W] + ins[nbs[q] + W]
+               + ins[nbs[q] - W - 1] + ins[nbs[q] - W + 1] + ins[nbs[q] + W - 1] + ins[nbs[q] + W + 1];
+            if (m8 >= 3) { ok = true; break; }
+          }
+          if (ok) blendIvory(d, idx, aOuter);
+        }
+      }
+    }
+  }
+
+  function panelJob(gen, cx, cy, w, maxiter) {
+    var W = PAN_W, H = PAN_H;
+    var scale = SQS / w, dx = 1 / scale, dy = 1 / scale;
+    var xmin = cx - (W / 2) / scale, ymax = cy + (H / 2) / scale;
+    var j = 0, flushFrom = 0;
+    var d = panData, ins = panIns;
+    function row(j) {
+      var py = ymax - (j + 0.5) * dy;
+      var off = j * W * 4;
+      var io = j * W;
+      for (var i = 0; i < W; i++) {
+        var px = xmin + (i + 0.5) * dx;
+        var x = 0, y = 0, x2 = 0, y2 = 0, it = 0;
+        while (it < maxiter) {
+          x2 = x * x; y2 = y * y;
+          if (x2 + y2 > 4) break;
+          y = 2 * x * y + py; x = x2 - y2 + px; it++;
+        }
+        var m2 = x * x + y * y;
+        var o = off + i * 4;
+        if (it >= maxiter && m2 <= 4.0) {
+          ins[io + i] = 1;
+          var r = Math.sqrt(px * px + py * py) * 0.5;
+          var k = r >= 1 ? 511 : (r * 511) | 0;
+          d[o] = INSIDE_LUT[k * 3]; d[o + 1] = INSIDE_LUT[k * 3 + 1]; d[o + 2] = INSIDE_LUT[k * 3 + 2];
+        } else {
+          ins[io + i] = 0;
+          var m = Math.sqrt(m2);
+          var nu = it + 1 - Math.log2(Math.log2(m));
+          var t = Math.sqrt(nu / maxiter);
+          if (t < 0) t = 0; else if (t > 1) t = 1;
+          var q = (t * 1023) | 0;
+          d[o] = OUT_LUT[q * 3]; d[o + 1] = OUT_LUT[q * 3 + 1]; d[o + 2] = OUT_LUT[q * 3 + 2];
+        }
+        d[o + 3] = 255;
+      }
+    }
+    return {
+      gen: gen,
+      step: function (budget) {
+        var t0 = performance.now();
+        while (j < H) {
+          row(j); j++;
+          if (performance.now() - t0 > budget) break;
+        }
+        if (j - flushFrom >= 16 || j >= H) {
+          pctx.putImageData(panImg, 0, 0, 0, flushFrom, W, j - flushFrom);
+          flushFrom = j;
+        }
+        if (j >= H) {
+          applyHairline(d, ins, W, H, 0.86, 0.42, 0.72);
+          pctx.putImageData(panImg, 0, 0);
+          S.panGen = gen; onPanelDone(gen); return true;
+        }
+        return false;
+      }
+    };
+  }
+
+  function fracJob(gen, cx, cy, w, maxiter) {
+    var N = 300, j = 0, cnt = 0;
+    var xmin = cx - w / 2, ymin = cy - w / 2, step = w / (N - 1);
+    return {
+      gen: gen,
+      step: function (budget) {
+        var t0 = performance.now();
+        while (j < N) {
+          var py = ymin + j * step;
+          for (var i = 0; i < N; i++) {
+            var px = xmin + i * step;
+            var x = 0, y = 0, it = 0, x2 = 0, y2 = 0;
+            while (it < maxiter) {
+              x2 = x * x; y2 = y * y;
+              if (x2 + y2 > 4) break;
+              y = 2 * x * y + py; x = x2 - y2 + px; it++;
+            }
+            if (it >= maxiter && (x * x + y * y) <= 4.0) cnt++;
+          }
+          j++;
+          if (performance.now() - t0 > budget) break;
+        }
+        if (j >= N) {
+          S.insideFrac = cnt / (N * N);
+          S.fracGen = gen;
+          if (gen === S.gen) updateReadouts();
+          return true;
+        }
+        return false;
+      }
+    };
+  }
+
+  // binary box grid: 2048 mask at the full window (STUDY_15 condition, maxiter 400) or 512 at zoom
+  function boxJob(gen, cx, cy, w, fullWindow) {
+    var N = fullWindow ? 2048 : 512;
+    var levels = [];
+    for (var l = 2; l <= (fullWindow ? 10 : 8); l++) levels.push(l);
+    var mask = new Uint8Array(N * N);
+    var j = 0;
+    var scale = N / w, dx = 1 / scale, dy = 1 / scale;
+    var xmin = cx - (N / 2) / scale, ymax = cy + (N / 2) / scale;
+    // linspace-inclusive sampling (matches STUDY_15 §6.5): step = w / (N − 1)
+    var ldx = w / (N - 1), ldy = w / (N - 1);
+    var lx0 = cx - w / 2, ly1 = cy + w / 2;
+    var phase = 0, li = 0;
+    var counts = [], lists = [];
+    var byLevel = {};
+    return {
+      gen: gen,
+      step: function (budget) {
+        var t0 = performance.now();
+        if (phase === 0) {
+          while (j < N) {
+            var py = ly1 - j * ldy;
+            var off = j * N;
+            for (var i = 0; i < N; i++) {
+              var px = lx0 + i * ldx;
+              var x = 0, y = 0, it = 0, x2 = 0, y2 = 0;
+              while (it < BOX_MITER) {
+                x2 = x * x; y2 = y * y;
+                if (x2 + y2 > 4) break;
+                y = 2 * x * y + py; x = x2 - y2 + px; it++;
+              }
+              if (it >= BOX_MITER && (x * x + y * y) <= 4.0) mask[off + i] = 1;
+            }
+            j++;
+            if (performance.now() - t0 > budget) break;
+          }
+          if (j >= N) { phase = 1; li = 0; }
+          return false;
+        }
+        // phase 1: count boundary boxes level by level
+        while (li < levels.length && performance.now() - t0 <= budget) {
+          var lv = levels[li];
+          var nb = 1 << lv, bs = N >> lv, total = bs * bs;
+          var list = [];
+          for (var by = 0; by < nb; by++) {
+            var rowBase = by * bs * N;
+            for (var bx = 0; bx < nb; bx++) {
+              var s = 0, x0 = rowBase + bx * bs;
+              for (var yy = 0; yy < bs; yy++) {
+                var rb = x0 + yy * N;
+                for (var xx = 0; xx < bs; xx++) s += mask[rb + xx];
+              }
+              if (s > 0 && s < total) list.push(by * nb + bx);
+            }
+          }
+          counts.push(list.length);
+          lists.push(list);
+          byLevel[lv] = { nb: nb, list: list };
+          li++;
+        }
+        if (li >= levels.length) {
+          // least-squares fit log N vs log(1/r) over all levels
+          var sx = 0, sy = 0, sxx = 0, sxy = 0, n = levels.length, i;
+          for (i = 0; i < n; i++) {
+            var xv = levels[i] * Math.LN2, yv = Math.log(counts[i]);
+            sx += xv; sy += yv; sxx += xv * xv; sxy += xv * yv;
+          }
+          var slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+          S.boxLevels = levels; S.boxCounts = counts; S.boxSlope = slope; S.boxN = N;
+          S.boxByLevel = byLevel; S.boxGen = gen;
+          rebuildBoxCanvas();
+          if (gen === S.gen) updateReadouts();
+          return true;
+        }
+        return false;
+      }
+    };
+  }
+
+  function rebuildBoxCanvas() {
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.clearRect(0, 0, PAN_W, PAN_H);
+    if (!S.box || !S.boxByLevel || !S.boxLevels) return;
+    var L = S.boxLevel;
+    if (L > S.boxLevels[S.boxLevels.length - 1]) L = S.boxLevels[S.boxLevels.length - 1];
+    if (L < 2) L = 2;
+    var info = S.boxByLevel[L];
+    if (!info) return;
+    var nb = info.nb, list = info.list;
+    var bw = SQS / nb;
+    bctx.strokeStyle = "rgba(198,157,107,0.85)";
+    bctx.fillStyle = bw >= 5 ? "rgba(198,157,107,0.42)" : (bw >= 2 ? "rgba(198,157,107,0.62)" : "rgba(222,184,130,0.82)");
+    bctx.lineWidth = Math.min(0.8, bw * 0.16);
+    for (var t = 0; t < list.length; t++) {
+      var id = list[t], bx = id % nb, by = (id / nb) | 0;
+      var x = SQX0 + bx * bw, y = by * bw;
+      if (bw >= 5) bctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bw - 1);
+      else bctx.fillRect(x, y, Math.max(bw, 0.6), Math.max(bw, 0.6));
+    }
+  }
+
+  // Julia set render at 256 × 256 (window [−1.6, 1.6]²)
+  function juliaJob(gen, cre, cim) {
+    var N = JUL.N, j = 0, cnt = 0;
+    var R = JUL.R, maxiter = JUL.maxiter;
+    var d = julImg.data;
+    var step = 2 * R / N;
+    var mask = new Uint8Array(N * N);
+    return {
+      gen: gen,
+      step: function (budget) {
+        var t0 = performance.now();
+        while (j < N) {
+          var py = R - (j + 0.5) * step;
+          var off = j * N * 4;
+          for (var i = 0; i < N; i++) {
+            var px = -R + (i + 0.5) * step;
+            var x = px, y = py, it = 0, x2 = 0, y2 = 0;
+            while (it < maxiter) {
+              x2 = x * x; y2 = y * y;
+              if (x2 + y2 > 4) break;
+              y = 2 * x * y + cim; x = x2 - y2 + cre; it++;
+            }
+            var o = off + i * 4;
+            var m2j = x * x + y * y;
+            if (it >= maxiter && m2j <= 4.0) {
+              mask[j * N + i] = 1; cnt++;
+              var r = Math.sqrt(px * px + py * py) / R;
+              var k = r >= 1 ? 511 : (r * 511) | 0;
+              d[o] = INSIDE_LUT[k * 3]; d[o + 1] = INSIDE_LUT[k * 3 + 1]; d[o + 2] = INSIDE_LUT[k * 3 + 2];
+            } else {
+              var m = Math.sqrt(m2j);
+              var nu = it + 1 - Math.log2(Math.log2(m));
+              var t = Math.sqrt(nu / maxiter);
+              if (t < 0) t = 0; else if (t > 1) t = 1;
+              var q = (t * 1023) | 0;
+              d[o] = OUT_LUT[q * 3]; d[o + 1] = OUT_LUT[q * 3 + 1]; d[o + 2] = OUT_LUT[q * 3 + 2];
+            }
+            d[o + 3] = 255;
+          }
+          j++;
+          if (performance.now() - t0 > budget) break;
+        }
+        if (j >= N) {
+          applyHairline(d, mask, N, N, 0.86, 0.42, 0.72);
+          jctx.putImageData(julImg, 0, 0);
+          // box-count dimension estimate (levels 2..6)
+          var counts = [];
+          for (var lv = 2; lv <= 6; lv++) {
+            var nb = 1 << lv, bs = N >> lv, total = bs * bs, c = 0;
+            for (var by = 0; by < nb; by++) for (var bx = 0; bx < nb; bx++) {
+              var s = 0;
+              for (var yy = 0; yy < bs; yy++) {
+                var rb = (by * bs + yy) * N + bx * bs;
+                for (var xx = 0; xx < bs; xx++) s += mask[rb + xx];
+              }
+              if (s > 0 && s < total) c++;
+            }
+            counts.push(c);
+          }
+          var slope = 0;
+          if (counts[0] > 0) {
+            var sx = 0, sy = 0, sxx = 0, sxy = 0, n = counts.length;
+            for (var q = 0; q < n; q++) { var xv = (q + 2) * Math.LN2, yv = Math.log(counts[q]); sx += xv; sy += yv; sxx += xv * xv; sxy += xv * yv; }
+            slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+          }
+          S.juliaDhat = slope; S.juliaBounded = cnt / (N * N); S.juliaGen = gen;
+          if (gen === S.gen) updateReadouts();
+          return true;
+        }
+        return false;
+      }
+    };
+  }
+
+  function cancelJobs(kind) {
+    var out = [];
+    for (var i = 0; i < jobs.length; i++) {
+      if (jobs[i].kind === kind) continue;
+      out.push(jobs[i]);
+    }
+    jobs = out;
+  }
+
+  function requestRender() {
+    S.gen++;
+    var gen = S.gen;
+    jobs = [];
+    var fullWindow = (S.zoomIdx === 0 && !S.custom);
+    jobs.push(Object.assign(panelJob(gen, S.cx, S.cy, WIN_W0 / S.zoom, S.maxiter), { kind: "panel" }));
+    jobs.push(Object.assign(fracJob(gen, S.cx, S.cy, WIN_W0 / S.zoom, S.maxiter), { kind: "frac" }));
+    if (S.box) jobs.push(Object.assign(boxJob(gen, S.cx, S.cy, WIN_W0 / S.zoom, fullWindow), { kind: "box" }));
+    if (S.julia) jobs.push(Object.assign(juliaJob(gen, S.juliaRe, S.juliaIm), { kind: "julia" }));
+    updateReadouts();
+  }
+
+  function requestJulia() {
+    cancelJobs("julia");
+    if (!S.julia) return;
+    S.juliaGen = -1;
+    jobs.push(Object.assign(juliaJob(S.gen, S.juliaRe, S.juliaIm), { kind: "julia" }));
+  }
+
+  function onPanelDone(gen) {
+    if (gen === S.gen) updateReadouts();
+  }
+
+  // ---------------------------------------------------------------- coordinate helpers
+  function w2p(re, im) {
+    var s = SQS / (WIN_W0 / S.zoom);
+    return [450 + (re - S.cx) * s, 280 - (im - S.cy) * s];
+  }
+  function p2w(x, y) {
+    var s = SQS / (WIN_W0 / S.zoom);
+    return [S.cx + (x - 450) / s, S.cy - (y - 280) / s];
+  }
+
+  // ---------------------------------------------------------------- draw
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(statCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    // panel (with drag feedback shift)
+    var dxs = 0, dys = 0;
+    if (drag.active) { dxs = drag.dx; dys = drag.dy; }
+    if (dxs || dys) vctx.drawImage(panCv, 0, 0, PAN_W, PAN_H, dxs, dys, PAN_W, PAN_H);
+    else vctx.drawImage(panCv, 0, 0, PAN_W, PAN_H);
+
+    if (S.zoomIdx === 0 && !S.custom && !dxs && !dys) drawZoomBoxes();
+
+    // square window frame (very faint)
+    vctx.strokeStyle = "rgba(243,236,221,0.20)"; vctx.lineWidth = 1;
+    vctx.beginPath();
+    vctx.moveTo(SQX0 + 0.5, 0.5); vctx.lineTo(SQX0 + 0.5, 559.5);
+    vctx.lineTo(SQX0 + SQS - 0.5, 559.5); vctx.lineTo(SQX0 + SQS - 0.5, 0.5);
+    vctx.stroke();
+
+    if (S.box && S.boxGen === S.gen) vctx.drawImage(boxCv, 0, 0, PAN_W, PAN_H);
+
+    if (S.julia && S.juliaGen === S.gen) drawJulia(now);
+
+    if (S.pick) {
+      var age = (now - S.pick.t) / 900;
+      if (age < 1) {
+        var pp = w2p(S.pick.re, S.pick.im);
+        vctx.strokeStyle = "rgba(243,236,221," + (0.9 * (1 - age)).toFixed(3) + ")";
+        vctx.lineWidth = 1.1;
+        vctx.beginPath(); vctx.arc(pp[0], pp[1], 3 + 9 * age, 0, 2 * PI); vctx.stroke();
+      } else S.pick = null;
+    }
+  }
+
+  function drawZoomBoxes() {
+    var s = SQS / WIN_W0;
+    function rect(re, im, half, col, w) {
+      var a = w2p(re - half, im + half), b = w2p(re + half, im - half);
+      vctx.strokeStyle = col; vctx.lineWidth = w;
+      vctx.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    }
+    rect(C0R, C0I, 0.135, "rgba(243,236,221,0.85)", 1.2);
+    rect(C0R, C0I, 0.0135, "rgba(165,124,80,0.92)", 1.0);
+    var cc = w2p(C0R, C0I);
+    vctx.strokeStyle = "rgba(243,236,221,0.95)"; vctx.lineWidth = 1;
+    vctx.beginPath();
+    vctx.moveTo(cc[0] - 3.5, cc[1]); vctx.lineTo(cc[0] + 3.5, cc[1]);
+    vctx.moveTo(cc[0], cc[1] - 3.5); vctx.lineTo(cc[0], cc[1] + 3.5);
+    vctx.stroke();
+  }
+
+  function drawJulia(now) {
+    var J = JUL;
+    vctx.drawImage(julCv, 0, 0, J.N, J.N, J.x, J.y, J.s, J.s);
+    vctx.strokeStyle = "rgba(243,236,221,0.55)"; vctx.lineWidth = 1;
+    vctx.strokeRect(J.x + 0.5, J.y + 0.5, J.s - 1, J.s - 1);
+    vctx.fillStyle = "rgba(243,236,221,0.78)";
+    vctx.font = "9px Georgia, serif";
+    vctx.fillText("JULIA · " + S.juliaName, J.x + 3, J.y - 4);
+  }
+
+  // ---------------------------------------------------------------- rAF loop
+  var uiClock = 0, playClock = 0, lastNow = 0;
+  function frame(now) {
+    if (lastNow === 0) { lastNow = now; playClock = now; }
+    lastNow = now;
+    var t0 = performance.now();
+    while (jobs.length && performance.now() - t0 < frameBudget()) {
+      var budget = Math.max(0.8, frameBudget() - (performance.now() - t0));
+      var done = false;
+      try { done = jobs[0].step(budget); } catch (e) { done = true; }
+      if (done) jobs.shift();
+    }
+    if (S.playing && now - playClock > 1600) {
+      playClock = now;
+      var nx = (S.zoomIdx + 1) % ZOOMS.length;
+      setZoom(nx, true);
+    } else if (!S.playing) { playClock = now; }
+    draw(now);
+    if (now - uiClock > 120) { uiClock = now; updateReadouts(); }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- readout formatting
+  function fmtW(w) {
+    if (w >= 1) return w.toFixed(2);
+    if (w >= 0.1) return w.toFixed(2);
+    if (w >= 0.01) return w.toFixed(3);
+    if (w >= 0.001) return w.toFixed(4);
+    return w.toFixed(5);
+  }
+  function fmtInt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function el(id) { return document.getElementById(id); }
+
+  function currentBoxCount() {
+    if (!S.boxCounts || !S.boxLevels || S.boxGen !== S.gen) return null;
+    var L = S.boxLevel;
+    if (L > S.boxLevels[S.boxLevels.length - 1]) L = S.boxLevels[S.boxLevels.length - 1];
+    var idx = S.boxLevels.indexOf(L);
+    return idx >= 0 ? S.boxCounts[idx] : null;
+  }
+
+  function areaValue() {
+    var w = WIN_W0 / S.zoom;
+    if (S.zoomIdx === 0 && !S.custom) {
+      var v = AREA_TBL[String(S.maxiter)];
+      return v !== undefined ? v : null;
+    }
+    if (S.insideFrac === null || S.fracGen !== S.gen) return null;
+    return S.insideFrac * w * w;
+  }
+
+  function updateReadouts() {
+    var w = WIN_W0 / S.zoom;
+    el("v-zoom").textContent = "×" + S.zoom;
+    el("v-zoom2").textContent = "×" + S.zoom;
+    el("v-win").textContent = fmtW(w);
+    el("v-iter").textContent = String(S.maxiter);
+    el("v-iter2").textContent = String(S.maxiter);
+    el("v-level").textContent = String(S.boxLevel);
+    el("v-level2").textContent = String(S.boxLevel);
+    if (S.fracGen === S.gen && S.insideFrac !== null) el("v-inside").textContent = S.insideFrac.toFixed(5);
+    else el("v-inside").textContent = "…";
+    var bc = currentBoxCount();
+    el("v-boxes").textContent = bc === null ? "—" : fmtInt(bc);
+    el("v-slope").textContent = (S.boxGen === S.gen && S.boxCounts) ? S.boxSlope.toFixed(4) : "—";
+    var av = areaValue();
+    if (av === null) el("v-area").textContent = "—";
+    else if (av > 0 && av < 0.001) el("v-area").textContent = av.toExponential(2).replace("e-", "e−");
+    else el("v-area").textContent = av.toFixed(5);
+    if (orbit) {
+      el("v-maxz").textContent = orbit.maxAbsZ.toFixed(6);
+      el("v-minz").textContent = orbit.minAbsZ.toExponential(2).replace("e-", "e−") + " · " + orbit.minStep;
+      el("v-c0p1").textContent = orbit.c0p1.toFixed(6);
+    }
+    el("v-julia").textContent = (S.julia && S.juliaMcM) ? S.juliaMcM.toFixed(5) : "—";
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 1900);
+    var h = el("hint"); if (txt) h.classList.add("gone");
+  }
+
+  // ---------------------------------------------------------------- actions
+  function setZoom(idx, fromPlay) {
+    idx = Math.max(0, Math.min(ZOOMS.length - 1, idx | 0));
+    S.zoomIdx = idx; S.zoom = ZOOMS[idx];
+    if (!S.custom) {
+      if (idx === 0) { S.cx = DEF_CX; S.cy = DEF_CY; }
+      else { S.cx = C0R; S.cy = C0I; }
+    }
+    el("sl-zoom").value = String(idx);
+    requestRender();
+    note("ZOOM ×" + S.zoom + " · WINDOW " + fmtW(WIN_W0 / S.zoom) + (S.custom ? " · PAN" : " · CENTER c₀"));
+    sndZoom(idx);
+  }
+
+  function setMaxiter(v) {
+    v = Math.max(100, Math.min(2000, Math.round(v / 100) * 100));
+    S.maxiter = v;
+    el("sl-iter").value = String(v);
+    requestRender();
+    note("MAXITER " + v + " · AREA " + (areaValue() === null ? "…" : areaValue().toFixed(5)));
+    sndTick();
+  }
+
+  function setLevel(v) {
+    v = Math.max(2, Math.min(10, v | 0));
+    S.boxLevel = v;
+    el("sl-level").value = String(v);
+    if (S.box) { rebuildBoxCanvas(); }
+    updateReadouts();
+    var bc = currentBoxCount();
+    note("LEVEL " + v + (bc === null ? "" : " · " + fmtInt(bc) + " BOXES") + (S.boxCounts ? " · D " + S.boxSlope.toFixed(4) : ""));
+  }
+
+  function centerC0() {
+    S.custom = false;
+    S.cx = C0R; S.cy = C0I;
+    if (S.zoomIdx === 0) { S.zoomIdx = 1; S.zoom = 10; el("sl-zoom").value = "1"; }
+    requestRender();
+    note("CENTER c₀ · ×" + S.zoom + " · WINDOW " + fmtW(WIN_W0 / S.zoom));
+    sndTick();
+  }
+
+  function toggleBox() {
+    S.box = !S.box;
+    el("t-box").setAttribute("aria-pressed", S.box ? "true" : "false");
+    if (S.box) requestRender(); else { S.boxGen = -1; updateReadouts(); }
+    note(S.box ? "BOX ON · BINARY GRID · maxiter 400" : "BOX OFF");
+    sndTick();
+  }
+  function toggleJulia() {
+    S.julia = !S.julia;
+    el("t-julia").setAttribute("aria-pressed", S.julia ? "true" : "false");
+    markJuliaPreset();
+    if (S.julia) {
+      requestJulia();
+      updateReadouts();
+      note("JULIA ON · " + S.juliaName + " · D̂ " + S.juliaDhat.toFixed(3) + " · McM " + (S.juliaMcM ? S.juliaMcM.toFixed(5) : "—"));
+      sndChime();
+    } else note("JULIA OFF");
+  }
+
+  function setJuliaPreset(idx) {
+    idx = Math.max(0, Math.min(JPRE.length - 1, idx | 0));
+    var p = JPRE[idx];
+    S.juliaIdx = idx; S.juliaName = p.name; S.juliaRe = p.re; S.juliaIm = p.im; S.juliaMcM = p.mcm;
+    S.juliaDhat = 0; S.juliaBounded = 0; S.juliaGen = -1;
+    if (!S.julia) { S.julia = true; el("t-julia").setAttribute("aria-pressed", "true"); }
+    markJuliaPreset();
+    requestJulia();
+    updateReadouts();
+    note("JULIA " + p.name + " · McM " + (p.mcm ? p.mcm.toFixed(5) : "—"));
+    sndChime();
+  }
+  var JPRE_IDS = ["j-0", "j-m1", "j-i", "j-rabbit", "j-q"];
+  function markJuliaPreset() {
+    for (var i = 0; i < JPRE_IDS.length; i++) {
+      el(JPRE_IDS[i]).setAttribute("aria-pressed", (S.julia && i === S.juliaIdx) ? "true" : "false");
+    }
+  }
+
+  function toggleLadder() {
+    S.ladder = !S.ladder;
+    el("t-ladder").setAttribute("aria-pressed", S.ladder ? "true" : "false");
+    renderStatic();
+    note(S.ladder ? "LADDER ON · five rays · D 0.6309 … 2.7268" : "LADDER OFF");
+  }
+
+  function toggleSpectrum() {
+    S.spectrum = !S.spectrum;
+    el("t-spectrum").setAttribute("aria-pressed", S.spectrum ? "true" : "false");
+    renderStatic();
+    note(S.spectrum ? "SPECTRUM ON · β 0 · 1 · 2 · 2.5" : "SPECTRUM OFF");
+  }
+
+  function togglePlay() {
+    S.playing = !S.playing;
+    el("btn-play").textContent = S.playing ? "PAUSE" : "PLAY";
+    el("btn-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+    playClock = performance.now();
+    note(S.playing ? "PLAY · ZOOM walks ×1 → ×10 → ×100 → ×1000 → ×10⁴" : "PAUSE");
+  }
+
+  function stepZoom() {
+    var nx = (S.zoomIdx + 1) % ZOOMS.length;
+    setZoom(nx, false);
+  }
+
+  function resetAll() {
+    S.playing = false; el("btn-play").textContent = "PLAY"; el("btn-play").setAttribute("aria-pressed", "false");
+    S.zoomIdx = 0; S.zoom = 1; S.custom = false; S.cx = DEF_CX; S.cy = DEF_CY;
+    S.maxiter = 600; S.box = false; S.boxLevel = 10; S.boxGen = -1; S.boxCounts = null; S.boxLevels = null; S.boxByLevel = null;
+    S.julia = false; S.juliaIdx = 1; S.juliaName = JPRE[1].name; S.juliaRe = JPRE[1].re; S.juliaIm = JPRE[1].im; S.juliaMcM = JPRE[1].mcm;
+    S.juliaDhat = 0; S.juliaBounded = 0; S.juliaGen = -1;
+    S.ladder = true; S.spectrum = true; S.pick = null;
+    el("sl-zoom").value = "0"; el("sl-iter").value = "600"; el("sl-level").value = "10";
+    el("t-box").setAttribute("aria-pressed", "false");
+    el("t-julia").setAttribute("aria-pressed", "false");
+    el("t-ladder").setAttribute("aria-pressed", "true");
+    el("t-spectrum").setAttribute("aria-pressed", "true");
+    markJuliaPreset();
+    renderStatic();
+    requestRender();
+    note("");
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-finer-the-ruler-longer-the-coast.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- sound (Web Audio, off by default)
+  var audio = { ctx: null, master: null };
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.16;
+      audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+  function tone(f0, f1, dur, type, gain) {
+    if (!S.sound || !audio.ctx) return;
+    var t = audio.ctx.currentTime;
+    var o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.master);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function sndZoom(idx) { if (S.sound) { tone(70 * Math.pow(2, idx * 0.5), 70 * Math.pow(2, (idx + 0.6) * 0.5), 0.45, "sine", 0.15); tone(140 * Math.pow(2, idx * 0.5), 140 * Math.pow(2, (idx + 0.6) * 0.5), 0.3, "triangle", 0.05); } }
+  function sndTick() { if (S.sound) tone(880, 880, 0.06, "triangle", 0.07); }
+  function sndChime() { if (S.sound) { tone(392, 392, 0.5, "sine", 0.12); tone(587.33, 587.33, 0.42, "sine", 0.07); } }
+  function toggleSound() {
+    S.sound = !S.sound;
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    if (S.sound) { ensureAudio(); sndChime(); } else if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+  }
+
+  // ---------------------------------------------------------------- pointer interaction (drag · pick c)
+  var drag = { active: false, x0: 0, y0: 0, cx0: 0, cy0: 0, dx: 0, dy: 0, moved: 0, id: -1 };
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function inPanel(x, y) { return y >= 0 && y <= PAN_H; }
+  function inJuliaBox(x, y) { return S.julia && x >= JUL.x && x <= JUL.x + JUL.s && y >= JUL.y && y <= JUL.y + JUL.s; }
+  canvas.addEventListener("pointerdown", function (ev) {
+    var p = logicalXY(ev);
+    if (!inPanel(p[0], p[1]) || inJuliaBox(p[0], p[1])) return;
+    drag.active = true; drag.id = ev.pointerId; drag.x0 = p[0]; drag.y0 = p[1];
+    drag.cx0 = S.cx; drag.cy0 = S.cy; drag.dx = 0; drag.dy = 0; drag.moved = 0;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (!drag.active || ev.pointerId !== drag.id) return;
+    var p = logicalXY(ev);
+    var dx = p[0] - drag.x0, dy = p[1] - drag.y0;
+    drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
+    var scale = SQS / (WIN_W0 / S.zoom);
+    drag.dx = dx; drag.dy = dy;
+    S.cx = drag.cx0 - dx / scale; S.cy = drag.cy0 + dy / scale;
+  });
+  function endDrag(ev) {
+    if (!drag.active) return;
+    var moved = drag.moved;
+    var p = logicalXY(ev);
+    drag.active = false; drag.dx = 0; drag.dy = 0;
+    if (moved < 5) {
+      // click: restore centre, then (if JULIA on) pick c under the pointer
+      S.cx = drag.cx0; S.cy = drag.cy0;
+      if (S.julia && p[0] >= SQX0 && p[0] <= SQX0 + SQS && p[1] >= 0 && p[1] <= SQS) {
+        var c = p2w(p[0], p[1]);
+        S.juliaRe = c[0]; S.juliaIm = c[1];
+        S.juliaName = "c = " + c[0].toFixed(4) + (c[1] >= 0 ? " + " : " − ") + Math.abs(c[1]).toFixed(4) + "i";
+        S.juliaMcM = 0; S.juliaDhat = 0; S.juliaGen = -1; S.juliaIdx = -1;
+        S.pick = { re: c[0], im: c[1], t: performance.now() };
+        markJuliaPreset();
+        requestJulia();
+        note("JULIA " + S.juliaName);
+      }
+    } else {
+      S.custom = true;
+      requestRender();
+      note("CENTER (" + S.cx.toFixed(4) + (S.cy >= 0 ? " + " : " − ") + Math.abs(S.cy).toFixed(4) + "i) · WINDOW " + fmtW(WIN_W0 / S.zoom));
+    }
+  }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", function () { drag.active = false; drag.dx = 0; drag.dy = 0; });
+
+  // ---------------------------------------------------------------- wiring
+  el("sl-zoom").addEventListener("input", function () { setZoom(parseInt(this.value, 10), false); });
+  el("sl-iter").addEventListener("input", function () { setMaxiter(parseInt(this.value, 10)); });
+  el("sl-level").addEventListener("input", function () { setLevel(parseInt(this.value, 10)); });
+  el("b-center").addEventListener("click", centerC0);
+  el("t-box").addEventListener("click", toggleBox);
+  el("t-julia").addEventListener("click", toggleJulia);
+  el("t-ladder").addEventListener("click", toggleLadder);
+  el("t-spectrum").addEventListener("click", toggleSpectrum);
+  el("j-0").addEventListener("click", function () { setJuliaPreset(0); });
+  el("j-m1").addEventListener("click", function () { setJuliaPreset(1); });
+  el("j-i").addEventListener("click", function () { setJuliaPreset(2); });
+  el("j-rabbit").addEventListener("click", function () { setJuliaPreset(3); });
+  el("j-q").addEventListener("click", function () { setJuliaPreset(4); });
+  el("btn-step").addEventListener("click", stepZoom);
+  el("btn-play").addEventListener("click", togglePlay);
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;                              // sliders keep their native arrow keys
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") stepZoom();
+    else if (ev.key === "ArrowLeft") setZoom((S.zoomIdx + ZOOMS.length - 1) % ZOOMS.length, false);
+    else if (ev.key === " ") { ev.preventDefault(); togglePlay(); }
+    else if (ev.key === "b" || ev.key === "B") toggleBox();
+    else if (ev.key === "j" || ev.key === "J") toggleJulia();
+    else if (ev.key === "r" || ev.key === "R") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  orbit = orbitHP();
+  markJuliaPreset();
+  updateReadouts();
+  requestRender();
+  window.addEventListener("resize", function () { resize(); });
+  requestAnimationFrame(frame);
+
+  function getState() {
+    var fullWindow = (S.zoomIdx === 0 && !S.custom);
+    return {
+      zoomIdx: S.zoomIdx, zoom: S.zoom, width: WIN_W0 / S.zoom, cx: S.cx, cy: S.cy,
+      custom: S.custom, defCenter: (!S.custom && S.zoomIdx === 0),
+      maxiter: S.maxiter,
+      insideFrac: (S.fracGen === S.gen) ? S.insideFrac : null,
+      area: areaValue(),
+      box: S.box, boxLevel: S.boxLevel,
+      boxes: currentBoxCount(), boxCounts: S.boxCounts ? S.boxCounts.slice() : null,
+      boxLevels: S.boxLevels ? S.boxLevels.slice() : null,
+      boxSlope: S.boxGen === S.gen ? S.boxSlope : 0, boxN: S.boxN, boxReady: S.boxGen === S.gen && !!S.boxCounts,
+      boxMiter: BOX_MITER, fullWindow: fullWindow,
+      julia: S.julia, juliaName: S.juliaName, juliaIdx: S.juliaIdx,
+      juliaC: [S.juliaRe, S.juliaIm], juliaMcM: S.juliaMcM, juliaDhat: S.juliaDhat, juliaBounded: S.juliaBounded,
+      juliaReady: S.juliaGen === S.gen || !S.julia,
+      ladder: S.ladder, spectrum: S.spectrum,
+      playing: S.playing, sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      orbit: orbit,
+      gen: S.gen, panGen: S.panGen, fracGen: S.fracGen, boxGen: S.boxGen, juliaGen: S.juliaGen,
+      busy: jobs.length > 0,
+      note: el("note").textContent, hint: el("hint").textContent,
+      motto: el("motto").textContent,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      playLabel: el("btn-play").textContent.trim(),
+      zoomLabel: el("v-zoom").textContent, winLabel: el("v-win").textContent,
+      insideLabel: el("v-inside").textContent, iterLabel: el("v-iter").textContent,
+      levelLabel: el("v-level").textContent, boxesLabel: el("v-boxes").textContent,
+      slopeLabel: el("v-slope").textContent, areaLabel: el("v-area").textContent,
+      maxzLabel: el("v-maxz").textContent, minzLabel: el("v-minz").textContent,
+      c0p1Label: el("v-c0p1").textContent, juliaLabel: el("v-julia").textContent,
+      cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH,
+      panel: { w: PAN_W, h: PAN_H, sqx0: SQX0, sqs: SQS, cx: 450, cy: 280 },
+      ladBox: LAD, spcBox: SPC, julBox: JUL
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    setZoom: setZoom, setMaxiter: setMaxiter, setLevel: setLevel,
+    centerC0: centerC0, toggleBox: toggleBox, toggleJulia: toggleJulia, setJuliaPreset: setJuliaPreset,
+    toggleLadder: toggleLadder, toggleSpectrum: toggleSpectrum,
+    togglePlay: togglePlay, step: stepZoom, reset: resetAll, toggleSound: toggleSound,
+    setCenter: function (re, im) { S.custom = true; S.cx = re; S.cy = im; requestRender(); },
+    pickAtWorld: function (re, im) {
+      S.juliaRe = re; S.juliaIm = im; S.juliaName = "c = " + re.toFixed(4) + " + " + im.toFixed(4) + "i";
+      S.juliaMcM = 0; S.juliaDhat = 0; S.juliaGen = -1; S.juliaIdx = -1;
+      if (!S.julia) { S.julia = true; el("t-julia").setAttribute("aria-pressed", "true"); }
+      markJuliaPreset();
+      requestJulia();
+    }
+  };
+})();
+</script>
+</body>
+</html>
