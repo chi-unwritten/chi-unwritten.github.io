@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>닫히지 않는 나선 — The Spiral That Never Closes · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .82) 0%, rgba(10, 9, 8, .46) 5%, rgba(10, 9, 8, 0) 11%,
+      rgba(10, 9, 8, 0) 90%, rgba(10, 9, 8, .40) 94%, rgba(10, 9, 8, .78) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 10.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 10.4%; transform: translateX(-50%);
+    width: 82%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 0.7%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #stats {
+    position: absolute; left: 3.0%; right: 3.0%; top: 51.3%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.2px; }
+  .row.rs1 { grid-template-columns: 0.72fr 1.10fr 0.98fr 0.86fr 0.86fr; }
+  .row.rs2 { grid-template-columns: 0.86fr 1.02fr 1.02fr 0.98fr 0.98fr; }
+  .row.rs3 { grid-template-columns: 0.78fr 0.90fr 0.76fr 2.70fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v.small { font-size: 8.2px; letter-spacing: .02em; }
+  #stepsline {
+    position: absolute; left: 3.0%; right: 3.0%; top: 80.35%; z-index: 3;
+    display: flex; flex-direction: column; gap: 0; min-width: 0;
+  }
+  #stepsline .lbl { font-size: 6.4px; margin: 0; }
+  #stepsline .val.long {
+    display: block; width: 100%; text-align: left; font-size: 7.7px; letter-spacing: .02em;
+    min-width: 0; margin-top: 1px; white-space: nowrap; overflow: hidden;
+  }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 83.0%; bottom: 2.2%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .temps { gap: 1px; }
+  .temps .b { flex: 1 1 0; text-align: center; padding: 5px 2px; font-size: 8.8px; }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 6px 2px; font-size: 8.2px; letter-spacing: .05em; }
+  .trans { justify-content: space-between; gap: 2px; }
+  .trans .b { flex: 1 1 0; text-align: center; }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 6.8px; top: 10.6%; }
+    #note { font-size: 6.8px; top: 10.6%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; bottom: 0.5%; }
+    #stats { top: 51.3%; gap: 0; }
+    .row.stats { gap: 1px; margin-bottom: 0.4px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .05em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    .stat .v.small { font-size: 5.0px; letter-spacing: 0; }
+    #stepsline { top: 80.3%; }
+    #stepsline .lbl { font-size: 4.7px; letter-spacing: .12em; }
+    #stepsline .val.long { font-size: 5.4px; letter-spacing: 0; }
+    #bottom { top: 83.1%; bottom: 2.0%; }
+    .lbl { font-size: 5.9px; letter-spacing: .11em; }
+    .val { font-size: 7.2px; min-width: 22px; }
+    .b { font-size: 6.4px; letter-spacing: .04em; padding: 4.5px 2.5px; }
+    .temps .b { font-size: 6.2px; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.6px; padding: 4.5px 1px; letter-spacing: .01em; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">93 · SERIES XVI · TUNING</div>
+    <div class="nm">닫히지 않는 나선<span>The Spiral That Never Closes</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">FIFTHS 를 밀면 5도 사슬이 자란다 · TEMPER 로 닫힘 오차를 비교하고 · TIMBRE 로 음색을 바꾸고 · 곡선을 누르면 두 음이 울린다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">FIFTHS n</div><div class="v" id="v-n">12</div></div>
+      <div class="stat"><div class="k">n × 701.955 c</div><div class="v" id="v-total">8423.460</div></div>
+      <div class="stat"><div class="k">c mod 1200</div><div class="v" id="v-cmod">23.4600</div></div>
+      <div class="stat"><div class="k">OCTAVE</div><div class="v" id="v-oct">7.0196</div></div>
+      <div class="stat"><div class="k">θ mod 360°</div><div class="v" id="v-theta">7.038°</div></div>
+    </div>
+    <div class="row stats rs2">
+      <div class="stat"><div class="k">TEMPER</div><div class="v" id="v-temper">12-TET</div></div>
+      <div class="stat"><div class="k">COMMA</div><div class="v" id="v-comma">23.460010 c</div></div>
+      <div class="stat"><div class="k">CLOSING ERR</div><div class="v" id="v-close">0.000 c</div></div>
+      <div class="stat"><div class="k">5th ERR</div><div class="v" id="v-e5">−1.9550 c</div></div>
+      <div class="stat"><div class="k">M3 ERR</div><div class="v" id="v-e3">+13.6863 c</div></div>
+    </div>
+    <div class="row stats rs3">
+      <div class="stat"><div class="k">CURSOR α</div><div class="v" id="v-curalpha">1.5000</div></div>
+      <div class="stat"><div class="k">CURSOR c</div><div class="v" id="v-curc">701.96 c</div></div>
+      <div class="stat"><div class="k">D / Dmax</div><div class="v" id="v-curd">0.0442</div></div>
+      <div class="stat"><div class="k">VALLEYS</div><div class="v small" id="v-valleys">315.64 · 386.31 · 496.96 · 701.96 · 885.22 · 976.23 · 1200</div></div>
+    </div>
+  </div>
+  <div id="stepsline">
+    <span class="lbl" id="v-stepslabel">12-TET STEPS D/Dmax</span>
+    <span class="val long" id="v-steps">0.8841 · 0.4573 · 0.3031 · 0.2658 · 0.1407 · 0.2618 · 0.0682 · 0.2531 · 0.1408 · 0.1695 · 0.3294</span>
+  </div>
+  <div id="bottom">
+    <div class="row sl">
+      <span class="lbl">FIFTHS</span>
+      <input id="sl-fifths" type="range" min="0" max="12" step="1" value="12" aria-label="fifths">
+      <span class="val" id="v-fifths">12</span>
+    </div>
+    <div class="row temps">
+      <span class="lbl">TEMPER</span>
+      <button class="b tp" id="tp12" data-n="12" aria-pressed="true">12</button>
+      <button class="b tp" id="tp19" data-n="19" aria-pressed="false">19</button>
+      <button class="b tp" id="tp31" data-n="31" aria-pressed="false">31</button>
+      <button class="b tp" id="tp41" data-n="41" aria-pressed="false">41</button>
+      <button class="b tp" id="tp53" data-n="53" aria-pressed="false">53</button>
+    </div>
+    <div class="row togs">
+      <button class="b" id="t-twelve" aria-pressed="true">TWELVE</button>
+      <button class="b" id="t-timbre" aria-pressed="false">TIMBRE HARMONIC</button>
+      <button class="b" id="t-steps" aria-pressed="true">STEPS</button>
+    </div>
+    <div class="row trans">
+      <button class="b" id="btn-step">STEP</button>
+      <button class="b" id="btn-play" aria-pressed="false">PLAY</button>
+      <button class="b" id="btn-reset">RESET</button>
+    </div>
+  </div>
+  <div id="motto">THE SPIRAL THAT NEVER CLOSES</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants
+  var LW = 900, LH = 1200, PI = Math.PI;
+  var FIFTH = 1200.0 * Math.log2(1.5);                       // 701.9550008653874 c
+  var PC_RATIO = 531441.0 / 524288.0;
+  var PC = 1200.0 * Math.log2(PC_RATIO);                     // 23.4600103846 c
+  var PC_DEG = PC / 1200.0 * 360.0;                          // 7.038003°
+  var TRIT = 1200.0 * Math.log2(3.0);                        // 1901.9550009 c
+  var TEMPERS = [12, 19, 31, 41, 53];
+
+  // spiral panel (logical px)
+  var SP = { cx: 450, cy: 350, r0: 130, dr: 14, r12: 298 };
+  // curve panel (logical px)
+  var CV = { x0: 70, x1: 830, y0: 700, y1: 960, yspan: 232 };
+  var DEF_CURSOR = 1.5;
+  var COMMA_BASE = 73.42;                                   // 23.460 c at 73.42 Hz → 1.00 Hz beat
+
+  // Sethares roughness constants
+  var DSTAR = 0.24, S1 = 0.0207, S2 = 18.96, A1 = -3.51, A2 = -5.75, C1 = 5.0, C2 = -5.0;
+
+  var TONES = {
+    harmonic: { base: 500.0, partials: [1, 2, 3, 4, 5, 6], power: 0.88, a0: 1.0, a1: 2.0, steps: 1200 },
+    odd:      { base: 261.626, partials: [1, 3, 5, 7, 9, 11, 13], power: 0.7, a0: 1.0, a1: 3.0, steps: 1400 }
+  };
+  var VALLEYS = {
+    harmonic: [
+      { alpha: 1.2, name: "6/5" }, { alpha: 1.25, name: "5/4" }, { alpha: 1.3325, name: "4/3" },
+      { alpha: 1.5, name: "3/2" }, { alpha: 1.6675, name: "5/3" }, { alpha: 1.7575, name: "7/4" },
+      { alpha: 2.0, name: "2/1" }
+    ],
+    odd: [
+      { alpha: 9.0 / 7.0, name: "9/7" }, { alpha: 7.0 / 5.0, name: "7/5" }, { alpha: 5.0 / 3.0, name: "5/3" },
+      { alpha: 9.0 / 5.0, name: "9/5" }, { alpha: 7.0 / 3.0, name: "7/3" }, { alpha: 3.0, name: "3/1" }
+    ]
+  };
+
+  // ---------------------------------------------------------------- rough numbers (live recompute)
+  function diss(freqs, amps) {
+    var sum = 0, n = freqs.length, i, j;
+    for (i = 0; i < n; i++) {
+      var fi = freqs[i], ampi = amps[i];
+      for (j = i + 1; j < n; j++) {
+        var fj = freqs[j], ampj = amps[j];
+        var fmin = fi < fj ? fi : fj;
+        var df = fi > fj ? fi - fj : fj - fi;
+        var s = DSTAR / (S1 * fmin + S2);
+        sum += (ampi < ampj ? ampi : ampj) * (C1 * Math.exp(A1 * s * df) + C2 * Math.exp(A2 * s * df));
+      }
+    }
+    return sum;
+  }
+  function buildCurve(def) {
+    var parts = def.partials, m = parts.length, N = def.steps;
+    var alphas = new Float64Array(N + 1), D = new Float64Array(N + 1), Dn = new Float64Array(N + 1);
+    var pf = [], pa = [], freqs = new Array(2 * m), amps = new Array(2 * m), i, k;
+    for (i = 0; i < m; i++) { pf.push(parts[i] * def.base); pa.push(Math.pow(parts[i], -def.power)); }
+    var dmax = 0, pk = 0;
+    for (k = 0; k <= N; k++) {
+      var al = def.a0 + (def.a1 - def.a0) * k / N;
+      alphas[k] = al;
+      for (i = 0; i < m; i++) {
+        freqs[i] = pf[i]; amps[i] = pa[i];
+        freqs[m + i] = pf[i] * al; amps[m + i] = pa[i];
+      }
+      var d = diss(freqs, amps);
+      D[k] = d;
+      if (d > dmax) { dmax = d; pk = k; }
+    }
+    for (k = 0; k <= N; k++) Dn[k] = D[k] / dmax;
+    return { a0: def.a0, a1: def.a1, N: N, def: def, alphas: alphas, D: D, Dn: Dn,
+             Dmax: dmax, peakAlpha: alphas[pk], peakCents: 1200.0 * Math.log2(alphas[pk]) };
+  }
+  function interp(curve, alpha) {
+    var t = (alpha - curve.a0) / (curve.a1 - curve.a0) * curve.N;
+    if (t <= 0) return curve.Dn[0];
+    if (t >= curve.N) return curve.Dn[curve.N];
+    var i = Math.floor(t), f = t - i;
+    return curve.Dn[i] * (1 - f) + curve.Dn[i + 1] * f;
+  }
+  var CURVES = { harmonic: buildCurve(TONES.harmonic), odd: buildCurve(TONES.odd) };
+
+  var VALDATA = {};
+  function buildValleys(key) {
+    var out = [], arr = VALLEYS[key], c = CURVES[key];
+    for (var i = 0; i < arr.length; i++) {
+      var a = arr[i].alpha;
+      out.push({ alpha: a, name: arr[i].name, cents: 1200.0 * Math.log2(a), D: interp(c, a) });
+    }
+    return out;
+  }
+  VALDATA.harmonic = buildValleys("harmonic");
+  VALDATA.odd = buildValleys("odd");
+
+  function stepList(key) {
+    var c = CURVES[key], out = [], i, al, cents;
+    if (key === "harmonic") {
+      for (i = 1; i <= 11; i++) { al = Math.pow(2, i / 12); cents = 100 * i; out.push({ k: i, alpha: al, cents: cents, D: interp(c, al) }); }
+    } else {
+      for (i = 0; i <= 13; i++) { al = Math.pow(3, i / 13); cents = i * TRIT / 13.0; out.push({ k: i, alpha: al, cents: cents, D: interp(c, al) }); }
+    }
+    return out;
+  }
+  var STEPDATA = { harmonic: stepList("harmonic"), odd: stepList("odd") };
+
+  function temperInfo(N) {
+    var k5 = Math.round(N * Math.log2(1.5));
+    var k3 = Math.round(N * Math.log2(1.25));
+    var stepC = k5 * 1200.0 / N;
+    var closeSteps = 12 * k5 - 7 * N;
+    return {
+      N: N, k5: k5, k3: k3, stepC: stepC, closeSteps: closeSteps,
+      closeC: closeSteps * 1200.0 / N,
+      fifthErr: stepC - FIFTH,
+      m3Err: k3 * 1200.0 / N - 1200.0 * Math.log2(1.25)
+    };
+  }
+  function spiralPoint(n) {
+    var cMod = (((n * FIFTH) % 1200) + 1200) % 1200;
+    var th = cMod / 1200.0 * 360.0;
+    var r = SP.r0 + SP.dr * n;
+    var a = th * PI / 180.0;
+    return {
+      n: n, cMod: cMod, theta: th, r: r, cents: n * FIFTH, octave: n * Math.log2(1.5),
+      x: SP.cx + r * Math.sin(a), y: SP.cy - r * Math.cos(a)
+    };
+  }
+
+  // ---------------------------------------------------------------- tone / colour (for the canvas ground)
+  function smooth(t) { if (t <= 0) return 0; if (t >= 1) return 1; return t * t * (3 - 2 * t); }
+  function hexRGB(h) {
+    return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255];
+  }
+  var STOPS = [
+    [0.00, hexRGB("#6A4B2E")],
+    [0.34, hexRGB("#A57C50")],
+    [0.66, hexRGB("#C69D6B")],
+    [1.00, hexRGB("#F3ECDD")]
+  ];
+  function ramp(t) {
+    t = Math.max(0, Math.min(1, t));
+    for (var i = 0; i < STOPS.length - 1; i++) {
+      if (t <= STOPS[i + 1][0]) {
+        var u = (t - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]);
+        var a = STOPS[i][1], b = STOPS[i + 1][1];
+        return "rgb(" + Math.round(255 * (a[0] + (b[0] - a[0]) * u)) + "," +
+          Math.round(255 * (a[1] + (b[1] - a[1]) * u)) + "," +
+          Math.round(255 * (a[2] + (b[2] - a[2]) * u)) + ")";
+      }
+    }
+    return "rgb(243,236,221)";
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 93123093;
+    function rnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- state
+  var S = {
+    n: 12, temper: 12, twelve: true, timbre: "harmonic", steps: true,
+    cursorAlpha: DEF_CURSOR, playing: false, sound: false
+  };
+
+  function currentCurve() { return CURVES[S.timbre]; }
+  function currentValleys() { return VALDATA[S.timbre]; }
+  function currentSteps() { return STEPDATA[S.timbre]; }
+  function rangeCents() { return S.timbre === "harmonic" ? 1200.0 : TRIT; }
+  function rangeAlphaMax() { return S.timbre === "harmonic" ? 2.0 : 3.0; }
+  function cursorCents() { return S.cursorAlpha === null ? null : 1200.0 * Math.log2(S.cursorAlpha); }
+  function cursorD() { return S.cursorAlpha === null ? null : interp(currentCurve(), S.cursorAlpha); }
+  function cursorXY() {
+    if (S.cursorAlpha === null) return null;
+    var c = cursorCents();
+    var x = CV.x0 + c / rangeCents() * (CV.x1 - CV.x0);
+    var y = CV.y1 - CV.yspan * cursorD();
+    return [x, y];
+  }
+
+  // ---------------------------------------------------------------- draw
+  function ctxRing(ctx, x, y, r, col, w, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.stroke();
+    ctx.restore();
+  }
+  function ctxDot(ctx, x, y, r, col, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStar(ctx) {
+    if (!S.twelve) return;
+    var ti = temperInfo(S.temper);
+    var pts = [], n;
+    for (n = 0; n <= 12; n++) {
+      var c = ((n * ti.stepC) % 1200 + 1200) % 1200;
+      var th = c / 1200 * 2 * PI - PI / 2;   // 0° at top, clockwise: (sin, -cos)
+      pts.push([SP.cx + SP.r0 * Math.cos(th), SP.cy + SP.r0 * Math.sin(th)]);
+    }
+    ctx.save();
+    ctx.strokeStyle = "rgba(180,174,164,0.34)";
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    for (n = 0; n <= 12; n++) {
+      if (n === 0) ctx.moveTo(pts[n][0], pts[n][1]); else ctx.lineTo(pts[n][0], pts[n][1]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // vertices: a plain graphite bead, and the final landing in bronze if it does not close
+    for (n = 0; n < 12; n++) {
+      ctx.fillStyle = "rgba(180,174,164,0.42)";
+      ctx.beginPath(); ctx.arc(pts[n][0], pts[n][1], 1.2, 0, 2 * PI); ctx.fill();
+    }
+    if (Math.abs(ti.closeC) > 1e-6) {
+      ctx.fillStyle = "rgba(198,157,107,0.95)";
+      ctx.beginPath(); ctx.arc(pts[12][0], pts[12][1], 3.0, 0, 2 * PI); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSpiral(ctx) {
+    var n, i;
+    // inner reference circle r = 130
+    ctx.save();
+    ctx.strokeStyle = "rgba(180,174,164,0.26)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(SP.cx, SP.cy, SP.r0, 0, 2 * PI); ctx.stroke();
+    ctx.restore();
+    // ghost of the whole road
+    var pts = [];
+    for (i = 0; i <= 12; i++) pts.push(spiralPoint(i));
+    if (S.n < 12) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(165,124,80,0.22)"; ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      for (i = 0; i < 12; i++) { ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i + 1].x, pts[i + 1].y); }
+      ctx.stroke();
+      ctx.restore();
+    }
+    // walked segments, dark bronze → ivory
+    ctx.save();
+    ctx.lineCap = "round";
+    for (i = 0; i < S.n; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var col = ramp(i / 11.0);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 6.0;
+      ctx.globalAlpha = 0.10;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = 0.55 + 0.45 * (i / 11.0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.restore();
+    // overshoot arc at r = 298: 0° → 7.038003°
+    var arcA = S.n >= 12 ? 0.92 : 0.26;
+    ctx.save();
+    ctx.strokeStyle = "rgba(243,236,221," + arcA + ")";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (i = 0; i <= 20; i++) {
+      var th = (PC_DEG * i / 20) * PI / 180.0;
+      var xx = SP.cx + SP.r12 * Math.sin(th), yy = SP.cy - SP.r12 * Math.cos(th);
+      if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+    if (S.n >= 12) {
+      ctx.lineWidth = 1.2;
+      for (var e = 0; e < 2; e++) {
+        var t2 = (e === 0 ? 0 : PC_DEG) * PI / 180.0;
+        ctx.beginPath();
+        ctx.moveTo(SP.cx + (SP.r12 - 3) * Math.sin(t2), SP.cy - (SP.r12 - 3) * Math.cos(t2));
+        ctx.lineTo(SP.cx + (SP.r12 + 3) * Math.sin(t2), SP.cy - (SP.r12 + 3) * Math.cos(t2));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    // dots and rings
+    for (i = 0; i <= S.n; i++) {
+      var p = pts[i];
+      var rr = (i === 0 || i === 12) ? 4.0 : 3.0;
+      ctxDot(ctx, p.x, p.y, rr, "#F3ECDD", 0.96);
+    }
+    ctxRing(ctx, pts[0].x, pts[0].y, 7.0, "#F3ECDD", 1.0, 0.90);
+    if (S.n >= 12) ctxRing(ctx, pts[12].x, pts[12].y, 7.0, "#F3ECDD", 1.0, 0.90);
+    else if (S.n > 0) ctxRing(ctx, pts[S.n].x, pts[S.n].y, 6.5, "#F3ECDD", 0.9, 0.55);
+  }
+
+  function curveX(cents) { return CV.x0 + cents / rangeCents() * (CV.x1 - CV.x0); }
+  function curveY(d) { return CV.y1 - CV.yspan * d; }
+
+  function drawCurvePanel(ctx) {
+    var i, c = currentCurve(), vals = currentValleys(), steps = currentSteps();
+    var col = S.timbre === "harmonic" ? "#F3ECDD" : "#C69D6B";
+    // frame + baseline
+    ctx.save();
+    ctx.strokeStyle = "rgba(198,157,107,0.22)"; ctx.lineWidth = 1;
+    ctx.strokeRect(CV.x0 + 0.5, CV.y0 + 0.5, CV.x1 - CV.x0 - 1, CV.y1 - CV.y0 - 1);
+    ctx.strokeStyle = "rgba(180,174,164,0.22)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(CV.x0, CV.y1 - 0.5); ctx.lineTo(CV.x1, CV.y1 - 0.5); ctx.stroke();
+    ctx.restore();
+
+    // curve (soft under-stroke + crisp hairline)
+    var N = c.N;
+    ctx.save();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.strokeStyle = S.timbre === "harmonic" ? "rgba(243,236,221,0.07)" : "rgba(198,157,107,0.09)";
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    for (i = 0; i <= N; i++) {
+      var cents = 1200.0 * Math.log2(c.alphas[i]);
+      var px = CV.x0 + cents / rangeCents() * (CV.x1 - CV.x0);
+      var py = CV.y1 - CV.yspan * c.Dn[i];
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.94;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (i = 0; i <= N; i++) {
+      var cents2 = 1200.0 * Math.log2(c.alphas[i]);
+      var px2 = CV.x0 + cents2 / rangeCents() * (CV.x1 - CV.x0);
+      var py2 = CV.y1 - CV.yspan * c.Dn[i];
+      if (i === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // valley rings (ivory) + centre dots
+    for (i = 0; i < vals.length; i++) {
+      var vx = CV.x0 + vals[i].cents / rangeCents() * (CV.x1 - CV.x0);
+      var vy = CV.y1 - CV.yspan * vals[i].D;
+      ctxRing(ctx, vx, vy, 5.2, "#F3ECDD", 1.2, 0.95);
+      ctxDot(ctx, vx, vy, 1.5, "#F3ECDD", 0.98);
+    }
+    // tuning-step dots
+    if (S.steps) {
+      for (i = 0; i < steps.length; i++) {
+        var sx = CV.x0 + steps[i].cents / rangeCents() * (CV.x1 - CV.x0);
+        var sy = CV.y1 - CV.yspan * steps[i].D;
+        ctxDot(ctx, sx, sy, S.timbre === "harmonic" ? 3.2 : 3.0, "#C69D6B", 0.98);
+      }
+    }
+    // cursor
+    var cp = cursorXY();
+    if (cp) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(198,157,107,0.30)"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(cp[0], cp[1] + 8); ctx.lineTo(cp[0], CV.y1 - 1); ctx.stroke();
+      ctx.restore();
+      ctxRing(ctx, cp[0], cp[1], 7.6, "#C69D6B", 1.3, 0.95);
+      ctxDot(ctx, cp[0], cp[1], 3.2, "#F3ECDD", 1.0);
+    }
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawStar(vctx);
+    drawSpiral(vctx);
+    drawCurvePanel(vctx);
+  }
+
+  // ---------------------------------------------------------------- formatting
+  function minus(s) { return s.replace(/-/g, "−"); }
+  function fmtSigned(v, d) {
+    var a = Math.abs(v).toFixed(d);
+    if (v > 0.5 * Math.pow(10, -d)) return "+" + a;
+    if (v < -0.5 * Math.pow(10, -d)) return "−" + a;
+    return a;
+  }
+  function fmtValleyCents(v) {
+    if (Math.abs(v - 1200) < 0.005 || Math.abs(v - 1901.955) < 0.006) return v >= 1900 ? "1901.96" : "1200";
+    if (v >= 1901.9) return "1901.96";
+    return v.toFixed(2);
+  }
+  function el(id) { return document.getElementById(id); }
+
+  function updateReadouts() {
+    var p = spiralPoint(S.n);
+    var ti = temperInfo(S.temper);
+    var vals = currentValleys();
+    var steps = currentSteps();
+    var d = cursorD();
+    el("v-n").textContent = String(S.n);
+    el("v-total").textContent = p.cents.toFixed(3);
+    el("v-cmod").textContent = p.cMod.toFixed(4);
+    el("v-oct").textContent = p.octave.toFixed(4);
+    el("v-theta").textContent = p.theta.toFixed(3) + "°";
+    el("v-temper").textContent = S.temper + "-TET";
+    el("v-comma").textContent = PC.toFixed(6) + " c";
+    el("v-close").textContent = fmtSigned(ti.closeC, 3) + " c";
+    el("v-e5").textContent = fmtSigned(ti.fifthErr, 4) + " c";
+    el("v-e3").textContent = fmtSigned(ti.m3Err, 4) + " c";
+    el("v-fifths").textContent = String(S.n);
+    if (S.cursorAlpha === null) {
+      el("v-curalpha").textContent = "—";
+      el("v-curc").textContent = "—";
+      el("v-curd").textContent = "—";
+    } else {
+      el("v-curalpha").textContent = S.cursorAlpha.toFixed(4);
+      el("v-curc").textContent = (1200.0 * Math.log2(S.cursorAlpha)).toFixed(2) + " c";
+      el("v-curd").textContent = d.toFixed(4);
+    }
+    var vl = [];
+    for (var i = 0; i < vals.length; i++) vl.push(fmtValleyCents(vals[i].cents));
+    el("v-valleys").textContent = vl.join(" · ");
+    var sl = [], sv = [];
+    for (i = 0; i < steps.length; i++) { sl.push(Math.round(steps[i].cents) + " c"); sv.push(steps[i].D.toFixed(4)); }
+    if (S.timbre === "harmonic") {
+      el("v-stepslabel").textContent = "12-TET STEPS D/Dmax";
+      el("v-steps").textContent = sv.join(" · ");
+    } else {
+      el("v-stepslabel").textContent = "BP 13-STEPS D/Dmax";
+      el("v-steps").textContent = sv.join(" · ");
+    }
+    for (var t = 0; t < TEMPERS.length; t++) {
+      el("tp" + TEMPERS[t]).setAttribute("aria-pressed", TEMPERS[t] === S.temper ? "true" : "false");
+    }
+    el("t-twelve").setAttribute("aria-pressed", S.twelve ? "true" : "false");
+    el("t-steps").setAttribute("aria-pressed", S.steps ? "true" : "false");
+    el("t-timbre").setAttribute("aria-pressed", S.timbre === "odd" ? "true" : "false");
+    el("t-timbre").textContent = "TIMBRE " + (S.timbre === "harmonic" ? "HARMONIC" : "ODD");
+    el("sl-fifths").value = String(S.n);
+    el("btn-play").textContent = S.playing ? "PAUSE" : "PLAY";
+    el("btn-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 1900);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null, waves: {}, voices: [] };
+  function makeWave(partials, power) {
+    var N = 15, real = new Float32Array(N), imag = new Float32Array(N);
+    for (var i = 0; i < partials.length; i++) imag[partials[i]] = Math.pow(partials[i], -power);
+    return audio.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.17;
+      audio.master.connect(audio.ctx.destination);
+      audio.waves.harm = makeWave(TONES.harmonic.partials, TONES.harmonic.power);
+      audio.waves.odd = makeWave(TONES.odd.partials, TONES.odd.power);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+  function stopVoices() {
+    if (!audio.ctx) return;
+    var t = audio.ctx.currentTime;
+    for (var i = 0; i < audio.voices.length; i++) {
+      try {
+        var v = audio.voices[i];
+        v.g.gain.cancelScheduledValues(t);
+        v.g.gain.setTargetAtTime(0.0001, t, 0.03);
+        v.o.stop(t + 0.16);
+      } catch (e) {}
+    }
+    audio.voices = [];
+  }
+  function playSet(freqs, wave, dur, gain) {
+    if (!S.sound) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    stopVoices();
+    var t0 = ctx.currentTime + 0.02;
+    for (var i = 0; i < freqs.length; i++) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.setPeriodicWave(wave);
+      o.frequency.setValueAtTime(freqs[i], t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + 0.03);
+      g.gain.setValueAtTime(Math.max(0.0002, gain), t0 + dur * 0.70);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0); o.stop(t0 + dur + 0.06);
+      audio.voices.push({ o: o, g: g });
+    }
+  }
+  function fifthFreq(n) {
+    var f = 261.625565 * Math.pow(1.5, n);
+    while (f >= 523.2511) f /= 2;
+    while (f < 261.6255) f *= 2;
+    return f;
+  }
+  function sndFifth(n) {
+    if (!S.sound) return;
+    if (n >= 12) { sndComma(); return; }
+    playSet([fifthFreq(n)], audio.waves.harm, 0.46, 0.10);
+  }
+  function sndComma() {
+    if (!S.sound) return;
+    var f1 = COMMA_BASE, f2 = COMMA_BASE * PC_RATIO;   // 73.42 Hz → 1.00 Hz beat
+    playSet([f1, f2], audio.waves.harm, 3.6, 0.085);
+  }
+  function sndTemper(N) {
+    if (!S.sound) return;
+    var ti = temperInfo(N), f1 = COMMA_BASE, f2 = COMMA_BASE * Math.pow(2, ti.closeC / 1200.0);
+    playSet([f1, f2], audio.waves.harm, 2.4, 0.085);
+  }
+  function sndInterval(alpha) {
+    if (!S.sound || alpha === null) return;
+    var def = TONES[S.timbre], wave = S.timbre === "harmonic" ? audio.waves.harm : audio.waves.odd;
+    playSet([def.base, def.base * alpha], wave, 1.8, 0.085);
+  }
+  function toggleSound() {
+    S.sound = !S.sound;
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    if (S.sound) {
+      ensureAudio();
+      if (S.cursorAlpha !== null) sndInterval(S.cursorAlpha); else sndComma();
+      note("SOUND ON · 커서의 두 음 (" + S.timbre + ") · FIFTHS 12 에서 콤마 맥놀이");
+    } else {
+      stopVoices();
+      if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+      note("SOUND OFF");
+    }
+  }
+
+  // ---------------------------------------------------------------- actions
+  var lastFifthSound = 0;
+  function setN(n, opts) {
+    n = Math.max(0, Math.min(12, n | 0));
+    opts = opts || {};
+    var changed = (n !== S.n);
+    S.n = n;
+    updateReadouts();
+    dirty = true;
+    if (changed || opts.forceSound) {
+      if (S.sound) {
+        var now = performance.now();
+        if (n >= 12) {
+          if (now - lastFifthSound > 180) { lastFifthSound = now; sndFifth(n); }
+        } else if (now - lastFifthSound > 70) {
+          lastFifthSound = now; sndFifth(n);
+        }
+      }
+    }
+    if (opts.note !== false && !opts.fromPlay) {
+      note("FIFTHS " + n + " · c mod 1200 " + spiralPoint(n).cMod.toFixed(4) + " c · θ " + spiralPoint(n).theta.toFixed(3) + "°");
+    }
+  }
+  function setTemper(N) {
+    N = TEMPERS.indexOf(N) >= 0 ? N : 12;
+    S.temper = N;
+    updateReadouts();
+    dirty = true;
+    sndTemper(N);
+    note("TEMPER " + N + "-TET · CLOSING ERR " + fmtSigned(temperInfo(N).closeC, 3) + " c");
+  }
+  function toggleTwelve() {
+    S.twelve = !S.twelve;
+    updateReadouts();
+    dirty = true;
+    note(S.twelve ? "TWELVE ON · closing star of the selected temperament" : "TWELVE OFF");
+  }
+  function toggleTimbre() {
+    S.timbre = S.timbre === "harmonic" ? "odd" : "harmonic";
+    if (S.timbre === "harmonic" && S.cursorAlpha !== null && S.cursorAlpha > 2.0) S.cursorAlpha = 2.0;
+    if (S.cursorAlpha !== null && S.cursorAlpha < 1.0) S.cursorAlpha = 1.0;
+    updateReadouts();
+    dirty = true;
+    sndInterval(S.cursorAlpha);
+    note(S.timbre === "harmonic"
+      ? "TIMBRE HARMONIC · 6 partials n^−0.88 · 500 Hz · 12-TET steps"
+      : "TIMBRE ODD · 1·3·5·7·9·11·13 · n^−0.7 · 261.626 Hz · BP 13 steps");
+  }
+  function toggleSteps() {
+    S.steps = !S.steps;
+    updateReadouts();
+    dirty = true;
+    note(S.steps ? "STEPS ON" : "STEPS OFF");
+  }
+  function setCursorAlpha(alpha, opts) {
+    opts = opts || {};
+    if (alpha < 1.0) alpha = 1.0;
+    if (alpha > rangeAlphaMax()) alpha = rangeAlphaMax();
+    S.cursorAlpha = alpha;
+    updateReadouts();
+    dirty = true;
+    if (opts.sound !== false) sndInterval(alpha);
+    if (opts.note !== false) {
+      note("CURSOR α " + alpha.toFixed(4) + " · " + (1200 * Math.log2(alpha)).toFixed(2) + " c · D/Dmax " + cursorD().toFixed(4));
+    }
+  }
+  function stepFifth() {
+    var nx = (S.n + 1) % 13;
+    setN(nx, { forceSound: true });
+  }
+  var playClock = 0;
+  function togglePlay() {
+    S.playing = !S.playing;
+    if (S.playing) {
+      if (S.n >= 12) { S.n = 0; updateReadouts(); dirty = true; }
+      playClock = performance.now();
+      if (S.sound) sndFifth(S.n);
+      note("PLAY · walking the pure fifths 0 → 12");
+    } else {
+      note("PAUSE");
+    }
+    updateReadouts();
+  }
+  function resetAll() {
+    S.n = 12; S.temper = 12; S.twelve = true; S.timbre = "harmonic"; S.steps = true;
+    S.cursorAlpha = DEF_CURSOR; S.playing = false;
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-the-spiral-that-never-closes.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer on the curve
+  var ptr = { active: false, id: -1, lastSound: 0 };
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function inCurve(p) { return p[0] >= CV.x0 && p[0] <= CV.x1 && p[1] >= CV.y0 && p[1] <= CV.y1; }
+  function curvePick(p) {
+    var frac = Math.max(0, Math.min(1, (p[0] - CV.x0) / (CV.x1 - CV.x0)));
+    var cents = frac * rangeCents();
+    var alpha = Math.pow(2, cents / 1200.0);
+    alpha = Math.max(1.0, Math.min(rangeAlphaMax(), alpha));
+    var now = performance.now();
+    var doSound = S.sound && (now - ptr.lastSound > 320);
+    if (doSound) ptr.lastSound = now;
+    setCursorAlpha(alpha, { sound: doSound, note: false });
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    var p = logicalXY(ev);
+    if (!inCurve(p)) return;
+    ptr.active = true; ptr.id = ev.pointerId;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    ptr.lastSound = -1e9;
+    curvePick(p);
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (!ptr.active || ev.pointerId !== ptr.id) return;
+    var p = logicalXY(ev);
+    if (p[1] < CV.y0 - 30 || p[1] > CV.y1 + 30) return;
+    curvePick(p);
+  });
+  function endPtr(ev) {
+    if (!ptr.active) return;
+    ptr.active = false;
+    var p = logicalXY(ev);
+    if (inCurve(p)) note("CURSOR α " + S.cursorAlpha.toFixed(4) + " · " + cursorCents().toFixed(2) + " c · D/Dmax " + cursorD().toFixed(4));
+  }
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", function () { ptr.active = false; });
+
+  // ---------------------------------------------------------------- frame loop
+  var uiTick = 0;
+  function frame(now) {
+    if (S.playing && now - playClock >= 520) {
+      playClock = now;
+      var nx = S.n + 1;
+      if (nx > 12) {
+        S.playing = false;
+        updateReadouts();
+      } else {
+        setN(nx, { fromPlay: true, note: false });
+        if (S.sound) {
+          if (nx >= 12) sndComma(); else sndFifth(nx);
+        }
+      }
+    }
+    if (dirty) {
+      renderScene();
+      dirty = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("sl-fifths").addEventListener("input", function () { setN(parseInt(this.value, 10), { forceSound: false }); });
+  for (var ti = 0; ti < TEMPERS.length; ti++) {
+    (function (N) {
+      el("tp" + N).addEventListener("click", function () { setTemper(N); });
+    })(TEMPERS[ti]);
+  }
+  el("t-twelve").addEventListener("click", toggleTwelve);
+  el("t-timbre").addEventListener("click", toggleTimbre);
+  el("t-steps").addEventListener("click", toggleSteps);
+  el("btn-step").addEventListener("click", stepFifth);
+  el("btn-play").addEventListener("click", togglePlay);
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") setN(S.n + 1);
+    else if (ev.key === "ArrowLeft") setN(S.n - 1);
+    else if (ev.key === " ") { ev.preventDefault(); togglePlay(); }
+    else if (ev.key === "t" || ev.key === "T") toggleTwelve();
+    else if (ev.key === "m" || ev.key === "M") toggleTimbre();
+    else if (ev.key === "r" || ev.key === "R") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateReadouts();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  function getState() {
+    var p = spiralPoint(S.n);
+    var ti = temperInfo(S.temper);
+    var vals = currentValleys();
+    var steps = currentSteps();
+    var cur = currentCurve();
+    var vc = [], vd = [], sc = [], sd = [];
+    for (var i = 0; i < vals.length; i++) { vc.push(vals[i].cents); vd.push(vals[i].D); }
+    for (i = 0; i < steps.length; i++) { sc.push(steps[i].cents); sd.push(steps[i].D); }
+    return {
+      n: S.n, totalCents: p.cents, cMod: p.cMod, thetaDeg: p.theta, octave: p.octave,
+      comma: PC, commaRatio: PC_RATIO, commaDeg: PC_DEG,
+      temper: S.temper, temperLabel: S.temper + "-TET",
+      closingErr: ti.closeC, closeSteps: ti.closeSteps, fifthErr: ti.fifthErr, m3Err: ti.m3Err,
+      temperStepC: ti.stepC,
+      twelve: S.twelve, timbre: S.timbre, steps: S.steps,
+      cursorAlpha: S.cursorAlpha, cursorCents: cursorCents(), cursorD: cursorD(),
+      valleys: vals, valleyCents: vc, valleyD: vd,
+      stepCents: sc, stepD: sd,
+      curveDmax: cur.Dmax, curvePeakAlpha: cur.peakAlpha, curvePeakCents: cur.peakCents,
+      curveN: cur.N, curveA1: cur.a1,
+      harmonicDmax: CURVES.harmonic.Dmax, oddDmax: CURVES.odd.Dmax,
+      playing: S.playing, playLabel: el("btn-play").textContent.trim(),
+      sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      busy: false,
+      cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH,
+      note: el("note").textContent, hint: el("hint").textContent,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent,
+      labels: {
+        n: el("v-n").textContent, total: el("v-total").textContent, cmod: el("v-cmod").textContent,
+        oct: el("v-oct").textContent, theta: el("v-theta").textContent, temper: el("v-temper").textContent,
+        comma: el("v-comma").textContent, close: el("v-close").textContent, e5: el("v-e5").textContent,
+        e3: el("v-e3").textContent, curalpha: el("v-curalpha").textContent, curc: el("v-curc").textContent,
+        curd: el("v-curd").textContent, valleys: el("v-valleys").textContent,
+        stepslabel: el("v-stepslabel").textContent, steps: el("v-steps").textContent,
+        fifths: el("v-fifths").textContent
+      }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    setN: function (n) { setN(n, { forceSound: true }); },
+    setTemper: setTemper,
+    toggleTwelve: toggleTwelve,
+    toggleTimbre: toggleTimbre,
+    toggleSteps: toggleSteps,
+    setCursorAlpha: function (a) { setCursorAlpha(a, { sound: true, note: false }); },
+    step: stepFifth,
+    togglePlay: togglePlay,
+    reset: resetAll,
+    toggleSound: toggleSound,
+    spiralPoint: spiralPoint,
+    temperInfo: temperInfo,
+    curveBox: CV, spiralBox: SP
+  };
+})();
+</script>
+</body>
+</html>
