@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>문턱에서 거짓말은 반이 된다 — At the Threshold the Liar Turns Half · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 8.8%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 8.8%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 0.7%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #stats {
+    position: absolute; left: 3.0%; right: 3.0%; top: 73.2%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 0.62fr 0.72fr 1.08fr 1.42fr; }
+  .row.rs2 { grid-template-columns: 1.08fr 0.96fr 0.98fr 1.98fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #formula {
+    position: absolute; left: 3.0%; right: 3.0%; top: 79.4%; z-index: 3;
+    display: flex; flex-direction: column; gap: 0; min-width: 0; pointer-events: none;
+  }
+  #formula .fl {
+    font-size: 7.5px; letter-spacing: .02em; line-height: 1.55;
+    color: rgba(226, 219, 204, .80); white-space: nowrap; overflow: hidden;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); min-width: 0;
+  }
+  #formula .fl.gold { color: rgba(214, 176, 128, .92); }
+  #tapeinfo {
+    position: absolute; left: 3.0%; right: 3.0%; top: 84.3%; z-index: 3;
+    text-align: center; pointer-events: none; min-width: 0;
+    font-size: 7.4px; letter-spacing: .14em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .82);
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); white-space: nowrap; overflow: hidden;
+  }
+  #tapeinfo b { font-weight: 500; color: rgba(243, 236, 221, .97); letter-spacing: .06em; }
+  .ctl {
+    position: absolute; left: 3.0%; right: 3.0%; z-index: 3;
+    display: flex; align-items: center;
+  }
+  #rN   { top: 52.9%; }
+  #rLam { top: 57.6%; }
+  #rRow { top: 62.6%; }
+  #rTog { top: 67.6%; }
+  .sl { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 46px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  input[type="range"]:disabled { opacity: .28; cursor: default; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .26; cursor: default; }
+  .togs { justify-content: space-between; gap: 3px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 6.8px; top: 8.8%; }
+    #note { font-size: 6.8px; top: 8.8%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; bottom: 0.5%; }
+    #stats { top: 73.2%; gap: 0; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .05em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    #formula { top: 79.3%; }
+    #formula .fl { font-size: 5.2px; letter-spacing: 0; line-height: 1.5; }
+    #tapeinfo { top: 84.3%; font-size: 5.0px; letter-spacing: .08em; }
+    .lbl { font-size: 5.9px; letter-spacing: .11em; }
+    .val { font-size: 7.2px; min-width: 32px; }
+    .b { font-size: 6.0px; letter-spacing: .04em; padding: 4.5px 2px; }
+    .togs .b { font-size: 5.4px; padding: 4.5px 1.5px; letter-spacing: .02em; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">96 · SERIES XVIII · THRESHOLD</div>
+    <div class="nm">문턱에서 거짓말은 반이 된다<span>At the Threshold the Liar Turns Half</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">N · λ · ROW 를 밀거나 격자 줄을 눌러 고른다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k" id="k-n">GRID N</div><div class="v" id="v-n">8</div></div>
+      <div class="stat"><div class="k">SEQUENCES 2^N</div><div class="v" id="v-2n">256</div></div>
+      <div class="stat"><div class="k">ROWS EQUAL TO ESCAPE</div><div class="v" id="v-match">0</div></div>
+      <div class="stat"><div class="k">ESCAPE ROW e = 1 − diag(H)</div><div class="v" id="v-esc">10010110</div></div>
+    </div>
+    <div class="row stats rs2">
+      <div class="stat"><div class="k" id="k-row">ROW r · HAMMING(e)</div><div class="v" id="v-rowh">r 0 · 4</div></div>
+      <div class="stat"><div class="k">FIRST DIFF COL c</div><div class="v" id="v-fdc">c 0</div></div>
+      <div class="stat"><div class="k">λ · FACTOR 1 − 2λ</div><div class="v" id="v-lam">0.20 · +0.600</div></div>
+      <div class="stat"><div class="k">x₈ · |x₈ − ½|</div><div class="v" id="v-x8">0.49160192 · 0.00839808</div></div>
+    </div>
+  </div>
+  <div id="formula">
+    <div class="fl" id="v-f1">H[r][c] = popcount(r &amp; c) mod 2 · e = 1 − diag(H) = 10010110 · rows equal to e: 0 · min Hamming 4</div>
+    <div class="fl" id="v-f2">x_{n+1} = λ + (1−2λ)·x_n · λ = 0.20 → 0.20 + 0.600·x_n · x₈ = 0.49160192 · |x₈ − ½| = 0.00839808</div>
+    <div class="fl gold" id="v-f3">reach ½ ± 10⁻⁶ at n = 26 · λ = 0.5 → x₁ = ½ · λ = 1 → 0 ↔ 1 · f(x) = 220 + 440x Hz</div>
+  </div>
+  <div id="tapeinfo">HALT TAPE · 3-STATE CHAMPION 1LC 1LH | 1RB 1RA | 1RC 0LB · <b>STEP 0 / 21 · STATE A · HEAD 0 · ONES 0</b></div>
+  <div class="ctl" id="rN">
+    <div class="sl">
+      <span class="lbl">N</span>
+      <input id="sl-n" type="range" min="4" max="16" step="1" value="8" aria-label="grid size n">
+      <span class="val" id="v-nin">8</span>
+    </div>
+  </div>
+  <div class="ctl" id="rLam">
+    <div class="sl">
+      <span class="lbl">λ</span>
+      <input id="sl-lam" type="range" min="0" max="1" step="0.01" value="0.20" aria-label="damping lambda">
+      <span class="val" id="v-lamin">0.20</span>
+    </div>
+  </div>
+  <div class="ctl" id="rRow">
+    <div class="sl">
+      <span class="lbl">ROW</span>
+      <input id="sl-row" type="range" min="0" max="7" step="1" value="0" aria-label="row">
+      <span class="val" id="v-rowin">r 0</span>
+    </div>
+  </div>
+  <div class="ctl togs" id="rTog">
+    <button class="b" id="t-diag" aria-pressed="true">DIAG</button>
+    <button class="b" id="t-halt" aria-pressed="true">HALT</button>
+    <button class="b" id="btn-sound2" aria-pressed="false">SOUND</button>
+    <button class="b" id="btn-play" aria-pressed="false">PLAY</button>
+    <button class="b" id="btn-step">STEP</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">AT THE THRESHOLD THE LIAR TURNS HALF</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200, PI = Math.PI;
+  var GBOX = { x: 250, y: 130, w: 400, h: 400 };
+  var ESC_Y = 545;
+  var SP = { x0: 26, x1: 236, y0: 126, y1: 336 };            // the liar web
+  var XP = { x0: 664, x1: 874, y0: 126, y1: 336 };           // x_n for n = 0…24
+  var XN_STEPS = 24;                                          // n = 0…24
+  var WEB_STEPS = 8;
+  var TA = { x0: 23, pitch: 26, cw: 22, ch: 44, y: 1046, n: 33, mid: 16 };   // halting tape, cells −16…16
+  var N_DEF = 8, LAM_DEF = 0.20, ROW_DEF = 0;
+
+  // the 3-state champion: A: 0→1LC, 1→1LH · B: 0→1RB, 1→1RA · C: 0→1RC, 1→0LB
+  // (each entry: [symbol 0, symbol 1] → {w: write, mv: +1 R / −1 L, nx: state 0=A 1=B 2=C 3=H})
+  var CH = [
+    [{ w: 1, mv: -1, nx: 2 }, { w: 1, mv: -1, nx: 3 }],
+    [{ w: 1, mv: 1, nx: 1 }, { w: 1, mv: 1, nx: 0 }],
+    [{ w: 1, mv: 1, nx: 2 }, { w: 0, mv: -1, nx: 1 }]
+  ];
+  var CH_STEPS = 21;
+
+  // ---------------------------------------------------------------- numbers
+  function popcount(x) { var c = 0; while (x) { c += x & 1; x >>>= 1; } return c; }
+  function walshRow(n, r) {
+    var s = "";
+    for (var c = 0; c < n; c++) s += String(popcount(r & c) & 1);
+    return s;
+  }
+  function escapeOf(rows) {
+    var n = rows.length, d = "", e = "";
+    for (var i = 0; i < n; i++) { d += rows[i].charAt(i); e += rows[i].charAt(i) === "0" ? "1" : "0"; }
+    return { diag: d, esc: e };
+  }
+  function hamming(a, b) {
+    var h = 0;
+    for (var i = 0; i < a.length; i++) if (a.charAt(i) !== b.charAt(i)) h++;
+    return h;
+  }
+  function escArg(a, b) { return a === b ? "—" : a; }        // (kept for symmetry with other plates)
+  function firstDiff(a, b) {
+    for (var i = 0; i < a.length; i++) if (a.charAt(i) !== b.charAt(i)) return i;
+    return -1;
+  }
+  function liarStep(x, lam) { return (1 - lam) * x + lam * (1 - x); }
+  function liarSeq(lam, steps) {
+    var xs = [0], x = 0;
+    for (var i = 0; i < steps; i++) { x = liarStep(x, lam); xs.push(x); }
+    return xs;
+  }
+  function reachN(lam, eps) {
+    eps = eps || 1e-6;
+    var x = 0;
+    for (var n = 0; n <= 5000; n++) {
+      if (Math.abs(x - 0.5) < eps) return n;
+      if (lam === 0 || lam === 1) return -1;
+      x = liarStep(x, lam);
+    }
+    return -1;
+  }
+  function fOf(x) { return 220 + 440 * x; }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 96123096;
+    function rnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- state
+  var S = { n: N_DEF, lam: LAM_DEF, row: ROW_DEF, diag: true, halt: true, sound: false, playing: false };
+  var DEF = { n: N_DEF, lam: LAM_DEF, row: ROW_DEF, diag: true, halt: true };
+  var M = [];                       // n × n bits (strings)
+  var T = { step: 0, tape: null, head: 0, state: 0, halted: false };
+  var playClock = 0, haltHoldUntil = 0;
+
+  function buildGrid(n) {
+    M = [];
+    for (var r = 0; r < n; r++) M.push(walshRow(n, r));
+  }
+  function escStr() { return escapeOf(M).esc; }
+  function diagStr() { return escapeOf(M).diag; }
+  function rowsEqual() {
+    var e = escStr(), k = 0;
+    for (var r = 0; r < S.n; r++) if (M[r] === e) k++;
+    return k;
+  }
+  function minHamm() {
+    var e = escStr(), mn = 99;
+    for (var r = 0; r < S.n; r++) mn = Math.min(mn, hamming(M[r], e));
+    return mn;
+  }
+
+  function tapeReset() {
+    T.step = 0; T.tape = new Array(TA.n); for (var i = 0; i < TA.n; i++) T.tape[i] = 0;
+    T.head = 0; T.state = 0; T.halted = false;
+  }
+  function tapeStep() {
+    if (T.halted) { tapeReset(); return; }
+    var idx = T.head + TA.mid;
+    if (idx < 0 || idx >= TA.n) { T.halted = true; T.state = 3; return; }
+    var sym = T.tape[idx] ? 1 : 0;
+    var tr = CH[T.state][sym];
+    T.tape[idx] = tr.w ? 1 : 0;
+    T.head += tr.mv;
+    T.step += 1;
+    T.state = tr.nx;
+    if (T.state === 3 || T.step >= CH_STEPS) { T.state = 3; T.halted = true; }
+  }
+  function tapeOnes() {
+    var k = 0;
+    for (var i = 0; i < TA.n; i++) k += T.tape[i];
+    return k;
+  }
+  function stateName() { return ["A", "B", "C", "H"][T.state]; }
+
+  // ---------------------------------------------------------------- drawing helpers
+  function cellGeom() {
+    var p = GBOX.w / S.n, gap = 0.14 * p, cell = 0.86 * p, off = gap / 2;
+    return { p: p, gap: gap, cell: cell, off: off, x: GBOX.x + off, y: GBOX.y + off };
+  }
+  function cellX(c) { var g = cellGeom(); return GBOX.x + c * g.p + g.off; }
+  function cellY(r) { var g = cellGeom(); return GBOX.y + r * g.p + g.off; }
+
+  function drawGrid(ctx) {
+    var g = cellGeom(), r, c;
+    ctx.save();
+    // 0-cells first: #17120E ground + slate border ; 1-cells ivory 0.90 ; diagonal half-cells ivory 0.85
+    for (r = 0; r < S.n; r++) {
+      for (c = 0; c < S.n; c++) {
+        var x = GBOX.x + c * g.p + g.off, y = GBOX.y + r * g.p + g.off, s = g.cell;
+        var isDiag = (r === c);
+        if (isDiag && S.diag) {
+          // threshold cell: upper-left triangle only
+          ctx.beginPath();
+          ctx.moveTo(x, y); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.closePath();
+          ctx.fillStyle = "rgba(243,236,221,0.85)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(106,104,110,0.25)"; ctx.lineWidth = 0.8;
+          ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+        } else if (M[r].charAt(c) === "1") {
+          ctx.fillStyle = "rgba(243,236,221,0.90)";
+          ctx.fillRect(x, y, s, s);
+          ctx.strokeStyle = "rgba(106,104,110,0.25)"; ctx.lineWidth = 0.8;
+          ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+        } else {
+          ctx.fillStyle = "rgb(23,18,14)";
+          ctx.fillRect(x, y, s, s);
+          ctx.strokeStyle = "rgba(106,104,110,0.25)"; ctx.lineWidth = 0.8;
+          ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+        }
+      }
+    }
+    // threshold line along the diagonal (only when the half-cells are shown)
+    if (S.diag) {
+      ctx.strokeStyle = "rgba(165,124,80,0.55)"; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(GBOX.x, GBOX.y);
+      ctx.lineTo(GBOX.x + GBOX.w, GBOX.y + GBOX.h);
+      ctx.stroke();
+    }
+    // the selected row: bronze outline around the row band + a tick at its left
+    var ry = cellY(S.row);
+    ctx.strokeStyle = "rgba(198,157,107,0.92)"; ctx.lineWidth = 1.4;
+    ctx.shadowColor = "rgba(198,157,107,0.6)"; ctx.shadowBlur = 4;
+    ctx.strokeRect(cellX(0) - 3.2, ry - 3.2, g.p * (S.n - 1) + g.cell + 6.4, g.cell + 6.4);
+    ctx.beginPath(); ctx.moveTo(cellX(0) - 10, ry + g.cell / 2); ctx.lineTo(cellX(0) - 5, ry + g.cell / 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEscape(ctx) {
+    var g = cellGeom(), e = escStr(), c;
+    ctx.save();
+    for (c = 0; c < S.n; c++) {
+      var x = GBOX.x + c * g.p + g.off, y = ESC_Y, s = g.cell;
+      if (e.charAt(c) === "1") {
+        ctx.fillStyle = "rgba(198,157,107,0.95)";
+        ctx.shadowColor = "rgba(198,157,107,0.45)"; ctx.shadowBlur = 5;
+        ctx.fillRect(x, y, s, s);
+        ctx.shadowBlur = 0;
+      }
+      ctx.strokeStyle = "rgba(106,104,110,0.28)"; ctx.lineWidth = 0.8;
+      ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+    }
+    // tick at the first column where the selected row differs from the escape row
+    var fd = firstDiff(M[S.row], e);
+    if (fd >= 0) {
+      var fx = GBOX.x + fd * g.p + g.off + g.cell / 2, fy = ESC_Y - 5;
+      ctx.strokeStyle = "rgba(243,236,221,0.90)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy + 5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSpider(ctx) {
+    var lam = S.lam, xs = liarSeq(lam, WEB_STEPS);
+    function sx(u) { return SP.x0 + (SP.x1 - SP.x0) * u; }
+    function sy(v) { return SP.y1 - (SP.y1 - SP.y0) * v; }
+    ctx.save();
+    // frame + axes
+    ctx.strokeStyle = "rgba(165,124,80,0.085)"; ctx.lineWidth = 0.8;
+    ctx.strokeRect(SP.x0 + 0.5, SP.y0 + 0.5, SP.x1 - SP.x0 - 1, SP.y1 - SP.y0 - 1);
+    ctx.strokeStyle = "rgba(106,104,110,0.28)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(SP.x0, SP.y1 - 0.5); ctx.lineTo(SP.x1, SP.y1 - 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(SP.x0 + 0.5, SP.y0); ctx.lineTo(SP.x0 + 0.5, SP.y1); ctx.stroke();
+    // identity y = x
+    ctx.strokeStyle = "rgba(106,104,110,0.55)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(0)); ctx.lineTo(sx(1), sy(1)); ctx.stroke();
+    // undamped equator y = 1 − x (dashed)
+    ctx.save();
+    ctx.setLineDash([4.2, 3.2]);
+    ctx.strokeStyle = "rgba(106,104,110,0.42)"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(1)); ctx.lineTo(sx(1), sy(0)); ctx.stroke();
+    ctx.restore();
+    // λ = 0.5 promoting line
+    ctx.strokeStyle = "rgba(106,104,110,0.32)"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(0.5)); ctx.lineTo(sx(1), sy(0.5)); ctx.stroke();
+    // the map g(x) = λ + (1 − 2λ) x
+    ctx.strokeStyle = "rgba(165,124,80,0.95)"; ctx.lineWidth = 1.6;
+    ctx.shadowColor = "rgba(198,157,107,0.5)"; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(lam)); ctx.lineTo(sx(1), sy(1 - lam)); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // the staircase of eight steps
+    ctx.strokeStyle = "rgba(243,236,221,0.92)"; ctx.lineWidth = 1.3;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx(xs[0]), sy(xs[0]));
+    for (var i = 0; i < WEB_STEPS; i++) {
+      ctx.lineTo(sx(xs[i]), sy(xs[i + 1]));
+      ctx.lineTo(sx(xs[i + 1]), sy(xs[i + 1]));
+    }
+    ctx.stroke();
+    for (i = 1; i <= WEB_STEPS; i++) {
+      ctx.fillStyle = "rgba(243,236,221,0.92)";
+      ctx.beginPath(); ctx.arc(sx(xs[i]), sy(xs[i]), 1.7, 0, 2 * PI); ctx.fill();
+    }
+    // the fixed point (½, ½)
+    ctx.strokeStyle = "rgba(198,157,107,0.96)"; ctx.lineWidth = 1.1;
+    ctx.shadowColor = "rgba(243,236,221,0.5)"; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.arc(sx(0.5), sy(0.5), 5.6, 0, 2 * PI); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(243,236,221,0.96)";
+    ctx.beginPath(); ctx.arc(sx(0.5), sy(0.5), 1.8, 0, 2 * PI); ctx.fill();
+    // the last landing x8 (small ring)
+    ctx.strokeStyle = "rgba(243,236,221,0.85)"; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.arc(sx(xs[WEB_STEPS]), sy(xs[WEB_STEPS]), 3.4, 0, 2 * PI); ctx.stroke();
+    // label
+    ctx.fillStyle = "rgba(198,157,107,0.85)";
+    ctx.font = "8px 'Cormorant Garamond', Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.fillText("THE LIAR WEB · g(x) = λ + (1 − 2λ)x", SP.x0, SP.y1 + 14);
+    ctx.restore();
+  }
+
+  function drawXn(ctx) {
+    var xs = liarSeq(S.lam, XN_STEPS);
+    function px(n) { return XP.x0 + XP.x1 === XP.x0 ? 0 : XP.x0 + (XP.x1 - XP.x0) * n / XN_STEPS; }
+    function py(v) { return XP.y1 - (XP.y1 - XP.y0) * v; }
+    ctx.save();
+    ctx.strokeStyle = "rgba(165,124,80,0.085)"; ctx.lineWidth = 0.8;
+    ctx.strokeRect(XP.x0 + 0.5, XP.y0 + 0.5, XP.x1 - XP.x0 - 1, XP.y1 - XP.y0 - 1);
+    ctx.strokeStyle = "rgba(106,104,110,0.28)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(XP.x0, py(0) - 0.5); ctx.lineTo(XP.x1, py(0) - 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(XP.x0 + 0.5, py(0)); ctx.lineTo(XP.x0 + 0.5, XP.y0); ctx.stroke();
+    // the ½ threshold
+    ctx.save();
+    ctx.setLineDash([4.2, 3.2]);
+    ctx.strokeStyle = "rgba(198,157,107,0.62)"; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(XP.x0, py(0.5)); ctx.lineTo(XP.x1, py(0.5)); ctx.stroke();
+    ctx.restore();
+    // the walk
+    ctx.strokeStyle = "rgba(243,236,221,0.85)"; ctx.lineWidth = 1.2; ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (var n = 0; n <= XN_STEPS; n++) {
+      if (n === 0) ctx.moveTo(px(n), py(xs[n])); else ctx.lineTo(px(n), py(xs[n]));
+    }
+    ctx.stroke();
+    for (n = 0; n <= XN_STEPS; n++) {
+      ctx.fillStyle = "rgba(243,236,221,0.90)";
+      ctx.beginPath(); ctx.arc(px(n), py(xs[n]), 1.5, 0, 2 * PI); ctx.fill();
+    }
+    // x8 marker
+    ctx.strokeStyle = "rgba(198,157,107,0.96)"; ctx.lineWidth = 1.2;
+    ctx.shadowColor = "rgba(198,157,107,0.6)"; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.arc(px(8), py(xs[8]), 4.4, 0, 2 * PI); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(243,236,221,0.96)";
+    ctx.beginPath(); ctx.arc(px(8), py(xs[8]), 1.5, 0, 2 * PI); ctx.fill();
+    ctx.fillStyle = "rgba(198,157,107,0.85)";
+    ctx.font = "8px 'Cormorant Garamond', Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.fillText("xₙ FOR n = 0…24 → ½", XP.x0, XP.y1 + 14);
+    ctx.restore();
+  }
+
+  function drawTape(ctx) {
+    if (!S.halt) return;
+    var i;
+    ctx.save();
+    for (i = 0; i < TA.n; i++) {
+      var x = TA.x0 + i * TA.pitch;
+      if (T.tape[i]) {
+        ctx.fillStyle = "rgba(243,236,221,0.93)";
+        ctx.shadowColor = "rgba(243,236,221,0.35)"; ctx.shadowBlur = 4;
+        ctx.fillRect(x, TA.y, TA.cw, TA.ch);
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = "rgb(23,18,14)";
+        ctx.fillRect(x, TA.y, TA.cw, TA.ch);
+      }
+      ctx.strokeStyle = "rgba(106,104,110,0.26)"; ctx.lineWidth = 0.8;
+      ctx.strokeRect(x + 0.4, TA.y + 0.4, TA.cw - 0.8, TA.ch - 0.8);
+    }
+    // the head: a bronze caret above its cell + underline
+    var hi = T.head + TA.mid;
+    if (hi >= 0 && hi < TA.n) {
+      var cx = TA.x0 + hi * TA.pitch + TA.cw / 2;
+      ctx.fillStyle = "rgba(198,157,107,0.96)";
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, TA.y - 12); ctx.lineTo(cx + 5, TA.y - 12); ctx.lineTo(cx, TA.y - 3); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(198,157,107,0.96)"; ctx.lineWidth = 1.6;
+      ctx.shadowColor = "rgba(198,157,107,0.6)"; ctx.shadowBlur = 4;
+      ctx.beginPath(); ctx.moveTo(cx - TA.cw / 2, TA.y + TA.ch + 3); ctx.lineTo(cx + TA.cw / 2, TA.y + TA.ch + 3); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    // the centre mark (cell 0) hairlines
+    ctx.strokeStyle = "rgba(106,104,110,0.35)"; ctx.lineWidth = 0.8;
+    var c0x = TA.x0 + TA.mid * TA.pitch + TA.cw / 2;
+    ctx.beginPath(); ctx.moveTo(c0x, TA.y + TA.ch + 6); ctx.lineTo(c0x, TA.y + TA.ch + 12); ctx.stroke();
+    ctx.fillStyle = "rgba(200,193,180,0.70)";
+    ctx.font = "7px 'Cormorant Garamond', Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("0", c0x, TA.y + TA.ch + 20);
+    ctx.textAlign = "right";
+    ctx.fillText("−16", TA.x0 + 14, TA.y + TA.ch + 20);
+    ctx.textAlign = "left";
+    ctx.fillText("+16", TA.x0 + (TA.n - 1) * TA.pitch + TA.cw - 12, TA.y + TA.ch + 20);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawGrid(vctx);
+    drawEscape(vctx);
+    drawSpider(vctx);
+    drawXn(vctx);
+    drawTape(vctx);
+  }
+
+  // ---------------------------------------------------------------- formatting
+  function el(id) { return document.getElementById(id); }
+  function fmtSigned(v, d) {
+    var a = Math.abs(v).toFixed(d);
+    if (v > 0.5 * Math.pow(10, -d)) return "+" + a;
+    if (v < -0.5 * Math.pow(10, -d)) return "−" + a;
+    return a;
+  }
+  function fmtLam(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+
+  function updateReadouts() {
+    var n = S.n, e = escStr(), d = diagStr();
+    var xs = liarSeq(S.lam, WEB_STEPS);
+    var x8 = xs[WEB_STEPS], gap = Math.abs(x8 - 0.5);
+    var fac = 1 - 2 * S.lam;
+    var he = hamming(M[S.row], e), fd = firstDiff(M[S.row], e);
+    var rn = reachN(S.lam);
+    el("v-n").textContent = String(n);
+    el("v-2n").textContent = String(Math.pow(2, n));
+    el("v-match").textContent = String(rowsEqual());
+    el("v-esc").textContent = e;
+    el("v-rowh").textContent = "r " + S.row + " · " + he;
+    el("v-fdc").textContent = fd < 0 ? "—" : "c " + fd;
+    el("v-lam").textContent = fmtLam(S.lam) + " · " + fmtSigned(fac, 3);
+    el("v-x8").textContent = x8.toFixed(8) + " · " + gap.toFixed(8);
+    el("v-nin").textContent = String(n);
+    el("v-lamin").textContent = fmtLam(S.lam);
+    el("v-rowin").textContent = "r " + S.row;
+    el("sl-n").value = String(S.n);
+    el("sl-lam").value = String(S.lam);
+    el("sl-row").max = String(n - 1);
+    el("sl-row").value = String(S.row);
+    el("v-f1").textContent = "H[r][c] = popcount(r & c) mod 2 · e = 1 − diag(H) = " + e + " · rows equal to e: " +
+      rowsEqual() + " · min Hamming " + minHamm();
+    el("v-f2").textContent = "x_{n+1} = λ + (1−2λ)·x_n · λ = " + fmtLam(S.lam) + " → " + fmtLam(S.lam) + " " +
+      (fac >= 0 ? "+ " : "− ") + Math.abs(fac).toFixed(3) + "·x_n · x₈ = " + x8.toFixed(8) + " · |x₈ − ½| = " + gap.toFixed(8);
+    el("v-f3").textContent = "reach ½ ± 10⁻⁶ at n = " + (rn < 0 ? "—" : rn) +
+      " · λ = 0.5 → x₁ = ½ · λ = 1 → 0 ↔ 1 · f(x) = 220 + 440x Hz";
+    el("t-diag").setAttribute("aria-pressed", S.diag ? "true" : "false");
+    el("t-halt").setAttribute("aria-pressed", S.halt ? "true" : "false");
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    el("btn-sound2").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    el("btn-play").textContent = S.playing ? "PAUSE" : "PLAY";
+    el("btn-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+    el("tapeinfo").innerHTML = "HALT TAPE · 3-STATE CHAMPION 1LC 1LH | 1RB 1RA | 1RC 0LB · <b>STEP " + T.step +
+      " / " + CH_STEPS + " · STATE " + stateName() + " · HEAD " + T.head + " · ONES " + tapeOnes() + "</b>";
+    // the selected row on the grid
+    el("k-row").textContent = "ROW r · HAMMING(e)";
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 1900);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null, osc: null, step: 0, timer: 0 };
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 1.0;
+      audio.master.connect(audio.ctx.destination);
+      audio.osc = audio.ctx.createOscillator();
+      audio.osc.type = "sine";
+      audio.osc.frequency.value = 220.0;
+      audio.osc.connect(audio.master);
+      audio.master.gain.value = 0.0;
+      audio.osc.start();
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+  function soundStep() {
+    if (!audio.ctx || !S.sound) return;
+    var xs = liarSeq(S.lam, WEB_STEPS);
+    audio.step = (audio.step % WEB_STEPS) + 1;
+    var x = xs[audio.step], f = fOf(x), t = audio.ctx.currentTime;
+    audio.osc.frequency.cancelScheduledValues(t);
+    audio.osc.frequency.setValueAtTime(f, t);
+    var g = audio.master.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(0.0, t);
+    g.linearRampToValueAtTime(0.15, t + 0.4);
+    g.linearRampToValueAtTime(0.0, t + 0.8);
+  }
+  function soundStart() {
+    if (!S.sound) return;
+    ensureAudio();
+    if (!audio.ctx) return;
+    audio.step = 0;
+    soundStep();
+    if (audio.timer) clearInterval(audio.timer);
+    audio.timer = setInterval(soundStep, 1000);
+  }
+  function soundStop() {
+    if (audio.timer) { clearInterval(audio.timer); audio.timer = 0; }
+    if (audio.ctx) {
+      try {
+        var t = audio.ctx.currentTime;
+        audio.master.gain.cancelScheduledValues(t);
+        audio.master.gain.setValueAtTime(0.0, t + 0.01);
+        audio.ctx.suspend();
+      } catch (e) {}
+    }
+  }
+  function toggleSound() {
+    S.sound = !S.sound;
+    if (S.sound) {
+      soundStart();
+      var xs = liarSeq(S.lam, WEB_STEPS);
+      if (Math.abs(S.lam - 0.5) < 1e-9) note("SOUND ON · λ = 0.50 → x₁ = ½ → 440.00 Hz · the threshold tone");
+      else note("SOUND ON · x₈ = " + xs[WEB_STEPS].toFixed(8) + " → f = " + fOf(xs[WEB_STEPS]).toFixed(2) + " Hz");
+    } else {
+      soundStop();
+      note("SOUND OFF");
+    }
+    updateReadouts();
+  }
+
+  // ---------------------------------------------------------------- actions
+  function setN(n, opts) {
+    opts = opts || {};
+    n = Math.max(4, Math.min(16, Math.round(n)));
+    S.n = n;
+    if (S.row > n - 1) S.row = n - 1;
+    buildGrid(n);
+    updateReadouts();
+    dirty = true;
+    if (opts.note !== false) {
+      var e = escStr();
+      note("N " + n + " · 2^" + n + " = " + Math.pow(2, n) + " · escape " + e + " · rows equal to e: " + rowsEqual() + " · min Hamming " + minHamm());
+    }
+  }
+  function setLam(v, opts) {
+    opts = opts || {};
+    v = Math.round(v * 100) / 100;
+    v = Math.max(0, Math.min(1, v));
+    S.lam = v;
+    updateReadouts();
+    dirty = true;
+    if (opts.note !== false) {
+      var xs = liarSeq(v, WEB_STEPS);
+      if (v === 0.5) note("λ 0.50 · x₁ = 0.50000000 = ½ · one step to the threshold · f = 440.00 Hz");
+      else if (v === 1.0) note("λ 1.00 · x_n = 0, 1, 0, 1 … · 2-cycle · factor −1.000 · |x₈ − ½| = 0.50000000");
+      else if (v === 0.0) note("λ 0.00 · x_n = 0 forever · factor +1.000 · the web never moves");
+      else note("λ " + fmtLam(v) + " · factor " + fmtSigned(1 - 2 * v, 3) + " · x₈ = " + xs[8].toFixed(8) + " · |x₈ − ½| " + Math.abs(xs[8] - 0.5).toFixed(8));
+    }
+  }
+  function setRow(r, opts) {
+    opts = opts || {};
+    r = Math.max(0, Math.min(S.n - 1, Math.round(r)));
+    S.row = r;
+    updateReadouts();
+    dirty = true;
+    if (opts.note !== false) {
+      var e = escStr();
+      note("ROW r " + r + " · Hamming " + hamming(M[r], e) + " · first diff col c " + firstDiff(M[r], e) + " · row " + M[r] + " vs escape " + e);
+    }
+  }
+  function toggleDiag() { S.diag = !S.diag; updateReadouts(); dirty = true; note(S.diag ? "DIAG ON · diagonal cells are half-painted thresholds" : "DIAG OFF · diagonal cells carry their ordinary 0/1"); }
+  function toggleHalt() { S.halt = !S.halt; updateReadouts(); dirty = true; note(S.halt ? "HALT ON · the 3-state champion walks its 21 steps" : "HALT OFF · the tape leaves the stage"); }
+  function stepTape() {
+    if (T.halted) { tapeReset(); }
+    tapeStep();
+    updateReadouts();
+    dirty = true;
+    note("STEP " + T.step + " / " + CH_STEPS + " · state " + stateName() + " · head " + T.head + " · ones " + tapeOnes());
+  }
+  function togglePlay() {
+    S.playing = !S.playing;
+    if (S.playing) { tapeReset(); playClock = performance.now(); haltHoldUntil = 0; note("PLAY · 3-state champion, 21 steps"); }
+    else note("PAUSE");
+    updateReadouts();
+    dirty = true;
+  }
+  function resetAll() {
+    S.n = DEF.n; S.lam = DEF.lam; S.row = DEF.row; S.diag = true; S.halt = true; S.playing = false;
+    buildGrid(S.n);
+    tapeReset();
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-at-the-threshold-the-liar-turns-half.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer: click a row or the escape band to pick ROW
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function pickRow(p) {
+    var g = cellGeom();
+    if (p[0] < GBOX.x - 14 || p[0] > GBOX.x + GBOX.w + 6) return -1;
+    var r = Math.floor((p[1] - GBOX.y) / g.p);
+    if (r < 0 || r >= S.n) return -1;
+    return r;
+  }
+  function ptrDown(ev) {
+    var p = logicalXY(ev);
+    var r = pickRow(p);
+    if (r >= 0) {
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      S.dragRow = true;
+      setRow(r, { note: false });
+    }
+  }
+  function ptrMove(ev) {
+    var p = logicalXY(ev);
+    if (S.dragRow) { var r = pickRow(p); if (r >= 0) setRow(r, { note: false }); }
+    else canvas.style.cursor = pickRow(p) >= 0 ? "pointer" : "crosshair";
+  }
+  function ptrUp() {
+    if (S.dragRow) {
+      var e = escStr();
+      note("ROW r " + S.row + " · Hamming " + hamming(M[S.row], e) + " · first diff col c " + firstDiff(M[S.row], e));
+    }
+    S.dragRow = false;
+  }
+  canvas.addEventListener("pointerdown", ptrDown);
+  canvas.addEventListener("pointermove", ptrMove);
+  canvas.addEventListener("pointerup", ptrUp);
+  canvas.addEventListener("pointercancel", function () { S.dragRow = false; });
+
+  // ---------------------------------------------------------------- frame loop
+  function frame(now) {
+    if (S.playing) {
+      if (T.halted) {
+        if (haltHoldUntil === 0) haltHoldUntil = now + 1400;
+        if (now >= haltHoldUntil) { tapeReset(); haltHoldUntil = 0; playClock = now; updateReadouts(); dirty = true; }
+      } else if (now - playClock >= 260) {
+        playClock = now;
+        tapeStep();
+        if (T.halted) haltHoldUntil = 0;
+        updateReadouts();
+        dirty = true;
+      }
+    }
+    if (dirty) { renderScene(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("sl-n").addEventListener("input", function () { setN(parseFloat(this.value), { note: false }); });
+  el("sl-lam").addEventListener("input", function () { setLam(parseFloat(this.value), { note: false }); });
+  el("sl-row").addEventListener("input", function () { setRow(parseFloat(this.value), { note: false }); });
+  el("t-diag").addEventListener("click", toggleDiag);
+  el("t-halt").addEventListener("click", toggleHalt);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-sound2").addEventListener("click", toggleSound);
+  el("btn-play").addEventListener("click", togglePlay);
+  el("btn-step").addEventListener("click", stepTape);
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") setLam(S.lam + 0.01, { note: false });
+    else if (ev.key === "ArrowLeft") setLam(S.lam - 0.01, { note: false });
+    else if (ev.key === " " || ev.key === ".") { if (ev.key === " ") ev.preventDefault(); stepTape(); }
+    else if (ev.key === "p" || ev.key === "P") togglePlay();
+    else if (ev.key === "d" || ev.key === "D") toggleDiag();
+    else if (ev.key === "h" || ev.key === "H") toggleHalt();
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "r" || ev.key === "R") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  buildGrid(S.n);
+  tapeReset();
+  resize();
+  updateReadouts();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  function getState() {
+    var e = escStr(), xs = liarSeq(S.lam, WEB_STEPS);
+    var x8 = xs[WEB_STEPS];
+    var g = cellGeom();
+    return {
+      n: S.n, lam: S.lam, row: S.row, diag: S.diag, halt: S.halt, sound: S.sound, playing: S.playing,
+      escape: e, diagStr: diagStr(), rowsEqual: rowsEqual(), minHamm: minHamm(),
+      rowH: hamming(M[S.row], e), firstDiff: firstDiff(M[S.row], e),
+      factor: 1 - 2 * S.lam, xs: xs, x8: x8, gap8: Math.abs(x8 - 0.5), reachN: reachN(S.lam),
+      f: xs.map(fOf),
+      twoPow: Math.pow(2, S.n),
+      tapeStep: T.step, tapeState: stateName(), tapeHead: T.head, tapeOnes: tapeOnes(), tapeHalted: T.halted,
+      tape: T.tape.slice(), tapeY: TA.y, tapeX0: TA.x0, tapePitch: TA.pitch,
+      cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH, grid: [GBOX.x, GBOX.y, GBOX.x + GBOX.w, GBOX.y + GBOX.h],
+      p: g.p, gap: g.gap, cell: g.cell,
+      spider: SP, xplot: XP, tapeBox: TA,
+      audioState: audio.ctx ? audio.ctx.state : "none",
+      sliderN: parseFloat(el("sl-n").value), sliderLam: parseFloat(el("sl-lam").value), sliderRow: parseFloat(el("sl-row").value),
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent,
+      note: el("note").textContent, hint: el("hint").textContent,
+      tapeinfo: el("tapeinfo").textContent,
+      labels: {
+        n: el("v-n").textContent, twoN: el("v-2n").textContent, match: el("v-match").textContent,
+        esc: el("v-esc").textContent, rowh: el("v-rowh").textContent, fdc: el("v-fdc").textContent,
+        lam: el("v-lam").textContent, x8: el("v-x8").textContent, nin: el("v-nin").textContent,
+        lamin: el("v-lamin").textContent, rowin: el("v-rowin").textContent,
+        f1: el("v-f1").textContent, f2: el("v-f2").textContent, f3: el("v-f3").textContent
+      }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    setN: function (n) { setN(n, { note: false }); },
+    setLam: function (v) { setLam(v, { note: false }); },
+    setRow: function (r) { setRow(r, { note: false }); },
+    toggleDiag: toggleDiag,
+    toggleHalt: toggleHalt,
+    toggleSound: toggleSound,
+    togglePlay: togglePlay,
+    stepTape: stepTape,
+    reset: resetAll,
+    walshRow: walshRow, escapeOf: escapeOf, hamming: hamming, liarSeq: liarSeq, fOf: fOf, reachN: reachN
+  };
+})();
+</script>
+</body>
+</html>
