@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>세 가지 겨룸이 한 바퀴 도는 자리 — Where Three Contests Come Full Circle · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --amber: #F0A040;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.4%; top: 2.3%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #product {
+    position: absolute; left: 0; right: 0; top: 10.6%; z-index: 2; text-align: center;
+    pointer-events: none;
+  }
+  #product .k {
+    font-size: 7.4px; letter-spacing: .24em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80);
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #product .v {
+    margin-top: 2px; font-size: 21px; font-weight: 500; letter-spacing: .08em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 12px rgba(10, 9, 8, .95);
+  }
+  #note {
+    position: absolute; left: 0; right: 0; top: 17.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 17.4%; transform: translateX(-50%);
+    width: 88%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 1.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 67.9%; bottom: 3.4%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .stats { justify-content: space-between; gap: 4px; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 7.0px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 12.4px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #v-regime { color: rgba(198, 157, 107, .95); letter-spacing: .10em; }
+  #v-det { color: rgba(243, 236, 221, .98); }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 32px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .muc {
+    font-size: 7.4px; letter-spacing: .14em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .62); white-space: nowrap; margin-left: 6px; flex: 0 0 auto;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 260px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 5.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .presets { justify-content: space-between; gap: 1px; }
+  .togs { justify-content: space-between; gap: 1px; }
+  .sp { flex: 1 1 auto; }
+  @media (max-width: 520px) {
+    #title .num { font-size: 7.2px; letter-spacing: .30em; }
+    #title .nm { font-size: 10.5px; }
+    #title .nm span { font-size: 8.6px; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #product { top: 11.0%; }
+    #product .k { font-size: 5.4px; letter-spacing: .16em; }
+    #product .v { font-size: 13px; }
+    #hint { font-size: 7.4px; top: 17.8%; }
+    #note { font-size: 7.4px; top: 17.8%; }
+    #motto { font-size: 6.0px; letter-spacing: .16em; bottom: 0.7%; }
+    #bottom { top: 68.2%; bottom: 2.6%; }
+    .stat .k { font-size: 5.2px; letter-spacing: .12em; }
+    .stat .v { font-size: 8.4px; margin-top: 0; }
+    #v-regime { font-size: 8.4px; letter-spacing: .06em; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; }
+    .val { font-size: 7.2px; min-width: 24px; }
+    .muc { font-size: 5.4px; letter-spacing: .08em; margin-left: 3px; }
+    .b { font-size: 6.6px; letter-spacing: .05em; padding: 4.5px 3px; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">87 · SERIES XIV · CONTEST</div>
+    <div class="nm">세 가지 겨룸이 한 바퀴 도는 자리<span>Where Three Contests Come Full Circle</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="product">
+    <div class="k">x₁x₂x₃ · conserved</div>
+    <div class="v" id="v-prod">0.03000</div>
+  </div>
+  <div id="note"></div>
+  <div id="hint">삼각형 안을 끌어 x(0)를 옮긴다 · REWARD·PENALTY로 겨룸을 · MUTATION으로 돌연변이를</div>
+  <div id="bottom">
+    <div class="row stats">
+      <div class="stat"><div class="k">x₁</div><div class="v" id="v-x1">0.5000</div></div>
+      <div class="stat"><div class="k">x₂</div><div class="v" id="v-x2">0.3000</div></div>
+      <div class="stat"><div class="k">x₃</div><div class="v" id="v-x3">0.2000</div></div>
+      <div class="stat"><div class="k">‖v‖ · speed</div><div class="v" id="v-vnorm">0.1105</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k">det A = a³ − b³</div><div class="v" id="v-det">0.000</div></div>
+      <div class="stat"><div class="k">regime</div><div class="v" id="v-regime">CLOSED ORBITS</div></div>
+      <div class="stat"><div class="k">period</div><div class="v" id="v-period">11.398</div></div>
+      <div class="stat"><div class="k">t</div><div class="v" id="v-t">0.000</div></div>
+    </div>
+    <div class="row sl">
+      <span class="lbl">REWARD a</span>
+      <input id="sl-a" type="range" min="0.5" max="3" step="0.01" value="1" aria-label="reward a">
+      <span class="val" id="v-a">1.00</span>
+    </div>
+    <div class="row sl">
+      <span class="lbl">PENALTY b</span>
+      <input id="sl-b" type="range" min="0.5" max="3" step="0.01" value="1" aria-label="penalty b">
+      <span class="val" id="v-b">1.00</span>
+    </div>
+    <div class="row sl">
+      <span class="lbl">MUTATION μ</span>
+      <input id="sl-mu" type="range" min="0" max="0.3" step="0.001" value="0" aria-label="mutation mu">
+      <span class="val" id="v-mu">0.000</span>
+      <span class="muc">μ_c 0.1667</span>
+    </div>
+    <div class="row presets">
+      <button class="b" id="p-zero">ZERO-SUM (1,1)</button>
+      <button class="b" id="p-ess">ESS (2,1)</button>
+      <button class="b" id="p-anti">ANTI (1,2)</button>
+      <button class="b" id="p-hopf">HOPF μ=1/6</button>
+      <button class="b" id="p-reset">RESET</button>
+    </div>
+    <div class="row togs">
+      <button class="b" id="t-field" aria-pressed="true">FIELD</button>
+      <button class="b" id="t-orbit" aria-pressed="true">ORBIT</button>
+      <button class="b" id="t-trail" aria-pressed="true">TRAIL</button>
+      <button class="b" id="t-hold" aria-pressed="false">HOLD</button>
+    </div>
+  </div>
+  <div id="motto">NO ONE WINS FOREVER; THE PRODUCT STAYS</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2, DEG = Math.PI / 180;
+  var LW = 900, LH = 1200;                        // logical stage
+
+  // the simplex stage — top V1, bottom-left V2, bottom-right V3
+  var VX = [450, 130, 770], VY = [250, 805, 805];
+
+  // the lattice — i + j + k = 24, i, j, k ≥ 1 → 253 points
+  var LN = 24;
+  var LX = [], LY = [], LB = [], LU = [], LV = [], LS = [];
+  (function () {
+    var i, j, k, n = LN, x1, x2, x3;
+    for (i = 1; i < n - 1; i++) {
+      for (j = 1; j < n - i; j++) {
+        k = n - i - j;
+        if (k < 1) continue;
+        x1 = i / n; x2 = j / n; x3 = k / n;
+        LX.push(x1 * VX[0] + x2 * VX[1] + x3 * VX[2]);
+        LY.push(x1 * VY[0] + x2 * VY[1] + x3 * VY[2]);
+        LB.push([x1, x2, x3]);
+      }
+    }
+  })();
+  var LNUM = LX.length;                           // 253
+
+  // the five conserved rings x1 x2 x3 = c (zero-sum only: a = b = 1)
+  var RING_C = [0.004, 0.010, 0.020, 0.030, 0.036];
+  var RING_ALPHA = [0.55, 0.625, 0.70, 0.775, 0.85];
+  var RING_RGB = ["243,236,221", "198,157,107", "243,236,221", "198,157,107", "243,236,221"];
+  var RINGS = [];
+
+  var ALEN = 15, AHALF = ALEN / 2, AHEAD = 3.2, ACORE = 1.25, AHALO = 3.0, AHALO_A = 0.14;
+  var RATE = 1.5;                                 // time units per second of the flow
+  var TRAIL_MAX = 1400;
+  var MU_C = 1 / 6;
+  var DEF = { a: 1.00, b: 1.00, mu: 0, x0: [0.5, 0.3, 0.2] };
+
+  var RAMP = [[0.00, 113, 89, 67], [0.35, 181, 147, 99], [0.65, 221, 196, 154], [0.85, 236, 217, 182], [1.00, 253, 250, 245]];
+
+  // ---------------------------------------------------------------- the replicator flow (RK4)
+  function deriv(x, a, b, mu, out) {
+    var f1 = -b * x[1] + a * x[2];
+    var f2 = a * x[0] - b * x[2];
+    var f3 = -b * x[0] + a * x[1];
+    var fb = x[0] * f1 + x[1] * f2 + x[2] * f3;
+    out[0] = x[0] * (f1 - fb) + mu * (1 / 3 - x[0]);
+    out[1] = x[1] * (f2 - fb) + mu * (1 / 3 - x[1]);
+    out[2] = x[2] * (f3 - fb) + mu * (1 / 3 - x[2]);
+  }
+  var K1 = [0, 0, 0], K2 = [0, 0, 0], K3 = [0, 0, 0], K4 = [0, 0, 0];
+  function rk4(x, a, b, mu, dt) {                 // x is modified in place
+    var t0 = [x[0], x[1], x[2]];
+    deriv(t0, a, b, mu, K1);
+    var t1 = [t0[0] + dt / 2 * K1[0], t0[1] + dt / 2 * K1[1], t0[2] + dt / 2 * K1[2]];
+    deriv(t1, a, b, mu, K2);
+    var t2 = [t0[0] + dt / 2 * K2[0], t0[1] + dt / 2 * K2[1], t0[2] + dt / 2 * K2[2]];
+    deriv(t2, a, b, mu, K3);
+    var t3 = [t0[0] + dt * K3[0], t0[1] + dt * K3[1], t0[2] + dt * K3[2]];
+    deriv(t3, a, b, mu, K4);
+    var n0 = t0[0] + dt / 6 * (K1[0] + 2 * K2[0] + 2 * K3[0] + K4[0]);
+    var n1 = t0[1] + dt / 6 * (K1[1] + 2 * K2[1] + 2 * K3[1] + K4[1]);
+    var n2 = t0[2] + dt / 6 * (K1[2] + 2 * K2[2] + 2 * K3[2] + K4[2]);
+    if (n0 < 0) n0 = 0; if (n1 < 0) n1 = 0; if (n2 < 0) n2 = 0;
+    var s = n0 + n1 + n2;
+    if (!(s > 0)) s = 1;
+    x[0] = n0 / s; x[1] = n1 / s; x[2] = n2 / s;
+  }
+  function speedAt(x, a, b, mu) {
+    var f1 = -b * x[1] + a * x[2], f2 = a * x[0] - b * x[2], f3 = -b * x[0] + a * x[1];
+    var fb = x[0] * f1 + x[1] * f2 + x[2] * f3;
+    var v0 = x[0] * (f1 - fb) + mu * (1 / 3 - x[0]);
+    var v1 = x[1] * (f2 - fb) + mu * (1 / 3 - x[1]);
+    var v2 = x[2] * (f3 - fb) + mu * (1 / 3 - x[2]);
+    return Math.sqrt(v0 * v0 + v1 * v1 + v2 * v2);
+  }
+
+  // angle around the centre in the simplex plane: (x1 − 1/3, (x2 − x3)/√3)
+  function angOf(y) { return Math.atan2((y[1] - y[2]) / Math.sqrt(3), y[0] - 1 / 3); }
+
+  function closedPeriod(x0) {                     // period of the closed orbit through x0 (a = b, μ = 0)
+    var x = [x0[0], x0[1], x0[2]], dt = 0.004, t = 0;
+    var prev = angOf(x), cum = 0, k, cur, d;
+    for (k = 0; k < 24000; k++) {
+      rk4(x, 1, 1, 0, dt); t += dt;
+      cur = angOf(x); d = cur - prev;
+      while (d > Math.PI) d -= TAU;
+      while (d < -Math.PI) d += TAU;
+      cum += d; prev = cur;
+      if (Math.abs(cum) >= TAU) {
+        var over = (Math.abs(cum) - TAU) / Math.abs(d);
+        return t - dt * over;
+      }
+    }
+    return null;
+  }
+
+  function analyze(a, b, mu, x0) {
+    var det = a * a * a - b * b * b;
+    var res = { det: det, regime: "", period: null, amp: 0, range: null };
+    if (mu === 0) {
+      if (Math.abs(a - b) < 1e-12) {
+        res.regime = "CLOSED ORBITS";
+        res.period = closedPeriod(x0);
+      } else if (a > b) {
+        res.regime = "STABLE";
+      } else {
+        res.regime = "HETEROCLINIC";
+      }
+    } else {
+      // integrate T = 400 from x0 and read the tail window T − 100 … T (step 0.01)
+      var T = 400, dt = 0.01, n = 40000, tailStart = 30000;
+      var x = [x0[0], x0[1], x0[2]], k, v, mn = 1e9, mx = -1e9, sum = 0, cnt = 0;
+      var xs = new Float64Array(n - tailStart);
+      for (k = 0; k < n; k++) {
+        rk4(x, a, b, mu, dt);
+        if (k >= tailStart) {
+          v = x[0]; xs[k - tailStart] = v;
+          if (v < mn) mn = v; if (v > mx) mx = v;
+          sum += v; cnt++;
+        }
+      }
+      res.range = [mn, mx]; res.amp = mx - mn;
+      if (a < b && res.amp > 0.005) {
+        res.regime = "LIMIT CYCLE";
+        var mean = sum / cnt, cr = [], i2;
+        for (i2 = 1; i2 < xs.length; i2++) {
+          if (xs[i2 - 1] < mean && xs[i2] >= mean) {
+            cr.push((tailStart + i2 - 1 + (mean - xs[i2 - 1]) / (xs[i2] - xs[i2 - 1])) * dt);
+          }
+        }
+        if (cr.length >= 2) {
+          var q, gs = 0, ng = 0;
+          for (q = Math.max(1, cr.length - 5); q < cr.length; q++) { gs += cr[q] - cr[q - 1]; ng++; }
+          res.period = gs / ng;
+        }
+      } else {
+        res.regime = "FIXED";
+      }
+    }
+    return res;
+  }
+
+  // ---------------------------------------------------------------- the rings (zero-sum orbits)
+  function solveA(c) {
+    var lo = 0, hi = 1 / 3, mid, k;
+    for (k = 0; k < 70; k++) {
+      mid = 0.5 * (lo + hi);
+      if (mid * mid * (1 - 2 * mid) - c < 0) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+  (function buildRings() {
+    var r, k;
+    for (r = 0; r < RING_C.length; r++) {
+      var c = RING_C[r], a = solveA(c);
+      var x = [a, a, 1 - 2 * a];
+      // one full period by the angle method (same integrator, a = b = 1, μ = 0)
+      var dt = 0.004, t = 0, prev = angOf(x), cum = 0, period = null;
+      for (k = 0; k < 24000; k++) {
+        rk4(x, 1, 1, 0, dt); t += dt;
+        var cur = angOf(x), d = cur - prev;
+        while (d > Math.PI) d -= TAU;
+        while (d < -Math.PI) d += TAU;
+        cum += d; prev = cur;
+        if (Math.abs(cum) >= TAU) { period = t - dt * (Math.abs(cum) - TAU) / Math.abs(d); break; }
+      }
+      if (!period) continue;
+      var N = 1000, pts = [], xx = [a, a, 1 - 2 * a], d2 = period / N;
+      for (k = 0; k <= N; k++) {
+        pts.push([xx[0] * VX[0] + xx[1] * VX[1] + xx[2] * VX[2],
+                  xx[0] * VY[0] + xx[1] * VY[1] + xx[2] * VY[2]]);
+        rk4(xx, 1, 1, 0, d2);
+      }
+      RINGS.push({ c: c, a: a, period: period, pts: pts });
+    }
+  })();
+
+  // ---------------------------------------------------------------- state
+  var st = {
+    a: DEF.a, b: DEF.b, mu: DEF.mu,
+    x0: DEF.x0.slice(), x: DEF.x0.slice(),
+    trail: [], t: 0,
+    field: true, orbit: true, trailOn: true, hold: false,
+    note: "", nextAuto: 0
+  };
+  var cur = analyze(st.a, st.b, st.mu, st.x0);
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var statCanvas = document.createElement("canvas"), sctx = statCanvas.getContext("2d");
+  var bloomCanvas = document.createElement("canvas"), bctx = bloomCanvas.getContext("2d");
+  var bw = 0, bh = 0;
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    statCanvas.width = cw; statCanvas.height = ch;
+    bw = Math.max(8, Math.round(cw / 4)); bh = Math.max(8, Math.round(ch / 4));
+    bloomCanvas.width = bw; bloomCanvas.height = bh;
+    paintBg();
+    paintStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 87123040;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  function rampDisp(b) {
+    if (b < 0) b = 0; else if (b > 1) b = 1;
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], cc = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (cc[0] - a[0])));
+    return [Math.round(a[1] + (cc[1] - a[1]) * f), Math.round(a[2] + (cc[2] - a[2]) * f), Math.round(a[3] + (cc[3] - a[3]) * f)];
+  }
+
+  // ---------------------------------------------------------------- the static layer
+  // bg + triangle + FIELD arrows + ORBIT rings + the quiet centre — rebuilt when a, b, μ or a toggle change
+  function paintStatic() {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.filter = "none";
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.drawImage(bgCanvas, 0, 0);
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+    sctx.lineCap = "round";
+    sctx.lineJoin = "round";
+
+    var i, j;
+
+    // the triangle edges (b = 0.12)
+    sctx.globalCompositeOperation = "lighter";
+    sctx.strokeStyle = "rgba(198,157,107,0.26)";
+    sctx.lineWidth = 1.0;
+    sctx.beginPath();
+    sctx.moveTo(VX[0], VY[0]); sctx.lineTo(VX[1], VY[1]); sctx.lineTo(VX[2], VY[2]); sctx.closePath();
+    sctx.stroke();
+
+    // the arrow field
+    if (st.field) {
+      var smax = 0, sArr = new Float64Array(LNUM), wx = new Float64Array(LNUM), wy = new Float64Array(LNUM);
+      for (i = 0; i < LNUM; i++) {
+        var xb = LB[i];
+        var f1 = -st.b * xb[1] + st.a * xb[2];
+        var f2 = st.a * xb[0] - st.b * xb[2];
+        var f3 = -st.b * xb[0] + st.a * xb[1];
+        var fb = xb[0] * f1 + xb[1] * f2 + xb[2] * f3;
+        var v0 = xb[0] * (f1 - fb) + st.mu * (1 / 3 - xb[0]);
+        var v1 = xb[1] * (f2 - fb) + st.mu * (1 / 3 - xb[1]);
+        var v2 = xb[2] * (f3 - fb) + st.mu * (1 / 3 - xb[2]);
+        var sp = Math.sqrt(v0 * v0 + v1 * v1 + v2 * v2);
+        sArr[i] = sp;
+        if (sp > smax) smax = sp;
+        wx[i] = v0 * VX[0] + v1 * VX[1] + v2 * VX[2];
+        wy[i] = v0 * VY[0] + v1 * VY[1] + v2 * VY[2];
+      }
+      if (smax < 1e-9) smax = 1e-9;
+      for (i = 0; i < LNUM; i++) {
+        var sp_i = sArr[i];
+        var bb = 0.05 + 0.95 * Math.pow(Math.min(1, sp_i / smax), 0.6);
+        var col = rampDisp(bb);
+        var cx = LX[i], cy = LY[i];
+        if (sp_i < 1e-9) {                       // the quiet centre — no direction, only a dim dot
+          sctx.fillStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+          sctx.beginPath(); sctx.arc(cx, cy, 1.5, 0, TAU); sctx.fill();
+          continue;
+        }
+        var wn = Math.hypot(wx[i], wy[i]);
+        if (wn < 1e-12) continue;
+        var ux = wx[i] / wn, uy = wy[i] / wn;
+        var nx = -uy, ny = ux;
+        var tx = cx - ux * AHALF, ty = cy - uy * AHALF;
+        var hx = cx + ux * AHALF, hy = cy + uy * AHALF;
+        var ca = Math.cos(150 * DEG), sa = Math.sin(150 * DEG);
+        var e1x = hx + AHEAD * (ca * ux + sa * nx), e1y = hy + AHEAD * (ca * uy + sa * ny);
+        var e2x = hx + AHEAD * (ca * ux - sa * nx), e2y = hy + AHEAD * (ca * uy - sa * ny);
+        sctx.beginPath();
+        sctx.moveTo(tx, ty); sctx.lineTo(hx, hy);
+        sctx.moveTo(hx, hy); sctx.lineTo(e1x, e1y);
+        sctx.moveTo(hx, hy); sctx.lineTo(e2x, e2y);
+        sctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + AHALO_A + ")";
+        sctx.lineWidth = AHALO;
+        sctx.stroke();
+        sctx.strokeStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+        sctx.lineWidth = ACORE;
+        sctx.stroke();
+      }
+    }
+
+    // the five conserved rings — only when a = b (and μ = 0)
+    if (st.orbit && st.mu === 0 && Math.abs(st.a - st.b) < 1e-12) {
+      for (i = 0; i < RINGS.length; i++) {
+        var rg = RINGS[i], pts = rg.pts;
+        sctx.strokeStyle = "rgba(" + RING_RGB[i] + "," + RING_ALPHA[i] + ")";
+        sctx.lineWidth = 1.4;
+        sctx.beginPath();
+        sctx.moveTo(pts[0][0], pts[0][1]);
+        for (j = 1; j < pts.length; j++) sctx.lineTo(pts[j][0], pts[j][1]);
+        sctx.stroke();
+        sctx.strokeStyle = "rgba(" + RING_RGB[i] + ",0.13)";
+        sctx.lineWidth = 3.6;
+        sctx.stroke();
+      }
+    }
+
+    // the quiet centre (1/3, 1/3, 1/3) — a dim dot whenever the field is off
+    if (!st.field) {
+      sctx.fillStyle = "rgba(198,157,107,0.55)";
+      sctx.beginPath(); sctx.arc((VX[0] + VX[1] + VX[2]) / 3, (VY[0] + VY[1] + VY[2]) / 3, 1.5, 0, TAU); sctx.fill();
+    }
+    sctx.globalCompositeOperation = "source-over";
+
+    // bloom: quarter-size copy blurred back in
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.drawImage(statCanvas, 0, 0, bw, bh);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "lighter";
+    sctx.filter = "blur(3px)";
+    sctx.globalAlpha = 0.40;
+    sctx.drawImage(bloomCanvas, 0, 0, cw, ch);
+    sctx.filter = "none";
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- geometry helpers
+  function toPx(x) { return [x[0] * VX[0] + x[1] * VX[1] + x[2] * VX[2], x[0] * VY[0] + x[1] * VY[1] + x[2] * VY[2]]; }
+  function toBary(lx, ly) {
+    var dx = lx - VX[2], dy = ly - VY[2];
+    var ax = VX[0] - VX[2], ay = VY[0] - VY[2];
+    var bx = VX[1] - VX[2], by = VY[1] - VY[2];
+    var det = ax * by - ay * bx;
+    var x1 = (dx * by - dy * bx) / det;
+    var x2 = (ax * dy - ay * dx) / det;
+    return [x1, x2, 1 - x1 - x2];
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.filter = "none";
+    vctx.drawImage(statCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+    var i, tr = st.trail, n = tr.length;
+    vctx.lineCap = "round";
+    vctx.lineJoin = "round";
+
+    // (a) the trail of the orbit
+    if (st.trailOn && n >= 2) {
+      vctx.globalCompositeOperation = "lighter";
+      vctx.strokeStyle = "rgba(198,157,107,0.42)";
+      vctx.lineWidth = 1.3;
+      vctx.beginPath();
+      vctx.moveTo(tr[0][0], tr[0][1]);
+      for (i = 1; i < n; i++) vctx.lineTo(tr[i][0], tr[i][1]);
+      vctx.stroke();
+      var s0 = Math.max(0, n - 110);
+      vctx.strokeStyle = "rgba(243,236,221,0.86)";
+      vctx.lineWidth = 1.8;
+      vctx.beginPath();
+      vctx.moveTo(tr[s0][0], tr[s0][1]);
+      for (i = s0 + 1; i < n; i++) vctx.lineTo(tr[i][0], tr[i][1]);
+      vctx.stroke();
+    }
+
+    // (b) the living state x(t)
+    var p = toPx(st.x), px_ = p[0], py_ = p[1];
+    var pulse = 0.5 + 0.5 * Math.cos((now % 2400) / 2400 * TAU);
+    vctx.globalCompositeOperation = "lighter";
+    var rg = vctx.createRadialGradient(px_, py_, 0, px_, py_, 20);
+    rg.addColorStop(0, "rgba(243,236,221," + (0.16 + 0.09 * pulse).toFixed(3) + ")");
+    rg.addColorStop(1, "rgba(243,236,221,0)");
+    vctx.fillStyle = rg;
+    vctx.beginPath(); vctx.arc(px_, py_, 20, 0, TAU); vctx.fill();
+
+    vctx.strokeStyle = "rgba(243,236,221," + (0.50 + 0.32 * pulse).toFixed(3) + ")";
+    vctx.lineWidth = 1.1;
+    vctx.beginPath(); vctx.arc(px_, py_, 6.6 + 1.6 * pulse, 0, TAU); vctx.stroke();
+
+    vctx.fillStyle = "rgba(250,246,238,0.96)";
+    vctx.beginPath(); vctx.arc(px_, py_, 3.0, 0, TAU); vctx.fill();
+    vctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- controls / readouts
+  var elNote = document.getElementById("note");
+  var slA = document.getElementById("sl-a"), slB = document.getElementById("sl-b"), slMu = document.getElementById("sl-mu");
+  var elA = document.getElementById("v-a"), elB = document.getElementById("v-b"), elMu = document.getElementById("v-mu");
+  var elX1 = document.getElementById("v-x1"), elX2 = document.getElementById("v-x2"), elX3 = document.getElementById("v-x3");
+  var elProd = document.getElementById("v-prod"), elDet = document.getElementById("v-det"), elReg = document.getElementById("v-regime");
+  var elVn = document.getElementById("v-vnorm"), elPer = document.getElementById("v-period"), elT = document.getElementById("v-t");
+  var btnField = document.getElementById("t-field"), btnOrbit = document.getElementById("t-orbit"), btnTrail = document.getElementById("t-trail"), btnHold = document.getElementById("t-hold");
+  var elHint = document.getElementById("hint");
+
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+    if (m) { clearTimeout(hintTimer); elHint.classList.add("gone"); }
+  }
+  function detStr(v) {
+    var a = Math.abs(v);
+    var s = (Math.abs(a) < 0.0005 ? "0.000" : a.toFixed(3));
+    if (Math.abs(a) >= 0.0005) s = (v < 0 ? "\u2212" : "+") + s;
+    return s;
+  }
+  function updateParams() {
+    cur = analyze(st.a, st.b, st.mu, st.x0);
+    elA.textContent = st.a.toFixed(2);
+    elB.textContent = st.b.toFixed(2);
+    elMu.textContent = st.mu.toFixed(3);
+    elDet.textContent = detStr(cur.det);
+    elReg.textContent = cur.regime;
+    elPer.textContent = cur.period === null || !isFinite(cur.period) ? "\u2014" : cur.period.toFixed(3);
+    slA.value = st.a.toFixed(2);
+    slB.value = st.b.toFixed(2);
+    slMu.value = st.mu.toFixed(3);
+  }
+  function updateLive() {
+    elX1.textContent = st.x[0].toFixed(4);
+    elX2.textContent = st.x[1].toFixed(4);
+    elX3.textContent = st.x[2].toFixed(4);
+    elProd.textContent = (st.x[0] * st.x[1] * st.x[2]).toFixed(5);
+    elVn.textContent = speedAt(st.x, st.a, st.b, st.mu).toFixed(4);
+    elT.textContent = st.t.toFixed(3);
+  }
+  function pushed() {
+    var p = toPx(st.x), tr = st.trail;
+    if (tr.length === 0) { tr.push(p); return; }
+    var q = tr[tr.length - 1];
+    if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > 0.35) {
+      tr.push(p);
+      if (tr.length > TRAIL_MAX) tr.shift();
+    }
+  }
+  function resetRun() {
+    st.x = st.x0.slice();
+    st.trail = [];
+    st.t = 0;
+    pushed();
+    updateLive();
+  }
+  function hideHint() { elHint.classList.add("gone"); }
+  var hintTimer = setTimeout(function () { elHint.classList.add("gone"); }, 7000);
+
+  function setA(v) { v = Number(v); if (!isFinite(v)) return; st.a = Math.max(0.5, Math.min(3, Math.round(v * 100) / 100)); hideHint(); updateParams(); paintStatic(); resetRun(); }
+  function setB(v) { v = Number(v); if (!isFinite(v)) return; st.b = Math.max(0.5, Math.min(3, Math.round(v * 100) / 100)); hideHint(); updateParams(); paintStatic(); resetRun(); }
+  function setMu(v) { v = Number(v); if (!isFinite(v)) return; st.mu = Math.max(0, Math.min(0.3, Math.round(v * 1000) / 1000)); hideHint(); updateParams(); paintStatic(); resetRun(); }
+  function setX0(x0) {
+    var s = x0[0] + x0[1] + x0[2];
+    st.x0 = [x0[0] / s, x0[1] / s, x0[2] / s];
+    updateParams(); resetRun();
+  }
+  function setAll(a, b, mu) {
+    st.a = a; st.b = b; st.mu = mu;
+    updateParams(); paintStatic(); resetRun();
+  }
+  function setHold(on) { st.hold = !!on; btnHold.setAttribute("aria-pressed", st.hold ? "true" : "false"); if (st.hold) hideHint(); }
+
+  // presets
+  var PRESETS = {
+    zero: function () { setAll(1.00, 1.00, 0); setNote(""); },
+    ess: function () { setAll(2.00, 1.00, 0); setNote(""); },
+    anti: function () { setAll(1.00, 2.00, 0); setNote(""); },
+    hopf: function () { setAll(1.00, 2.00, 1 / 6); setNote("HOPF · μ_c = 1/6 = 0.1667"); },
+    reset: function () { setAll(1.00, 1.00, 0); st.x0 = DEF.x0.slice(); updateParams(); resetRun(); setNote(""); }
+  };
+  document.getElementById("p-zero").addEventListener("click", PRESETS.zero);
+  document.getElementById("p-ess").addEventListener("click", PRESETS.ess);
+  document.getElementById("p-anti").addEventListener("click", PRESETS.anti);
+  document.getElementById("p-hopf").addEventListener("click", PRESETS.hopf);
+  document.getElementById("p-reset").addEventListener("click", PRESETS.reset);
+
+  slA.addEventListener("input", function () { setA(slA.value); });
+  slB.addEventListener("input", function () { setB(slB.value); });
+  slMu.addEventListener("input", function () { setMu(slMu.value); });
+
+  btnField.addEventListener("click", function () {
+    st.field = !st.field;
+    btnField.setAttribute("aria-pressed", st.field ? "true" : "false");
+    hideHint(); paintStatic();
+  });
+  btnOrbit.addEventListener("click", function () {
+    st.orbit = !st.orbit;
+    btnOrbit.setAttribute("aria-pressed", st.orbit ? "true" : "false");
+    hideHint(); paintStatic();
+    if (st.orbit && (st.mu !== 0 || Math.abs(st.a - st.b) > 1e-12)) setNote("ORBIT · ONLY WHEN a = b AND μ = 0");
+    else if (st.note.indexOf("ORBIT") === 0) setNote("");
+  });
+  btnTrail.addEventListener("click", function () {
+    st.trailOn = !st.trailOn;
+    btnTrail.setAttribute("aria-pressed", st.trailOn ? "true" : "false");
+    hideHint();
+  });
+  btnHold.addEventListener("click", function () { setHold(!st.hold); });
+
+  // dragging inside the triangle sets the initial state x(0)
+  var dragging = false;
+  function pointerToLogical(ev) {
+    var r = canvas.getBoundingClientRect();
+    var cx = (ev.clientX - r.left) / r.width * LW;
+    var cy = (ev.clientY - r.top) / r.height * LH;
+    var bb = toBary(cx, cy);
+    if (bb[0] < 0 || bb[1] < 0 || bb[2] < 0) {
+      // clamp to the triangle: smallest positive projection
+      var m = Math.min(bb[0], bb[1], bb[2]);
+      bb = [bb[0] - m + 0.002, bb[1] - m + 0.002, bb[2] - m + 0.002];
+    }
+    var s = bb[0] + bb[1] + bb[2];
+    return [bb[0] / s, bb[1] / s, bb[2] / s];
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    dragging = true; hideHint();
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    setX0(pointerToLogical(ev));
+  });
+  canvas.addEventListener("pointermove", function (ev) { if (dragging) setX0(pointerToLogical(ev)); });
+  canvas.addEventListener("pointerup", function () { dragging = false; });
+  canvas.addEventListener("pointercancel", function () { dragging = false; });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-where-three-contests-come-full-circle.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastNow = 0, uiClock = 0;
+  function frame(now) {
+    if (!st.hold) {
+      if (lastNow === 0) lastNow = now;
+      var dtReal = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      var dt = dtReal * RATE;
+      // two half-steps keep the RK4 stable at any frame rate
+      if (dt > 0) {
+        rk4(st.x, st.a, st.b, st.mu, dt);
+        st.t += dt;
+        pushed();
+      }
+    } else { lastNow = now; }
+    draw(now);
+    if (now - uiClock > 80) { uiClock = now; updateLive(); }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateParams();
+  resetRun();
+  window.addEventListener("resize", function () { resize(); });
+
+  window.ChiS = {
+    state: function () {
+      cur = analyze(st.a, st.b, st.mu, st.x0);
+      return {
+        a: st.a, b: st.b, mu: st.mu, x: st.x.slice(), x0: st.x0.slice(),
+        t: st.t, trailLen: st.trail.length, hold: st.hold,
+        field: st.field, orbit: st.orbit, trailOn: st.trailOn,
+        det: cur.det, regime: cur.regime, period: cur.period, amp: cur.amp, range: cur.range,
+        vnorm: speedAt(st.x, st.a, st.b, st.mu),
+        prod: st.x[0] * st.x[1] * st.x[2],
+        cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH,
+        V: [[VX[0], VY[0]], [VX[1], VY[1]], [VX[2], VY[2]]],
+        latticeN: LN, latticeCount: LNUM, rings: RINGS.length,
+        ringPeriods: RINGS.map(function (r) { return r.period; }),
+        ringC: RING_C.slice(), muC: MU_C
+      };
+    },
+    setA: setA, setB: setB, setMu: setMu, setX0: setX0, setAll: setAll, preset: function (nm) { if (PRESETS[nm]) PRESETS[nm](); },
+    hold: setHold, reset: PRESETS.reset,
+    advance: function (T) {
+      var dt = 0.005, n = Math.max(1, Math.round(T / dt)), k;
+      for (k = 0; k < n; k++) {
+        rk4(st.x, st.a, st.b, st.mu, dt);
+        st.t += dt;
+        if (k % 10 === 0) pushed();
+      }
+      pushed(); updateLive();
+    },
+    analyze: analyze,
+    closedPeriod: closedPeriod,
+    toBary: toBary, toPx: toPx
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
