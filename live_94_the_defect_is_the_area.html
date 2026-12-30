@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>부족한 각이 곧 넓이다 — The Defect Is the Area · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .78) 0%, rgba(10, 9, 8, .40) 4%, rgba(10, 9, 8, 0) 9%,
+      rgba(10, 9, 8, 0) 94%, rgba(10, 9, 8, .45) 97%, rgba(10, 9, 8, .80) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 46.4%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 46.4%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 0.7%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #stats {
+    position: absolute; left: 3.0%; right: 3.0%; top: 49.0%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 0.90fr 0.90fr 0.90fr 0.90fr 1.02fr; }
+  .row.rs2 { grid-template-columns: 0.86fr 0.98fr 0.98fr 0.98fr 0.92fr; }
+  .row.rs3 { grid-template-columns: 0.90fr 0.86fr 0.90fr 0.90fr 0.86fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v.small { font-size: 8.2px; letter-spacing: .02em; }
+  #formula {
+    position: absolute; left: 3.0%; right: 3.0%; top: 57.6%; z-index: 3;
+    display: flex; flex-direction: column; gap: 0; min-width: 0; pointer-events: none;
+  }
+  #formula .fl {
+    font-size: 7.7px; letter-spacing: .02em; line-height: 1.55;
+    color: rgba(226, 219, 204, .80); white-space: nowrap; overflow: hidden;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); min-width: 0;
+  }
+  #formula .fl.gold { color: rgba(214, 176, 128, .92); }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 82.6%; bottom: 2.2%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  input[type="range"]:disabled { opacity: .28; cursor: default; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .b:disabled { opacity: .26; cursor: default; }
+  .presets { gap: 1px; }
+  .presets .b { flex: 1 1 0; text-align: center; padding: 5px 2px; font-size: 8.8px; }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 6px 2px; font-size: 8.2px; letter-spacing: .05em; }
+  .trans { justify-content: space-between; gap: 2px; }
+  .trans .b { flex: 1 1 0; text-align: center; }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 6.8px; top: 46.5%; }
+    #note { font-size: 6.8px; top: 46.5%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; bottom: 0.5%; }
+    #stats { top: 49.0%; gap: 0; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .05em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    .stat .v.small { font-size: 5.0px; letter-spacing: 0; }
+    #formula { top: 57.5%; }
+    #formula .fl { font-size: 5.3px; letter-spacing: 0; line-height: 1.5; }
+    #bottom { top: 82.7%; bottom: 2.0%; }
+    .lbl { font-size: 5.9px; letter-spacing: .11em; }
+    .val { font-size: 7.2px; min-width: 22px; }
+    .b { font-size: 6.4px; letter-spacing: .04em; padding: 4.5px 2.5px; }
+    .presets .b { font-size: 6.2px; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.6px; padding: 4.5px 1px; letter-spacing: .01em; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">94 · SERIES XVII · HYPERBOLIC</div>
+    <div class="nm">부족한 각이 곧 넓이다<span>The Defect Is the Area</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">ANGLE 을 밀면 삼각형이 자란다 · DRAG 로 꼭짓점을 끌고 · 선을 눌러 각을 고른다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k" id="k-a1">ANGLE α</div><div class="v" id="v-a1">30.000°</div></div>
+      <div class="stat"><div class="k" id="k-a2">ANGLE β</div><div class="v" id="v-a2">30.000°</div></div>
+      <div class="stat"><div class="k" id="k-a3">ANGLE γ</div><div class="v" id="v-a3">30.000°</div></div>
+      <div class="stat"><div class="k">SUM α+β+γ</div><div class="v" id="v-sum">90.000°</div></div>
+      <div class="stat"><div class="k">DEFECT π−SUM</div><div class="v" id="v-defect">1.570796</div></div>
+    </div>
+    <div class="row stats rs2">
+      <div class="stat"><div class="k">AREA A / π</div><div class="v" id="v-api">0.500000</div></div>
+      <div class="stat"><div class="k">SIDE a</div><div class="v" id="v-sa">2.553374</div></div>
+      <div class="stat"><div class="k">SIDE b</div><div class="v" id="v-sb">2.553374</div></div>
+      <div class="stat"><div class="k">SIDE c</div><div class="v" id="v-sc">2.553374</div></div>
+      <div class="stat"><div class="k" id="k-R">CIRCUM R</div><div class="v" id="v-R">1.401994</div></div>
+    </div>
+    <div class="row stats rs3">
+      <div class="stat"><div class="k" id="k-rho">DISK ρ</div><div class="v" id="v-rho">0.605000</div></div>
+      <div class="stat"><div class="k" id="k-rpx">DISK r</div><div class="v" id="v-rpx">133.10 px</div></div>
+      <div class="stat"><div class="k">TONE f</div><div class="v" id="v-f">330.0 Hz</div></div>
+      <div class="stat"><div class="k">BEAT Δf</div><div class="v" id="v-df">330.0 Hz</div></div>
+      <div class="stat"><div class="k">FILL α</div><div class="v" id="v-fill">0.270</div></div>
+    </div>
+  </div>
+  <div id="formula">
+    <div class="fl" id="v-f1">A = π − 3α = 1.570796 = 0.500000 π · cosh R = cot(α/2)/√3 → R 1.401994 · cosh(ℓ/2) = 1/(2 sin α/2) → ℓ 2.553374</div>
+    <div class="fl gold" id="v-f2">fill α = 0.06 + 0.42·A/π = 0.270 · beats 660 − 660·α/60° = 330.0 Hz · ρ = tanh(R/2) = 0.605000 → 133.10 px</div>
+  </div>
+  <div id="bottom">
+    <div class="row sl">
+      <span class="lbl">ANGLE</span>
+      <input id="sl-angle" type="range" min="2" max="58" step="1" value="30" aria-label="angle">
+      <span class="val" id="v-angle">30°</span>
+    </div>
+    <div class="row presets">
+      <button class="b ps" id="ps55" data-a="55" aria-pressed="false">55°</button>
+      <button class="b ps" id="ps45" data-a="45" aria-pressed="false">45°</button>
+      <button class="b ps" id="ps30" data-a="30" aria-pressed="true">30°</button>
+      <button class="b ps" id="ps15" data-a="15" aria-pressed="false">15°</button>
+      <button class="b ps" id="ps6" data-a="6" aria-pressed="false">6°</button>
+    </div>
+    <div class="row togs">
+      <button class="b" id="t-tiling" aria-pressed="true">TILING</button>
+      <button class="b" id="t-ideal" aria-pressed="true">IDEAL</button>
+      <button class="b" id="t-fill" aria-pressed="true">FILL</button>
+      <button class="b" id="t-drag" aria-pressed="false">DRAG</button>
+    </div>
+    <div class="row trans">
+      <button class="b" id="btn-step">STEP</button>
+      <button class="b" id="btn-play" aria-pressed="false">PLAY</button>
+      <button class="b" id="btn-reset">RESET</button>
+    </div>
+  </div>
+  <div id="motto">THE DEFECT IS THE AREA</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants
+  var LW = 900, LH = 1200, PI = Math.PI;
+  var D = { cx: 450, cy: 330, R: 220 };                        // Poincaré disk, logical px
+  var CH = { x0: 70, x1: 830, y0: 745, y1: 925 };              // defect line chart
+  var PRESETS = [55, 45, 30, 15, 6];
+  var SND_REF = 660.0;
+
+  // ---------------------------------------------------------------- hyperbolic helpers (unit disk, [x, y])
+  function hypEdgeCircle(a, b) {
+    var det = a[0] * b[1] - a[1] * b[0];
+    if (Math.abs(det) < 1e-13) return null;
+    var pa = (a[0] * a[0] + a[1] * a[1] + 1) / 2.0;
+    var pb = (b[0] * b[0] + b[1] * b[1] + 1) / 2.0;
+    var cx = (pa * b[1] - pb * a[1]) / det;
+    var cy = (a[0] * pb - b[0] * pa) / det;
+    var r2 = cx * cx + cy * cy - 1.0;
+    if (r2 <= 0) return null;
+    return { cx: cx, cy: cy, r: Math.sqrt(r2) };
+  }
+  function reflectInCircle(z, c) {
+    var dx = z[0] - c.cx, dy = z[1] - c.cy;
+    var d2 = dx * dx + dy * dy;
+    var k = c.r * c.r / d2;
+    return [c.cx + dx * k, c.cy + dy * k];
+  }
+  function hypDist(a, b) {
+    var nx = a[0] - b[0], ny = a[1] - b[1];
+    var dx = 1.0 - (a[0] * b[0] + a[1] * b[1]);
+    var dy = -(a[0] * b[1] - a[1] * b[0]);
+    var ratio = Math.hypot(nx, ny) / Math.hypot(dx, dy);
+    if (ratio >= 1) ratio = 0.999999999999;
+    return 2.0 * Math.atanh(ratio);
+  }
+  function tangentToward(a, b) {
+    var e = hypEdgeCircle(a, b);
+    var tx, ty;
+    if (!e) { tx = b[0] - a[0]; ty = b[1] - a[1]; }
+    else {
+      var vx = a[0] - e.cx, vy = a[1] - e.cy;
+      tx = -vy; ty = vx;
+      var L = Math.hypot(tx, ty);
+      tx /= L; ty /= L;
+      var eps = 1e-6;
+      var p1 = [a[0] + tx * eps, a[1] + ty * eps];
+      if (hypDist(p1, b) > hypDist(a, b)) { tx = -tx; ty = -ty; }
+    }
+    var L2 = Math.hypot(tx, ty);
+    return [tx / L2, ty / L2];
+  }
+  function angleAt(v, i) {
+    var a = v[i], b = v[(i + 1) % 3], c = v[(i + 2) % 3];
+    var t1 = tangentToward(a, b), t2 = tangentToward(a, c);
+    var d = t1[0] * t2[0] + t1[1] * t2[1];
+    d = Math.max(-1, Math.min(1, d));
+    return Math.acos(d);
+  }
+  function equilVerts(alphaDeg) {
+    var a = alphaDeg * PI / 180.0;
+    var coshR = (1.0 / Math.tan(a / 2.0)) / Math.sqrt(3.0);
+    var R = Math.acosh(coshR);
+    var rho = Math.tanh(R / 2.0);
+    var out = [];
+    for (var k = 0; k < 3; k++) {
+      var th = PI / 2.0 + 2.0 * PI * k / 3.0;
+      out.push([rho * Math.cos(th), rho * Math.sin(th)]);
+    }
+    return out;
+  }
+  function equilScalars(alphaDeg) {
+    var a = alphaDeg * PI / 180.0;
+    var R = Math.acosh((1.0 / Math.tan(a / 2.0)) / Math.sqrt(3.0));
+    var rho = Math.tanh(R / 2.0);
+    var ell = 2.0 * Math.acosh(1.0 / (2.0 * Math.sin(a / 2.0)));
+    return { R: R, rho: rho, ell: ell, defect: PI - 3.0 * a };
+  }
+
+  // ---------------------------------------------------------------- {7,3} tiling, rings 0..3 (85 tiles)
+  var TILING = (function () {
+    var rho0 = 0.30074262, v0 = [], k, j;
+    for (k = 0; k < 7; k++) {
+      var th = PI / 2.0 + 2.0 * PI * k / 7.0;
+      v0.push([rho0 * Math.cos(th), rho0 * Math.sin(th)]);
+    }
+    function keyOf(vs) {
+      var sx = 0, sy = 0;
+      for (var i = 0; i < vs.length; i++) { sx += vs[i][0]; sy += vs[i][1]; }
+      return Math.round(sx / 7 * 1e5) + "," + Math.round(sy / 7 * 1e5);
+    }
+    var tiles = [{ v: v0, ring: 0 }], seen = {}, MAXR = 3;
+    seen[keyOf(v0)] = 1;
+    var frontier = [0], ring = 0;
+    while (frontier.length && ring < MAXR) {
+      var nxt = [];
+      for (var fi = 0; fi < frontier.length; fi++) {
+        var V = tiles[frontier[fi]].v;
+        for (k = 0; k < 7; k++) {
+          var e = hypEdgeCircle(V[k], V[(k + 1) % 7]);
+          if (!e) continue;
+          var nv = [];
+          for (j = 0; j < 7; j++) nv.push(reflectInCircle(V[j], e));
+          var kk = keyOf(nv);
+          if (!seen[kk]) {
+            seen[kk] = 1;
+            tiles.push({ v: nv, ring: ring + 1 });
+            nxt.push(tiles.length - 1);
+          }
+        }
+      }
+      frontier = nxt; ring++;
+    }
+    // unique edges and vertices, ring = nearest tile
+    var edges = {}, verts = {}, counts = [0, 0, 0, 0];
+    for (var ti = 0; ti < tiles.length; ti++) {
+      var T = tiles[ti];
+      counts[T.ring]++;
+      var W = T.v;
+      for (k = 0; k < 7; k++) {
+        var p = W[k], q = W[(k + 1) % 7];
+        var kp = Math.round(p[0] * 1e5) + "," + Math.round(p[1] * 1e5);
+        var kq = Math.round(q[0] * 1e5) + "," + Math.round(q[1] * 1e5);
+        if (!verts[kp] || verts[kp].ring > T.ring) verts[kp] = { p: p, ring: T.ring };
+        if (!verts[kq] || verts[kq].ring > T.ring) verts[kq] = { p: q, ring: T.ring };
+        var ek = kp < kq ? kp + "|" + kq : kq + "|" + kp;
+        if (!edges[ek] || edges[ek].ring > T.ring) edges[ek] = { p: p, q: q, ring: T.ring };
+      }
+    }
+    // precompute pixel arcs
+    function toPx(z) { return [D.cx + z[0] * D.R, D.cy - z[1] * D.R]; }
+    function arcOf(p, q) {
+      var e = hypEdgeCircle(p, q);
+      var P = toPx(p), Q = toPx(q);
+      if (!e) return { cx: 0, cy: 0, r: 0, a0: 0, d: 0, straight: true, p: P, q: Q };
+      var cx = D.cx + e.cx * D.R, cy = D.cy - e.cy * D.R, r = e.r * D.R;
+      var a0 = Math.atan2(P[1] - cy, P[0] - cx);
+      var a1 = Math.atan2(Q[1] - cy, Q[0] - cx);
+      var d = a1 - a0;
+      while (d > PI) d -= 2 * PI;
+      while (d < -PI) d += 2 * PI;
+      var m1x = cx + r * Math.cos(a0 + d / 2), m1y = cy + r * Math.sin(a0 + d / 2);
+      var d2 = d - 2 * PI * (d > 0 ? 1 : -1);
+      var m2x = cx + r * Math.cos(a0 + d2 / 2), m2y = cy + r * Math.sin(a0 + d2 / 2);
+      if (Math.hypot(m2x - D.cx, m2y - D.cy) < Math.hypot(m1x - D.cx, m1y - D.cy)) d = d2;
+      return { cx: cx, cy: cy, r: r, a0: a0, d: d, straight: false };
+    }
+    var edgeList = [], vertList = [];
+    for (var ke in edges) {
+      if (!Object.prototype.hasOwnProperty.call(edges, ke)) continue;
+      var E = edges[ke];
+      var A = arcOf(E.p, E.q);
+      A.ring = E.ring;
+      edgeList.push(A);
+    }
+    for (var kv in verts) {
+      if (!Object.prototype.hasOwnProperty.call(verts, kv)) continue;
+      var Vp = toPx(verts[kv].p);
+      vertList.push({ x: Vp[0], y: Vp[1], ring: verts[kv].ring });
+    }
+    return { edges: edgeList, verts: vertList, ringCounts: counts, F: tiles.length };
+  })();
+
+  function triArcs(vpx) {
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var p = vpx[i], q = vpx[(i + 1) % 3];
+      var det = p[0] * q[1] - p[1] * q[0];                     // not used for px — convert below instead
+      var a = [(p[0] - D.cx) / D.R, -(p[1] - D.cy) / D.R];
+      var b = [(q[0] - D.cx) / D.R, -(q[1] - D.cy) / D.R];
+      var e = hypEdgeCircle(a, b);
+      if (!e) { out.push({ straight: true, p: p, q: q }); continue; }
+      var cx = D.cx + e.cx * D.R, cy = D.cy - e.cy * D.R, r = e.r * D.R;
+      var a0 = Math.atan2(p[1] - cy, p[0] - cx);
+      var a1 = Math.atan2(q[1] - cy, q[0] - cx);
+      var d = a1 - a0;
+      while (d > PI) d -= 2 * PI;
+      while (d < -PI) d += 2 * PI;
+      var m1x = cx + r * Math.cos(a0 + d / 2), m1y = cy + r * Math.sin(a0 + d / 2);
+      var d2 = d - 2 * PI * (d > 0 ? 1 : -1);
+      var m2x = cx + r * Math.cos(a0 + d2 / 2), m2y = cy + r * Math.sin(a0 + d2 / 2);
+      if (Math.hypot(m2x - D.cx, m2y - D.cy) < Math.hypot(m1x - D.cx, m1y - D.cy)) d = d2;
+      out.push({ straight: false, cx: cx, cy: cy, r: r, a0: a0, d: d, p: p, q: q });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- tone / colour
+  function smooth(t) { if (t <= 0) return 0; if (t >= 1) return 1; return t * t * (3 - 2 * t); }
+  function hexRGB(h) {
+    return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255];
+  }
+  var STOPS = [
+    [0.00, hexRGB("#6A4B2E")],
+    [0.34, hexRGB("#A57C50")],
+    [0.62, hexRGB("#C69D6B")],
+    [0.86, hexRGB("#E6D3B4")],
+    [1.00, hexRGB("#F3ECDD")]
+  ];
+  function ramp(t) {
+    t = Math.max(0, Math.min(1, t));
+    for (var i = 0; i < STOPS.length - 1; i++) {
+      if (t <= STOPS[i + 1][0]) {
+        var u = (t - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]);
+        var a = STOPS[i][1], b = STOPS[i + 1][1];
+        return "rgb(" + Math.round(255 * (a[0] + (b[0] - a[0]) * u)) + "," +
+          Math.round(255 * (a[1] + (b[1] - a[1]) * u)) + "," +
+          Math.round(255 * (a[2] + (b[2] - a[2]) * u)) + ")";
+      }
+    }
+    return "rgb(243,236,221)";
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 94123094;
+    function rnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- state
+  var S = {
+    alpha: 30, tiling: true, ideal: true, fill: true, drag: false, v: null,
+    playing: false, playDir: -1, sound: false, dragging: -1
+  };
+  var DEF = { alpha: 30, tiling: true, ideal: true, fill: true, drag: false };
+
+  function vertsNow() {
+    if (S.drag && S.v) return S.v;
+    return equilVerts(S.alpha);
+  }
+  function metricsOf(v) {
+    var ang = [angleAt(v, 0), angleAt(v, 1), angleAt(v, 2)];
+    var sides = [hypDist(v[1], v[2]), hypDist(v[2], v[0]), hypDist(v[0], v[1])];
+    var sum = ang[0] + ang[1] + ang[2];
+    var defect = PI - sum;
+    var cl = [];
+    var sa = [Math.sin(ang[0]), Math.sin(ang[1]), Math.sin(ang[2])];
+    var ca = [Math.cos(ang[0]), Math.cos(ang[1]), Math.cos(ang[2])];
+    for (var i = 0; i < 3; i++) {
+      var j = (i + 1) % 3, k = (i + 2) % 3;
+      var chs = (ca[i] + ca[j] * ca[k]) / (sa[j] * sa[k]);
+      cl.push(Math.acosh(Math.max(1, chs)));
+    }
+    return { ang: ang, sides: sides, coslaw: cl, sum: sum, defect: defect };
+  }
+
+  // ---------------------------------------------------------------- draw
+  function drawTiling(ctx) {
+    if (!S.tiling) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < TILING.edges.length; i++) {
+      var e = TILING.edges[i];
+      ctx.strokeStyle = "rgba(180,174,164," + (0.34 / (1 + 0.35 * e.ring)).toFixed(3) + ")";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      if (e.straight) { ctx.moveTo(e.p[0], e.p[1]); ctx.lineTo(e.q[0], e.q[1]); }
+      else ctx.arc(e.cx, e.cy, e.r, e.a0, e.a0 + e.d, e.d < 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(165,124,80,0.46)";
+    for (i = 0; i < TILING.verts.length; i++) {
+      var v = TILING.verts[i];
+      ctx.beginPath(); ctx.arc(v.x, v.y, 1.15, 0, 2 * PI); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawIdeal(ctx) {
+    if (!S.ideal) return;
+    ctx.save();
+    var angs = [270, 30, 150], ends = [[210, 330], [330, 90], [90, 210]];
+    for (var a = 0; a < 3; a++) {
+      var c = [D.cx + 2 * D.R * Math.cos(angs[a] * PI / 180), D.cy - 2 * D.R * Math.sin(angs[a] * PI / 180)];
+      var r = Math.sqrt(3) * D.R;
+      var p = [D.cx + D.R * Math.cos(ends[a][0] * PI / 180), D.cy - D.R * Math.sin(ends[a][0] * PI / 180)];
+      var q = [D.cx + D.R * Math.cos(ends[a][1] * PI / 180), D.cy - D.R * Math.sin(ends[a][1] * PI / 180)];
+      var a0 = Math.atan2(p[1] - c[1], p[0] - c[0]);
+      var a1 = Math.atan2(q[1] - c[1], q[0] - c[0]);
+      var d = a1 - a0;
+      while (d > PI) d -= 2 * PI;
+      while (d < -PI) d += 2 * PI;
+      var m1x = c[0] + r * Math.cos(a0 + d / 2), m1y = c[1] + r * Math.sin(a0 + d / 2);
+      var d2 = d - 2 * PI * (d > 0 ? 1 : -1);
+      var m2x = c[0] + r * Math.cos(a0 + d2 / 2), m2y = c[1] + r * Math.sin(a0 + d2 / 2);
+      if (Math.hypot(m2x - D.cx, m2y - D.cy) < Math.hypot(m1x - D.cx, m1y - D.cy)) d = d2;
+      ctx.strokeStyle = "rgba(243,236,221,0.50)";
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([6, 4.2]);
+      ctx.beginPath();
+      ctx.arc(c[0], c[1], r, a0, a0 + d, d < 0);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function drawRim(ctx) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(180,174,164,0.34)";
+    ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.arc(D.cx, D.cy, D.R, 0, 2 * PI); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTriangle(ctx) {
+    var v = vertsNow();
+    var vpx = [];
+    for (var i = 0; i < 3; i++) vpx.push([D.cx + v[i][0] * D.R, D.cy - v[i][1] * D.R]);
+    var arcs = triArcs(vpx);
+    var m = metricsOf(v);
+    var t = Math.max(0, Math.min(1, (60.0 - (m.sum * 180 / PI) / 3.0) / 54.0));
+    var fillA = 0.06 + 0.42 * (m.defect / PI);
+
+    // fill
+    if (S.fill) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(vpx[0][0], vpx[0][1]);
+      for (i = 0; i < 3; i++) {
+        var A = arcs[i];
+        if (A.straight) ctx.lineTo(vpx[(i + 1) % 3][0], vpx[(i + 1) % 3][1]);
+        else ctx.arc(A.cx, A.cy, A.r, A.a0, A.a0 + A.d, A.d < 0);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(165,124,80," + fillA.toFixed(3) + ")";
+      ctx.fill();
+      ctx.restore();
+    }
+    // outline
+    ctx.save();
+    var col = ramp(0.10 + 0.90 * t);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.2 + 1.2 * t;
+    ctx.lineCap = "round";
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 2 + 8 * t;
+    for (i = 0; i < 3; i++) {
+      var B = arcs[i];
+      ctx.beginPath();
+      if (B.straight) { ctx.moveTo(vpx[i][0], vpx[i][1]); ctx.lineTo(vpx[(i + 1) % 3][0], vpx[(i + 1) % 3][1]); }
+      else ctx.arc(B.cx, B.cy, B.r, B.a0, B.a0 + B.d, B.d < 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // angle wedges (radius 14 logical px at each vertex)
+    var wa = 0.12 + 0.46 * t;
+    for (i = 0; i < 3; i++) {
+      var p = vpx[i];
+      var tg = [];
+      for (var jj = 1; jj <= 2; jj++) {
+        var q = vpx[(i + jj) % 3];
+        var a = v[i], b = v[(i + jj) % 3];
+        var e = hypEdgeCircle(a, b);
+        var tx, ty;
+        if (!e) { tx = b[0] - a[0]; ty = b[1] - a[1]; }
+        else {
+          var vx = a[0] - e.cx, vy = a[1] - e.cy;
+          tx = -vy; ty = vx;
+          var L = Math.hypot(tx, ty); tx /= L; ty /= L;
+          var eps = 1e-6;
+          if (hypDist([a[0] + tx * eps, a[1] + ty * eps], b) > hypDist(a, b)) { tx = -tx; ty = -ty; }
+        }
+        tg.push([tx, -ty]);                                    // px space: y flips
+      }
+      var t1 = tg[0], t2 = tg[1];
+      var th1 = Math.atan2(t1[1], t1[0]), th2 = Math.atan2(t2[1], t2[0]);
+      var dd = th2 - th1;
+      while (dd > PI) dd -= 2 * PI;
+      while (dd < -PI) dd += 2 * PI;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.arc(p[0], p[1], 14, th1, th1 + dd, dd < 0);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(243,236,221," + wa.toFixed(3) + ")";
+      ctx.fill();
+      ctx.restore();
+    }
+    // drag handles
+    if (S.drag) {
+      for (i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(243,236,221,0.80)";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(vpx[i][0], vpx[i][1], 7.5, 0, 2 * PI); ctx.stroke();
+        ctx.fillStyle = "rgba(243,236,221,0.95)";
+        ctx.beginPath(); ctx.arc(vpx[i][0], vpx[i][1], 2.6, 0, 2 * PI); ctx.fill();
+        ctx.restore();
+      }
+    }
+    return vpx;
+  }
+
+  function chartXY(sumRad) {
+    var f = Math.max(0, Math.min(1, sumRad / PI));
+    return [CH.x0 + f * (CH.x1 - CH.x0), CH.y0 + f * (CH.y1 - CH.y0)];
+  }
+
+  function drawChart(ctx) {
+    var m = metricsOf(vertsNow());
+    ctx.save();
+    ctx.strokeStyle = "rgba(165,124,80,0.22)"; ctx.lineWidth = 1;
+    ctx.strokeRect(CH.x0 + 0.5, CH.y0 + 0.5, CH.x1 - CH.x0 - 1, CH.y1 - CH.y0 - 1);
+    ctx.strokeStyle = "rgba(180,174,164,0.34)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(CH.x0, CH.y0 + 0.5); ctx.lineTo(CH.x1, CH.y0 + 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CH.x1 - 0.5, CH.y0); ctx.lineTo(CH.x1 - 0.5, CH.y1); ctx.stroke();
+    // the line A/π = 1 − α/60°   (x: 0 → 60°, y: A/π 1 → 0)
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(243,236,221,0.09)"; ctx.lineWidth = 6.5;
+    ctx.beginPath(); ctx.moveTo(CH.x0, CH.y0); ctx.lineTo(CH.x1, CH.y1); ctx.stroke();
+    ctx.strokeStyle = "rgba(243,236,221,0.88)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(CH.x0, CH.y0); ctx.lineTo(CH.x1, CH.y1); ctx.stroke();
+    // ideal end ring
+    ctx.strokeStyle = "rgba(243,236,221,0.85)"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(CH.x0, CH.y0, 6.5, 0, 2 * PI); ctx.stroke();
+    // euclidean limit dot
+    ctx.fillStyle = "rgba(198,157,107,0.95)";
+    ctx.beginPath(); ctx.arc(CH.x1, CH.y1, 2.4, 0, 2 * PI); ctx.fill();
+    // preset dots on the line
+    for (var i = 0; i < PRESETS.length; i++) {
+      var p = PRESETS[i];
+      var fx = CH.x0 + (p / 60) * (CH.x1 - CH.x0);
+      var fy = CH.y0 + (p / 60) * (CH.y1 - CH.y0);
+      ctx.strokeStyle = "rgba(198,157,107,0.90)"; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(fx, fy, 4.2, 0, 2 * PI); ctx.stroke();
+      ctx.fillStyle = "rgba(243,236,221,0.90)";
+      ctx.beginPath(); ctx.arc(fx, fy, 1.3, 0, 2 * PI); ctx.fill();
+    }
+    // live dot
+    var pos = chartXY(m.sum);
+    ctx.strokeStyle = "rgba(243,236,221,0.95)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(pos[0], pos[1], 8.5, 0, 2 * PI); ctx.stroke();
+    ctx.fillStyle = "rgba(243,236,221,1)";
+    ctx.beginPath(); ctx.arc(pos[0], pos[1], 3.4, 0, 2 * PI); ctx.fill();
+    ctx.restore();
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawTiling(vctx);
+    drawIdeal(vctx);
+    drawTriangle(vctx);
+    drawRim(vctx);
+    drawChart(vctx);
+  }
+
+  // ---------------------------------------------------------------- formatting
+  function el(id) { return document.getElementById(id); }
+  function fmtSigned(v, d) {
+    var a = Math.abs(v).toFixed(d);
+    if (v > 0.5 * Math.pow(10, -d)) return "+" + a;
+    if (v < -0.5 * Math.pow(10, -d)) return "−" + a;
+    return a;
+  }
+  function fmtDiff(v) {
+    var a = Math.abs(v);
+    if (a === 0) return "0";
+    var e = Math.floor(Math.log(a) / Math.LN10);
+    return (v < 0 ? "−" : "") + a.toFixed(1) + "e" + (e >= 0 ? "+" : "−") + Math.abs(e);
+  }
+
+  function updateReadouts() {
+    var v = vertsNow();
+    var m = metricsOf(v);
+    var deg = [m.ang[0] * 180 / PI, m.ang[1] * 180 / PI, m.ang[2] * 180 / PI];
+    var sumDeg = m.sum * 180 / PI;
+    var fillA = 0.06 + 0.42 * (m.defect / PI);
+    var f = SND_REF * deg[0] / 60.0;
+    var df = SND_REF * (1.0 - deg[0] / 60.0);
+
+    el("v-a1").textContent = deg[0].toFixed(3) + "°";
+    el("v-a2").textContent = deg[1].toFixed(3) + "°";
+    el("v-a3").textContent = deg[2].toFixed(3) + "°";
+    el("v-sum").textContent = sumDeg.toFixed(3) + "°";
+    el("v-defect").textContent = m.defect.toFixed(6);
+    el("v-api").textContent = (m.defect / PI).toFixed(6);
+    el("v-sa").textContent = m.coslaw[0].toFixed(6);
+    el("v-sb").textContent = m.coslaw[1].toFixed(6);
+    el("v-sc").textContent = m.coslaw[2].toFixed(6);
+    el("v-f").textContent = f.toFixed(1) + " Hz";
+    el("v-df").textContent = (df < -0.05 ? "−" + Math.abs(df).toFixed(1) : df.toFixed(1)) + " Hz";
+    el("v-fill").textContent = fillA.toFixed(3);
+    el("v-angle").textContent = S.alpha + "°";
+
+    var R, rho, rpx;
+    if (S.drag) {
+      R = null;
+      rho = Math.hypot(v[0][0], v[0][1]);
+      rpx = rho * D.R;
+      el("k-R").textContent = "CIRCUM R";
+      el("k-rho").textContent = "DISK ρ (A)";
+      el("v-R").textContent = "—";
+    } else {
+      var sc = equilScalars(S.alpha);
+      R = sc.R; rho = sc.rho; rpx = rho * D.R;
+      el("k-rho").textContent = "DISK ρ";
+      el("v-R").textContent = R.toFixed(6);
+    }
+    el("v-rho").textContent = rho.toFixed(6);
+    el("v-rpx").textContent = rpx.toFixed(2) + " px";
+
+    if (!S.drag) {
+      el("v-f1").textContent = "A = π − 3α = " + m.defect.toFixed(6) + " = " + (m.defect / PI).toFixed(6) +
+        " π · cosh R = cot(α/2)/√3 → R " + R.toFixed(6) + " · cosh(ℓ/2) = 1/(2 sin α/2) → ℓ " + m.coslaw[0].toFixed(6);
+      el("v-f2").textContent = "fill α = 0.06 + 0.42·A/π = " + fillA.toFixed(3) + " · beats 660 − 660·α/60° = " +
+        df.toFixed(1) + " Hz · ρ = tanh(R/2) = " + rho.toFixed(6) + " → " + rpx.toFixed(2) + " px";
+    } else {
+      var d0 = Math.abs(m.coslaw[0] - m.sides[0]), d1 = Math.abs(m.coslaw[1] - m.sides[1]), d2 = Math.abs(m.coslaw[2] - m.sides[2]);
+      el("v-f1").textContent = "α+β+γ = " + sumDeg.toFixed(3) + "° · DEFECT = π − (α+β+γ) = " + m.defect.toFixed(6) +
+        " · A/π = " + (m.defect / PI).toFixed(6);
+      el("v-f2").textContent = "cosh a = (cos α + cos β cos γ)/(sin β sin γ) → a " + m.coslaw[0].toFixed(6) +
+        " = measured " + m.sides[0].toFixed(6) + " (Δ " + fmtDiff(m.coslaw[0] - m.sides[0]) + ") · b " + m.coslaw[1].toFixed(6) +
+        " (Δ " + fmtDiff(m.coslaw[1] - m.sides[1]) + ") · c " + m.coslaw[2].toFixed(6) + " (Δ " + fmtDiff(m.coslaw[2] - m.sides[2]) + ")";
+    }
+
+    el("sl-angle").value = String(S.alpha);
+    el("sl-angle").disabled = S.drag;
+    for (var i = 0; i < PRESETS.length; i++) {
+      var b = el("ps" + PRESETS[i]);
+      b.setAttribute("aria-pressed", (!S.drag && PRESETS[i] === S.alpha) ? "true" : "false");
+      b.disabled = S.drag;
+    }
+    el("btn-step").disabled = S.drag;
+    el("btn-play").disabled = S.drag;
+    el("t-tiling").setAttribute("aria-pressed", S.tiling ? "true" : "false");
+    el("t-ideal").setAttribute("aria-pressed", S.ideal ? "true" : "false");
+    el("t-fill").setAttribute("aria-pressed", S.fill ? "true" : "false");
+    el("t-drag").setAttribute("aria-pressed", S.drag ? "true" : "false");
+    el("btn-play").textContent = S.playing ? "PAUSE" : "PLAY";
+    el("btn-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 1900);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null, ref: null, tone: null };
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.0;
+      audio.master.connect(audio.ctx.destination);
+      audio.ref = audio.ctx.createOscillator();
+      audio.tone = audio.ctx.createOscillator();
+      audio.ref.type = "sine"; audio.tone.type = "sine";
+      audio.ref.frequency.value = SND_REF;
+      audio.tone.frequency.value = SND_REF * S.alpha / 60.0;
+      var g1 = audio.ctx.createGain(); g1.gain.value = 0.5;
+      var g2 = audio.ctx.createGain(); g2.gain.value = 0.5;
+      audio.ref.connect(g1); g1.connect(audio.master);
+      audio.tone.connect(g2); g2.connect(audio.master);
+      audio.ref.start(); audio.tone.start();
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+  function soundFreq() {
+    var m = metricsOf(vertsNow());
+    var degA = m.ang[0] * 180 / PI;
+    return SND_REF * degA / 60.0;
+  }
+  function soundUpdate() {
+    if (!audio.ctx) return;
+    var t = audio.ctx.currentTime;
+    audio.tone.frequency.setTargetAtTime(soundFreq(), t, 0.13);
+  }
+  function toggleSound() {
+    S.sound = !S.sound;
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    if (S.sound) {
+      ensureAudio();
+      if (audio.ctx) {
+        audio.ref.frequency.setValueAtTime(SND_REF, audio.ctx.currentTime);
+        audio.tone.frequency.setValueAtTime(soundFreq(), audio.ctx.currentTime);
+        audio.master.gain.setTargetAtTime(0.16, audio.ctx.currentTime, 0.05);
+      }
+      note("SOUND ON · 660 Hz 대 " + soundFreq().toFixed(1) + " Hz · 맥놀이 " + Math.abs(SND_REF - soundFreq()).toFixed(1) + " Hz");
+    } else {
+      if (audio.ctx) {
+        audio.master.gain.setTargetAtTime(0.0, audio.ctx.currentTime, 0.04);
+        try { audio.ctx.suspend(); } catch (e) {}
+      }
+      note("SOUND OFF");
+    }
+  }
+
+  // ---------------------------------------------------------------- actions
+  function setAlpha(a, opts) {
+    opts = opts || {};
+    a = Math.max(2, Math.min(58, Math.round(a)));
+    if (S.drag) { S.drag = false; S.v = null; }
+    S.alpha = a;
+    updateReadouts();
+    dirty = true;
+    soundUpdate();
+    if (opts.note !== false) {
+      var sc = equilScalars(a);
+      note("ANGLE α " + a + "° · SUM " + (3 * a).toFixed(3) + "° · DEFECT " + (3.14159265 - 3 * a * PI / 180).toFixed(6) +
+        " · A/π " + ((PI - 3 * a * PI / 180) / PI).toFixed(4));
+    }
+  }
+  function toggleTiling() { S.tiling = !S.tiling; updateReadouts(); dirty = true; note(S.tiling ? "TILING ON · {7,3} rings 0–3 = 85 tiles" : "TILING OFF"); }
+  function toggleIdeal() { S.ideal = !S.ideal; updateReadouts(); dirty = true; note(S.ideal ? "IDEAL ON · ceiling area π, vertices 90° · 210° · 330°" : "IDEAL OFF"); }
+  function toggleFill() { S.fill = !S.fill; updateReadouts(); dirty = true; note(S.fill ? "FILL ON · fill α = 0.06 + 0.42·A/π" : "FILL OFF"); }
+  function toggleDrag() {
+    if (!S.drag) {
+      S.v = equilVerts(S.alpha).map(function (p) { return [p[0], p[1]]; });
+      S.drag = true;
+      S.playing = false;
+      note("DRAG ON · 꼭짓점을 끌어 세 각 α · β · γ 를 잰다 — 합은 180°에 닿지 않는다");
+    } else {
+      S.drag = false; S.v = null;
+      note("DRAG OFF · equilateral α " + S.alpha + "°");
+    }
+    updateReadouts(); dirty = true;
+  }
+  function setVertices(vs) {
+    if (!S.drag) { S.drag = true; }
+    S.v = vs.map(function (p) { return [p[0], p[1]]; });
+    updateReadouts(); dirty = true;
+  }
+  function stepAngle() {
+    var a = S.alpha + 1;
+    if (a > 58) a = 2;
+    setAlpha(a);
+  }
+  var playClock = 0;
+  function togglePlay() {
+    if (S.drag) return;
+    S.playing = !S.playing;
+    if (S.playing) {
+      if (S.alpha >= 30 || S.alpha <= 6) S.alpha = 30;
+      S.playDir = -1;
+      playClock = performance.now();
+      note("PLAY · α 30° ↔ 6° 왕복, 1°씩");
+    } else note("PAUSE");
+    updateReadouts();
+  }
+  function resetAll() {
+    S.alpha = DEF.alpha; S.tiling = true; S.ideal = true; S.fill = true; S.drag = false; S.v = null;
+    S.playing = false;
+    updateReadouts(); dirty = true;
+    soundUpdate();
+    note("");
+  }
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-the-defect-is-the-area.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer (drag vertices · pick on chart)
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function nearVertex(p) {
+    var v = vertsNow();
+    var best = -1, bd = 26.0;
+    for (var i = 0; i < 3; i++) {
+      var x = D.cx + v[i][0] * D.R, y = D.cy - v[i][1] * D.R;
+      var dd = Math.hypot(p[0] - x, p[1] - y);
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    return best;
+  }
+  function inChart(p) { return p[0] >= CH.x0 - 12 && p[0] <= CH.x1 + 12 && p[1] >= CH.y0 - 12 && p[1] <= CH.y1 + 12; }
+  function chartPick(p) {
+    if (S.drag) return;
+    var f = Math.max(0, Math.min(1, (p[0] - CH.x0) / (CH.x1 - CH.x0)));
+    setAlpha(f * 60.0, { note: false });                     // the chart's own axis: x = 160 + 12·α (0–60°); setAlpha clamps to 2–58°
+  }
+  function moveVertex(i, p) {
+    var z = [(p[0] - D.cx) / D.R, -(p[1] - D.cy) / D.R];
+    var r = Math.hypot(z[0], z[1]);
+    var rmax = 0.96;
+    if (r > rmax) { z[0] *= rmax / r; z[1] *= rmax / r; }
+    S.v[i][0] = z[0]; S.v[i][1] = z[1];
+    updateReadouts();
+    dirty = true;
+    soundUpdate();
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    var p = logicalXY(ev);
+    if (S.drag) {
+      var i = nearVertex(p);
+      if (i >= 0) {
+        S.dragging = i;
+        try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+        moveVertex(i, p);
+        return;
+      }
+    }
+    if (inChart(p)) {
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      S.dragging = -2;
+      chartPick(p);
+    }
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (S.dragging >= 0) { moveVertex(S.dragging, logicalXY(ev)); }
+    else if (S.dragging === -2) { chartPick(logicalXY(ev)); }
+    else if (S.drag) {
+      canvas.style.cursor = nearVertex(logicalXY(ev)) >= 0 ? "grab" : "crosshair";
+    }
+  });
+  function endPtr(ev) {
+    if (S.dragging === -1) return;
+    if (S.dragging >= 0) {
+      var m = metricsOf(S.v);
+      note("DRAG · α " + (m.ang[0] * 180 / PI).toFixed(2) + "° · β " + (m.ang[1] * 180 / PI).toFixed(2) + "° · γ " +
+        (m.ang[2] * 180 / PI).toFixed(2) + "° · SUM " + (m.sum * 180 / PI).toFixed(2) + "° · A/π " + (m.defect / PI).toFixed(6));
+    }
+    S.dragging = -1;
+  }
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", function () { S.dragging = -1; });
+
+  // ---------------------------------------------------------------- frame loop
+  function frame(now) {
+    if (S.playing && now - playClock >= 55) {
+      playClock = now;
+      var a = S.alpha + S.playDir;
+      if (a <= 6) { a = 6; S.playDir = 1; }
+      if (a >= 30) { a = 30; S.playDir = -1; }
+      S.alpha = a;
+      updateReadouts();
+      dirty = true;
+      soundUpdate();
+    }
+    if (dirty) {
+      renderScene();
+      dirty = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("sl-angle").addEventListener("input", function () { setAlpha(parseInt(this.value, 10), { note: false }); });
+  for (var pi = 0; pi < PRESETS.length; pi++) {
+    (function (p) {
+      el("ps" + p).addEventListener("click", function () { setAlpha(p); });
+    })(PRESETS[pi]);
+  }
+  el("t-tiling").addEventListener("click", toggleTiling);
+  el("t-ideal").addEventListener("click", toggleIdeal);
+  el("t-fill").addEventListener("click", toggleFill);
+  el("t-drag").addEventListener("click", toggleDrag);
+  el("btn-step").addEventListener("click", stepAngle);
+  el("btn-play").addEventListener("click", togglePlay);
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") setAlpha(S.alpha + 1, { note: false });
+    else if (ev.key === "ArrowLeft") setAlpha(S.alpha - 1, { note: false });
+    else if (ev.key === " ") { ev.preventDefault(); togglePlay(); }
+    else if (ev.key === "t" || ev.key === "T") toggleTiling();
+    else if (ev.key === "i" || ev.key === "I") toggleIdeal();
+    else if (ev.key === "f" || ev.key === "F") toggleFill();
+    else if (ev.key === "d" || ev.key === "D") toggleDrag();
+    else if (ev.key === "r" || ev.key === "R") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateReadouts();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  function getState() {
+    var v = vertsNow();
+    var m = metricsOf(v);
+    var deg = [m.ang[0] * 180 / PI, m.ang[1] * 180 / PI, m.ang[2] * 180 / PI];
+    var sc = S.drag ? null : equilScalars(S.alpha);
+    return {
+      alpha: S.alpha, alphaRad: deg[0] * PI / 180,
+      anglesDeg: deg, anglesRad: m.ang,
+      sumDeg: m.sum * 180 / PI, sumRad: m.sum, defect: m.defect, A_pi: m.defect / PI,
+      sides: m.sides, coslawSides: m.coslaw,
+      sideDiff: [m.coslaw[0] - m.sides[0], m.coslaw[1] - m.sides[1], m.coslaw[2] - m.sides[2]],
+      fillAlpha: 0.06 + 0.42 * (m.defect / PI),
+      f: SND_REF * deg[0] / 60.0, df: SND_REF * (1 - deg[0] / 60.0),
+      R: sc ? sc.R : null, rho: sc ? sc.rho : Math.hypot(v[0][0], v[0][1]), r_px: (sc ? sc.rho : Math.hypot(v[0][0], v[0][1])) * D.R,
+      verts: v, vertsPx: v.map(function (p) { return [D.cx + p[0] * D.R, D.cy - p[1] * D.R]; }),
+      tiling: S.tiling, ideal: S.ideal, fill: S.fill, drag: S.drag,
+      playing: S.playing, playLabel: el("btn-play").textContent.trim(),
+      sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      tilingF: TILING.F, tilingRings: TILING.ringCounts, tilingEdges: TILING.edges.length, tilingVerts: TILING.verts.length,
+      cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH, disk: D, chart: CH,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent,
+      note: el("note").textContent, hint: el("hint").textContent,
+      labels: {
+        a1: el("v-a1").textContent, a2: el("v-a2").textContent, a3: el("v-a3").textContent,
+        sum: el("v-sum").textContent, defect: el("v-defect").textContent, api: el("v-api").textContent,
+        sa: el("v-sa").textContent, sb: el("v-sb").textContent, sc: el("v-sc").textContent,
+        R: el("v-R").textContent, rho: el("v-rho").textContent, rpx: el("v-rpx").textContent,
+        f: el("v-f").textContent, df: el("v-df").textContent, fill: el("v-fill").textContent,
+        angle: el("v-angle").textContent, f1: el("v-f1").textContent, f2: el("v-f2").textContent
+      }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    setAlpha: function (a) { setAlpha(a, { note: false }); },
+    toggleTiling: toggleTiling,
+    toggleIdeal: toggleIdeal,
+    toggleFill: toggleFill,
+    toggleDrag: toggleDrag,
+    setVertices: setVertices,
+    step: stepAngle,
+    togglePlay: togglePlay,
+    reset: resetAll,
+    toggleSound: toggleSound,
+    equilVerts: equilVerts,
+    metricsOf: metricsOf,
+    hypDist: hypDist,
+    hypEdgeCircle: hypEdgeCircle,
+    angleAt: angleAt,
+    disk: D, chart: CH
+  };
+})();
+</script>
+</body>
+</html>
