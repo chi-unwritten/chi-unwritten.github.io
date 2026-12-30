@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>반복하지 않아도 열 갈래로 선다 — Tenfold, Without Ever Repeating · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .82) 0%, rgba(10, 9, 8, .46) 6%, rgba(10, 9, 8, 0) 13%,
+      rgba(10, 9, 8, 0) 88%, rgba(10, 9, 8, .44) 93%, rgba(10, 9, 8, .80) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 9.9%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 9.9%; transform: translateX(-50%);
+    width: 90%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 0.7%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #stats {
+    position: absolute; left: 3.0%; right: 3.0%; top: 46.9%; z-index: 3;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 80.2%; bottom: 2.6%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .stats { justify-content: space-between; gap: 4px; }
+  .stat { min-width: 0; }
+  .stat .k.gr, .lbl.gr { text-transform: none; letter-spacing: .08em; }
+  .stat .k {
+    font-size: 7.0px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 11.4px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 640px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .presets { justify-content: space-between; gap: 1px; }
+  .presets .b { flex: 1 1 0; text-align: center; }
+  .togs { justify-content: space-between; gap: 1px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 6px 2px; font-size: 8.4px; letter-spacing: .05em; }
+  .trans { justify-content: space-between; gap: 1px; }
+  .trans .b { flex: 1 1 0; text-align: center; }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 6.8px; top: 10.4%; }
+    #note { font-size: 6.8px; top: 10.4%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; bottom: 0.5%; }
+    #stats { top: 46.9%; gap: 1px; }
+    .stat .k { font-size: 4.8px; letter-spacing: .10em; }
+    .stat .v { font-size: 7.8px; margin-top: 0; }
+    #bottom { top: 80.4%; bottom: 2.0%; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; }
+    .val { font-size: 7.2px; min-width: 22px; }
+    .b { font-size: 6.4px; letter-spacing: .04em; padding: 4.5px 2.5px; }
+    .togs .b { font-size: 5.8px; padding: 4.5px 1px; letter-spacing: .01em; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">91 · SERIES XV · APERIODIC</div>
+    <div class="nm">반복하지 않아도 열 갈래로 선다<span>Tenfold, Without Ever Repeating</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">OFFSET γ₀ 를 밀면 첫 가족의 선이 타일을 다시 자른다 · FLIP 한 번에 세 마름모가 뒤집힌다 · STEP · PLAY 로 γ₀ 가 흐른다</div>
+  <div id="stats">
+    <div class="row stats">
+      <div class="stat"><div class="k">N_T</div><div class="v" id="v-nt">305</div></div>
+      <div class="stat"><div class="k">N_S</div><div class="v" id="v-ns">188</div></div>
+      <div class="stat"><div class="k gr">N_T / N_S → φ</div><div class="v" id="v-ratio">1.622340</div></div>
+      <div class="stat"><div class="k gr">φ</div><div class="v" id="v-phi">1.618034</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k">FLIPS · OK</div><div class="v" id="v-flips">163 · 96</div></div>
+      <div class="stat"><div class="k gr">|Δv|</div><div class="v" id="v-dv">0.381966</div></div>
+      <div class="stat"><div class="k gr">|Δy|</div><div class="v" id="v-dym">2.618034</div></div>
+      <div class="stat"><div class="k">ALLOW</div><div class="v" id="v-allow">YES</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k gr">DENSITY</div><div class="v" id="v-dens">1.231073</div></div>
+      <div class="stat"><div class="k gr">WINDOW</div><div class="v" id="v-win">7.694209</div></div>
+      <div class="stat"><div class="k gr">Vol(Z₃)</div><div class="v" id="v-vol">3.077684</div></div>
+      <div class="stat"><div class="k">INDEX</div><div class="v" id="v-index">1–4 · 4</div></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div class="row sl">
+      <span class="lbl gr">OFFSET γ₀</span>
+      <input id="sl-off" type="range" min="0" max="1" step="0.01" value="0" aria-label="offset gamma zero">
+      <span class="val" id="v-off">0.00</span>
+    </div>
+    <div class="row presets">
+      <button class="b" id="p-penrose">PENROSE</button>
+      <button class="b" id="p-fib">FIBONACCI n=9</button>
+      <button class="b" id="p-reset">RESET</button>
+    </div>
+    <div class="row togs">
+      <button class="b" id="t-sum" aria-pressed="false">SUM γ 0</button>
+      <button class="b" id="t-window" aria-pressed="true">WINDOW</button>
+      <button class="b" id="t-diffract" aria-pressed="true">DIFFRACT</button>
+      <button class="b" id="t-center" aria-pressed="false">CENTER</button>
+      <button class="b" id="t-type" aria-pressed="true">TYPE</button>
+    </div>
+    <div class="row trans">
+      <button class="b" id="btn-flip">FLIP</button>
+      <button class="b" id="btn-step">STEP</button>
+      <button class="b" id="btn-play" aria-pressed="false">PLAY</button>
+    </div>
+  </div>
+  <div id="motto">TENFOLD, WITHOUT EVER REPEATING</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2, DEG = Math.PI / 180;
+  var LW = 900, LH = 1200;
+  var PHI = (1 + Math.sqrt(5)) / 2;
+
+  // ---------------------------------------------------------------- stage boxes (logical px)
+  var TP = { x0: 0, y0: 0, w: 900, h: 560, unit: 45, cx: 450, cy: 280 };
+  var VHY = (TP.h / 2) / TP.unit;                    // 6.2222 units half-height
+  var VHX = (TP.w / 2) / TP.unit;                    // 10 units half-width
+  var COUNT_X = 10, COUNT_Y = 10;                    // the plate's 20 × 20 counting square |x|,|y| <= 10
+  var DI = { x0: 24, y0: 684, w: 414, h: 256, cx: 231, cy: 812, R: 100 };     // diffraction inset
+  var WI = { x0: 462, y0: 684, w: 414, h: 256, cx: 669, cy: 812, R: 78 };     // window inset
+  var DW_SCALE = WI.R / PHI;                         // 48.21 px per internal unit
+  var DF_QCUT = 3.5;
+
+  // ---------------------------------------------------------------- the pentagrid constants
+  var E = [], ES = [];
+  for (var j = 0; j < 5; j++) {
+    E.push([Math.cos(TAU * j / 5), Math.sin(TAU * j / 5)]);
+    ES.push([Math.cos(2 * TAU * j / 5), Math.sin(2 * TAU * j / 5)]);
+  }
+  var G0 = [0.137, 0.271, 0.389, 0.161, -0.958];
+  var WIN_D = [];
+  for (var k = 0; k < 10; k++) WIN_D.push([PHI * Math.cos(TAU * k / 10), PHI * Math.sin(TAU * k / 10)]);
+  var R_PATCH = 6.5;                                 // grid-plane radius of the live patch
+
+  function insideWindow(px, py) {
+    for (var i = 0; i < 10; i++) {
+      var a = WIN_D[i], b = WIN_D[(i + 1) % 10];
+      if ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]) < -1e-9) return false;
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------------- seeded PRNG (mulberry32)
+  function makeRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------------------------------------------------------- state
+  var st = {
+    off: 0.0, sumG: 0.0, window: true, diffract: true, center: false, type: true,
+    fib: false, playing: false, sound: false, note: "", noteTimer: null
+  };
+  var cam = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  // ---------------------------------------------------------------- the tiling (live)
+  var T = {
+    gamma: G0.slice(), tiles: [], labels: null, vmap: null,
+    flips: [], sel: null, nT: 0, nS: 0, ratio: 0,
+    winPts: null, diffQ: null, diffAmp: null, idxVals: [],
+    lastFlip: null, flipCount: 0
+  };
+
+  function gammaNow() {
+    var g = G0.slice();
+    g[0] = G0[0] + st.off;
+    g[4] = st.sumG - (g[0] + g[1] + g[2] + g[3]);
+    return g;
+  }
+
+  function buildTiling(gamma) {
+    var tiles = [], R2 = R_PATCH * R_PATCH;
+    for (var r = 0; r < 5; r++) {
+      for (var s = r + 1; s < 5; s++) {
+        var ar = E[r], as = E[s];
+        var det = ar[0] * as[1] - ar[1] * as[0];
+        var i00 = as[1] / det, i01 = -ar[1] / det, i10 = -as[0] / det, i11 = ar[0] / det;
+        var kr0 = Math.floor(gamma[r] - R_PATCH) - 1, kr1 = Math.ceil(gamma[r] + R_PATCH) + 1;
+        var ks0 = Math.floor(gamma[s] - R_PATCH) - 1, ks1 = Math.ceil(gamma[s] + R_PATCH) + 1;
+        for (var kr = kr0; kr <= kr1; kr++) {
+          var br = kr - gamma[r];
+          for (var ks = ks0; ks <= ks1; ks++) {
+            var bs = ks - gamma[s];
+            var px = i00 * br + i01 * bs, py = i10 * br + i11 * bs;
+            if (px * px + py * py > R2) continue;
+            var kk = [0, 0, 0, 0, 0];
+            kk[r] = kr; kk[s] = ks;
+            for (var l = 0; l < 5; l++) {
+              if (l === r || l === s) continue;
+              kk[l] = Math.ceil(px * E[l][0] + py * E[l][1] + gamma[l] - 1e-12);
+            }
+            var vx = 0, vy = 0;
+            for (l = 0; l < 5; l++) { vx += kk[l] * E[l][0]; vy += kk[l] * E[l][1]; }
+            tiles.push({
+              typ: (Math.abs(r - s) === 1 || Math.abs(r - s) === 4) ? 1 : 0,
+              r: r, s: s,
+              v: [[vx, vy],
+                  [vx + E[r][0], vy + E[r][1]],
+                  [vx + E[r][0] + E[s][0], vy + E[r][1] + E[s][1]],
+                  [vx + E[s][0], vy + E[s][1]]],
+              kk: kk
+            });
+          }
+        }
+      }
+    }
+    return tiles;
+  }
+
+  var VOFF = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  function vkey(x, y) { return Math.round(x * 1e5) + "," + Math.round(y * 1e5); }
+  function keyXY(key) {
+    var p = key.split(",");
+    return [parseInt(p[0], 10) / 1e5, parseInt(p[1], 10) / 1e5];
+  }
+
+  function rebuildTopology() {
+    var vmap = new Map();
+    var labels = T.labels || new Map();
+    for (var i = 0; i < T.tiles.length; i++) {
+      var t = T.tiles[i];
+      for (var vi = 0; vi < 4; vi++) {
+        var k = vkey(t.v[vi][0], t.v[vi][1]);
+        var arr = vmap.get(k);
+        if (!arr) { arr = []; vmap.set(k, arr); }
+        arr.push([i, vi]);
+        if (t.kk && !labels.has(k)) {
+          var kv = [t.kk[0], t.kk[1], t.kk[2], t.kk[3], t.kk[4]];
+          kv[t.r] += VOFF[vi][0];
+          kv[t.s] += VOFF[vi][1];
+          labels.set(k, kv);
+        }
+      }
+    }
+    T.vmap = vmap; T.labels = labels;
+  }
+
+  function angleAt(verts, key) {
+    var idx = -1, best = 1e9;
+    for (var i = 0; i < 4; i++) {
+      var k = vkey(verts[i][0], verts[i][1]);
+      if (k === key) { idx = i; break; }
+    }
+    if (idx < 0) return -1;
+    var a = verts[(idx + 3) % 4], b = verts[(idx + 1) % 4], p = verts[idx];
+    var ax = a[0] - p[0], ay = a[1] - p[1], bx = b[0] - p[0], by = b[1] - p[1];
+    var c = (ax * bx + ay * by) / (Math.sqrt(ax * ax + ay * ay) * Math.sqrt(bx * bx + by * by));
+    return Math.acos(Math.max(-1, Math.min(1, c))) / DEG;
+  }
+
+  function dot5(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+  function yOf(kv) {
+    return [kv[0] * ES[0][0] + kv[1] * ES[1][0] + kv[2] * ES[2][0] + kv[3] * ES[3][0] + kv[4] * ES[4][0],
+            kv[0] * ES[0][1] + kv[1] * ES[1][1] + kv[2] * ES[2][1] + kv[3] * ES[3][1] + kv[4] * ES[4][1]];
+  }
+
+  function findFlips() {
+    var flips = [];
+    var shift = [0, 0];
+    for (var l = 0; l < 5; l++) { shift[0] += T.gamma[l] * ES[l][0]; shift[1] += T.gamma[l] * ES[l][1]; }
+    T.vmap.forEach(function (lst, key) {
+      if (lst.length !== 3) return;
+      var angs = [], ok = true;
+      for (var q = 0; q < 3; q++) {
+        var a = angleAt(T.tiles[lst[q][0]].v, key);
+        if (a < 0) { ok = false; break; }
+        angs.push(a);
+      }
+      if (!ok) return;
+      angs.sort(function (x, y) { return x - y; });
+      if (Math.abs(angs[0] + angs[1] + angs[2] - 360) > 1e-4) return;
+      var dirs = [];
+      for (q = 0; q < 3; q++) {
+        var t = T.tiles[lst[q][0]], vi = lst[q][1];
+        var nb = [(vi + 3) % 4, (vi + 1) % 4];
+        for (var m = 0; m < 2; m++) {
+          var A = t.v[vi], B = t.v[nb[m]];
+          var dx = B[0] - A[0], dy = B[1] - A[1], L = Math.sqrt(dx * dx + dy * dy);
+          var ux = dx / L, uy = dy / L, dup = false;
+          for (var z = 0; z < dirs.length; z++) {
+            if (Math.abs(dirs[z][0] - ux) < 1e-6 && Math.abs(dirs[z][1] - uy) < 1e-6) { dup = true; break; }
+          }
+          if (!dup) dirs.push([ux, uy]);
+        }
+      }
+      if (dirs.length !== 3) return;
+      dirs.sort(function (a, b) { return Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]); });
+      var dK = [0, 0, 0, 0, 0];
+      for (var d = 0; d < 3; d++) {
+        var u = dirs[d], bestq = 0, bestv = -1;
+        for (var kk = 0; kk < 5; kk++) {
+          var dd = Math.abs(dot5(u, E[kk]));
+          if (dd > bestv) { bestv = dd; bestq = kk; }
+        }
+        dK[bestq] += (dot5(u, E[bestq]) > 0) ? 1 : -1;
+      }
+      var dy = yOf(dK);
+      var kv = T.labels.get(key);
+      if (!kv) return;
+      var y = yOf(kv);
+      var allowed = insideWindow(y[0] + dy[0] - shift[0], y[1] + dy[1] - shift[1]);
+      var vxy = keyXY(key);
+      var sx = dirs[0][0] + dirs[1][0] + dirs[2][0], sy = dirs[0][1] + dirs[1][1] + dirs[2][1];
+      var dvx = sx, dvy = sy;
+      var dvm = Math.sqrt(sx * sx + sy * sy), dym = Math.sqrt(dy[0] * dy[0] + dy[1] * dy[1]);
+      flips.push({
+        key: key, x: vxy[0], y: vxy[1], vpx: Math.round(vxy[0] * 1e5) / 1e5 || 0,
+        dirs: dirs, dK: dK, dy: dy, dv: dvm, dym: dym,
+        angs: [Math.round(angs[0]), Math.round(angs[1]), Math.round(angs[2])],
+        allowed: allowed, tiles: [lst[0][0], lst[1][0], lst[2][0]],
+        w: [vxy[0] + sx, vxy[1] + sy], yint: y, dist: Math.sqrt(vxy[0] * vxy[0] + vxy[1] * vxy[1])
+      });
+    });
+    T.flips = flips;
+  }
+
+  function visibleInView(v) {
+    return Math.abs(v.x - cam.x) <= VHX + 0.3 && Math.abs(v.y - cam.y) <= VHY + 0.3;
+  }
+
+  function selectNearest(exclude) {
+    var best = null, bd = 1e9;
+    for (var i = 0; i < T.flips.length; i++) {
+      var f = T.flips[i];
+      if (!f.allowed) continue;
+      if (exclude) {
+        if (Math.hypot(f.x - exclude[0], f.y - exclude[1]) < 0.55) continue;
+        if (Math.hypot(f.x - exclude[2], f.y - exclude[3]) < 0.55) continue;
+      }
+      var d = Math.hypot(f.x - cam.tx, f.y - cam.ty);
+      if (d < bd) { bd = d; best = f; }
+    }
+    T.sel = best;
+    return best;
+  }
+
+  function applyFlip(f) {
+    var rem = new Set(f.tiles);
+    var nt = [];
+    for (var i = 0; i < T.tiles.length; i++) if (!rem.has(i)) nt.push(T.tiles[i]);
+    var d = f.dirs;
+    var w = [f.x + d[0][0] + d[1][0] + d[2][0], f.y + d[0][1] + d[1][1] + d[2][1]];
+    var kv = T.labels.get(f.key);
+    if (kv) {
+      T.labels.set(vkey(w[0], w[1]), [kv[0] + f.dK[0], kv[1] + f.dK[1], kv[2] + f.dK[2], kv[3] + f.dK[3], kv[4] + f.dK[4]]);
+    }
+    var pairs = [[0, 1], [1, 2], [2, 0]];
+    for (var q = 0; q < 3; q++) {
+      var a = d[pairs[q][0]], b = d[pairs[q][1]];
+      var cosab = a[0] * b[0] + a[1] * b[1];        // cos 108° = -0.309 (T), cos 144° = -0.809 (S)
+      nt.push({
+        typ: cosab > -0.5 ? 1 : 0, r: 0, s: 0,
+        v: [[w[0], w[1]],
+            [w[0] - a[0], w[1] - a[1]],
+            [w[0] - a[0] - b[0], w[1] - a[1] - b[1]],
+            [w[0] - b[0], w[1] - b[1]]]
+      });
+    }
+    T.tiles = nt;
+    T.flipCount++;
+    T.lastFlip = [f.x, f.y, w[0], w[1]];
+  }
+
+  function measureCounts() {
+    var nT = 0, nS = 0;
+    for (var i = 0; i < T.tiles.length; i++) {
+      var v = T.tiles[i].v;
+      var cx = (v[0][0] + v[1][0] + v[2][0] + v[3][0]) / 4;
+      var cy = (v[0][1] + v[1][1] + v[2][1] + v[3][1]) / 4;
+      if (Math.abs(cx) <= COUNT_X && Math.abs(cy) <= COUNT_Y) {
+        if (T.tiles[i].typ === 1) nT++; else nS++;
+      }
+    }
+    T.nT = nT; T.nS = nS; T.ratio = nS ? nT / nS : 0;
+  }
+
+  function collectVertices() {
+    var seen = new Map();
+    for (var i = 0; i < T.tiles.length; i++) {
+      var v = T.tiles[i].v;
+      var cx = (v[0][0] + v[1][0] + v[2][0] + v[3][0]) / 4;
+      var cy = (v[0][1] + v[1][1] + v[2][1] + v[3][1]) / 4;
+      if (Math.abs(cx) > COUNT_X + 0.05 || Math.abs(cy) > COUNT_Y + 0.05) continue;
+      for (var vi = 0; vi < 4; vi++) {
+        var k = vkey(v[vi][0], v[vi][1]);
+        if (!seen.has(k)) seen.set(k, [v[vi][0], v[vi][1]]);
+      }
+    }
+    return seen;
+  }
+
+  // diffraction module: q = 2π (2/5) Σ m_j e_j, max|m| <= 2, Σm = 0
+  function buildModule() {
+    var qs = [], seen = new Set();
+    for (var a = -2; a <= 2; a++)
+      for (var b = -2; b <= 2; b++)
+        for (var c = -2; c <= 2; c++)
+          for (var d = -2; d <= 2; d++)
+            for (var e = -2; e <= 2; e++) {
+              if (a + b + c + d + e !== 0) continue;
+              if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0) continue;
+              var mx = a * E[0][0] + b * E[1][0] + c * E[2][0] + d * E[3][0] + e * E[4][0];
+              var my = a * E[0][1] + b * E[1][1] + c * E[2][1] + d * E[3][1] + e * E[4][1];
+              var qx = TAU * 0.4 * mx, qy = TAU * 0.4 * my;
+              var kk = Math.round(qx * 1e6) + "," + Math.round(qy * 1e6);
+              if (seen.has(kk)) continue;
+              seen.add(kk);
+              var qn = Math.sqrt(qx * qx + qy * qy) / TAU;
+              if (qn > DF_QCUT) continue;
+              qs.push({ qx: qx, qy: qy, qn: qn, ang: Math.atan2(qy, qx) });
+            }
+    T.diffQ = qs;
+  }
+
+  function computeDiffraction(seen) {
+    var keys = Array.from(seen.keys());
+    var N = keys.length, out = new Float32Array(T.diffQ.length);
+    var xs = new Float32Array(N), ys = new Float32Array(N);
+    for (var i = 0; i < N; i++) { xs[i] = seen.get(keys[i])[0]; ys[i] = seen.get(keys[i])[1]; }
+    for (var q = 0; q < T.diffQ.length; q++) {
+      var qx = T.diffQ[q].qx, qy = T.diffQ[q].qy, sc = 0, ss = 0;
+      for (i = 0; i < N; i++) { var ph = qx * xs[i] + qy * ys[i]; sc += Math.cos(ph); ss += Math.sin(ph); }
+      out[q] = Math.sqrt(sc * sc + ss * ss) / N;
+    }
+    T.diffAmp = out;
+  }
+
+  function computeWindow(seen) {
+    var shift = [0, 0];
+    for (var l = 0; l < 5; l++) { shift[0] += T.gamma[l] * ES[l][0]; shift[1] += T.gamma[l] * ES[l][1]; }
+    var pts = [];
+    seen.forEach(function (v, key) {
+      var kv = T.labels.get(key);
+      if (!kv) return;
+      var y = yOf(kv);
+      pts.push([y[0] - shift[0], y[1] - shift[1]]);
+    });
+    T.winPts = pts;
+  }
+
+  function computeIndex() {
+    // the cell index ΣK_j over a deterministic sample of points in the view
+    var rng = makeRng(9103), vals = new Set();
+    for (var i = 0; i < 48000; i++) {
+      var px = (rng() * 2 - 1) * VHX, py = (rng() * 2 - 1) * VHY, s = 0;
+      for (var l = 0; l < 5; l++) s += Math.ceil(px * E[l][0] + py * E[l][1] + T.gamma[l]);
+      vals.add(s);
+    }
+    T.idxVals = Array.from(vals).sort(function (a, b) { return a - b; });
+  }
+
+  // ---------------------------------------------------------------- the live rebuild
+  function rebuildAll(keepSel) {
+    T.gamma = gammaNow();
+    T.tiles = buildTiling(T.gamma);
+    T.labels = new Map();
+    rebuildTopology();
+    findFlips();
+    measureCounts();
+    var seen = collectVertices();
+    computeWindow(seen);
+    computeDiffraction(seen);
+    computeIndex();
+    if (!keepSel) T.lastFlip = null;
+    selectNearest(T.lastFlip);
+    renderTileLayer();
+    renderInsetLayer();
+    updateLive();
+  }
+
+  function afterFlip() {
+    rebuildTopology();
+    findFlips();
+    measureCounts();
+    var seen = collectVertices();
+    computeWindow(seen);
+    computeDiffraction(seen);
+    selectNearest(T.lastFlip);
+    renderTileLayer();
+    renderInsetLayer();
+    updateLive();
+  }
+
+  function doFlip() {
+    if (!T.sel) { setNote("NO ALLOWED FLIP IN VIEW"); return null; }
+    var f = T.sel;
+    var info = { dv: f.dv, dym: f.dym, allowed: f.allowed, angs: f.angs.slice(), x: f.x, y: f.y };
+    applyFlip(f);
+    afterFlip();
+    if (st.sound) audioFlip(f);
+    return info;
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var tileCanvas = document.createElement("canvas"), tctx = tileCanvas.getContext("2d");
+  var insetCanvas = document.createElement("canvas"), ictx = insetCanvas.getContext("2d");
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    tileCanvas.width = cw; tileCanvas.height = ch;
+    insetCanvas.width = cw; insetCanvas.height = ch;
+    paintBg();
+    renderTileLayer();
+    renderInsetLayer();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 91123091;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- tile colours (from the plate's dark room)
+  var LIVE_T = ["#492819", "#b8784e", "#291e15", "#38281b", "#2e1f14"];
+  var LIVE_S = ["#1b120c", "#130e0b", "#211610", "#140f0b", "#1f1610"];
+  var FLIP_FILL = "rgba(198,157,107,0.46)";
+  var UNIFORM_FILL = "rgba(198,157,107,0.15)";
+
+  function w2s(x, y) { return [TP.cx + (x - cam.x) * TP.unit, TP.cy - (y - cam.y) * TP.unit]; }
+
+  function tracePoly(ctx, v) {
+    ctx.beginPath();
+    for (var i = 0; i < 4; i++) {
+      var p = w2s(v[i][0], v[i][1]);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.closePath();
+  }
+
+  function renderTileLayer() {
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, cw, ch);
+    tctx.setTransform(SC, 0, 0, SC, 0, 0);
+    tctx.save();
+    tctx.beginPath(); tctx.rect(0, 0, TP.w, TP.h); tctx.clip();
+    tctx.lineJoin = "round"; tctx.lineCap = "round";
+    for (var i = 0; i < T.tiles.length; i++) {
+      var t = T.tiles[i], v = t.v;
+      var cx = (v[0][0] + v[1][0] + v[2][0] + v[3][0]) / 4;
+      var cy = (v[0][1] + v[1][1] + v[2][1] + v[3][1]) / 4;
+      if (Math.abs(cx - cam.x) > VHX + 1.2 || Math.abs(cy - cam.y) > VHY + 1.2) continue;
+      var d = ((t.r + t.s) % 5 + 5) % 5;
+      tracePoly(tctx, v);
+      tctx.fillStyle = st.type ? (t.typ === 1 ? LIVE_T[d] : LIVE_S[d]) : UNIFORM_FILL;
+      tctx.fill();
+      tctx.strokeStyle = st.type ? (t.typ === 1 ? "rgba(243,236,221,0.50)" : "rgba(120,118,124,0.60)")
+                                 : "rgba(243,236,221,0.34)";
+      tctx.lineWidth = t.typ === 1 ? 1.0 : 0.9;
+      tctx.stroke();
+    }
+    tctx.restore();
+    // divider hairline under the tiling panel
+    tctx.strokeStyle = "rgba(198,157,107,0.22)";
+    tctx.lineWidth = 1;
+    tctx.beginPath(); tctx.moveTo(0, TP.h + 0.5); tctx.lineTo(LW, TP.h + 0.5); tctx.stroke();
+  }
+
+  // ---------------------------------------------------------------- the two insets (pre-rendered layer)
+  function renderInsetLayer() {
+    ictx.setTransform(1, 0, 0, 1, 0, 0);
+    ictx.clearRect(0, 0, cw, ch);
+    ictx.setTransform(SC, 0, 0, SC, 0, 0);
+    ictx.lineCap = "round"; ictx.lineJoin = "round";
+    drawDiffractInset(ictx);
+    drawWindowInset(ictx);
+  }
+
+  function tinyLabel(ctx, txt, x, y, align, size, col) {
+    ctx.font = size + "px Georgia, 'Times New Roman', serif";
+    ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = col; ctx.fillText(txt, x, y);
+  }
+
+  function drawDiffractInset(ctx) {
+    ctx.strokeStyle = "rgba(198,157,107,0.22)"; ctx.lineWidth = 1;
+    ctx.strokeRect(DI.x0 + 0.5, DI.y0 + 0.5, DI.w - 1, DI.h - 1);
+    tinyLabel(ctx, "DIFFRACT", DI.x0 + 10, DI.y0 + 13, "left", 8.5, "rgba(200,193,180,0.75)");
+    if (!st.diffract) {
+      tinyLabel(ctx, "OFF", DI.cx, DI.cy, "center", 9, "rgba(200,193,180,0.40)");
+      return;
+    }
+    var amps = T.diffAmp, qs = T.diffQ;
+    if (!amps) return;
+    var top = 0.0001;
+    for (var i = 0; i < amps.length; i++) if (amps[i] > top) top = amps[i];
+    for (i = 0; i < qs.length; i++) {
+      var a = amps[i];
+      if (a < 0.006) continue;
+      var q = qs[i];
+      var rpx = DI.R * (q.qn / DF_QCUT);
+      var px = DI.cx + rpx * Math.cos(q.ang), py = DI.cy - rpx * Math.sin(q.ang);
+      var rel = a / top;
+      var rr = 0.8 + 2.0 * rel;
+      var inten = rel * rel;
+      var big = a >= 0.1;
+      ctx.beginPath(); ctx.arc(px, py, rr, 0, TAU);
+      ctx.fillStyle = big ? "rgba(243,236,221," + (0.65 + 0.35 * inten).toFixed(3) + ")"
+                          : "rgba(198,157,107," + (0.18 + 0.55 * inten).toFixed(3) + ")";
+      ctx.fill();
+    }
+    tinyLabel(ctx, "|F|max " + top.toFixed(3), DI.x0 + DI.w - 10, DI.y0 + 13, "right", 8.5, "rgba(200,193,180,0.75)");
+  }
+
+  function drawWindowInset(ctx) {
+    ctx.strokeStyle = "rgba(198,157,107,0.22)"; ctx.lineWidth = 1;
+    ctx.strokeRect(WI.x0 + 0.5, WI.y0 + 0.5, WI.w - 1, WI.h - 1);
+    tinyLabel(ctx, "WINDOW", WI.x0 + 10, WI.y0 + 13, "left", 8.5, "rgba(200,193,180,0.75)");
+    if (!st.window) {
+      tinyLabel(ctx, "OFF", WI.cx, WI.cy, "center", 9, "rgba(200,193,180,0.40)");
+      return;
+    }
+    // decagon window: side 1, circumradius φ
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var x = WI.cx + DW_SCALE * WIN_D[i][0], y = WI.cy - DW_SCALE * WIN_D[i][1];
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(198,157,107,0.60)"; ctx.lineWidth = 1.0; ctx.stroke();
+    // the internal coordinates y of the 500 vertices inside the plate's square
+    if (T.winPts) {
+      for (i = 0; i < T.winPts.length; i++) {
+        var p = T.winPts[i];
+        if (Math.abs(p[0]) > PHI || Math.abs(p[1]) > PHI) continue;
+        ctx.fillStyle = "rgba(243,236,221,0.42)";
+        ctx.fillRect(WI.cx + DW_SCALE * p[0] - 0.5, WI.cy - DW_SCALE * p[1] - 0.5, 1.1, 1.1);
+      }
+    }
+    // the selected flip: y (ivory) → y + Δy (bronze ring if allowed, slate cross if not)
+    if (T.sel) {
+      var sel = T.sel;
+      var yx = WI.cx + DW_SCALE * sel.yint[0], yy = WI.cy - DW_SCALE * sel.yint[1];
+      var y2x = WI.cx + DW_SCALE * (sel.yint[0] + sel.dy[0]), y2y = WI.cy - DW_SCALE * (sel.yint[1] + sel.dy[1]);
+      ctx.strokeStyle = "rgba(243,236,221,0.55)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(yx, yy); ctx.lineTo(y2x, y2y); ctx.stroke();
+      ctx.fillStyle = "rgba(251,247,239,0.95)";
+      ctx.beginPath(); ctx.arc(yx, yy, 2.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = sel.allowed ? "rgba(198,157,107,0.95)" : "rgba(106,104,110,0.95)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(y2x, y2y, 3.2, 0, TAU); ctx.stroke();
+      if (!sel.allowed) {
+        ctx.beginPath(); ctx.moveTo(y2x - 3.2, y2y - 3.2); ctx.lineTo(y2x + 3.2, y2y + 3.2);
+        ctx.moveTo(y2x + 3.2, y2y - 3.2); ctx.lineTo(y2x - 3.2, y2y + 3.2); ctx.stroke();
+      }
+    }
+    tinyLabel(ctx, "|y| ≤ φ " + PHI.toFixed(3), WI.x0 + WI.w - 10, WI.y0 + 13, "right", 8.5, "rgba(200,193,180,0.75)");
+  }
+
+  // ---------------------------------------------------------------- the flip overlay (dynamic, pulsing)
+  function drawFlipOverlay(ctx, now) {
+    var f = T.sel;
+    if (!f) return;
+    var pulse = 0.5 + 0.5 * Math.sin(now / 420);
+    ctx.lineJoin = "round";
+    // the three rhombi that would flip
+    for (var q = 0; q < 3; q++) {
+      var t = T.tiles[f.tiles[q]];
+      if (!t) continue;
+      tracePoly(ctx, t.v);
+      ctx.fillStyle = "rgba(198,157,107," + (0.30 + 0.12 * pulse).toFixed(3) + ")";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(243,236,221,0.92)";
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    // the three ghost rhombi around v' = v + Σdirs (dotted)
+    var w = f.w, d = f.dirs;
+    var pairs = [[0, 1], [1, 2], [2, 0]];
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(243,236,221,0.50)";
+    ctx.lineWidth = 0.95;
+    for (q = 0; q < 3; q++) {
+      var a = d[pairs[q][0]], b = d[pairs[q][1]];
+      var g = [[w[0], w[1]], [w[0] - a[0], w[1] - a[1]], [w[0] - a[0] - b[0], w[1] - a[1] - b[1]], [w[0] - b[0], w[1] - b[1]]];
+      tracePoly(ctx, g);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // arrow v → v'
+    var p0 = w2s(f.x, f.y), p1 = w2s(w[0], w[1]);
+    ctx.strokeStyle = "rgba(251,247,239,0.96)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    var ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p1[0] - 6.5 * Math.cos(ang - 0.42), p1[1] - 6.5 * Math.sin(ang - 0.42));
+    ctx.lineTo(p1[0] - 6.5 * Math.cos(ang + 0.42), p1[1] - 6.5 * Math.sin(ang + 0.42));
+    ctx.closePath(); ctx.fillStyle = "rgba(251,247,239,0.96)"; ctx.fill();
+    // dots at v and v'
+    ctx.fillStyle = "rgba(251,247,239,0.98)";
+    ctx.beginPath(); ctx.arc(p0[0], p0[1], 2.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(198,157,107,0.98)";
+    ctx.beginPath(); ctx.arc(p1[0], p1[1], 2.1, 0, TAU); ctx.fill();
+    // pulsing ring at v
+    ctx.strokeStyle = "rgba(243,236,221," + (0.18 + 0.22 * pulse).toFixed(3) + ")";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p0[0], p0[1], 9 + 3 * pulse, 0, TAU); ctx.stroke();
+  }
+
+  // ---------------------------------------------------------------- the 1D Fibonacci chain strip (n = 9)
+  function fibWord(n) {
+    var w = "1";
+    for (var i = 0; i < n; i++) w = w.replace(/0/g, "x").replace(/1/g, "10").replace(/x/g, "1");
+    return w;
+  }
+  var FIB = (function () {
+    var w = fibWord(9), ones = 0, i;
+    for (i = 0; i < w.length; i++) if (w[i] === "1") ones++;
+    var zeros = w.length - ones;
+    var total = ones + zeros / PHI;
+    return { word: w, n: 9, len: w.length, ones: ones, zeros: zeros, total: total,
+             d1: ones / w.length, d0: zeros / w.length };
+  })();
+
+  function drawFibStrip(ctx) {
+    var x0 = 45, x1 = 855, wpx = x1 - x0;
+    var s = wpx / FIB.total;
+    var y0 = TP.h - 66, hgt = 46;
+    var cur = x0;
+    ctx.fillStyle = "rgba(10,9,8,0.72)";
+    ctx.fillRect(x0 - 8, y0 - 12, wpx + 16, hgt + 24);
+    for (var i = 0; i < FIB.word.length; i++) {
+      var ch = FIB.word[i];
+      var wd = (ch === "1" ? 1 : 1 / PHI) * s;
+      ctx.fillStyle = ch === "1" ? "rgba(243,236,221,0.94)" : "rgba(106,75,46,0.98)";
+      ctx.fillRect(cur + 0.3, y0, Math.max(0.5, wd - 0.6), hgt);
+      cur += wd;
+    }
+    tinyLabel(ctx, "FIBONACCI n=9 · " + FIB.len + " · " + FIB.ones + "/" + FIB.zeros +
+                   " · " + FIB.d1.toFixed(6) + " / " + FIB.d0.toFixed(6),
+              x0, y0 - 16, "left", 8.5, "rgba(236,231,219,0.85)");
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.drawImage(bgCanvas, 0, 0);
+    vctx.drawImage(tileCanvas, 0, 0);
+    vctx.drawImage(insetCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    vctx.lineCap = "round"; vctx.lineJoin = "round";
+    drawFlipOverlay(vctx, now);
+    if (st.fib) drawFibStrip(vctx);
+  }
+
+  // ---------------------------------------------------------------- web audio (synthesised, off by default)
+  var audio = { ctx: null, master: null, on: false, freq: 220 };
+  function audioInit() {
+    if (audio.ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0;
+      audio.master.connect(audio.ctx.destination);
+    } catch (e) { audio.ctx = null; }
+  }
+  function toneAt(freq, t0, dur, gain, type) {
+    var c = audio.ctx;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audio.master);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function audioFlip(f) {
+    if (!audio.ctx || !audio.on) return;
+    // each flip shifts the pitch by φ (for |Δy| = φ) or 1/φ (for |Δy| = φ²) — a φ walk
+    audio.freq *= (f.dym > 2.0) ? (1 / PHI) : PHI;
+    while (audio.freq > 900) audio.freq /= 2;
+    while (audio.freq < 110) audio.freq *= 2;
+    var t = audio.ctx.currentTime + 0.01;
+    toneAt(audio.freq, t, 0.9, 0.20, "sine");
+    toneAt(audio.freq * PHI, t, 0.7, 0.09, "sine");
+  }
+  function audioTick() {
+    if (!audio.ctx || !audio.on) return;
+    toneAt(1240 + 260 * st.off, audio.ctx.currentTime + 0.005, 0.08, 0.06, "triangle");
+  }
+  function audioChord10() {
+    if (!audio.ctx || !audio.on) return;
+    var t = audio.ctx.currentTime + 0.02;
+    for (var k = 0; k < 10; k++) toneAt(220 * Math.pow(2, k / 10), t + k * 0.035, 1.1, 0.055, "sine");
+  }
+  function toggleSound() {
+    audioInit();
+    audio.on = !audio.on; st.sound = audio.on;
+    document.getElementById("btn-sound").setAttribute("aria-pressed", audio.on ? "true" : "false");
+    if (audio.ctx) {
+      try {
+        audio.master.gain.setTargetAtTime(audio.on ? 0.9 : 0, audio.ctx.currentTime, 0.08);
+        if (audio.on && audio.ctx.state === "suspended") audio.ctx.resume();
+      } catch (e) {}
+    }
+    if (audio.on) audioChord10();
+    setNote(audio.on ? "SOUND · EACH FLIP STEPS BY φ" : "SOUND OFF");
+  }
+
+  // ---------------------------------------------------------------- controls / readouts
+  var elNote = document.getElementById("note");
+  var elHint = document.getElementById("hint");
+  var slOff = document.getElementById("sl-off");
+  var elOff = document.getElementById("v-off");
+  var els = {
+    nt: document.getElementById("v-nt"), ns: document.getElementById("v-ns"), ratio: document.getElementById("v-ratio"),
+    phi: document.getElementById("v-phi"), flips: document.getElementById("v-flips"), dv: document.getElementById("v-dv"),
+    dym: document.getElementById("v-dym"), allow: document.getElementById("v-allow"), dens: document.getElementById("v-dens"),
+    win: document.getElementById("v-win"), vol: document.getElementById("v-vol"), index: document.getElementById("v-index")
+  };
+  var btnPlay = document.getElementById("btn-play");
+  var hintTimer = setTimeout(function () { elHint.classList.add("gone"); }, 8000);
+
+  function hideHint() { elHint.classList.add("gone"); elHint.style.transition = "opacity .25s ease"; elHint.style.opacity = "0"; }
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+    if (st.noteTimer) clearTimeout(st.noteTimer);
+    if (m) { hideHint(); st.noteTimer = setTimeout(function () { elNote.classList.remove("show"); }, 2600); }
+  }
+
+  function updateLive() {
+    els.nt.textContent = String(T.nT);
+    els.ns.textContent = String(T.nS);
+    els.ratio.textContent = T.ratio.toFixed(6);
+    els.phi.textContent = PHI.toFixed(6);
+    var nFlips = 0, nOk = 0;
+    for (var i = 0; i < T.flips.length; i++) {
+      if (!visibleInView(T.flips[i])) continue;
+      nFlips++; if (T.flips[i].allowed) nOk++;
+    }
+    els.flips.textContent = String(nFlips) + " · " + String(nOk);
+    if (T.sel) {
+      els.dv.textContent = T.sel.dv.toFixed(6);
+      els.dym.textContent = T.sel.dym.toFixed(6);
+      els.allow.textContent = T.sel.allowed ? "YES" : "NO";
+    } else {
+      els.dv.textContent = "—"; els.dym.textContent = "—"; els.allow.textContent = "—";
+    }
+    els.dens.textContent = "1.231073";
+    els.win.textContent = "7.694209";
+    els.vol.textContent = "3.077684";
+    var idx = T.idxVals;
+    els.index.textContent = idx.length ? (idx[0] + "–" + idx[idx.length - 1] + " · " + idx.length) : "—";
+    elOff.textContent = st.off.toFixed(2);
+    var sv = String(st.off);
+    if (parseFloat(slOff.value) !== st.off) slOff.value = String(st.off);
+    btnPlay.textContent = st.playing ? "PAUSE" : "PLAY";
+    btnPlay.setAttribute("aria-pressed", st.playing ? "true" : "false");
+    var tsum = document.getElementById("t-sum");
+    tsum.textContent = "SUM γ " + (st.sumG > 0 ? "0.3" : "0");
+    tsum.setAttribute("aria-pressed", st.sumG > 0 ? "true" : "false");
+  }
+
+  function setOffset(v, quiet) {
+    v = Number(v); if (!isFinite(v)) return;
+    v = Math.max(0, Math.min(1, Math.round(v * 100) / 100));
+    st.off = v;
+    rebuildAll(false);
+    if (!quiet) { if (st.sound) audioTick(); }
+    else { elNote.classList.remove("show"); elNote.textContent = ""; st.note = ""; }
+    if (!quiet) setNote("OFFSET γ₀ = " + v.toFixed(2) + " · γ₀ = " + (G0[0] + v).toFixed(3) + " · Σγ = " + st.sumG.toFixed(1));
+  }
+
+  function toggleSum() {
+    st.sumG = st.sumG > 0 ? 0 : 0.3;
+    rebuildAll(false);
+    setNote(st.sumG > 0 ? "SUM γ = 0.3 — THE INDEX TAKES FIVE VALUES" : "SUM γ = 0 — FOUR INDEX VALUES, PENROSE");
+  }
+  function toggleWindow() {
+    st.window = !st.window;
+    document.getElementById("t-window").setAttribute("aria-pressed", st.window ? "true" : "false");
+    renderInsetLayer(); hideHint();
+  }
+  function toggleDiffract() {
+    st.diffract = !st.diffract;
+    document.getElementById("t-diffract").setAttribute("aria-pressed", st.diffract ? "true" : "false");
+    renderInsetLayer(); hideHint();
+    if (st.diffract && st.sound) audioChord10();
+  }
+  function toggleCenter() {
+    st.center = !st.center;
+    document.getElementById("t-center").setAttribute("aria-pressed", st.center ? "true" : "false");
+    if (st.center && T.sel) { cam.tx = T.sel.x; cam.ty = T.sel.y; }
+    else { cam.tx = 0; cam.ty = 0; }
+    hideHint();
+  }
+  function toggleType() {
+    st.type = !st.type;
+    document.getElementById("t-type").setAttribute("aria-pressed", st.type ? "true" : "false");
+    renderTileLayer(); hideHint();
+  }
+
+  function flipOnce() {
+    updateLive();
+    var info = doFlip();
+    if (info) {
+      setNote("FLIP · |Δv| " + info.dv.toFixed(6) + " · |Δy| " + info.dym.toFixed(6) + " · " + (info.allowed ? "ALLOWED" : "FORBIDDEN"));
+    }
+    return info;
+  }
+  function stepOffset() {
+    var v = st.off + 0.01;
+    if (v > 1.0001) v = 0;
+    setOffset(v, false);
+  }
+  function togglePlay() {
+    st.playing = !st.playing;
+    updateLive();
+    setNote(st.playing ? "PLAY · OFFSET γ₀ STEPS 0.01 EVERY 0.4 s" : "PAUSE");
+  }
+
+  function preset(name) {
+    if (name === "PENROSE") {
+      st.off = 0; st.sumG = 0; st.fib = false; st.playing = false;
+      slOff.value = "0";
+      T.flipCount = 0;
+      rebuildAll(false);
+      setNote("PENROSE · |x|,|y| ≤ 10 · 493 RHOMBI · N_T/N_S → φ");
+    } else if (name === "FIBONACCI") {
+      st.off = 0; st.sumG = 0; st.fib = true; st.playing = false;
+      slOff.value = "0";
+      T.flipCount = 0;
+      rebuildAll(false);
+      setNote("FIBONACCI n=9 · 89 CELLS · 55/34 · " + FIB.d1.toFixed(6) + " / " + FIB.d0.toFixed(6));
+    } else {
+      resetAll();
+    }
+  }
+
+  function resetAll() {
+    st.off = 0; st.sumG = 0; st.fib = false; st.playing = false;
+    st.window = true; st.diffract = true; st.center = false; st.type = true;
+    slOff.value = "0";
+    cam.tx = 0; cam.ty = 0;
+    T.flipCount = 0;
+    document.getElementById("t-window").setAttribute("aria-pressed", "true");
+    document.getElementById("t-diffract").setAttribute("aria-pressed", "true");
+    document.getElementById("t-center").setAttribute("aria-pressed", "false");
+    document.getElementById("t-type").setAttribute("aria-pressed", "true");
+    rebuildAll(false);
+    elNote.classList.remove("show"); elNote.textContent = ""; st.note = "";
+    updateLive();
+  }
+
+  document.getElementById("p-penrose").addEventListener("click", function () { preset("PENROSE"); });
+  document.getElementById("p-fib").addEventListener("click", function () { preset("FIBONACCI"); });
+  document.getElementById("p-reset").addEventListener("click", resetAll);
+  document.getElementById("t-sum").addEventListener("click", toggleSum);
+  document.getElementById("t-window").addEventListener("click", toggleWindow);
+  document.getElementById("t-diffract").addEventListener("click", toggleDiffract);
+  document.getElementById("t-center").addEventListener("click", toggleCenter);
+  document.getElementById("t-type").addEventListener("click", toggleType);
+  document.getElementById("btn-flip").addEventListener("click", flipOnce);
+  document.getElementById("btn-step").addEventListener("click", stepOffset);
+  document.getElementById("btn-play").addEventListener("click", togglePlay);
+  document.getElementById("btn-sound").addEventListener("click", toggleSound);
+  slOff.addEventListener("input", function () { setOffset(slOff.value, false); });
+  slOff.addEventListener("keydown", function (ev) {
+    var step = 0;
+    if (ev.key === "ArrowRight" || ev.key === "ArrowUp") step = 0.01;
+    else if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") step = -0.01;
+    else if (ev.key === "PageUp") step = 0.1;
+    else if (ev.key === "PageDown") step = -0.1;
+    else if (ev.key === "Home") { ev.preventDefault(); setOffset(0, false); return; }
+    else if (ev.key === "End") { ev.preventDefault(); setOffset(1, false); return; }
+    if (step !== 0) { ev.preventDefault(); setOffset(st.off + step, false); }
+  });
+
+  canvas.addEventListener("pointerdown", function (ev) {
+    var r = canvas.getBoundingClientRect();
+    var lx = (ev.clientX - r.left) / r.width * LW;
+    var ly = (ev.clientY - r.top) / r.height * LH;
+    if (ly > TP.h) return;
+    var wx = cam.x + (lx - TP.cx) / TP.unit;
+    var wy = cam.y - (ly - TP.cy) / TP.unit;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < T.flips.length; i++) {
+      var f = T.flips[i];
+      if (!f.allowed) continue;
+      var d = Math.hypot(f.x - wx, f.y - wy);
+      if (d < bd) { bd = d; best = f; }
+    }
+    if (best && bd < 2.5) { T.sel = best; renderInsetLayer(); updateLive(); hideHint(); }
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-tenfold-without-ever-repeating.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastNow = 0, flipClock = 0, uiClock = 0;
+  function frame(now) {
+    if (lastNow === 0) { lastNow = now; flipClock = now; }
+    var dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+    // camera pans toward its target
+    var k = 1 - Math.exp(-dt * 6.5);
+    var dx = cam.tx - cam.x, dy = cam.ty - cam.y;
+    if (Math.abs(dx) + Math.abs(dy) > 1e-4) {
+      cam.x += dx * k; cam.y += dy * k;
+      renderTileLayer();
+    } else if (cam.x !== cam.tx || cam.y !== cam.ty) {
+      cam.x = cam.tx; cam.y = cam.ty; renderTileLayer();
+    }
+    if (st.playing) {
+      if (now - flipClock > 400) {
+        flipClock = now;
+        var nv = st.off + 0.01;
+        if (nv > 1.0001) nv = 0;
+        setOffset(nv, false);
+      }
+    } else { flipClock = now; }
+    draw(now);
+    if (now - uiClock > 120) { uiClock = now; updateLive(); }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  buildModule();
+  rebuildAll(false);
+  resize();
+  updateLive();
+  window.addEventListener("resize", function () { resize(); });
+
+  function getState() {
+    var sel = T.sel;
+    var nFlips = 0, nOk = 0;
+    for (var i = 0; i < T.flips.length; i++) {
+      if (!visibleInView(T.flips[i])) continue;
+      nFlips++; if (T.flips[i].allowed) nOk++;
+    }
+    var top = 0;
+    if (T.diffAmp) for (i = 0; i < T.diffAmp.length; i++) if (T.diffAmp[i] > top) top = T.diffAmp[i];
+    return {
+      off: st.off, sumG: st.sumG, gamma: T.gamma.slice(),
+      nT: T.nT, nS: T.nS, ratio: T.ratio, phi: PHI,
+      tileCount: T.tiles.length, flipsTotal: T.flips.length,
+      flipsInView: nFlips, flipsAllowedInView: nOk,
+      flipCount: T.flipCount,
+      sel: sel ? { x: sel.x, y: sel.y, w: sel.w.slice(), dv: sel.dv, dym: sel.dym, allowed: sel.allowed,
+                   angs: sel.angs.slice(), dK: sel.dK.slice(), dy: sel.dy.slice() } : null,
+      indexVals: T.idxVals.slice(), indexMin: T.idxVals.length ? T.idxVals[0] : null,
+      indexMax: T.idxVals.length ? T.idxVals[T.idxVals.length - 1] : null,
+      winCount: T.winPts ? T.winPts.length : 0,
+      diffPeaks: T.diffQ ? T.diffQ.length : 0, diffAmpMax: top,
+      fib: st.fib, fibOn: FIB.ones, fibOff: FIB.zeros, fibLen: FIB.len,
+      window: st.window, diffract: st.diffract, center: st.center, type: st.type,
+      playing: st.playing, sound: st.sound,
+      audioState: audio.ctx ? audio.ctx.state : "none",
+      cam: { x: cam.x, y: cam.y, tx: cam.tx, ty: cam.ty },
+      playLabel: btnPlay.textContent,
+      cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH,
+      panel: { x0: TP.x0, y0: TP.y0, w: TP.w, h: TP.h, unit: TP.unit, cx: TP.cx, cy: TP.cy },
+      diffBox: { x0: DI.x0, y0: DI.y0, w: DI.w, h: DI.h, cx: DI.cx, cy: DI.cy, R: DI.R },
+      winBox: { x0: WI.x0, y0: WI.y0, w: WI.w, h: WI.h, cx: WI.cx, cy: WI.cy, R: WI.R }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    setOffset: setOffset, toggleSum: toggleSum, toggleWindow: toggleWindow, toggleDiffract: toggleDiffract,
+    toggleCenter: toggleCenter, toggleType: toggleType, togglePlay: togglePlay, toggleSound: toggleSound,
+    step: stepOffset, flip: flipOnce, preset: preset, reset: resetAll,
+    selectAt: function (x, y) {
+      var best = null, bd = 1e9;
+      for (var i = 0; i < T.flips.length; i++) {
+        var f = T.flips[i]; if (!f.allowed) continue;
+        var d = Math.hypot(f.x - x, f.y - y);
+        if (d < bd) { bd = d; best = f; }
+      }
+      if (best) { T.sel = best; renderInsetLayer(); updateLive(); }
+      return best ? { x: best.x, y: best.y } : null;
+    },
+    scan: function (off) {
+      // rebuild at a given OFFSET without touching the UI slider state afterwards
+      var out = [];
+      for (var i = 0; i < off.length; i++) {
+        st.off = off[i];
+        T.gamma = gammaNow(); T.tiles = buildTiling(T.gamma); T.labels = new Map();
+        rebuildTopology(); measureCounts(); findFlips();
+        out.push({ off: off[i], nT: T.nT, nS: T.nS, ratio: T.ratio, flips: T.flips.length,
+                   allowed: T.flips.filter(function (f) { return f.allowed; }).length });
+      }
+      return out;
+    }
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

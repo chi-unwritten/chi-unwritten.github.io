@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Ninety works in space", 88, 356);
+  ctx.fillText("Ninety-one works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("아흔 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("아흔한 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -395,6 +395,7 @@ function titleWallTexture() {
     ["88", "When Two Memories Contend for One Cue", "두 기억이 하나의 단서를 겨룰 때"],
     ["89", "Unseen, Two Paths Add Up", "보이지 않을 때, 두 길은 서로를 보탠다"],
     ["90", "Where Alignment and Noise Contend", "정렬과 소음이 겨루는 문턱"],
+    ["91", "Tenfold, Without Ever Repeating", "반복하지 않아도 열 갈래로 선다"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
