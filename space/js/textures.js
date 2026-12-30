@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("Eighty-seven works in space", 88, 356);
+  ctx.fillText("Eighty-eight works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("여든일곱 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("여든여덟 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -392,6 +392,7 @@ function titleWallTexture() {
     ["85", "An Arrow That Passes Three Gates", "세 개의 문을 지나는 화살"],
     ["86", "An Arrow That Splits in Two", "두 갈래로 갈라지는 화살"],
     ["87", "Where Three Contests Come Full Circle", "세 가지 겨룸이 한 바퀴 도는 자리"],
+    ["88", "When Two Memories Contend for One Cue", "두 기억이 하나의 단서를 겨룰 때"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -409,7 +410,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 9.05); ctx.lineTo(936, y + 9.05); ctx.stroke();
-    y += 9.32;
+    y += 9.21;
   }
 
   ctx.fillStyle = soft;

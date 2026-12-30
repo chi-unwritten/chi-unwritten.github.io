@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>두 기억이 하나의 단서를 겨룰 때 — When Two Memories Contend for One Cue · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  #sheet::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(10, 9, 8, .70) 0%, rgba(10, 9, 8, .30) 7%, rgba(10, 9, 8, 0) 15%,
+      rgba(10, 9, 8, 0) 84%, rgba(10, 9, 8, .50) 93%, rgba(10, 9, 8, .82) 100%);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.4%; top: 2.1%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.4%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  #fate {
+    position: absolute; left: 0; right: 0; top: 8.5%; z-index: 2; text-align: center;
+    pointer-events: none;
+  }
+  #fate .k {
+    font-size: 7.4px; letter-spacing: .24em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80);
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #fate .v {
+    margin-top: 1px; font-size: 21px; font-weight: 500; letter-spacing: .14em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 12px rgba(10, 9, 8, .95);
+  }
+  #note {
+    position: absolute; left: 0; right: 0; top: 13.9%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 13.9%; transform: translateX(-50%);
+    width: 88%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.6;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 1.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #bottom {
+    position: absolute; left: 3.0%; right: 3.0%; top: 71.4%; bottom: 3.4%; z-index: 3;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; }
+  .stats { justify-content: space-between; gap: 4px; }
+  .stat { min-width: 0; }
+  .stat .k.gr, .lbl.gr { text-transform: none; letter-spacing: .08em; }
+  .stat .k {
+    font-size: 7.0px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 1px; font-size: 12.4px; font-weight: 500; letter-spacing: .03em;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #v-fate { color: rgba(243, 236, 221, .98); }
+  .sl { display: flex; align-items: center; gap: 2px; }
+  .lbl {
+    font-size: 7.8px; letter-spacing: .20em; text-transform: uppercase;
+    color: rgba(198, 157, 107, .88); margin: 0 3px 0 0; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  .val {
+    font-size: 9.4px; letter-spacing: .04em; color: rgba(243, 236, 221, .95);
+    font-variant-numeric: tabular-nums; min-width: 34px; text-align: right;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); flex: 0 0 auto;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; min-width: 0; max-width: 260px; height: 14px;
+    background: transparent; cursor: pointer; margin: 0 2px;
+    accent-color: #C69D6B;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; background: rgba(198, 157, 107, .45); border-radius: 1px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 9px; height: 9px; border-radius: 50%; margin-top: -3.5px;
+    background: #ECE7DB; box-shadow: 0 0 6px rgba(243, 236, 221, .5);
+  }
+  input[type="range"]::-moz-range-track { height: 2px; background: rgba(198, 157, 107, .45); }
+  input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #ECE7DB; }
+  input[type="range"]:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 5.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .presets { justify-content: space-between; gap: 1px; }
+  .togs { justify-content: space-between; gap: 1px; }
+  @media (max-width: 520px) {
+    #title { top: 1.7%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #fate { top: 9.4%; }
+    #fate .k { font-size: 5.0px; letter-spacing: .16em; }
+    #fate .v { font-size: 11.5px; }
+    #hint { font-size: 7.0px; top: 14.0%; }
+    #note { font-size: 7.0px; top: 14.0%; }
+    #motto { font-size: 6.0px; letter-spacing: .16em; bottom: 0.7%; }
+    #bottom { top: 71.6%; bottom: 2.6%; }
+    .stat .k { font-size: 5.2px; letter-spacing: .12em; }
+    .stat .v { font-size: 8.4px; margin-top: 0; }
+    .lbl { font-size: 5.9px; letter-spacing: .12em; }
+    .val { font-size: 7.2px; min-width: 24px; }
+    .b { font-size: 6.6px; letter-spacing: .05em; padding: 4.5px 3px; }
+    input[type="range"] { height: 12px; }
+    input[type="range"]::-webkit-slider-thumb { width: 8px; height: 8px; margin-top: -3px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">88 · SERIES XIV · CONTEST</div>
+    <div class="nm">두 기억이 하나의 단서를 겨룰 때<span>When Two Memories Contend for One Cue</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="fate">
+    <div class="k">fate · which memory takes the cue</div>
+    <div class="v" id="v-fate">A</div>
+  </div>
+  <div id="note"></div>
+  <div id="hint">정사각형 안의 단서 점을 끌면 운명이 바뀐다 · LOAD α로 골짜기를 · STEP으로 한 걸음</div>
+  <div id="bottom">
+    <div class="row stats">
+      <div class="stat"><div class="k">m₁</div><div class="v" id="v-m1">0.7500</div></div>
+      <div class="stat"><div class="k">m₂</div><div class="v" id="v-m2">0.5500</div></div>
+      <div class="stat"><div class="k">F</div><div class="v" id="v-f">−0.3402</div></div>
+      <div class="stat"><div class="k">‖∇F‖</div><div class="v" id="v-g">0.3701</div></div>
+    </div>
+    <div class="row stats">
+      <div class="stat"><div class="k">path length</div><div class="v" id="v-path">0.6056</div></div>
+      <div class="stat"><div class="k gr">m*(α)</div><div class="v" id="v-ms">0.99999</div></div>
+      <div class="stat"><div class="k gr">α_c naive · 2/π</div><div class="v" id="v-acn">0.6366</div></div>
+      <div class="stat"><div class="k gr">α_c replica</div><div class="v" id="v-acr">0.137906</div></div>
+    </div>
+    <div class="row sl">
+      <span class="lbl gr">LOAD α</span>
+      <input id="sl-alpha" type="range" min="0.01" max="0.63" step="0.001" value="0.05" aria-label="load alpha">
+      <span class="val" id="v-alpha">0.050</span>
+    </div>
+    <div class="row presets">
+      <button class="b" id="p-a">A WINS</button>
+      <button class="b" id="p-ridge">ON THE RIDGE</button>
+      <button class="b" id="p-b">B WINS</button>
+      <button class="b" id="p-reset">RESET</button>
+    </div>
+    <div class="row togs">
+      <button class="b" id="t-field" aria-pressed="true">FIELD</button>
+      <button class="b" id="t-contour" aria-pressed="true">CONTOUR</button>
+      <button class="b" id="t-trail" aria-pressed="true">TRAIL</button>
+      <button class="b" id="btn-step">STEP</button>
+    </div>
+  </div>
+  <div id="motto">ONE STEP CHANGES THE NAME OF THE MEMORY</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var TAU = Math.PI * 2, DEG = Math.PI / 180;
+  var LW = 900, LH = 1200;                         // logical stage
+
+  // the overlap plane — square x 130..770, y 200..840 (640 px), 290.909 px per unit overlap
+  var MMAX = 1.1;
+  var SQ_X0 = 130, SQ_Y0 = 200, SQ_SIDE = 640;
+  var SQ_CX = 450, SQ_CY = 520;
+  var SQ_SCALE = (SQ_SIDE / 2) / MMAX;             // 290.90909
+
+  var ALPHA_MIN = 0.01, ALPHA_MAX = 0.63, ALPHA_DEF = 0.05;
+  var CUE_DEF = [0.75, 0.55];
+  var PRESET_CUE = { A: [0.75, 0.55], RIDGE: [0.62, 0.62], B: [0.55, 0.75] };
+  var SNAP = 0.012;                                // dragging snaps to a diagonal inside ~3.5 px
+  var ALPHA_C_NAIVE = 2 / Math.PI;                 // 0.63661977…
+  var ALPHA_C_REPLICA = 0.137906;
+
+  // contours — eleven levels F(well) + delta (at α = 0.05: −0.49 … 0.00)
+  var CONTOUR_DELTAS = [0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50];
+  var CONTOUR_RGB = ["243,236,221", "198,157,107", "243,236,221", "198,157,107", "243,236,221", "198,157,107",
+                     "243,236,221", "198,157,107", "243,236,221", "198,157,107", "243,236,221"];
+  var CONTOUR_N = 161;
+  var CONTOUR_CORE = 0.6, CONTOUR_HALO = 2.2, CONTOUR_CORE_A = 0.44, CONTOUR_HALO_A = 0.10;
+
+  // the arrow field — 21 × 21 = 441 arrows (the still plate keeps the 41 × 41 lattice of 1,681)
+  var ARROW_N = 21;
+  var ALEN = 16, AHALF = ALEN / 2, AHEAD = 3.4, ACORE = 1.35, AHALO = 2.7, AHALO_A = 0.14;
+
+  var WELL_R_OUT = 3.5, WELL_R_IN = 2.1;
+  var DOT_R = 1.25;
+
+  var RATE = 2.5;                                  // flow time units per second
+  var CONV_EPS = 3e-4;                             // speed at which the walker rests
+  var REST_MS = 2400;
+  var TRAIL_RECENT = 110;
+  var WALK_TRAIL_MAX = 4000;
+
+  var RAMP = [[0.00, 113, 89, 67], [0.35, 181, 147, 99], [0.65, 221, 196, 154], [0.85, 236, 217, 182], [1.00, 253, 250, 245]];
+
+  // ---------------------------------------------------------------- erf (Abramowitz & Stegun 7.1.26)
+  function erf(x) {
+    if (x === 0) return 0;
+    var s = x < 0 ? -1 : 1, ax = x < 0 ? -x : x;
+    var t = 1 / (1 + 0.3275911 * ax);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+    return s * y;
+  }
+
+  // ---------------------------------------------------------------- the potential
+  function makeTerrain(alpha) {
+    var s2 = Math.sqrt(2 * alpha), gc = Math.sqrt(alpha) * Math.sqrt(2 / Math.PI);
+    var T = { alpha: alpha, s2: s2, gc: gc, mstar: 0, aS: 0 };
+    if (alpha < ALPHA_C_NAIVE) {
+      var lo = 1e-9, hi = 1.2, mid, k;
+      for (k = 0; k < 90; k++) { mid = 0.5 * (lo + hi); if (erf(mid / s2) - mid > 0) lo = mid; else hi = mid; }
+      T.mstar = 0.5 * (lo + hi);
+      lo = 1e-9; hi = 1.2;
+      var sa = Math.sqrt(alpha), r2 = Math.SQRT2;
+      for (k = 0; k < 90; k++) { mid = 0.5 * (lo + hi); if (0.5 * erf(r2 * mid / sa) - mid > 0) lo = mid; else hi = mid; }
+      T.aS = 0.5 * (lo + hi);
+    }
+    T.Fwell = potT(T, T.mstar, 0);
+    T.Fsaddle = potT(T, T.aS, T.aS);
+    T.Forigin = potT(T, 0, 0);
+    return T;
+  }
+  function gT(T, u) { return u * erf(u / T.s2) + T.gc * Math.exp(-u * u / (2 * T.alpha)); }
+  function potT(T, m1, m2) { return 0.5 * (m1 * m1 + m2 * m2) - 0.5 * (gT(T, m1 + m2) + gT(T, m1 - m2)); }
+  function gradT(T, m1, m2) {
+    var a1 = erf((m1 + m2) / T.s2), a2 = erf((m1 - m2) / T.s2);
+    return [m1 - 0.5 * (a1 + a2), m2 - 0.5 * (a1 - a2)];
+  }
+  function speedT(T, m1, m2) { var g = gradT(T, m1, m2); return Math.hypot(g[0], g[1]); }
+
+  // RK4 down −∇F — 2D for a cue off the ridge, 1D along the diagonal for a cue on it
+  function rk4Flow(T, x, dt) {
+    var g1 = gradT(T, x[0], x[1]);
+    var k1 = [-g1[0], -g1[1]];
+    g1 = gradT(T, x[0] + 0.5 * dt * k1[0], x[1] + 0.5 * dt * k1[1]);
+    var k2 = [-g1[0], -g1[1]];
+    g1 = gradT(T, x[0] + 0.5 * dt * k2[0], x[1] + 0.5 * dt * k2[1]);
+    var k3 = [-g1[0], -g1[1]];
+    g1 = gradT(T, x[0] + dt * k3[0], x[1] + dt * k3[1]);
+    var k4 = [-g1[0], -g1[1]];
+    x[0] += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    x[1] += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+  }
+  function dRidge(T, u) {
+    // along m₁ = m₂ = u : du/dt = −(u − ½ erf(√2 u / √α))   (same for m₁ = −m₂ = u)
+    return -(u - 0.5 * erf(Math.SQRT2 * u / Math.sqrt(T.alpha)));
+  }
+  function rk4Ridge(T, u, dt) {
+    var k1 = dRidge(T, u);
+    var k2 = dRidge(T, u + 0.5 * dt * k1);
+    var k3 = dRidge(T, u + 0.5 * dt * k2);
+    var k4 = dRidge(T, u + dt * k3);
+    return u + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+  }
+
+  function fateOf(m1, m2) {
+    if (Math.abs(Math.abs(m1) - Math.abs(m2)) < 1e-9) return "RIDGE";
+    if (Math.abs(m1) > Math.abs(m2)) return m1 > 0 ? "A" : "\u2212A";
+    return m2 > 0 ? "B" : "\u2212B";
+  }
+
+  // the whole descent from a cue: path (in m coordinates), arc length, endpoint
+  function integrateCue(T, cue) {
+    var fate = fateOf(cue[0], cue[1]);
+    var pts = [], len = 0, k, dt = 0.02;
+    if (fate === "RIDGE") {
+      var anti = Math.abs(cue[0] + cue[1]) < Math.abs(cue[0] - cue[1]);
+      var sgn = anti ? -1 : 1;
+      var u = cue[0];
+      pts.push([cue[0], cue[1]]);
+      for (k = 0; k < 6000; k++) {
+        if (Math.abs(dRidge(T, u)) < 1e-12) break;
+        var u2 = rk4Ridge(T, u, dt);
+        var p = [u2, sgn * u2];
+        len += Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]);
+        pts.push(p);
+        u = u2;
+        if (Math.abs(u) > 1.2) break;
+      }
+      return { fate: fate, pts: pts, len: len, end: pts[pts.length - 1], steps: pts.length - 1 };
+    }
+    var x = [cue[0], cue[1]];
+    pts.push([x[0], x[1]]);
+    for (k = 0; k < 6000; k++) {
+      if (speedT(T, x[0], x[1]) < 1e-10) break;
+      var old = [x[0], x[1]];
+      rk4Flow(T, x, dt);
+      len += Math.hypot(x[0] - old[0], x[1] - old[1]);
+      pts.push([x[0], x[1]]);
+      if (Math.abs(x[0]) > 1.2 || Math.abs(x[1]) > 1.2) break;
+    }
+    return { fate: fate, pts: pts, len: len, end: pts[pts.length - 1], steps: pts.length - 1 };
+  }
+
+  function toPx(m1, m2) { return [SQ_CX + SQ_SCALE * m1, SQ_CY - SQ_SCALE * m2]; }
+  function clampM(v) { return Math.max(-MMAX, Math.min(MMAX, v)); }
+
+  // ---------------------------------------------------------------- the state
+  var st = {
+    alpha: ALPHA_DEF,
+    cue: CUE_DEF.slice(),
+    run: null,
+    field: true, contour: true, trailOn: true,
+    auto: true, hold: false,
+    walk: CUE_DEF.slice(), walkT: 0, walkTrail: [], walkConverged: false, restUntil: 0, walkSteps: 0,
+    note: "", noteTimer: null
+  };
+  var T = makeTerrain(st.alpha);
+  var CONTOURS = null;          // per level: array of segments [m1,m2,m1,m2,...]
+  var ARROWS = null;
+
+  // ---------------------------------------------------------------- contours (marching squares)
+  function buildContours(T) {
+    var N = CONTOUR_N, dx = 2 * MMAX / (N - 1);
+    var Fv = new Float64Array(N * N);
+    var i, j, x, y;
+    for (i = 0; i < N; i++) {
+      y = -MMAX + i * dx;
+      for (j = 0; j < N; j++) {
+        x = -MMAX + j * dx;
+        Fv[i * N + j] = potT(T, x, y);
+      }
+    }
+    var levels = [];
+    for (i = 0; i < CONTOUR_DELTAS.length; i++) levels.push(T.Fwell + CONTOUR_DELTAS[i]);
+    var out = [];
+    for (var li = 0; li < levels.length; li++) {
+      var lv = levels[li], segs = [];
+      for (i = 0; i < N - 1; i++) {
+        var y0 = -MMAX + i * dx, y1 = y0 + dx;
+        for (j = 0; j < N - 1; j++) {
+          var x0 = -MMAX + j * dx, x1 = x0 + dx;
+          var a = Fv[i * N + j], b = Fv[i * N + j + 1], c = Fv[(i + 1) * N + j + 1], d = Fv[(i + 1) * N + j];
+          var ia = a > lv, ib = b > lv, ic = c > lv, id = d > lv;
+          var cs = (ia ? 1 : 0) + (ib ? 2 : 0) + (ic ? 4 : 0) + (id ? 8 : 0);
+          if (cs === 0 || cs === 15) continue;
+          var xB = x0 + (lv - a) / (b - a) * dx, yB = y0;
+          var xR = x1, yR = y0 + (lv - b) / (c - b) * dx;
+          var xT = x0 + (lv - d) / (c - d) * dx, yT = y1;
+          var xL = x0, yL = y0 + (lv - a) / (d - a) * dx;
+          var ctr = 0.25 * (a + b + c + d) > lv;
+          switch (cs) {
+            case 1: segs.push(xL, yL, xB, yB); break;
+            case 2: segs.push(xB, yB, xR, yR); break;
+            case 3: segs.push(xL, yL, xR, yR); break;
+            case 4: segs.push(xR, yR, xT, yT); break;
+            case 5:
+              if (ctr) { segs.push(xB, yB, xR, yR, xL, yL, xT, yT); }
+              else { segs.push(xL, yL, xB, yB, xR, yR, xT, yT); }
+              break;
+            case 6: segs.push(xB, yB, xT, yT); break;
+            case 7: segs.push(xL, yL, xT, yT); break;
+            case 8: segs.push(xT, yT, xL, yL); break;
+            case 9: segs.push(xB, yB, xT, yT); break;
+            case 10:
+              if (ctr) { segs.push(xL, yL, xB, yB, xR, yR, xT, yT); }
+              else { segs.push(xB, yB, xR, yR, xL, yL, xT, yT); }
+              break;
+            case 11: segs.push(xT, yT, xR, yR); break;
+            case 12: segs.push(xR, yR, xL, yL); break;
+            case 13: segs.push(xB, yB, xR, yR); break;
+            case 14: segs.push(xL, yL, xB, yB); break;
+          }
+        }
+      }
+      out.push(new Float32Array(segs));
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- the arrow field (21 × 21)
+  function buildArrows(T) {
+    var N = ARROW_N;
+    var list = [], smax = 0, i, j;
+    for (i = 0; i < N; i++) {
+      var m2 = -MMAX + 2 * MMAX * i / (N - 1);
+      for (j = 0; j < N; j++) {
+        var m1 = -MMAX + 2 * MMAX * j / (N - 1);
+        var g = gradT(T, m1, m2);
+        var sp = Math.hypot(g[0], g[1]);
+        if (sp > smax) smax = sp;
+        list.push({ m1: m1, m2: m2, g1: g[0], g2: g[1], s: sp });
+      }
+    }
+    if (smax < 1e-12) smax = 1e-12;
+    for (i = 0; i < list.length; i++) {
+      list[i].b = 0.05 + 0.95 * Math.pow(Math.min(1, list[i].s / smax), 0.6);
+    }
+    return { list: list, smax: smax };
+  }
+
+  function rampDisp(b) {
+    if (b < 0) b = 0; else if (b > 1) b = 1;
+    var i = 0;
+    while (i < RAMP.length - 2 && b > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], cc = RAMP[i + 1];
+    var f = Math.min(1, Math.max(0, (b - a[0]) / (cc[0] - a[0])));
+    return [Math.round(a[1] + (cc[1] - a[1]) * f), Math.round(a[2] + (cc[2] - a[2]) * f), Math.round(a[3] + (cc[3] - a[3]) * f)];
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var bgCanvas = document.createElement("canvas"), bgctx = bgCanvas.getContext("2d");
+  var statCanvas = document.createElement("canvas"), sctx = statCanvas.getContext("2d");
+  var bloomCanvas = document.createElement("canvas"), bctx = bloomCanvas.getContext("2d");
+  var bw = 0, bh = 0;
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    bgCanvas.width = cw; bgCanvas.height = ch;
+    statCanvas.width = cw; statCanvas.height = ch;
+    bw = Math.max(8, Math.round(cw / 4)); bh = Math.max(8, Math.round(ch / 4));
+    bloomCanvas.width = bw; bloomCanvas.height = bh;
+    paintBg();
+    paintStatic();
+  }
+
+  function paintBg() {
+    var w = cw, h = ch, x, y;
+    var im = bgctx.createImageData(w, h);
+    var d = im.data;
+    var seed = 88123040;
+    function rnd() {
+      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5; seed >>>= 0;
+      return seed / 4294967296;
+    }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = (rv - 0.50) / (1.30 - 0.50);
+        if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, (10 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 1] = Math.max(0, Math.min(255, (9 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 2] = Math.max(0, Math.min(255, (8 / 255) * vg * tooth + gr) * 255 + 0.5);
+        d[o + 3] = 255;
+      }
+    }
+    bgctx.putImageData(im, 0, 0);
+  }
+
+  // ---------------------------------------------------------------- the static layer
+  // bg + frame + diagonals + CONTOUR + FIELD + well rings + saddle / peak dots — rebuilt when α or a toggle changes
+  function paintStatic() {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+    sctx.filter = "none";
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.drawImage(bgCanvas, 0, 0);
+    sctx.setTransform(SC, 0, 0, SC, 0, 0);
+    sctx.lineCap = "round";
+    sctx.lineJoin = "round";
+    sctx.globalCompositeOperation = "lighter";
+
+    var i, j;
+
+    // the frame and the two diagonals (the watershed)
+    sctx.strokeStyle = "rgba(198,157,107,0.30)";
+    sctx.lineWidth = 1.0;
+    sctx.strokeRect(SQ_X0, SQ_Y0, SQ_SIDE, SQ_SIDE);
+    sctx.beginPath();
+    sctx.moveTo(SQ_X0, SQ_Y0); sctx.lineTo(SQ_X0 + SQ_SIDE, SQ_Y0 + SQ_SIDE);
+    sctx.moveTo(SQ_X0 + SQ_SIDE, SQ_Y0); sctx.lineTo(SQ_X0, SQ_Y0 + SQ_SIDE);
+    sctx.stroke();
+
+    // the eleven contour levels
+    if (st.contour && CONTOURS) {
+      for (i = 0; i < CONTOURS.length; i++) {
+        var sg = CONTOURS[i], n = sg.length / 4;
+        if (n === 0) continue;
+        sctx.beginPath();
+        for (j = 0; j < n; j++) {
+          var x0 = SQ_CX + SQ_SCALE * sg[j * 4], y0 = SQ_CY - SQ_SCALE * sg[j * 4 + 1];
+          var x1 = SQ_CX + SQ_SCALE * sg[j * 4 + 2], y1 = SQ_CY - SQ_SCALE * sg[j * 4 + 3];
+          sctx.moveTo(x0, y0); sctx.lineTo(x1, y1);
+        }
+        sctx.strokeStyle = "rgba(" + CONTOUR_RGB[i] + "," + CONTOUR_HALO_A + ")";
+        sctx.lineWidth = CONTOUR_HALO;
+        sctx.stroke();
+        sctx.strokeStyle = "rgba(" + CONTOUR_RGB[i] + "," + CONTOUR_CORE_A + ")";
+        sctx.lineWidth = CONTOUR_CORE;
+        sctx.stroke();
+      }
+    }
+
+    // the arrow field — direction −∇F, brightness from speed
+    if (st.field && ARROWS) {
+      var ca = Math.cos(150 * DEG), sa = Math.sin(150 * DEG);
+      var lst = ARROWS.list;
+      for (i = 0; i < lst.length; i++) {
+        var ar = lst[i];
+        if (ar.s < 1e-12) {                       // the quiet centre — a dim dot only
+          var p0 = toPx(ar.m1, ar.m2);
+          sctx.fillStyle = "rgba(198,157,107,0.55)";
+          sctx.beginPath(); sctx.arc(p0[0], p0[1], DOT_R, 0, TAU); sctx.fill();
+          continue;
+        }
+        var col = rampDisp(ar.b);
+        var wn = Math.hypot(ar.g1, ar.g2);
+        var ux = -ar.g1 / wn, uy = ar.g2 / wn;     // screen y runs opposite to m₂
+        var nx = -uy, ny = ux;
+        var p = toPx(ar.m1, ar.m2), cx = p[0], cy = p[1];
+        var tx = cx - ux * AHALF, ty = cy - uy * AHALF;
+        var hx = cx + ux * AHALF, hy = cy + uy * AHALF;
+        var e1x = hx + AHEAD * (ca * ux + sa * nx), e1y = hy + AHEAD * (ca * uy + sa * ny);
+        var e2x = hx + AHEAD * (ca * ux - sa * nx), e2y = hy + AHEAD * (ca * uy - sa * ny);
+        sctx.beginPath();
+        sctx.moveTo(tx, ty); sctx.lineTo(hx, hy);
+        sctx.moveTo(hx, hy); sctx.lineTo(e1x, e1y);
+        sctx.moveTo(hx, hy); sctx.lineTo(e2x, e2y);
+        sctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + AHALO_A + ")";
+        sctx.lineWidth = AHALO;
+        sctx.stroke();
+        sctx.strokeStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+        sctx.lineWidth = ACORE;
+        sctx.stroke();
+      }
+    }
+
+    // the four wells — small double rings
+    var wpx = [toPx(T.mstar, 0), toPx(0, T.mstar), toPx(-T.mstar, 0), toPx(0, -T.mstar)];
+    for (i = 0; i < 4; i++) {
+      sctx.strokeStyle = "rgba(243,236,221,0.18)";
+      sctx.lineWidth = 2.4;
+      sctx.beginPath(); sctx.arc(wpx[i][0], wpx[i][1], WELL_R_OUT, 0, TAU); sctx.stroke();
+      sctx.beginPath(); sctx.arc(wpx[i][0], wpx[i][1], WELL_R_IN, 0, TAU); sctx.stroke();
+      sctx.strokeStyle = "rgba(243,236,221,0.78)";
+      sctx.lineWidth = 0.7;
+      sctx.beginPath(); sctx.arc(wpx[i][0], wpx[i][1], WELL_R_OUT, 0, TAU); sctx.stroke();
+      sctx.beginPath(); sctx.arc(wpx[i][0], wpx[i][1], WELL_R_IN, 0, TAU); sctx.stroke();
+    }
+
+    // the four saddles — the half-and-half fake memory — and the peak at the centre
+    var spx = [toPx(T.aS, T.aS), toPx(-T.aS, T.aS), toPx(T.aS, -T.aS), toPx(-T.aS, -T.aS)];
+    for (i = 0; i < 4; i++) {
+      sctx.fillStyle = "rgba(198,157,107,0.92)";
+      sctx.beginPath(); sctx.arc(spx[i][0], spx[i][1], DOT_R, 0, TAU); sctx.fill();
+    }
+    var opx = toPx(0, 0);
+    sctx.fillStyle = "rgba(198,157,107,0.72)";
+    sctx.beginPath(); sctx.arc(opx[0], opx[1], DOT_R, 0, TAU); sctx.fill();
+
+    sctx.globalCompositeOperation = "source-over";
+
+    // bloom: quarter-size copy blurred back in
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.drawImage(statCanvas, 0, 0, bw, bh);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = "lighter";
+    sctx.filter = "blur(3px)";
+    sctx.globalAlpha = 0.40;
+    sctx.drawImage(bloomCanvas, 0, 0, cw, ch);
+    sctx.filter = "none";
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- draw a frame
+  function draw(now) {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.globalCompositeOperation = "source-over";
+    vctx.globalAlpha = 1;
+    vctx.filter = "none";
+    vctx.drawImage(statCanvas, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    vctx.lineCap = "round";
+    vctx.lineJoin = "round";
+
+    var i, run = st.run;
+
+    // (a) the descent path from the cue — laid out dim, and the walker's recent stretch in ivory
+    if (st.trailOn && run) {
+      vctx.globalCompositeOperation = "lighter";
+      var pts = run.pts;
+      if (pts.length >= 2) {
+        vctx.strokeStyle = "rgba(198,157,107,0.42)";
+        vctx.lineWidth = 1.2;
+        vctx.beginPath();
+        var q0 = toPx(pts[0][0], pts[0][1]);
+        vctx.moveTo(q0[0], q0[1]);
+        for (i = 1; i < pts.length; i++) {
+          var q = toPx(pts[i][0], pts[i][1]);
+          vctx.lineTo(q[0], q[1]);
+        }
+        vctx.stroke();
+      }
+      var tr = st.walkTrail, n = tr.length;
+      if (n >= 2) {
+        var s0 = Math.max(0, n - TRAIL_RECENT);
+        vctx.strokeStyle = "rgba(243,236,221,0.86)";
+        vctx.lineWidth = 1.8;
+        vctx.beginPath();
+        vctx.moveTo(tr[s0][0], tr[s0][1]);
+        for (i = s0 + 1; i < n; i++) vctx.lineTo(tr[i][0], tr[i][1]);
+        vctx.stroke();
+      }
+      // the endpoint ring — where the cue will come to rest
+      if (run) {
+        var ep = toPx(run.end[0], run.end[1]);
+        var pulseE = 0.5 + 0.5 * Math.cos((now % 2600) / 2600 * TAU);
+        vctx.strokeStyle = run.fate === "RIDGE"
+          ? "rgba(198,157,107," + (0.55 + 0.30 * pulseE).toFixed(3) + ")"
+          : "rgba(243,236,221," + (0.50 + 0.30 * pulseE).toFixed(3) + ")";
+        vctx.lineWidth = 1.1;
+        vctx.beginPath(); vctx.arc(ep[0], ep[1], 4.6 + 0.8 * pulseE, 0, TAU); vctx.stroke();
+      }
+    }
+
+    // (b) the walker — the light that is falling down the flow
+    var pw = toPx(st.walk[0], st.walk[1]);
+    var pulse = 0.5 + 0.5 * Math.cos((now % 2200) / 2200 * TAU);
+    vctx.globalCompositeOperation = "lighter";
+    var rgw = vctx.createRadialGradient(pw[0], pw[1], 0, pw[0], pw[1], 14);
+    rgw.addColorStop(0, "rgba(240,200,140," + (0.20 + 0.10 * pulse).toFixed(3) + ")");
+    rgw.addColorStop(1, "rgba(240,200,140,0)");
+    vctx.fillStyle = rgw;
+    vctx.beginPath(); vctx.arc(pw[0], pw[1], 14, 0, TAU); vctx.fill();
+    vctx.fillStyle = "rgba(250,238,214,0.95)";
+    vctx.beginPath(); vctx.arc(pw[0], pw[1], 2.4, 0, TAU); vctx.fill();
+
+    // (c) the cue point — the draggable one
+    var pc = toPx(st.cue[0], st.cue[1]);
+    var rgc = vctx.createRadialGradient(pc[0], pc[1], 0, pc[0], pc[1], 18);
+    rgc.addColorStop(0, "rgba(243,236,221," + (0.16 + 0.08 * pulse).toFixed(3) + ")");
+    rgc.addColorStop(1, "rgba(243,236,221,0)");
+    vctx.fillStyle = rgc;
+    vctx.beginPath(); vctx.arc(pc[0], pc[1], 18, 0, TAU); vctx.fill();
+    vctx.strokeStyle = "rgba(243,236,221," + (0.55 + 0.30 * pulse).toFixed(3) + ")";
+    vctx.lineWidth = 1.1;
+    vctx.beginPath(); vctx.arc(pc[0], pc[1], 6.2 + 1.4 * pulse, 0, TAU); vctx.stroke();
+    vctx.fillStyle = "rgba(251,247,239,0.97)";
+    vctx.beginPath(); vctx.arc(pc[0], pc[1], 2.8, 0, TAU); vctx.fill();
+
+    vctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------------------------------------------------------------- controls / readouts
+  var elNote = document.getElementById("note");
+  var slAlpha = document.getElementById("sl-alpha");
+  var elAlpha = document.getElementById("v-alpha");
+  var elM1 = document.getElementById("v-m1"), elM2 = document.getElementById("v-m2");
+  var elF = document.getElementById("v-f"), elG = document.getElementById("v-g");
+  var elPath = document.getElementById("v-path"), elMs = document.getElementById("v-ms");
+  var elAcn = document.getElementById("v-acn"), elAcr = document.getElementById("v-acr");
+  var elFate = document.getElementById("v-fate");
+  var btnField = document.getElementById("t-field"), btnContour = document.getElementById("t-contour"), btnTrail = document.getElementById("t-trail");
+  var btnStep = document.getElementById("btn-step");
+  var elHint = document.getElementById("hint");
+  var hintTimer = setTimeout(function () { elHint.classList.add("gone"); }, 7000);
+
+  function hideHint() { elHint.classList.add("gone"); }
+  function setNote(m) {
+    st.note = m;
+    elNote.textContent = m;
+    elNote.classList.toggle("show", !!m);
+    if (st.noteTimer) clearTimeout(st.noteTimer);
+    if (m) { hideHint(); st.noteTimer = setTimeout(function () { elNote.classList.remove("show"); }, 2600); }
+  }
+  function minusStr(v, digits) {
+    var a = Math.abs(v);
+    if (a < 0.5 * Math.pow(10, -digits)) return (0).toFixed(digits);
+    return (v < 0 ? "\u2212" : "") + a.toFixed(digits);
+  }
+
+  function recomputeCue() {
+    st.run = integrateCue(T, st.cue);
+    resetWalk();
+    if (st.run.fate !== "RIDGE" && elNote.textContent.indexOf("ON THE RIDGE") === 0) {
+      elNote.classList.remove("show");
+      elNote.textContent = "";
+      st.note = "";
+    }
+  }
+
+  function updateParams() {
+    elAlpha.textContent = st.alpha.toFixed(3);
+    slAlpha.value = st.alpha.toFixed(3);
+    elMs.textContent = T.mstar.toFixed(5);
+    elAcn.textContent = ALPHA_C_NAIVE.toFixed(4);
+    elAcr.textContent = ALPHA_C_REPLICA.toFixed(6);
+  }
+  function updateLive() {
+    elM1.textContent = minusStr(st.cue[0], 4);
+    elM2.textContent = minusStr(st.cue[1], 4);
+    elF.textContent = minusStr(potT(T, st.cue[0], st.cue[1]), 4);
+    elG.textContent = speedT(T, st.cue[0], st.cue[1]).toFixed(4);
+    elPath.textContent = st.run.len.toFixed(4);
+    elFate.textContent = st.run.fate;
+  }
+
+  // ---------------------------------------------------------------- the walker
+  function pushTrail() {
+    var p = toPx(st.walk[0], st.walk[1]);
+    var tr = st.walkTrail;
+    if (tr.length === 0) { tr.push(p); return; }
+    var q = tr[tr.length - 1];
+    if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > 0.25) {
+      tr.push(p);
+      if (tr.length > WALK_TRAIL_MAX) tr.shift();
+    }
+  }
+  function resetWalk() {
+    st.walk = [st.cue[0], st.cue[1]];
+    st.walkT = 0;
+    st.walkSteps = 0;
+    st.walkTrail = [];
+    st.walkConverged = false;
+    st.restUntil = 0;
+    pushTrail();
+  }
+  function walkAdvance(dt) {
+    if (st.walkConverged) return;
+    rk4Flow(T, st.walk, dt);
+    st.walkT += dt;
+    st.walkSteps++;
+    pushTrail();
+    if (speedT(T, st.walk[0], st.walk[1]) < CONV_EPS || st.walkT > 90) {
+      st.walkConverged = true;
+    }
+  }
+
+  function setAlpha(a) {
+    a = Number(a);
+    if (!isFinite(a)) return;
+    st.alpha = Math.max(ALPHA_MIN, Math.min(ALPHA_MAX, Math.round(a * 1000) / 1000));
+    T = makeTerrain(st.alpha);
+    CONTOURS = buildContours(T);
+    ARROWS = buildArrows(T);
+    hideHint();
+    paintStatic();
+    updateParams();
+    recomputeCue();
+    st.auto = true;
+    updateLive();
+  }
+  function setCue(m1, m2, snap) {
+    m1 = Math.max(-MMAX, Math.min(MMAX, Number(m1)));
+    m2 = Math.max(-MMAX, Math.min(MMAX, Number(m2)));
+    if (snap) {
+      var d1 = m1 - m2, d2 = m1 + m2;
+      if (Math.abs(d1) < SNAP && Math.abs(d1) <= Math.abs(d2)) {
+        var v1 = Math.max(-MMAX, Math.min(MMAX, (m1 + m2) / 2));
+        m1 = v1; m2 = v1;
+      } else if (Math.abs(d2) < SNAP) {
+        var v2 = Math.max(-MMAX, Math.min(MMAX, (m1 - m2) / 2));
+        m1 = v2; m2 = -v2;
+      }
+    }
+    st.cue = [m1, m2];
+    hideHint();
+    recomputeCue();
+    st.auto = true;
+    updateLive();
+  }
+  function setPreset(nm) {
+    if (nm === "A") { setCue(PRESET_CUE.A[0], PRESET_CUE.A[1], false); }
+    else if (nm === "RIDGE") { setCue(PRESET_CUE.RIDGE[0], PRESET_CUE.RIDGE[1], false); setNote("ON THE RIDGE · THE SADDLE TAKES THE CUE"); }
+    else if (nm === "B") { setCue(PRESET_CUE.B[0], PRESET_CUE.B[1], false); }
+    else if (nm === "RESET") { resetAll(); }
+  }
+  function resetAll() {
+    st.field = true; st.contour = true; st.trailOn = true;
+    btnField.setAttribute("aria-pressed", "true");
+    btnContour.setAttribute("aria-pressed", "true");
+    btnTrail.setAttribute("aria-pressed", "true");
+    st.alpha = ALPHA_DEF;
+    T = makeTerrain(st.alpha);
+    CONTOURS = buildContours(T);
+    ARROWS = buildArrows(T);
+    st.cue = CUE_DEF.slice();
+    paintStatic();
+    updateParams();
+    recomputeCue();
+    st.auto = true; st.hold = false;
+    elNote.classList.remove("show"); elNote.textContent = ""; st.note = "";
+    updateLive();
+  }
+  function stepOnce(dt) {
+    dt = (dt === undefined) ? 0.5 : Number(dt);
+    if (!isFinite(dt) || dt <= 0) return;
+    st.auto = false;
+    if (st.walkConverged) resetWalk();
+    var n = Math.max(1, Math.round(dt / 0.05));
+    for (var k = 0; k < n; k++) walkAdvance(dt / n);
+    setNote("STEP · ONE STEP DOWNHILL");
+    updateLive();
+  }
+  function advanceWalk(total) {              // advance the walker by `total` flow-time units
+    var dt = 0.005, n = Math.max(1, Math.round(total / dt)), k;
+    for (k = 0; k < n; k++) walkAdvance(dt);
+    updateLive();
+  }
+  function setHold(on) { st.hold = !!on; }
+
+  document.getElementById("p-a").addEventListener("click", function () { setPreset("A"); });
+  document.getElementById("p-ridge").addEventListener("click", function () { setPreset("RIDGE"); });
+  document.getElementById("p-b").addEventListener("click", function () { setPreset("B"); });
+  document.getElementById("p-reset").addEventListener("click", resetAll);
+  btnStep.addEventListener("click", function () { stepOnce(0.5); });
+  slAlpha.addEventListener("input", function () { setAlpha(slAlpha.value); });
+
+  btnField.addEventListener("click", function () {
+    st.field = !st.field;
+    btnField.setAttribute("aria-pressed", st.field ? "true" : "false");
+    hideHint(); paintStatic();
+  });
+  btnContour.addEventListener("click", function () {
+    st.contour = !st.contour;
+    btnContour.setAttribute("aria-pressed", st.contour ? "true" : "false");
+    hideHint(); paintStatic();
+  });
+  btnTrail.addEventListener("click", function () {
+    st.trailOn = !st.trailOn;
+    btnTrail.setAttribute("aria-pressed", st.trailOn ? "true" : "false");
+    hideHint();
+  });
+
+  // dragging the cue inside the square
+  var dragging = false;
+  function logicalFromEvent(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function insideSquare(lx, ly) {
+    return lx >= SQ_X0 && lx <= SQ_X0 + SQ_SIDE && ly >= SQ_Y0 && ly <= SQ_Y0 + SQ_SIDE;
+  }
+  function cueFromLogical(lx, ly) {
+    return [(lx - SQ_CX) / SQ_SCALE, (SQ_CY - ly) / SQ_SCALE];
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    var p = logicalFromEvent(ev);
+    if (!insideSquare(p[0], p[1])) return;
+    dragging = true; hideHint();
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    var m = cueFromLogical(p[0], p[1]);
+    setCue(m[0], m[1], true);
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (!dragging) return;
+    var p = logicalFromEvent(ev);
+    var m = cueFromLogical(p[0], p[1]);
+    setCue(m[0], m[1], true);
+  });
+  function endDrag() { dragging = false; }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-when-two-memories-contend-for-one-cue.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (err) {}
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastNow = 0, uiClock = 0;
+  function frame(now) {
+    if (st.auto && !st.hold) {
+      if (lastNow === 0) lastNow = now;
+      var dtReal = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      if (st.walkConverged) {
+        if (now >= st.restUntil) resetWalk();
+      } else {
+        walkAdvance(dtReal * RATE);
+        if (st.walkConverged) st.restUntil = now + REST_MS;
+      }
+    } else { lastNow = now; }
+    draw(now);
+    if (now - uiClock > 80) { uiClock = now; updateLive(); }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  CONTOURS = buildContours(T);
+  ARROWS = buildArrows(T);
+  resize();
+  updateParams();
+  recomputeCue();
+  updateLive();
+  window.addEventListener("resize", function () { resize(); });
+
+  window.ChiS = {
+    state: function () {
+      return {
+        alpha: st.alpha, mstar: T.mstar, aS: T.aS, Fwell: T.Fwell, Fsaddle: T.Fsaddle, Forigin: T.Forigin,
+        cue: st.cue.slice(), fate: st.run.fate, pathLen: st.run.len, end: st.run.end.slice(),
+        endPx: toPx(st.run.end[0], st.run.end[1]), steps: st.run.steps,
+        F: potT(T, st.cue[0], st.cue[1]), speed: speedT(T, st.cue[0], st.cue[1]),
+        field: st.field, contour: st.contour, trailOn: st.trailOn, auto: st.auto, hold: st.hold,
+        walk: st.walk.slice(), walkT: st.walkT, walkSteps: st.walkSteps,
+        walkSpeed: speedT(T, st.walk[0], st.walk[1]), walkTrailLen: st.walkTrail.length,
+        walkConverged: st.walkConverged,
+        cw: cw, ch: ch, dpr: DPR, LW: LW, LH: LH,
+        sq: { x0: SQ_X0, y0: SQ_Y0, side: SQ_SIDE, cx: SQ_CX, cy: SQ_CY, scale: SQ_SCALE },
+        arrows: ARROWS.list.length, arrowSmax: ARROWS.smax,
+        contourLevels: CONTOURS.length,
+        contourSegs: CONTOURS.map(function (s) { return s.length / 4; }),
+        alphaCnaive: ALPHA_C_NAIVE, alphaCreplica: ALPHA_C_REPLICA
+      };
+    },
+    setAlpha: setAlpha, setCue: setCue, preset: setPreset, reset: resetAll,
+    step: stepOnce, advance: advanceWalk, hold: setHold,
+    toPx: toPx, cueFromLogical: cueFromLogical, fateOf: fateOf,
+    pot: function (m1, m2) { return potT(T, m1, m2); },
+    speed: function (m1, m2) { return speedT(T, m1, m2); },
+    terrain: function () { return { alpha: T.alpha, mstar: T.mstar, aS: T.aS, Fwell: T.Fwell, Fsaddle: T.Fsaddle, Forigin: T.Forigin }; }
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
