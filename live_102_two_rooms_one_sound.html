@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>같은 소리를 내는 두 방 — Two Rooms That Sound Alike · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 3;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 8.6%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 8.6%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.5;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #stats {
+    position: absolute; left: 6.6%; right: 6.6%; top: 41.2%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 0.95fr 0.85fr 1.7fr 0.95fr 0.85fr; }
+  .stat { min-width: 0; }
+  .stat.wide { text-align: center; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v.dots { letter-spacing: .14em; color: rgba(232, 208, 170, .95); }
+  .stat.wide .v { font-size: 11.5px; letter-spacing: .06em; }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 3;
+    display: flex; align-items: center;
+  }
+  #rBtn { top: 91.8%; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #verdict {
+    position: absolute; left: 6.6%; right: 6.6%; top: 88.2%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.2px; letter-spacing: .04em; font-style: italic;
+    color: rgba(198, 157, 107, .88); text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 98.75%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 5.4px; top: 8.4%; line-height: 1.3; }
+    #note { font-size: 5.4px; top: 8.4%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 98.75%; }
+    #stats { top: 41.2%; left: 6.6%; right: 6.6%; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .04em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    .stat.wide .v { font-size: 7.0px; }
+    #verdict { font-size: 5.4px; top: 88.2%; letter-spacing: .01em; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">102 · SERIES XX · INVARIANT</div>
+    <div class="nm">같은 소리를 내는 두 방<span>Two Rooms That Sound Alike</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">드럼을 눌러 무늬를 바꾸고 NEXT λ 로 두 드럼을 함께 옮기세요 — 같은 고유값, 다른 마디선</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">DRUM 1 · MODE</div><div class="v" id="v-m1">4</div></div>
+      <div class="stat"><div class="k">DOMAINS</div><div class="v dots" id="v-d1">●●●</div></div>
+      <div class="stat wide"><div class="k">λ · SHARED BY BOTH</div><div class="v" id="v-lam">26.150230</div></div>
+      <div class="stat"><div class="k">MODE · DRUM 2</div><div class="v" id="v-m2">4</div></div>
+      <div class="stat"><div class="k">DOMAINS</div><div class="v dots" id="v-d2">●●●●</div></div>
+    </div>
+  </div>
+  <div id="verdict"></div>
+  <div class="ctl togs" id="rBtn">
+    <button class="b" id="btn-next">NEXT λ</button>
+    <button class="b" id="btn-m4" aria-pressed="true">MODE 4</button>
+    <button class="b" id="btn-m6">MODE 6</button>
+    <button class="b" id="btn-m8">MODE 8</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">TWO ROOMS. ONE SPECTRUM. DIFFERENT LINES.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var LAM = [10.151776, 14.622039, 20.702237, 26.150230, 28.992311, 36.837180, 42.387943, 46.165582];
+  var LAM6 = ["10.151776", "14.622039", "20.702237", "26.150230", "28.992311", "36.837180", "42.387943", "46.165582"];
+  var DOM1 = [1, 2, 3, 3, 4, 4, 4, 4];
+  var DOM2 = [1, 2, 3, 4, 4, 5, 4, 5];
+  var MODES = [4, 6, 8];
+  var F_SCALE = 40.0;                      // f = 40·√λ Hz
+  var CHORD = [0, 3, 5];                   // λ₁ · λ₄ · λ₆ — the three notes both drums sound
+
+  var DRUM = [
+    { poly: [[0, 0], [0, 1], [2, 3], [2, 2], [3, 2], [2, 1], [1, 1], [1, 0]],
+      tris: [[[0, 0], [0, 1], [1, 0]], [[0, 1], [1, 1], [1, 0]], [[0, 1], [1, 2], [1, 1]],
+             [[1, 1], [1, 2], [2, 1]], [[1, 2], [2, 2], [2, 1]], [[1, 2], [2, 3], [2, 2]],
+             [[2, 2], [3, 2], [2, 1]]] },
+    { poly: [[1, 0], [0, 1], [0, 2], [2, 2], [2, 3], [3, 2], [2, 1], [1, 1]],
+      tris: [[[1, 0], [0, 1], [1, 1]], [[0, 1], [1, 2], [1, 1]], [[0, 1], [0, 2], [1, 2]],
+             [[1, 1], [1, 2], [2, 1]], [[1, 2], [2, 2], [2, 1]], [[2, 1], [2, 2], [3, 2]],
+             [[2, 2], [2, 3], [3, 2]]] }
+  ];
+  var PIECE_HEX = ["#F3ECDD", "#D3B48D", "#B88F60", "#9E764C", "#745434", "#543D28", "#35281F"];
+  var BOX = [[85, 150, 415, 480], [485, 150, 815, 480]];   // logical boxes of the two drums (3 units → 330 px)
+  var CELL = 330;
+  var PAT = 660;                                            // pattern canvas = 2 × logical
+  var PXS = 220;                                            // pattern px per unit (3 × 220 = 660)
+
+  var COL_IVORY = [243, 236, 221], COL_DEEPBROWN = [53, 40, 31], COL_SLATE = [106, 104, 110];
+  var COL_BRONZE = [165, 124, 80], COL_LIGHT = [198, 157, 107];
+
+  // spectrum bars (logical)
+  var AXY = 1015, B_SCALE = 5.2, B_MID = 450, B_DX = 96, B_IVORY = 20, B_BRONZE = 28;
+
+  // 41 × 41 field samples: 16 strings of 1681 chars, base-63 (−31 … +31 → 0 … 62)
+  var ALPHA63 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
+  var G = 41;
+  var FIELD = {
+    d1: [
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffeeddeeffffffffffffffffffffffffffffffffffedcccdefffffffffffffffffffffffffffffffffecbbbbceffffffffffffffffffffffffffffffffecaZYZabefffffffffffffffffffffffffffffffebYXWWWYadffffffffffffffffffffffffffffffdaXVTSSTWZcfffffffffffffffffffffffffffffdZWTRPPPQTXcffffffffffffffffffffffffffffeaWSQOMMMORVafffffffffffffffffffffffffffeaWSOMKIIJLNRWacddeeeeeeeeefffffffffffffdaWSOKIGFFGHKORVXZbcddeeeeefffffffffffffeaWSOKHFEDDEFHLORUWYacdeeeefffffffffffffeaWTPLIFDCBBCDGIMPSUXZbcdeefffffffffffffebYURNKHECBAABCFILORUWZbceefffffffffffffecZWSPMJGDCBAABCFHKOQUXZcdefffffffffffffecaXUROLJGEDCBBCEGILPRUYadefffffffffffffecbYWTROMKHGFEEEFGIKNQTWZcefffffffffffffedbaYVTRPNMKJIHHHIJLNQTVYcefffffffffffffedcaZXVUSRPONMLKKLLMOQSVYbefffffffffffffeedbaZXWVUTTSRQQPPQQRSUWYbefffffffffffffeedcbZZYXWWXXWWWVVVVWWXYacefffffffffffffeedcbaZZYYYZacccbbbbbbcccdeffffffffffffffeedcbaaZZZabdffffffffffffffffffffffffffffeddcbaaaaabceffffffffffffffffffffffffffffeddcbbaaabcdeffffffffffffffffffffffffffffeddcbbbbbbcdeffffffffffffffffffffffffffffeddccbbbbcdeeffffffffffffffffffffffffffffeedcccccccdeeffffffffffffffffffffffffffffeeddcccccddeeffffffffffffffffffffffffffffeedddcccddeeeffffffffffffffffffffffffffffeeedddddddeeeffffffffffffffffffffffffffffeeeedddddeeeeffffffffffffffffffffffffffffeeeeeeeeeeeeeffffffffffffffffffffffffffffeeeeeeeeeeeeeffffffffffffffffffffffffffffeeeeeeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffeeeeeeffffffffffffffffffffffffffffffffffeeeeeeefffffffffffffffffffffffffffffffffeeeeeeeeffffffffffffffffffffffffffffffffeedddddeefffffffffffffffffffffffffffffffeeddcccddeffffffffffffffffffffffffffffffeedccbbbcdefffffffffffffffffffffffffffffeedcbbaabbceffffffffffffffffffffffffffffeeedcbaaaaacdfffffffffffffffffffffffffffgeedcbaaZZZabcdeeeeeeeeeeeefffffffffffffgggedcbaZZYYZZabcddeeeeeeeefffffffffffffggggeecbaZYYYYYZabccdeeeeeefffffffffffffghhhhgedcaZYYXXYZZabcddeeeefffffffffffffghiiiiggdcbZYYXXYYZabcddeeefffffffffffffgijkkkjigedbaZYYXYYZabcdeeefffffffffffffgjlmnmmkjhgecbZZYYYZZabcdeefffffffffffffhkmopponmkigedbaZZZZZabcdeefffffffffffffhloqssrqpnljhgdcbaaaaabcdeefffffffffffffglortuutrpnljhgedcbbbbbccdefffffffffffffglptwxxxvsqnkihgeddcccccdeefffffffffffffhlqux000ywspljiggeeedddddeefffffffffffffglpuy13320wrmihgggeeeeeeeeeffffffffffffffjosx246641wqjffffffffffffffffffffffffffffkqv0478752wpifffffffffffffffffffffffffffflsw2689962wpiffffffffffffffffffffffffffffmtx379_972wpiffffffffffffffffffffffffffffmty379_962woiffffffffffffffffffffffffffffmtx2689851voiffffffffffffffffffffffffffffmsx157764zunifffffffffffffffffffffffffffflrv035541ytniffffffffffffffffffffffffffffkqtx0121zvrmhffffffffffffffffffffffffffffjoruwxyxvspkhffffffffffffffffffffffffffffimoqstttrpmjgffffffffffffffffffffffffffffhkmnppppomkigffffffffffffffffffffffffffffghijkkkkkjihgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffeeddeeffffffffffffffffffffffffffffffffffedcccdefffffffffffffffffffffffffffffffffedcbbbceffffffffffffffffffffffffffffffffedbaZZacefffffffffffffffffffffffffffffffeecaYYYZadffffffffffffffffffffffffffffffeedbZXWWXZdfffffffffffffffffffffffffffffggedbYWUUVXcffffffffffffffffffffffffffffghhgebYVTSTVafffffffffffffffffffffffffffgjkkigcYVSQQSVZabccddeeeeeefffffffffffffhknoolieZVRPNOPSTVXYabdeeeefffffffffffffhnqstsplgbVQNLKLNOQTVYacdeefffffffffffffiotwyywtpjcWRNKIIJLNQUXZceefffffffffffffgnsx022zvrleXRNKIHIKMQTXZcefffffffffffffgmsy25653yungZTOKIHIJMQUYbefffffffffffffhlrx2689850wpibUQMJJJLOSWbefffffffffffffhlpv058__961wqjcWSOMLMORVaefffffffffffffgjosx15899740wqkeYVRPPQSVaefffffffffffffghlpsx1467652yupkeaXUSSTVZdfffffffffffffggilorvz12210xurnjgcZXWWYadfffffffffffffeeghjmpsvwxwutrpnligdcaaacefffffffffffffeeeeehjloqrqolkkjihggeedddeffffffffffffffecccceghjlmliffffffffffffffffffffffffffffdbaaabceghiigffffffffffffffffffffffffffffcaYXWXYZbdeegffffffffffffffffffffffffffffcYWUTTUVXZbdeffffffffffffffffffffffffffffbXVSRQRSUWZceffffffffffffffffffffffffffffbWURPOPQSUXbeffffffffffffffffffffffffffffaWTQONOPRTXadffffffffffffffffffffffffffffaWTQONNOQTWadffffffffffffffffffffffffffffbXURPOOPRTXadffffffffffffffffffffffffffffbYVTRQQRTVYbeffffffffffffffffffffffffffffcZXVUTTUVXZceffffffffffffffffffffffffffffdbZYXWWXYZbdeffffffffffffffffffffffffffffedcbbaabbcdeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffeccdefffffffffffffffffffffffffffffffffffdaZZbdffffffffffffffffffffffffffffffffffdYWVWZdfffffffffffffffffffffffffffffffffeYUSSUXcffffffffffffffffffffffffffffffffeXRONORVbfffffffffffffffffffffffffffffffcWQLIIKOUbffffffffffffffffffffffffffffffcVPJFEFHMTafffffffffffffffffffffffffffffcVOJEBBDGMTaffffffffffffffffffffffffffffeYRLGCAADHNUbfffffffffffffffffffffffffffeZTNIEBACGKQXdhiiiihhggggggfffffffffffffebXRMHFDDGKPVchlnonmlkihgggfffffffffffffecaWRNKIHJMRWcinrstsqomjhggfffffffffffffgedaXTQONNPTYdjptwxxvspmjhgfffffffffffffgggecZWTSSTVaejpuy00zxtpmjgfffffffffffffghihgecaYYYadhmrw02330xsokgfffffffffffffgijkkjigeedegkosw035430vqlhfffffffffffffgikmnnmlkjiijlpswz35541xrmgfffffffffffffgilmopponmllmnprvy03330xsmgfffffffffffffgikmopqqponnmnoqsvxz110xtoifffffffffffffghjlnpqrqponmmnnpqsuwwwurnifffffffffffffggikmopqqqonllkllmnopqqqolhfffffffffffffgghiklnoppomkihhhhiijjjjjigffffffffffffffggghjklmnnmkhffffffffffffffffffffffffffffgggghjkkllkigffffffffffffffffffffffffffffeeeegghiiiihgffffffffffffffffffffffffffffedddddeegggggffffffffffffffffffffffffffffeccbbbbcddeeeffffffffffffffffffffffffffffdbaZZZZZabdeeffffffffffffffffffffffffffffdbaYXXXYZacdeffffffffffffffffffffffffffffdaZXXWWXYZbdeffffffffffffffffffffffffffffdaZXWWWWXZbdeffffffffffffffffffffffffffffdbZYXXXXYZbdeffffffffffffffffffffffffffffdcaZYYYYZacdeffffffffffffffffffffffffffffecbbaaaaabceeffffffffffffffffffffffffffffeeddccccddeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffedcdefffffffffffffffffffffffffffffffffffebaabdffffffffffffffffffffffffffffffffffdZXWXZdfffffffffffffffffffffffffffffffffeZWTTUYcffffffffffffffffffffffffffffffffeZURPPSWbfffffffffffffffffffffffffffffffdaVQNMMPUbffffffffffffffffffffffffffffffeaXSOKJKNSafffffffffffffffffffffffffffffedZWRNKIJMRZffffffffffffffffffffffffffffgedaWSOKJJLQYfffffffffffffffffffffffffffgggecZVQNLKLPUabccddeeeeeeefffffffffffffghijigdZVRONNORUWXYabcdeeeefffffffffffffghikmmljgbXURQPQRTUWXZacdeefffffffffffffeghkmpqqpmieaXUSRRSTUWYaceefffffffffffffeeehknrtutrokgcYVTSSTUWZadefffffffffffffebacgjoswyyxuqmidZWVUUWYacefffffffffffffdZWWYchnsx011zvrnieaYXXYacefffffffffffffcWSQRUZelrx1332zurmhebaaacefffffffffffffcVPMKLPVaipv02320wtokgedcdefffffffffffffeWPKHGHMSYgntx010zwtpligeeefffffffffffffeXQKFCCEJQWdkptvxwvtroliggefffffffffffffdZTMHCAADIPVchloqrrqonljhggfffffffffffffeaXRLGCBBEJQXdghjjkkjjihhggffffffffffffffdaWSNJFEFHMTbffffffffffffffffffffffffffffdaYUQNKJJLQWcffffffffffffffffffffffffffffedbZWUSRQSVZdffffffffffffffffffffffffffffggggecbaZZaceffffffffffffffffffffffffffffiklmmlkjhggggffffffffffffffffffffffffffffjnqstutrpnligfffffffffffffffffffffffffffflqtxzzzxvsokhffffffffffffffffffffffffffffmsw03442zwrmhffffffffffffffffffffffffffffmtx256652xsmhffffffffffffffffffffffffffffmsw145541xsmhfffffffffffffffffffffffffffflqux0110yuqlhffffffffffffffffffffffffffffjnqtvwwvurokhffffffffffffffffffffffffffffhjlnoooonlkigffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffeeddeeffffffffffffffffffffffffffffffffffeeddddefffffffffffffffffffffffffffffffffeedcccdeffffffffffffffffffffffffffffffffeedcbbbcefffffffffffffffffffffffffffffffeedcbbabceffffffffffffffffffffffffffffffeeeedcbaabdfffffffffffffffffffffffffffffeeeeeedbaaadffffffffffffffffffffffffffffeeeeegeecbZZcfffffffffffffffffffffffffffeccdeghhgecZXXYYYYZabcdeeeefffffffffffffdaZZbehjkjhdZVRPONNPRUXadeefffffffffffffdXVUWaejmonkgaUOJGFFIMQVZdefffffffffffffcWRPQTZglqsspkdUNGDBBEKOVaefffffffffffffeXRMLNRYgmswwtogWOGCABFKQXdfffffffffffffeYRLIHKPYhov01xskaRJFDEIPVcfffffffffffffeaUNIFFIPYiqy342xpgWOKIKOVcfffffffffffffecYSMHEFIPYiqz4640skbUQPRWdfffffffffffffggeaUOJHHKRZjqy4641vngZWWYefffffffffffffgjjhdYSNKKNTajqx2430voidbadfffffffffffffglopnjdYTQPRWciouyzzxtojgeefffffffffffffhmruvtpkeZWVWZdhlprtsrpmjggfffffffffffffhmrwz0yvqkgcbcdeghjkkkkjiggffffffffffffffkquz231yupkggfffffffffffffffffffffffffffflrv0332zvqmigfffffffffffffffffffffffffffflquy01zxuqmigffffffffffffffffffffffffffffkoruvvusqnkigffffffffffffffffffffffffffffikmnonmljihggffffffffffffffffffffffffffffgggggeddcccdeffffffffffffffffffffffffffffecbaZXXWWXZceffffffffffffffffffffffffffffcZWURQPPQSWadffffffffffffffffffffffffffffaWTQNLKLMPTYdffffffffffffffffffffffffffffaVSOLJJJLOTYdffffffffffffffffffffffffffffaWTPNLLLNQUZdffffffffffffffffffffffffffffbYVTQPPPRTWadffffffffffffffffffffffffffffdbaYXWWXXZaceffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffecceffffffffffffffffffffffffffffffffffffdaYadfffffffffffffffffffffffffffffffffffcWUUWbffffffffffffffffffffffffffffffffffcVPOOTafffffffffffffffffffffffffffffffffeWPKJLRZffffffffffffffffffffffffffffffffeYRKGFIPYfffffffffffffffffffffffffffffffecWOIDDGOYffffffffffffffffffffffffffffffggdXQJEEHOYfffffffffffffffffffffffffffffhllicUNIHKQZffffffffffffffffffffffffffffhnrrohZSNLNTafffffffffffffffffffffffffffhpwzzvpgZTRSWchijkkjjihggggfffffffffffffiox3652vngZXXbgloqrrpoljhggfffffffffffffhou17_96zrjebbejpsvwwurnkhgfffffffffffffgkqv28_95zrkgddhmrvyzyvsnjgfffffffffffffegjpu05752wpjeddhmrvzzyurlhfffffffffffffeddgkpuyzyvqkebabekquxxvrnhfffffffffffffecZZbehlopomhcYWWYchnqttrmhfffffffffffffebZWUVXZcegecZVSRRUYdjmoolgfffffffffffffedaXTRQRSUWXWVSQONORVaeikjgfffffffffffffggeaXSPNOPQSTSRPNMMNQUZdghgfffffffffffffgjjhcYTPNNNPQRRQPONOPRVYcegfffffffffffffhlnolgbWRPPQSTUUUTTSTUVYadefffffffffffffhmqttqlgaVTTWZaaaaaaaaabcdefffffffffffffflrvyxupkdZXYcffffffffffffffffffffffffffffmtx00xrmgbZadffffffffffffffffffffffffffffnuz11xsnhdbceffffffffffffffffffffffffffffnuy0zwqlgcbceffffffffffffffffffffffffffffmsvxvrmidaabeffffffffffffffffffffffffffffkprrpmhdZXYadffffffffffffffffffffffffffffjmnnkgcYVUWZdffffffffffffffffffffffffffffhiiheaWTRRUYdffffffffffffffffffffffffffffggecZVSQOPTYcffffffffffffffffffffffffffffedcZWTQOOPTYcffffffffffffffffffffffffffffecbYWTRQQRUZdffffffffffffffffffffffffffffecbZXVTTTUXadffffffffffffffffffffffffffffeddcaZZYYZaceffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffeddeffffffffffffffffffffffffffffffffffffdbabdfffffffffffffffffffffffffffffffffffdYWWYcffffffffffffffffffffffffffffffffffdXTSSWbfffffffffffffffffffffffffffffffffeZTQPQUbffffffffffffffffffffffffffffffffeaVQNMOTafffffffffffffffffffffffffffffffedZUPMMOTaffffffffffffffffffffffffffffffggdaVROOQUbfffffffffffffffffffffffffffffgiigdZVSSTWbffffffffffffffffffffffffffffgikkjhdaXWWYcfffffffffffffffffffffffffffgilnoomjgdcbbdeeeeeeeeeeeeefffffffffffffghkmprrqomjhgeeeeddddeeeeeefffffffffffffeghjmpsttsqnljhgeedccddeeeefffffffffffffeeegiknqrssrpnligeedcccdeeefffffffffffffeeddegiknpqrqpnljheeccccdeefffffffffffffeedbbbbdgikmnnnmkigedcccdeefffffffffffffeeecaZYYZacegijjjihgeddddeefffffffffffffggeedbYXVVVXZbdegggeeddddeefffffffffffffeegggecZXUTTTVXZacdddddddeefffffffffffffeeeghhhebYVTSSTVXZabccdddeefffffffffffffeccegjkkiebYVUTUVXYZabcddeefffffffffffffdZXYchlopnjebYXXXYZabbcddeefffffffffffffdXTSUahmrtrmiedcccccdddeeeeffffffffffffffYRNMQYhovxvpjffffffffffffffffffffffffffffVNJINWhpx0yrjffffffffffffffffffffffffffffTJEEKVhr031tkffffffffffffffffffffffffffffRGBBIUis263ukffffffffffffffffffffffffffffQFAAIUju485vlffffffffffffffffffffffffffffQFABIVkv596wlffffffffffffffffffffffffffffRGBCJWlw696wlffffffffffffffffffffffffffffSIEFMYmw585vlffffffffffffffffffffffffffffULHIPamv362ukffffffffffffffffffffffffffffWOMNSbmt02zsjffffffffffffffffffffffffffffYSQRWdlrwxvpiffffffffffffffffffffffffffffaWUVYejortrmiffffffffffffffffffffffffffffcaaacehklmljgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    ],
+    d2: [
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffeefffffffffffffffffffffffffffffffffffffffeeeffffffffffffffffffffffffffffffffffffffeeeefffffffffffffffffffffffffffffffffffffeeeeeffffffffffffffffffffffffffffffffffffeeeeeefffffffffffffffffffffffffffffffffffeeeeeeeffffffffffffffffffffffffffffffffffeeeeeeeefffffffffffffffffffffffffffffffffeeeeeeeeeffffffffffffffffffffffffffffffffeeeeeeeeeefffffffffffffffffffffffffffffffeeedddeeeeeffffffffffffffffffffffffffffffeedddddeeeeefffffffffffffffffffffffffffffeddccdddeeeeeffeeddcccbbbbbbbbbbcccccddddccccccddeeeeeffdcbaYXWWVVVUUVVVWWXXYYZZaaaabbbcddeeeefffdaYWUTRQQPPOOPPQQRSTUVVWXYYZaabcddeeeffffcZWURPNMLKJJJKKLMNOPQRSUVWXYZabcdeeefffffbYVSPMKIHGGGGGHIJKLNOQRSUVWXZabcdeeffffffbXTQMJHFEDDDDEFGHIJLNOPRTUWXZabdeefffffffaWSOLHFDCBBBBCDFGHJKMOPRSUWXZbceeffffffffaVSNKGECBAAABCEFGIJLNOQRTVXYacdefffffffffaVSNKGECBBBCDEFHIKLNOQRTUWYZbdeffffffffffaWSOKHEDCCCEFGIKLMOPQSTUWYZbdefffffffffffbWTPLIGFEEFHJLNOPQRTUVWXYabceffffffffffffbXUQNKIHHIJMORTUVWWXYYZabcdefffffffffffffcZWSPNLKKLORVZabbbccccdddeeffffffffffffffebYVSQONOPSWbfffffffffffffffffffffffffffffdaXUSRQQSUYdffffffffffffffffffffffffffffffdaYVUTTVXadfffffffffffffffffffffffffffffffdbYXWWXZbeffffffffffffffffffffffffffffffffdbaZZZbcefffffffffffffffffffffffffffffffffecbbbcdeffffffffffffffffffffffffffffffffffedccdeefffffffffffffffffffffffffffffffffffeedeeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffeefffffffffffffffffffffffffffffffffffffffeeeffffffffffffffffffffffffffffffffffffffeeeefffffffffffffffffffffffffffffffffffffeeeeeffffffffffffffffffffffffffffffffffffeeeeeefffffffffffffffffffffffffffffffffffeeddddeffffffffffffffffffffffffffffffffffeedcccdefffffffffffffffffffffffffffffffffedbbabbdeffffffffffffffffffffffffffffffffecaZZZabcefffffffffffffffffffffffffffffffebZXXXYZbdeffffffffffffffffffffffffffffffdaXVVVWYabdefffffffffffffffffffffffffffffcYVTTUVXZbdeeffggghhhhhhhgggeedccbbbaaaaZWUSRSTUWZbdeeffgijkklllkjihgecaYXWUTTSSSRQPPPQSUWZbdefffhjlmoooonmkigdaXVTQPNMLLLLLLMNPSUXadeffffilnprrsrqomjgcZVSPMKIHGGGGHIKNQTVZcefffffjmortuutsqnkgcYUQNKHFDDCDEFHKNQUXbeffffffjnqtvwwwusplhdYTPLIFDBAABDFHKOSXaefffffffkoruxyyywtqmidYTOLHECBAABDGJNRVadffffffffkosvyz0zxvrnjeZUPMIFDCBCDFIMQVZefffffffffkosvy000yvsnkeaVROLIGFFFHJMQUZeffffffffffkosvy000ywsokgbXTQNLJIIJKNQTYdfffffffffffkorvxz0zyvsokgcZWURQOOOOQSVYdffffffffffffjnqtwyzyxvrnkhebZYWVUUUUVXadfffffffffffffilosuwxxwtqmjgeedccbbbbbbceffffffffffffffgjmpsuvvusplhfffffffffffffffffffffffffffffhknqrttsqnkhffffffffffffffffffffffffffffffhknpqqqomjgfffffffffffffffffffffffffffffffhjmnnnmligffffffffffffffffffffffffffffffffhjkllljigfffffffffffffffffffffffffffffffffgijjjihgffffffffffffffffffffffffffffffffffghiihggfffffffffffffffffffffffffffffffffffgghgggffffffffffffffffffffffffffffffffffffgggggfffffffffffffffffffffffffffffffffffffggggffffffffffffffffffffffffffffffffffffffgggfffffffffffffffffffffffffffffffffffffffggffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffeefffffffffffffffffffffffffffffffffffffffeeeffffffffffffffffffffffffffffffffffffffeeeefffffffffffffffffffffffffffffffffffffeeddeffffffffffffffffffffffffffffffffffffedbbbdfffffffffffffffffffffffffffffffffffebZYYacffffffffffffffffffffffffffffffffffdaXVVWYcfffffffffffffffffffffffffffffffffdZUSRRTXcffffffffffffffffffffffffffffffffcXSOMNOSXcfffffffffffffffffffffffffffffffcVPKIIKOSYcffffffffffffffffffffffffffffffbTMHEFGKPUZdfffffffffffffffffffffffffffffZRJECDFJOTYbeffeeeeeeeeggghhiiiiiihggedcZTMGCABEINTYceffeddcccdeghjklnnonnmkigdaXSNIDBACEJPVaefffdcbaabcdgiknprsssrpnkgdYUPKGCBBEHMTZeffffdbZYYZacgimpruwwwvtplhdXSNJGDDEHLRYefffffcaYXXXZbeimqtwyzyxvrnidYSNJHFFHLQWcffffffcZXVVWXadhmquxz00zwtojeYTOLJIKNRWcfffffffbYWUTUVYcglqtxz110xtpjgaVRONNPSYcffffffffbXVSRSUWaejoswy00zxtpkgbXTRRSUYefffffffffbXURQQSUYchmqtwyyxvsokhdZWVVXaeffffffffffbWURQQRTWbgknruvvvtrokhebZYYadfffffffffffbXURPPQSVZdhkoqrsrqomjhecbbceffffffffffffbXUSQPQRUXbehkmnnnmljigeeddefffffffffffffcZWTRQQRTWZdghiiiiihhgggeeeffffffffffffffebYVTRRSTWZcefffffffffffffffffffffffffffffdaXVTSTUWZceffffffffffffffffffffffffffffffdaXVUUVXZcefffffffffffffffffffffffffffffffdaYXWXYaceffffffffffffffffffffffffffffffffdbZZZZbcefffffffffffffffffffffffffffffffffecbbbcdeffffffffffffffffffffffffffffffffffedcccdefffffffffffffffffffffffffffffffffffedddeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffeefffffffffffffffffffffffffffffffffffffffeeeffffffffffffffffffffffffffffffffffffffeeeefffffffffffffffffffffffffffffffffffffedccdffffffffffffffffffffffffffffffffffffecZZadfffffffffffffffffffffffffffffffffffdaXVVXbffffffffffffffffffffffffffffffffffdZUSRTWbfffffffffffffffffffffffffffffffffcXRNMNQVbffffffffffffffffffffffffffffffffcVPKHIKOUbfffffffffffffffffffffffffffffffbUMHEDFJPVcffffffffffffffffffffffffffffffbULFBBCGLSYcfffffffffffffffffffffffffffffbTLFBABFKQWaeffeeeeddccbaaaaabcdegghiihheaUMGCBCFLRXbeffeedcbZYWVTSSSTVXacgikmmmkhbWPJGEFINTZdfffeedbaXUSQNMLLNPTXbgknqrqokeaTOKJKNSYeffffeedcZWTQNKHGHILQVagmquvvtpjeYTQPQTYefffffgeedaXTQMIGEEGKPVahntwyywsnicXUTUYdffffffggggdaWSOJGEEGJOVaipvz11zwrmhcZZadfffffffhijiheaWSNJHGHKPWbjqw0332yupkgddeffffffffilmnmkgcXSOLKKNRXckqw1332zvrmigefffffffffjnprrqnjeZURPPQUZekqvz121yuqligffffffffffkpsuvvspkeaWUSTWaekpuxzzywsokgffffffffffflquy00ywrmhcZXXZcgjnrtuvusolhfffffffffffflrvz3431xsnhebbcdgiknopponkhfffffffffffffkqu046652xrlheeeegghijjjjigffffffffffffffhnsy36764ztnifffffffffffffffffffffffffffffjov046640uoiffffffffffffffffffffffffffffffjpv0343zuoifffffffffffffffffffffffffffffffjpvz00xtniffffffffffffffffffffffffffffffffjptvwurmhfffffffffffffffffffffffffffffffffinqrrolhffffffffffffffffffffffffffffffffffjmoomjhfffffffffffffffffffffffffffffffffffhkkkigffffffffffffffffffffffffffffffffffffgiihgfffffffffffffffffffffffffffffffffffffggggffffffffffffffffffffffffffffffffffffffgggfffffffffffffffffffffffffffffffffffffffggffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffggfffffffffffffffffffffffffffffffffffffffgggffffffffffffffffffffffffffffffffffffffggggfffffffffffffffffffffffffffffffffffffgghhgffffffffffffffffffffffffffffffffffffghiiigfffffffffffffffffffffffffffffffffffgijkkjhffffffffffffffffffffffffffffffffffgikmmlkhfffffffffffffffffffffffffffffffffgjmooonkhffffffffffffffffffffffffffffffffhknpqqpnkhfffffffffffffffffffffffffffffffhknqssrpnkhffffffffffffffffffffffffffffffhknqstsroligfffffffffffffffffffffffffffffgjnqsssrpmjhgffdcbaZZZZabcdeegggggeeeeddegiloqrrqomjhgffbXURQPQRTVYbdeghhhgedcbbbcdgjmopponkigfffYTOKIHIKNRVZcghiiigecaZYYZbdgjlmnmkigffffXPKGDCDGKPUZdgjkkjhecZXWVWYadgikkjigfffffWOJEBACEJPUaeilmmliecYWVUUWYbegiihgffffffWOIDBACGLRXdhlopomjgcYWTSTUWZcegggfffffffXPKFDEGKPVchlprrqolgcYWTSSUVYbdegffffffffYRNKJKNQWchmpsttrplhdZWUTTUWYbdefffffffffZVSQQSVZejnrtuuuspmieaXVUUVXaceffffffffffbXWVWYcgkoruvvvtrpmiebYWWWXZbefffffffffffdbbbdhlosuwwvutrpnliecaZYYabeffffffffffffeeghkosvyzzwurpomljhedcbbbcefffffffffffffggilpuy1220vpljiihhgeeeddeeffffffffffffffghkosx14540skfffffffffffffffffffffffffffffhjoty2554zrjffffffffffffffffffffffffffffffhmrx1442yqjfffffffffffffffffffffffffffffffioty120wpiffffffffffffffffffffffffffffffffiotwywtnifffffffffffffffffffffffffffffffffiorttqmhffffffffffffffffffffffffffffffffffjmppokhfffffffffffffffffffffffffffffffffffhklljgffffffffffffffffffffffffffffffffffffhiihgfffffffffffffffffffffffffffffffffffffggggffffffffffffffffffffffffffffffffffffffgggfffffffffffffffffffffffffffffffffffffffggffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffggfffffffffffffffffffffffffffffffffffffffgggffffffffffffffffffffffffffffffffffffffghhgfffffffffffffffffffffffffffffffffffffgijjhffffffffffffffffffffffffffffffffffffhknnmifffffffffffffffffffffffffffffffffffhmqsrokffffffffffffffffffffffffffffffffffinsvwtqjfffffffffffffffffffffffffffffffffiovz0zwqjffffffffffffffffffffffffffffffffiov1331wqjfffffffffffffffffffffffffffffffiou03430uoiffffffffffffffffffffffffffffffhlrx1331wrlifffffffffffffffffffffffffffffginsx00zwrnjgffghiiihgedcccceegiijjiggdcbacgkptvvtqmjgffilmnmjgeaYXXYbejmoppmjgbXUTUXchmpqpnjgfffkorrqmhdYUSSUZekqtvurlgZTOLMOTZeikljgffffmsuvtpicVQOORWemtxzzvohYPJFFHMSZdghgfffffnuxywqjcUOLLOVdmuz22xpiYOHCCEJPWaegffffffow01zskcTMIIMTcnw154zrjYOGBACHOVaefffffffpx230ukcSKGHKRbmw2651tkZPHCCEJRYdffffffffqy342vlcSKGGJRalv1551tmbSKGGJPWefffffffffpy342vldSLGGJQaktz33ztmdVPMMQWdffffffffffpx241vldTMIILRajrw00xsmeXTRSWcfffffffffffow020uleVOKKNTahosvvtplgaXXYdffffffffffffntxzxskeWQOORWbgknpqomjgdbbdffffffffffffflqtvuqkeYTRTXbdghijjjihgeeeffffffffffffffimprqnieZWVXcfffffffffffffffffffffffffffffilnnlheaXXZdffffffffffffffffffffffffffffffhjkigdbZZbefffffffffffffffffffffffffffffffghhedbaaceffffffffffffffffffffffffffffffffggedcbbdefffffffffffffffffffffffffffffffffeeddccdeffffffffffffffffffffffffffffffffffeedddeefffffffffffffffffffffffffffffffffffeeeeeeffffffffffffffffffffffffffffffffffffeeeeefffffffffffffffffffffffffffffffffffffeeeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffggfffffffffffffffffffffffffffffffffffffffgggffffffffffffffffffffffffffffffffffffffggggfffffffffffffffffffffffffffffffffffffgggggffffffffffffffffffffffffffffffffffffghhihgfffffffffffffffffffffffffffffffffffghijjihffffffffffffffffffffffffffffffffffghjkkjigfffffffffffffffffffffffffffffffffgijlllkigffffffffffffffffffffffffffffffffghjlmmlkigfffffffffffffffffffffffffffffffghiklmlljigffffffffffffffffffffffffffffffgghiklllkihgfffffffffffffffffffffffffffffeeegijkkjihggffeeeeeeedcbaZZYXWWWXXYYZaabbbceghijjihggffeeeeedcbZXURPNLKKKKMNPRSUVXYZbdgghhhggfffgeeeedbaXURNKHECCCDFHKMPRTUWYaceeggggffffgggeeecbYVRNKGDBAACEHKMPRTVWYZbdeeggfffffgggggeedaXUQNJGEEEFILOQTVWXYZabdeegffffffgggghhhggdbXVSPONOPRUXZbcccccccdeefffffffggghijkklkjhgdbaabcegijkkjihgeeeeffffffffegghikmnpqrqqponnoprsuuusqnligeefffffffffeeeghjmpsuwxyyxxyyz11210yuqnjhgffffffffffeddegilosvy0112223455542zvrnjgfffffffffffdcbbceilpux0112233444431yuplgffffffffffffdbaZZadglpsvwwwwxxxyyxwvsplhfffffffffffffdbZXWWYaeimonmmmmmnnnmmlkjgffffffffffffffebZWUTTVYbehgfffffffffffffffffffffffffffffdaWTRQRTXadeffffffffffffffffffffffffffffffdYURPOPSWadfffffffffffffffffffffffffffffffcXTPOOQUZdffffffffffffffffffffffffffffffffcXSQPQUYdfffffffffffffffffffffffffffffffffcXUSSVZdffffffffffffffffffffffffffffffffffbYVVWadfffffffffffffffffffffffffffffffffffcZYZbeffffffffffffffffffffffffffffffffffffdbbcefffffffffffffffffffffffffffffffffffffedeeffffffffffffffffffffffffffffffffffffffeeefffffffffffffffffffffffffffffffffffffffeeffffffffffffffffffffffffffffffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffggfffffffffffffffffffffffffffffffffffffffgggffffffffffffffffffffffffffffffffffffffghhgfffffffffffffffffffffffffffffffffffffgikkhffffffffffffffffffffffffffffffffffffhknnmifffffffffffffffffffffffffffffffffffhmqrrnkffffffffffffffffffffffffffffffffffimruuroifffffffffffffffffffffffffffffffffinswxvsniffffffffffffffffffffffffffffffffimsvxwurmhfffffffffffffffffffffffffffffffhlptvvurokhffffffffffffffffffffffffffffffgilnqrrqnligfffffffffffffffffffffffffffffeegikmnnmkihgffghijkllmmlkjiggeeddeeeeddcaZZadghijihggffhjlnqtvwwuspmiedbbbcdddcaXVTTUWZbeggggfffhkmquy1221xsojebZZabdddcZVSPOORUXbdegffffhjlpuy2443ztohcYXXZbeggeaWSPMMOSVadefffffghjmqvz231xrmgaWVWZcgiihdYTQNNOSWaeffffffdddgjosvxwsnibWUUVZejmnmidYURQRVZdfffffffbXWXaejmppmhdXTRTVbhnrssojdZWUWZdffffffffYSQPRVadhhgcYURQTWcjqvxwtojebZbefffffffffWOKIJNSWacbYVSQRTXelsxzzxsmiedeffffffffffVMIFGKPTYaaXVSRSVZemsxzzxtokgefffffffffffVMHEFJPTYbbZXVUUXaglruwxvrnjgffffffffffffWOJHJNTYdggdbYXYacgknqrrqnkgfffffffffffffYSONPUbglmliedccdeghijkkjigffffffffffffffcXUUXdkpuvsnifffffffffffffffffffffffffffffbZadkrw01xqjffffffffffffffffffffffffffffffeejqy3772tkfffffffffffffffffffffffffffffffgls06__4ukffffffffffffffffffffffffffffffffiqz5994ukfffffffffffffffffffffffffffffffffktz551tkffffffffffffffffffffffffffffffffffmtz1yrjfffffffffffffffffffffffffffffffffffkrutoiffffffffffffffffffffffffffffffffffffjnnlhfffffffffffffffffffffffffffffffffffffhjigffffffffffffffffffffffffffffffffffffffgggfffffffffffffffffffffffffffffffffffffffggffffffffffffffffffffffffffffffffffffffffgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    ]
+  };
+
+  // decode → Float32Array of 41*41 values in [−1, 1]
+  var FQ = [[], []];
+  (function () {
+    var src = [FIELD.d1, FIELD.d2];
+    for (var d = 0; d < 2; d++) {
+      for (var k = 0; k < 8; k++) {
+        var s = src[d][k], a = new Float32Array(G * G);
+        for (var i = 0; i < G * G; i++) a[i] = (ALPHA63.indexOf(s.charAt(i)) - 31) / 31.0;
+        FQ[d].push(a);
+      }
+    }
+  })();
+
+  var S = {
+    k: 4,               // shared mode index 1..8 (both drums: same λ)
+    sound: false,
+    flashBar: 0,
+    flashDrum: -1, flashT: 0,
+    hover: -1,
+    frames: 0
+  };
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 102213100;
+    function brnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (brnd() * 2 - 1);
+        var gr = (brnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- pattern canvases (lazy, one per drum × mode)
+  var patCache = [{}, {}];
+
+  function polyPath(ctx, d, x0, y0, s) {
+    var P = DRUM[d].poly;
+    ctx.beginPath();
+    for (var i = 0; i < P.length; i++) {
+      var X = x0 + P[i][0] * s, Y = y0 + (3 - P[i][1]) * s;
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.closePath();
+  }
+
+  function buildPattern(d, k) {
+    var cv = document.createElement("canvas"); cv.width = PAT; cv.height = PAT;
+    var ctx = cv.getContext("2d");
+    // 1 — seven pieces, same piece = same brightness in both drums
+    ctx.save(); polyPath(ctx, d, 0, 0, PXS); ctx.clip();
+    for (var t = 0; t < 7; t++) {
+      var T = DRUM[d].tris[t];
+      ctx.beginPath();
+      for (var i = 0; i < 3; i++) {
+        var X = T[i][0] * PXS, Y = (3 - T[i][1]) * PXS;
+        if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = PIECE_HEX[t];
+      ctx.fill();
+    }
+    ctx.restore();
+    // 2 — the nodal pattern of the current mode: + ivory / − deep brown, slate nodal line
+    var cv2 = document.createElement("canvas"); cv2.width = PAT; cv2.height = PAT;
+    var c2 = cv2.getContext("2d");
+    var im = c2.createImageData(PAT, PAT); var dd = im.data;
+    var f = FQ[d][k - 1];
+    var step = (G - 1) / 3.0;
+    for (var py = 0; py < PAT; py++) {
+      var v = (py + 0.5) / PXS * step;
+      var j0 = Math.floor(v); if (j0 > G - 2) j0 = G - 2; var fv = v - j0;
+      var row0 = j0 * G, row1 = (j0 + 1) * G;
+      for (var px = 0; px < PAT; px++) {
+        var u = (px + 0.5) / PXS * step;
+        var i0 = Math.floor(u); if (i0 > G - 2) i0 = G - 2; var fu = u - i0;
+        var a00 = f[row0 + i0], a10 = f[row0 + i0 + 1], a01 = f[row1 + i0], a11 = f[row1 + i0 + 1];
+        var val = (1 - fu) * (1 - fv) * a00 + fu * (1 - fv) * a10 + (1 - fu) * fv * a01 + fu * fv * a11;
+        var gx = ((1 - fv) * (a10 - a00) + fv * (a11 - a01)) * step;
+        var gy = ((1 - fu) * (a01 - a00) + fu * (a11 - a10)) * step;
+        var gm = Math.sqrt(gx * gx + gy * gy);
+        var dpx = Math.abs(val) / (gm + 1e-9) * PXS;
+        var cov = 0.5 + 0.42 - dpx; if (cov < 0) cov = 0; if (cov > 1) cov = 1; cov *= 0.94;
+        var r, g2, b, al;
+        if (val >= 0) { r = COL_IVORY[0]; g2 = COL_IVORY[1]; b = COL_IVORY[2]; al = 0.62; }
+        else { r = COL_DEEPBROWN[0]; g2 = COL_DEEPBROWN[1]; b = COL_DEEPBROWN[2]; al = 0.58; }
+        r = r * (1 - cov) + COL_SLATE[0] * cov; g2 = g2 * (1 - cov) + COL_SLATE[1] * cov; b = b * (1 - cov) + COL_SLATE[2] * cov;
+        al = al * (1 - cov) + 0.92 * cov;
+        var o = (py * PAT + px) * 4;
+        dd[o] = r; dd[o + 1] = g2; dd[o + 2] = b; dd[o + 3] = Math.round(255 * al);
+      }
+    }
+    c2.putImageData(im, 0, 0);
+    ctx.save(); polyPath(ctx, d, 0, 0, PXS); ctx.clip(); ctx.drawImage(cv2, 0, 0); ctx.restore();
+    // 3 — seams: slate 0.9 logical px
+    ctx.strokeStyle = "rgba(106,104,110,0.9)"; ctx.lineWidth = 1.8; ctx.lineJoin = "round";
+    for (var t2 = 0; t2 < 7; t2++) {
+      var T2 = DRUM[d].tris[t2];
+      ctx.beginPath();
+      for (var j = 0; j < 3; j++) {
+        var A = T2[j], B = T2[(j + 1) % 3];
+        ctx.moveTo(A[0] * PXS, (3 - A[1]) * PXS);
+        ctx.lineTo(B[0] * PXS, (3 - B[1]) * PXS);
+      }
+      ctx.stroke();
+    }
+    // 4 — outer contour: ivory 1.6 logical px
+    ctx.strokeStyle = "rgba(243,236,221,0.95)"; ctx.lineWidth = 3.2; ctx.lineJoin = "round";
+    polyPath(ctx, d, 0, 0, PXS); ctx.stroke();
+    return cv;
+  }
+
+  function getPat(d, k) {
+    if (!patCache[d][k]) patCache[d][k] = buildPattern(d, k);
+    return patCache[d][k];
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function barX(i) { return B_MID + (i - 3.5) * B_DX; }     // i = 0..7
+  function barH(i) { return B_SCALE * LAM[i]; }
+
+  function drawDrums() {
+    for (var d = 0; d < 2; d++) {
+      var b = BOX[d];
+      vctx.drawImage(getPat(d, S.k), b[0], b[1], CELL, CELL);
+      if (S.hover === d) {
+        vctx.strokeStyle = "rgba(198,157,107,0.62)";
+        vctx.lineWidth = 1.2;
+        vctx.strokeRect(b[0] - 4.5, b[1] - 4.5, CELL + 9, CELL + 9);
+      }
+      if (S.flashT > 0 && S.flashDrum === d) {
+        var a = S.flashT * S.flashT;
+        var grow = (1 - S.flashT) * 9;
+        vctx.strokeStyle = "rgba(243,236,221," + (0.90 * a).toFixed(4) + ")";
+        vctx.lineWidth = 1.4 + 2.2 * (1 - S.flashT);
+        vctx.strokeRect(b[0] - 7 - grow, b[1] - 7 - grow, CELL + 14 + 2 * grow, CELL + 14 + 2 * grow);
+      }
+    }
+  }
+
+  function drawBars() {
+    vctx.strokeStyle = "rgba(106,104,110,0.34)"; vctx.lineWidth = 0.8;
+    vctx.beginPath(); vctx.moveTo(70, AXY); vctx.lineTo(830, AXY); vctx.stroke();
+    var cur = S.k - 1;
+    for (var i = 0; i < 8; i++) {
+      var x = barX(i), h = barH(i), y1 = AXY - h;
+      var on = (i === cur);
+      vctx.fillStyle = on ? "rgba(243,236,221,0.98)" : "rgba(243,236,221,0.58)";
+      vctx.fillRect(x - B_IVORY / 2, y1, B_IVORY, h);
+      vctx.strokeStyle = on ? "rgba(198,157,107,0.99)" : "rgba(165,124,80,0.70)";
+      vctx.lineWidth = 1.8;
+      vctx.strokeRect(x - B_BRONZE / 2, y1, B_BRONZE, h);
+      if (on && S.flashBar > 0) {
+        var a = S.flashBar;
+        vctx.strokeStyle = "rgba(243,236,221," + (0.55 * a).toFixed(4) + ")";
+        vctx.lineWidth = 1.2;
+        vctx.strokeRect(x - B_BRONZE / 2 - 4 - 5 * (1 - a), y1 - 4 - 5 * (1 - a),
+                        B_BRONZE + 8 + 10 * (1 - a), h + 8 + 10 * (1 - a));
+        vctx.fillStyle = "rgba(243,236,221," + (0.14 * a).toFixed(4) + ")";
+        vctx.fillRect(x - B_BRONZE / 2, y1, B_BRONZE, h);
+      }
+    }
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawDrums();
+    drawBars();
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+  function dots(n) { var s = ""; for (var i = 0; i < n; i++) s += "●"; return s; }
+  function freqOf(k) { return F_SCALE * Math.sqrt(LAM[k - 1]); }
+
+  function updateReadouts() {
+    var k = S.k, lam = LAM6[k - 1], d1 = DOM1[k - 1], d2 = DOM2[k - 1];
+    el("v-m1").textContent = String(k);
+    el("v-m2").textContent = String(k);
+    el("v-d1").textContent = dots(d1);
+    el("v-d2").textContent = dots(d2);
+    el("v-lam").textContent = lam;
+    el("verdict").textContent = "λ " + lam + " — one number, two sets of lines: " + d1 + " vs " + d2 + " domains";
+    el("btn-m4").setAttribute("aria-pressed", k === 4 ? "true" : "false");
+    el("btn-m6").setAttribute("aria-pressed", k === 6 ? "true" : "false");
+    el("btn-m8").setAttribute("aria-pressed", k === 8 ? "true" : "false");
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2600);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio, off by default)
+  var audio = { ctx: null, master: null };
+
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.9;
+      audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+
+  function tone(freq, start, dur, gain, type, glideTo) {
+    if (!S.sound || !audio.ctx) return;
+    try {
+      var ctx = audio.ctx, t0 = ctx.currentTime + (start || 0);
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      if (glideTo) o.frequency.linearRampToValueAtTime(glideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+
+  function sharedTone() {
+    if (!S.sound || !audio.ctx) return;
+    var f = freqOf(S.k);
+    tone(f, 0, 1.0, 0.085, "sine");
+    tone(f * 2, 0, 0.45, 0.022, "sine");          // one faint octave — the room, not a second note
+  }
+  function sharedChord() {
+    if (!S.sound || !audio.ctx) return;
+    for (var i = 0; i < CHORD.length; i++) tone(freqOf(CHORD[i] + 1), i * 0.15, 1.1, 0.07, "sine");
+  }
+
+  function soundOn() {
+    S.sound = true;
+    ensureAudio();
+    sharedChord();
+    note("SOUND ON · both drums, one chord: λ₁ λ₄ λ₆ → " +
+      freqOf(1).toFixed(1) + " · " + freqOf(4).toFixed(1) + " · " + freqOf(6).toFixed(1) + " Hz", 3200);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    note("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function setK(k, opts) {
+    opts = opts || {};
+    S.k = ((k - 1) % 8 + 8) % 8 + 1;
+    S.flashBar = 1;
+    if (!opts.silent) {
+      updateReadouts();
+      sharedTone();
+    }
+    dirty = true;
+  }
+
+  function nextLambda() {
+    setK(S.k % 8 + 1);
+    note("NEXT λ → " + LAM6[S.k - 1] + " · both drums " + freqOf(S.k).toFixed(1) + " Hz · domains " +
+      DOM1[S.k - 1] + " vs " + DOM2[S.k - 1], 2400);
+  }
+
+  function nextModeFrom(k) {
+    if (k < 4) return 4;
+    if (k < 6) return 6;
+    if (k < 8) return 8;
+    return 4;
+  }
+
+  function tapDrum(d) {
+    var nk = nextModeFrom(S.k);
+    setK(nk);
+    S.flashDrum = d; S.flashT = 1;
+    note("DRUM " + (d + 1) + " → MODE " + S.k + " · " + LAM6[S.k - 1] + " · both drums " +
+      freqOf(S.k).toFixed(1) + " Hz · the other room keeps its own lines (" + DOM1[S.k - 1] + " vs " + DOM2[S.k - 1] + ")", 2400);
+  }
+
+  function resetAll() {
+    S.k = 4; S.flashBar = 0; S.flashDrum = -1; S.flashT = 0; S.hover = -1;
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-two-rooms-that-sound-alike.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function drumAt(lx, ly) {
+    for (var d = 0; d < 2; d++) {
+      var b = BOX[d];
+      if (lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]) return d;
+    }
+    return -1;
+  }
+  canvas.addEventListener("click", function (ev) {
+    var q = logicalXY(ev);
+    var d = drumAt(q[0], q[1]);
+    if (d >= 0) tapDrum(d);
+  });
+  canvas.addEventListener("mousemove", function (ev) {
+    var q = logicalXY(ev);
+    var d = drumAt(q[0], q[1]);
+    if (d !== S.hover) { S.hover = d; canvas.style.cursor = d >= 0 ? "pointer" : "default"; dirty = true; }
+  });
+  canvas.addEventListener("mouseleave", function () { if (S.hover !== -1) { S.hover = -1; dirty = true; } });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastT = 0;
+  function frame(now) {
+    S.frames++;
+    var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (S.flashBar > 0) {
+      S.flashBar -= dt / 0.5;
+      if (S.flashBar < 0) S.flashBar = 0;
+      dirty = true;
+    }
+    if (S.flashT > 0) {
+      S.flashT -= dt / 0.5;
+      if (S.flashT < 0) S.flashT = 0;
+      dirty = true;
+    }
+    if (dirty) { renderScene(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("btn-next").addEventListener("click", nextLambda);
+  el("btn-m4").addEventListener("click", function () { setK(4); note("MODE 4 · " + LAM6[3] + " · domains 3 vs 4", 2200); });
+  el("btn-m6").addEventListener("click", function () { setK(6); note("MODE 6 · " + LAM6[5] + " · domains 4 vs 5", 2200); });
+  el("btn-m8").addEventListener("click", function () { setK(8); note("MODE 8 · " + LAM6[7] + " · domains 4 vs 5", 2200); });
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT") return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "n" || ev.key === "N" || ev.key === "ArrowRight") nextLambda();
+    else if (ev.key >= "1" && ev.key <= "8") { var kk = parseInt(ev.key, 10); if (kk >= 1 && kk <= 8) setK(kk); }
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "0") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  updateReadouts();
+  dirty = true;
+  renderScene();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function signsOf(d, k) {
+    var f = FQ[d][k - 1], out = [];
+    for (var r = 0; r < G; r++) {
+      var row = "";
+      for (var c = 0; c < G; c++) { var v = f[r * G + c]; row += v > 0 ? "+" : (v < 0 ? "-" : "0"); }
+      out.push(row);
+    }
+    return out;
+  }
+
+  function getState() {
+    var bars = [];
+    for (var i = 0; i < 8; i++) bars.push({ i: i + 1, x: barX(i), y1: AXY - barH(i), h: barH(i), lam: LAM6[i] });
+    return {
+      k: S.k, lam: LAM6[S.k - 1], lamValue: LAM[S.k - 1],
+      d1: DOM1[S.k - 1], d2: DOM2[S.k - 1], dom1: DOM1.slice(), dom2: DOM2.slice(),
+      lambdas: LAM6.slice(), freqs: LAM.map(function (v) { return 40 * Math.sqrt(v); }),
+      freq: freqOf(S.k), chord: CHORD.map(function (i) { return 40 * Math.sqrt(LAM[i]); }),
+      sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      flashBar: S.flashBar, flashDrum: S.flashDrum, flashT: S.flashT, hover: S.hover, frames: S.frames,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      boxes: BOX.map(function (b) { return b.slice(); }),
+      bars: bars, axisY: AXY,
+      labels: {
+        m1: el("v-m1").textContent, d1: el("v-d1").textContent, lam: el("v-lam").textContent,
+        m2: el("v-m2").textContent, d2: el("v-d2").textContent
+      },
+      note: el("note").textContent, hint: el("hint").textContent,
+      verdict: el("verdict").textContent, motto: el("motto").textContent,
+      title: el("title").textContent.replace(/\s+/g, " ").trim()
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    tapDrum: tapDrum,
+    nextLambda: nextLambda,
+    setMode: function (k) { setK(k); return S.k; },
+    toggleSound: toggleSound,
+    reset: resetAll,
+    signs: signsOf
+  };
+})();
+</script>
+</body>
+</html>
