@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>갈라지는 각 — The Angle It Breaks · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .30em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 4;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 8.5%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 8%; right: 8%; top: 8.5%; z-index: 2; text-align: center; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.5;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  .cap {
+    position: absolute; z-index: 2; pointer-events: none;
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .62); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #labPlate { left: 6.6%; top: 11.4%; }
+  #labPlate2 { right: 6.6%; top: 11.4%; text-align: right; }
+  #labHex { left: 6.6%; top: 44.95%; }
+  #labDbm { right: 6.6%; top: 44.95%; text-align: right; }
+  #stats {
+    position: absolute; left: 6.6%; right: 6.6%; top: 41.0%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row { display: grid; gap: 3px; align-items: end; }
+  .stats.rs1 { grid-template-columns: 0.8fr 1.1fr 1.0fr 1.35fr; }
+  .stat { min-width: 0; }
+  .stat.wide { text-align: right; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat.wide .v { font-size: 11.5px; letter-spacing: .05em; }
+  #verdict {
+    position: absolute; left: 6.6%; right: 6.6%; top: 43.55%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.2px; letter-spacing: .04em; font-style: italic;
+    color: rgba(198, 157, 107, .88); text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    white-space: nowrap;
+  }
+  #hexStats {
+    position: absolute; left: 6.6%; right: 52.0%; top: 68.5%; z-index: 3;
+  }
+  .hs { grid-template-columns: 1.4fr 0.8fr 0.8fr; }
+  #dbmStats {
+    position: absolute; left: 53.5%; right: 6.6%; top: 68.5%; z-index: 3;
+  }
+  .hs3 { grid-template-columns: 0.7fr 0.9fr 1.1fr; }
+  .sliderBox {
+    position: absolute; left: 6.6%; right: 6.6%; height: 4.1%; z-index: 3;
+  }
+  #cycBox { top: 72.4%; }
+  #etaBox { top: 77.9%; }
+  .slab {
+    position: absolute; left: 0; right: 0; top: -11px; display: flex; justify-content: space-between;
+    pointer-events: none; font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .72); text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .slab .sv { color: rgba(244, 240, 230, .95); font-size: 7.2px; letter-spacing: .08em; }
+  .track {
+    position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px;
+    background: rgba(106, 104, 110, .62);
+  }
+  .sliderBox input[type="range"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+    background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+    touch-action: none; z-index: 2;
+  }
+  .sliderBox input[type="range"]:focus { outline: none; }
+  .sliderBox input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px rgba(198, 157, 107, .85), 0 0 10px rgba(243, 236, 221, .55); }
+  .sliderBox input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: transparent; border: 0; }
+  .sliderBox input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; margin-top: -5.5px; border-radius: 50%;
+    background: #F3ECDD; border: 1px solid rgba(165, 124, 80, .95);
+    box-shadow: 0 0 10px rgba(243, 236, 221, .50);
+  }
+  .sliderBox input[type="range"]::-moz-range-track { height: 2px; background: transparent; }
+  .sliderBox input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #F3ECDD; border: 1px solid rgba(165, 124, 80, .95); }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 4;
+    display: flex; align-items: center;
+  }
+  #btnRow { top: 87.6%; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 95.55%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .26em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 5.4px; top: 9.0%; line-height: 1.3; }
+    #note { font-size: 5.4px; top: 9.0%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 95.55%; }
+    .cap { font-size: 3.8px; letter-spacing: .06em; }
+    .stat .k { font-size: 3.6px; letter-spacing: .04em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    .stat.wide .v { font-size: 7.0px; }
+    #verdict { font-size: 5.2px; letter-spacing: .01em; }
+    .slab { font-size: 3.8px; letter-spacing: .06em; }
+    .slab .sv { font-size: 4.4px; }
+    .sliderBox input[type="range"]::-webkit-slider-thumb { width: 9px; height: 9px; margin-top: -3.5px; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">104 · SERIES XXII · FRACTURE</div>
+    <div class="nm">갈라지는 각<span>The Angle It Breaks</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">판을 눌러 균열을 내고, CYCLES 로 흔들린 벌집을 120°로 되돌리고, η 로 번개의 가지를 키워 보세요</div>
+  <div class="cap" id="labPlate">I · CLAY — 48 × 48</div>
+  <div class="cap" id="labPlate2">TAP THE PLATE</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">CELLS</div><div class="v" id="v-cells">1</div></div>
+      <div class="stat"><div class="k">T-JUNCTIONS</div><div class="v" id="v-tj">0</div></div>
+      <div class="stat"><div class="k">AREA CV</div><div class="v" id="v-cv">0.000</div></div>
+      <div class="stat wide"><div class="k">VS HONEYCOMB</div><div class="v" id="v-ex">—</div></div>
+    </div>
+  </div>
+  <div id="verdict">Tap the plate — the first crack runs straight across, edge to edge.</div>
+  <div class="cap" id="labHex">II · COLUMN — CYCLES 0 → 25 · 120°</div>
+  <div class="cap" id="labDbm">III · BRANCH — η 0 → 4 · DBM 81 × 81</div>
+  <div id="hexStats">
+    <div class="row hs">
+      <div class="stat"><div class="k">MEAN |θ−120°|</div><div class="v" id="v-dev">18.799°</div></div>
+      <div class="stat"><div class="k">Y 105–135°</div><div class="v" id="v-y">44.4%</div></div>
+      <div class="stat"><div class="k">LENGTH</div><div class="v" id="v-len">96.468</div></div>
+    </div>
+  </div>
+  <div id="dbmStats">
+    <div class="row hs3">
+      <div class="stat"><div class="k">η</div><div class="v" id="v-eta">1.00</div></div>
+      <div class="stat"><div class="k">D · RG FIT</div><div class="v" id="v-d">—</div></div>
+      <div class="stat"><div class="k">N</div><div class="v" id="v-n">1 / 400</div></div>
+    </div>
+  </div>
+  <div id="cycBox" class="sliderBox">
+    <div class="slab"><span>CYCLES 0 → 25</span><span class="sv" id="v-cyc">0</span></div>
+    <div class="track"></div>
+    <input id="cs" type="range" min="0" max="25" step="1" value="0" aria-label="drying cycles">
+  </div>
+  <div id="etaBox" class="sliderBox">
+    <div class="slab"><span>η 0 → 4</span><span class="sv" id="v-etav">1.0</span></div>
+    <div class="track"></div>
+    <input id="es" type="range" min="0" max="4" step="0.05" value="1" aria-label="eta">
+  </div>
+  <div class="ctl togs" id="btnRow">
+    <button class="b" id="btn-e0">η=0</button>
+    <button class="b" id="btn-e1" aria-pressed="true">η=1</button>
+    <button class="b" id="btn-e2">η=2</button>
+    <button class="b" id="btn-e4">η=4</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">IT MEETS AT 90°. IT RESTS AT 120°.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var PX0 = 270, PY0 = 124, PSIDE = 360, PN = 48, PCELL = PSIDE / PN;
+  var HX0 = 121, HY0 = 560, HS = 26.0, HYT = 8.66025;
+  var DX0 = 536, DY0 = 553, DSIDE = 258, DL = 81, DNMAX = 400, DCELL = DSIDE / DL;
+  var DBM_SEED = 7, DB_SWEEPS = 10, DB_OMEGA = 2.0 / (1.0 + Math.sin(Math.PI / DL));
+  var CY_MAX = 25, ET_MAX = 4.0, ET_MIN = 0.0;
+  var HEXC = 2.0 * Math.pow(12.0, 0.25);         // 벌집 상수 3.722419436 (면적당 둘레)
+  var COL_IVORY = [243, 236, 221], COL_BRONZE = [165, 124, 80], COL_DARK = [106, 75, 46], COL_DEEP = [53, 40, 31];
+
+  // ---------------------------------------------------------------- seed (STUDY 27 · seed_values.json seedA)
+  var H_XY0 = [1.02263,-0.02378,0.61528,0.88491,-0.59642,0.93111,-1,0,-0.5,-0.86603,0.5,-0.86603,2.73472,1.0365,1.87333,1.50427,0.88781,1.73949,1.58149,-0.03938,3.77574,-0.13181,3.40203,0.80909,2.5,-0.86603,3.5,-0.86603,5.57409,1.05368,4.97686,1.97801,3.88026,1.79532,5.16262,0.01692,7,0,6.36617,0.70011,5.5,-0.86603,6.5,-0.86603,0.41761,2.63771,-0.68173,2.56042,-1,1.73205,2.47134,2.69543,2.03864,3.52807,0.88231,3.44077,3.64112,2.86689,5.27337,2.87058,5.24226,3.60474,4.0476,3.4076,7,1.73205,6.76244,2.95092,0.82429,4.56685,-0.43567,4.11263,-1,3.4641,2.4992,4.44829,1.76809,5.26727,1.07738,5.32144,3.28686,4.21102,5.42144,4.11956,5.31309,5.10689,4.05921,5.14961,7,3.4641,6.78503,4.56779,0.614,5.66555,-0.49063,6.18524,-1,5.19615,2.68071,5.95095,2.32796,6.69053,0.88092,7.09651,3.50883,6.42261,5.53393,5.9482,4.93204,6.7318,3.77002,7.04168,7,5.19615,6.60461,6.2952,0.36417,8.09827,-0.5,7.79423,-1,6.9282,2.44827,8.07762,2,8.66025,1,8.66025,3.4221,7.66184,5.54496,7.97989,5,8.66025,4,8.66025,7,6.9282,6.5,7.79423];
+  var H_XY = [1.0328,0.05681,0.5656,0.86603,-0.5,0.86603,-1,0,-0.5,-0.86603,0.5,-0.86603,2.36366,0.7435,1.82938,1.6689,1.02914,1.6689,1.9672,0.05681,3.94371,-0.0975,3.45816,0.7435,2.5,-0.86603,3.5,-0.86603,5.61258,0.86603,5.0434,1.85188,4.09808,1.85188,5.05629,-0.0975,7,0,6.5,0.86603,5.5,-0.86603,6.5,-0.86603,0.49268,2.59808,-0.5,2.59808,-1,1.73205,2.46158,2.76391,2.02328,3.52308,1.02673,3.52308,3.57152,2.76391,5.47421,2.59808,5.03836,3.353,3.91163,3.353,7,1.73205,6.5,2.59808,0.56078,4.33013,-0.5,4.33013,-1,3.4641,2.39145,4.16077,1.88566,5.03683,0.9688,5.03683,3.44527,4.16077,5.6025,4.33013,5.07995,5.23521,4.0656,5.23521,7,3.4641,6.5,4.33013,0.37681,6.06218,-0.5,6.06218,-1,5.19615,2.59976,6.2737,2.16029,7.03489,0.93841,7.03489,3.46603,6.2737,5.5574,6.06218,5.0287,6.97791,3.87261,6.97791,7,5.19615,6.5,6.06218,0.5,7.79423,-0.5,7.79423,-1,6.9282,2.54935,7.70876,2,8.66025,1,8.66025,3.45065,7.70876,5.5,7.79423,5,8.66025,4,8.66025,7,6.9282,6.5,7.79423];
+  var H_EDGES = [[45,56],[26,37],[59,58],[45,44],[35,34],[36,23],[34,39],[54,53],[34,27],[58,63],[14,19],[0,9],[7,6],[67,66],[21,18],[1,0],[64,67],[60,59],[48,47],[10,17],[22,8],[1,8],[38,37],[40,43],[15,29],[46,39],[25,28],[62,61],[23,22],[26,25],[69,68],[9,12],[57,56],[27,26],[19,18],[20,21],[42,53],[13,10],[51,50],[52,43],[19,32],[36,35],[42,41],[54,65],[16,15],[39,38],[64,55],[55,54],[33,32],[12,13],[38,49],[28,31],[46,51],[53,57],[6,11],[65,69],[2,1],[17,14],[50,61],[57,68],[8,7],[31,30],[43,42],[22,27],[29,33],[41,45],[66,65],[30,29],[5,0],[3,2],[17,20],[40,31],[48,35],[37,40],[49,52],[15,14],[9,6],[28,16],[63,62],[3,4],[58,51],[4,5],[24,23],[24,2],[61,64],[50,49],[60,47],[11,10],[47,46],[33,44],[11,16],[30,41],[52,55],[7,25]];
+  var H_INT = [0,1,2,6,7,8,9,10,11,14,15,16,17,19,22,23,25,26,27,28,29,30,31,33,34,35,37,38,39,40,41,42,43,45,46,47,49,50,51,52,53,54,55,57,58,61,64,65];
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------------------------------------------------------- honeycomb: Fermat relaxation (Gauss–Seidel)
+  var H_N = H_XY.length / 2;
+  var H_ADJ = [];
+  (function () {
+    var i, k;
+    for (i = 0; i < H_N; i++) H_ADJ.push([]);
+    for (k = 0; k < H_EDGES.length; k++) {
+      H_ADJ[H_EDGES[k][0]].push(H_EDGES[k][1]);
+      H_ADJ[H_EDGES[k][1]].push(H_EDGES[k][0]);
+    }
+  })();
+
+  function fermat(ax, ay, bx, by, cx, cy, out) {
+    var px = (ax + bx + cx) / 3.0, py = (ay + by + cy) / 3.0;
+    var xs = [ax, bx, cx], ys = [ay, by, cy];
+    for (var it = 0; it < 60; it++) {
+      var gx = 0, gy = 0, hxx = 0, hxy = 0, hyy = 0, q;
+      for (q = 0; q < 3; q++) {
+        var vx = px - xs[q], vy = py - ys[q];
+        var d = Math.sqrt(vx * vx + vy * vy);
+        if (d < 1e-12) { out[0] = px; out[1] = py; return; }
+        var ux = vx / d, uy = vy / d;
+        gx += ux; gy += uy;
+        hxx += (1.0 - ux * ux) / d;
+        hxy += (-ux * uy) / d;
+        hyy += (1.0 - uy * uy) / d;
+      }
+      var det = hxx * hyy - hxy * hxy;
+      if (!(Math.abs(det) > 1e-18)) break;
+      var sx = (hyy * gx - hxy * gy) / det;
+      var sy = (hxx * gy - hxy * gx) / det;
+      px -= sx; py -= sy;
+      if (sx * sx + sy * sy < 1e-28) break;
+    }
+    out[0] = px; out[1] = py;
+  }
+
+  function hsweep(P, tmp) {
+    var moved = 0;
+    for (var q = 0; q < H_INT.length; q++) {
+      var i = H_INT[q], nb = H_ADJ[i];
+      fermat(P[2 * nb[0]], P[2 * nb[0] + 1], P[2 * nb[1]], P[2 * nb[1] + 1],
+             P[2 * nb[2]], P[2 * nb[2] + 1], tmp);
+      var dx = tmp[0] - P[2 * i], dy = tmp[1] - P[2 * i + 1];
+      var dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd > moved) moved = dd;
+      P[2 * i] = tmp[0]; P[2 * i + 1] = tmp[1];
+    }
+    return moved;
+  }
+
+  var HCYC = [], H_DEV = [], H_Y = [], H_LEN = [];
+  (function () {
+    var P = new Float64Array(H_XY0), tmp = [0, 0], c, k, q, i, nb;
+    HCYC.push(new Float64Array(P));
+    for (c = 1; c < CY_MAX; c++) { hsweep(P, tmp); HCYC.push(new Float64Array(P)); }
+    for (k = 0; k < 800; k++) { if (hsweep(P, tmp) < 1e-12) break; }
+    HCYC.push(new Float64Array(P));
+    for (c = 0; c < HCYC.length; c++) {
+      var Q = HCYC[c], dev = 0, cnt = 0, yin = 0;
+      for (q = 0; q < H_INT.length; q++) {
+        i = H_INT[q]; nb = H_ADJ[i];
+        var vx0 = Q[2 * nb[0]] - Q[2 * i], vy0 = Q[2 * nb[0] + 1] - Q[2 * i + 1];
+        var vx1 = Q[2 * nb[1]] - Q[2 * i], vy1 = Q[2 * nb[1] + 1] - Q[2 * i + 1];
+        var vx2 = Q[2 * nb[2]] - Q[2 * i], vy2 = Q[2 * nb[2] + 1] - Q[2 * i + 1];
+        var l0 = Math.sqrt(vx0 * vx0 + vy0 * vy0), l1 = Math.sqrt(vx1 * vx1 + vy1 * vy1), l2 = Math.sqrt(vx2 * vx2 + vy2 * vy2);
+        var a0 = Math.acos(Math.max(-1, Math.min(1, (vx0 * vx1 + vy0 * vy1) / (l0 * l1)))) * 180 / Math.PI;
+        var a1 = Math.acos(Math.max(-1, Math.min(1, (vx1 * vx2 + vy1 * vy2) / (l1 * l2)))) * 180 / Math.PI;
+        var a2 = Math.acos(Math.max(-1, Math.min(1, (vx2 * vx0 + vy2 * vy0) / (l2 * l0)))) * 180 / Math.PI;
+        dev += Math.abs(a0 - 120) + Math.abs(a1 - 120) + Math.abs(a2 - 120); cnt += 3;
+        if (a0 >= 105 && a0 <= 135) yin++;
+        if (a1 >= 105 && a1 <= 135) yin++;
+        if (a2 >= 105 && a2 <= 135) yin++;
+      }
+      H_DEV.push(dev / cnt); H_Y.push(yin / cnt);
+      var L = 0;
+      for (k = 0; k < H_EDGES.length; k++) {
+        var ea = H_EDGES[k][0], eb = H_EDGES[k][1];
+        var ddx = Q[2 * ea] - Q[2 * eb], ddy = Q[2 * ea + 1] - Q[2 * eb + 1];
+        L += Math.sqrt(ddx * ddx + ddy * ddy);
+      }
+      H_LEN.push(L);
+    }
+  })();
+
+  // ---------------------------------------------------------------- plate: orthogonal sequential cracks (90° T)
+  var rects = [], segsH = [], segsV = [], rectStyle = [];
+  var PM = { cells: 1, T: 0, cv: 0, lenPA: 0, excess: null, cracks: 0, meanArea: PN * PN, L: 0 };
+
+  function mix3(a, b, t) {
+    return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+  }
+
+  function refreshPlateStyles() {
+    var n = rects.length, ord = [], i;
+    for (i = 0; i < n; i++) ord.push([(rects[i][1] - rects[i][0]) * (rects[i][3] - rects[i][2]), i]);
+    ord.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    rectStyle = new Array(n);
+    for (var k = 0; k < n; k++) {
+      var idx = ord[k][1];
+      var t = n > 1 ? k / (n - 1) : 0;
+      var c = t <= 0.5 ? mix3(COL_DEEP, COL_DARK, t / 0.5) : mix3(COL_DARK, COL_BRONZE, (t - 0.5) / 0.5);
+      var al = 0.16 + 0.10 * t;
+      rectStyle[idx] = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + al.toFixed(3) + ")";
+    }
+  }
+
+  function plateMetrics() {
+    var n = rects.length, sum = 0, sum2 = 0, i;
+    for (i = 0; i < n; i++) {
+      var r = rects[i], a = (r[1] - r[0]) * (r[3] - r[2]);
+      sum += a; sum2 += a * a;
+    }
+    var mean = sum / n;
+    var cv = Math.sqrt(Math.max(0, sum2 / n - mean * mean)) / mean;
+    var L = 0, k;
+    for (k = 0; k < segsH.length; k++) L += segsH[k][2] - segsH[k][1];
+    for (k = 0; k < segsV.length; k++) L += segsV[k][2] - segsV[k][1];
+    var T = 0;
+    for (k = 0; k < segsH.length; k++) { T += (segsH[k][1] > 0 ? 1 : 0) + (segsH[k][2] < PN ? 1 : 0); }
+    for (k = 0; k < segsV.length; k++) { T += (segsV[k][1] > 0 ? 1 : 0) + (segsV[k][2] < PN ? 1 : 0); }
+    var lenPA = L / (PN * PN);
+    var hexBase = HEXC / Math.sqrt(mean) / 2.0;
+    var excess = L > 0 ? (100.0 * lenPA / hexBase - 100.0) : null;
+    PM = { cells: n, T: T, cv: cv, lenPA: lenPA, excess: excess,
+           cracks: segsH.length + segsV.length, meanArea: mean, L: L };
+    return PM;
+  }
+
+  function plateReset() {
+    rects = [[0, PN, 0, PN]];
+    segsH = []; segsV = [];
+    refreshPlateStyles();
+    plateMetrics();
+  }
+
+  function crackAt(lx, ly) {
+    if (lx < PX0 || lx > PX0 + PSIDE || ly < PY0 || ly > PY0 + PSIDE) return null;
+    var gx = (lx - PX0) / PCELL, gy = (ly - PY0) / PCELL;
+    var cxp = Math.min(PN - 1, Math.max(0, Math.floor(gx)));
+    var cyp = Math.min(PN - 1, Math.max(0, Math.floor(gy)));
+    var idx = -1, i, r;
+    for (i = 0; i < rects.length; i++) {
+      r = rects[i];
+      if (cxp >= r[0] && cxp < r[1] && cyp >= r[2] && cyp < r[3]) { idx = i; break; }
+    }
+    if (idx < 0) return null;
+    r = rects[idx];
+    var w = r[1] - r[0], h = r[3] - r[2];
+    var canH = h > 1, canV = w > 1;
+    if (!canH && !canV) return null;
+    var j = 0, ii = 0, dirn;
+    if (canH) { j = Math.round(gy); if (j < r[2] + 1) j = r[2] + 1; if (j > r[3] - 1) j = r[3] - 1; }
+    if (canV) { ii = Math.round(gx); if (ii < r[0] + 1) ii = r[0] + 1; if (ii > r[1] - 1) ii = r[1] - 1; }
+    if (canH && canV) {
+      var dH = Math.abs(gy - j), dV = Math.abs(gx - ii);
+      if (Math.abs(dH - dV) < 0.06) dirn = (w >= h) ? "h" : "v";
+      else dirn = (dH < dV) ? "h" : "v";
+    } else {
+      dirn = canH ? "h" : "v";
+    }
+    rects.splice(idx, 1);
+    var newSeg = null, lenCells = 0;
+    if (dirn === "h") {
+      segsH.push([j, r[0], r[1]]);
+      rects.push([r[0], r[1], r[2], j]);
+      rects.push([r[0], r[1], j, r[3]]);
+      newSeg = [PX0 + r[0] * PCELL, PY0 + j * PCELL, PX0 + r[1] * PCELL, PY0 + j * PCELL];
+      lenCells = r[1] - r[0];
+    } else {
+      segsV.push([ii, r[2], r[3]]);
+      rects.push([r[0], ii, r[2], r[3]]);
+      rects.push([ii, r[1], r[2], r[3]]);
+      newSeg = [PX0 + ii * PCELL, PY0 + r[2] * PCELL, PX0 + ii * PCELL, PY0 + r[3] * PCELL];
+      lenCells = r[3] - r[2];
+    }
+    refreshPlateStyles();
+    plateMetrics();
+    S.flash = 1.0; S.flashSeg = newSeg;
+    if (S.sound) knock(lenCells);
+    updateReadouts();
+    showNote(crackNote(dirn), 2200);
+    return { ok: true, dirn: dirn, cells: PM.cells, T: PM.T };
+  }
+
+  function crackNote(dirn) {
+    if (PM.cracks === 1) return "A crack runs from edge to edge — the first one is free.";
+    if (PM.T === 0) return "A crack meets the plate edge at 90° — the next one will stop square against it.";
+    return "The crack stops at 90° against an older one — T-junction (90° · 90° · 180°).";
+  }
+
+  // ---------------------------------------------------------------- DBM (Niemeyer–Pietronero–Wiesmann 1984)
+  var DB = { eta: 1.0, occ: null, phi: null, pts: null, n: 0, done: false, complete: false,
+             rng: null, sx: 0, sy: 0, sr: 0, regN: 0, regSX: 0, regSY: 0, regSXX: 0, regSXY: 0, regSYY: 0,
+             D: null, R2: 0, Rg: 0 };
+
+  function dbmReset(eta) {
+    DB.eta = eta;
+    DB.occ = new Uint8Array(DL * DL);
+    DB.phi = new Float32Array(DL * DL);
+    DB.pts = new Int32Array(DNMAX);
+    var c = DL >> 1, idx = c * DL + c;
+    DB.occ[idx] = 1; DB.phi[idx] = 1.0; DB.pts[0] = idx; DB.n = 1;
+    DB.rng = mulberry32(DBM_SEED);
+    DB.sx = c; DB.sy = c; DB.sr = c * c + c * c;
+    DB.regN = 0; DB.regSX = 0; DB.regSY = 0; DB.regSXX = 0; DB.regSXY = 0; DB.regSYY = 0;
+    DB.Rg = 0; DB.D = null; DB.R2 = 0; DB.done = false; DB.complete = false;
+  }
+
+  function dbmGrow() {
+    if (DB.n >= DNMAX) { DB.complete = true; return false; }
+    var L = DL, occ = DB.occ, phi = DB.phi, om = DB_OMEGA;
+    var it, par, y, x, base, i;
+    for (it = 0; it < DB_SWEEPS; it++) {
+      for (par = 0; par < 2; par++) {
+        for (y = 1; y < L - 1; y++) {
+          base = y * L;
+          for (x = 1; x < L - 1; x++) {
+            i = base + x;
+            if (occ[i] || (((x + y) & 1) !== par)) continue;
+            phi[i] = (1 - om) * phi[i] + om * 0.25 * (phi[i - L] + phi[i + L] + phi[i - 1] + phi[i + 1]);
+          }
+        }
+      }
+    }
+    var per = [], wts = [], sumw = 0, eta = DB.eta, w;
+    for (y = 1; y < L - 1; y++) {
+      base = y * L;
+      for (x = 1; x < L - 1; x++) {
+        i = base + x;
+        if (occ[i]) continue;
+        if (!(occ[i - L] || occ[i + L] || occ[i - 1] || occ[i + 1])) continue;
+        w = eta === 0 ? 1 : Math.pow(Math.max(1e-12, 1 - phi[i]), eta);
+        per.push(i); wts.push(w); sumw += w;
+      }
+    }
+    if (per.length === 0) { DB.done = true; return false; }
+    var r = DB.rng() * sumw, acc = 0, k = per.length - 1, q;
+    for (q = 0; q < per.length; q++) { acc += wts[q]; if (acc >= r) { k = q; break; } }
+    var idx = per[k];
+    occ[idx] = 1; phi[idx] = 1.0;
+    DB.pts[DB.n] = idx; DB.n++;
+    var px = idx % L, py = (idx / L) | 0;
+    DB.sx += px; DB.sy += py; DB.sr += px * px + py * py;
+    var cx = DB.sx / DB.n, cy = DB.sy / DB.n;
+    var rg = Math.sqrt(Math.max(0, DB.sr / DB.n - cx * cx - cy * cy));
+    DB.Rg = rg;
+    if (DB.n >= 20 && rg > 0) {
+      var lx = Math.log(DB.n), ly = Math.log(rg);
+      DB.regN++; DB.regSX += lx; DB.regSY += ly; DB.regSXX += lx * lx; DB.regSXY += lx * ly; DB.regSYY += ly * ly;
+      var den = DB.regN * DB.regSXX - DB.regSX * DB.regSX;
+      if (den > 1e-12) {
+        var slope = (DB.regN * DB.regSXY - DB.regSX * DB.regSY) / den;
+        if (slope > 1e-6) {
+          var inter = (DB.regSY - slope * DB.regSX) / DB.regN;
+          var sst = DB.regSYY - DB.regSY * DB.regSY / DB.regN;
+          var sse = DB.regSYY - inter * DB.regSY - slope * DB.regSXY;
+          DB.D = 1.0 / slope;
+          DB.R2 = sst > 1e-12 ? Math.max(0, 1 - sse / sst) : 0;
+        }
+      }
+    }
+    if (DB.n >= DNMAX) DB.complete = true;
+    return true;
+  }
+
+  // ---------------------------------------------------------------- state
+  var S = { cycles: 0, sound: false, paused: false, flash: 0, flashSeg: null, frames: 0 };
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 104213100;
+    function brnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (brnd() * 2 - 1);
+        var gr = (brnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function drawPlate() {
+    var i, r, k;
+    for (i = 0; i < rects.length; i++) {
+      r = rects[i];
+      vctx.fillStyle = rectStyle[i];
+      vctx.fillRect(PX0 + r[0] * PCELL, PY0 + r[2] * PCELL, (r[1] - r[0]) * PCELL, (r[3] - r[2]) * PCELL);
+    }
+    vctx.strokeStyle = "rgba(106,104,110,0.72)";
+    vctx.lineWidth = 1.0;
+    vctx.strokeRect(PX0 + 0.5, PY0 + 0.5, PSIDE - 1.0, PSIDE - 1.0);
+    if (PM.cracks > 0) {
+      vctx.beginPath();
+      for (k = 0; k < segsH.length; k++) {
+        var s = segsH[k];
+        vctx.moveTo(PX0 + s[1] * PCELL, PY0 + s[0] * PCELL);
+        vctx.lineTo(PX0 + s[2] * PCELL, PY0 + s[0] * PCELL);
+      }
+      for (k = 0; k < segsV.length; k++) {
+        var s2 = segsV[k];
+        vctx.moveTo(PX0 + s2[0] * PCELL, PY0 + s2[1] * PCELL);
+        vctx.lineTo(PX0 + s2[0] * PCELL, PY0 + s2[2] * PCELL);
+      }
+      vctx.lineCap = "round";
+      vctx.strokeStyle = "rgba(243,236,221,0.13)";
+      vctx.lineWidth = 3.8; vctx.stroke();
+      vctx.strokeStyle = "rgba(243,236,221,0.95)";
+      vctx.lineWidth = 1.15; vctx.stroke();
+      vctx.lineCap = "butt";
+      if (S.flash > 0 && S.flashSeg) {
+        var f = S.flash * S.flash;
+        vctx.beginPath();
+        vctx.moveTo(S.flashSeg[0], S.flashSeg[1]);
+        vctx.lineTo(S.flashSeg[2], S.flashSeg[3]);
+        vctx.strokeStyle = "rgba(255,226,170," + (0.85 * f).toFixed(4) + ")";
+        vctx.lineWidth = 3.2; vctx.lineCap = "round"; vctx.stroke(); vctx.lineCap = "butt";
+      }
+    }
+  }
+
+  function hx(x, y) { return HX0 + HS * (x + 1.0); }
+  function hy(y) { return HY0 + HS * (HYT - y); }
+
+  function drawHoneycomb() {
+    var P = HCYC[S.cycles], k, a, b;
+    vctx.save();
+    vctx.setLineDash([2.6, 2.6]);
+    vctx.beginPath();
+    for (k = 0; k < H_EDGES.length; k++) {
+      a = H_EDGES[k][0]; b = H_EDGES[k][1];
+      vctx.moveTo(hx(H_XY0[2 * a], 0), hy(H_XY0[2 * a + 1]));
+      vctx.lineTo(hx(H_XY0[2 * b], 0), hy(H_XY0[2 * b + 1]));
+    }
+    vctx.strokeStyle = "rgba(106,104,110," + (S.cycles === 0 ? "0.36" : "0.24") + ")";
+    vctx.lineWidth = 0.8; vctx.stroke();
+    vctx.restore();
+    vctx.beginPath();
+    for (k = 0; k < H_EDGES.length; k++) {
+      a = H_EDGES[k][0]; b = H_EDGES[k][1];
+      vctx.moveTo(hx(P[2 * a], 0), hy(P[2 * a + 1]));
+      vctx.lineTo(hx(P[2 * b], 0), hy(P[2 * b + 1]));
+    }
+    vctx.lineCap = "round";
+    vctx.strokeStyle = "rgba(243,236,221,0.14)";
+    vctx.lineWidth = 4.2; vctx.stroke();
+    vctx.strokeStyle = "rgba(243,236,221,0.95)";
+    vctx.lineWidth = 1.55; vctx.stroke();
+    vctx.lineCap = "butt";
+    vctx.beginPath();
+    for (k = 0; k < H_INT.length; k++) {
+      a = H_INT[k];
+      var dx = hx(P[2 * a], 0), dy = hy(P[2 * a + 1]);
+      vctx.moveTo(dx + 2.2, dy);
+      vctx.arc(dx, dy, 2.2, 0, 6.283185307);
+    }
+    vctx.fillStyle = "rgba(243,236,221,0.95)";
+    vctx.fill();
+  }
+
+  function drawDBM() {
+    var n = DB.n, B = 14, b, i0, i1, k, idx, x, y, t, c;
+    vctx.strokeStyle = "rgba(106,104,110,0.32)";
+    vctx.lineWidth = 1.0;
+    vctx.strokeRect(DX0 + 0.5, DY0 + 0.5, DSIDE - 1.0, DSIDE - 1.0);
+    if (n < 1) return;
+    for (b = 0; b < B; b++) {
+      i0 = Math.floor(b * n / B); i1 = Math.floor((b + 1) * n / B);
+      if (i1 <= i0) continue;
+      t = (b + 0.5) / B;
+      c = mix3(COL_BRONZE, COL_IVORY, t);
+      vctx.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+      for (k = i0; k < i1; k++) {
+        idx = DB.pts[k]; x = idx % DL; y = (idx / DL) | 0;
+        vctx.fillRect(DX0 + x * DCELL + 0.28, DY0 + y * DCELL + 0.28, DCELL - 0.56, DCELL - 0.56);
+      }
+    }
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawPlate();
+    drawHoneycomb();
+    drawDBM();
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+
+  function fmtDev(v) { return v.toFixed(3) + "°"; }
+
+  function plateVerdict() {
+    if (PM.cracks === 0) return "Tap the plate — the first crack runs straight across, edge to edge.";
+    if (PM.T === 0) return "A crack runs edge to edge — the next one will stop at 90° against it.";
+    return "T-junction: 90° · 90° · 180° — each new crack stops square against an older one.";
+  }
+
+  function updateReadouts() {
+    el("v-cells").textContent = String(PM.cells);
+    el("v-tj").textContent = String(PM.T);
+    el("v-cv").textContent = PM.cv.toFixed(3);
+    el("v-ex").textContent = PM.excess === null ? "—" : ((PM.excess >= 0 ? "+" : "−") + Math.abs(PM.excess).toFixed(1) + "%");
+    el("verdict").textContent = plateVerdict();
+    el("v-dev").textContent = fmtDev(H_DEV[S.cycles]);
+    el("v-y").textContent = (H_Y[S.cycles] * 100).toFixed(1) + "%";
+    el("v-len").textContent = H_LEN[S.cycles].toFixed(3);
+    el("v-cyc").textContent = String(S.cycles);
+    el("v-etav").textContent = DB.eta.toFixed(1);
+    el("v-eta").textContent = DB.eta.toFixed(2);
+    el("v-d").textContent = DB.D === null ? "—" : DB.D.toFixed(2);
+    el("v-n").textContent = DB.n + " / " + DNMAX;
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    var ids = [["btn-e0", 0], ["btn-e1", 1], ["btn-e2", 2], ["btn-e4", 4]];
+    for (var q = 0; q < ids.length; q++) {
+      el(ids[q][0]).setAttribute("aria-pressed", Math.abs(DB.eta - ids[q][1]) < 0.025 ? "true" : "false");
+    }
+    var cs = el("cs"), es = el("es");
+    if (Math.abs(parseFloat(cs.value) - S.cycles) > 0.001) cs.value = String(S.cycles);
+    if (Math.abs(parseFloat(es.value) - DB.eta) > 0.001) es.value = String(DB.eta);
+  }
+
+  var noteTimer = 0;
+  function showNote(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2600);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio synthesis only, off by default)
+  var audio = { ctx: null, master: null, noise: null, knocks: 0, ticks: 0, chords: 0, lastChord: -1 };
+  var audioRnd = mulberry32(104991);
+
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.85;
+      audio.master.connect(audio.ctx.destination);
+      var len = Math.floor(audio.ctx.sampleRate * 0.5);
+      var buf = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
+      var d = buf.getChannelData(0), rnd = mulberry32(1042027);
+      for (var i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
+      audio.noise = buf;
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+
+  function tone(freq, gain, attack, decay, type) {
+    if (!audio.ctx) return;
+    try {
+      var ctx = audio.ctx, t0 = ctx.currentTime;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0); o.stop(t0 + attack + decay + 0.03);
+    } catch (e) {}
+  }
+
+  function noiseBurst(freq, q, gain, dur, type) {
+    if (!audio.ctx || !audio.noise) return;
+    try {
+      var ctx = audio.ctx, t0 = ctx.currentTime;
+      var src = ctx.createBufferSource();
+      src.buffer = audio.noise;
+      var f = ctx.createBiquadFilter();
+      f.type = type || "bandpass";
+      f.frequency.setValueAtTime(freq, t0);
+      f.Q.setValueAtTime(q, t0);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(audio.master);
+      src.start(t0, audioRnd() * 0.2, dur + 0.02);
+    } catch (e) {}
+  }
+
+  function knock(lenCells) {
+    if (!S.sound) return;
+    ensureAudio();
+    if (!audio.ctx) return;
+    audio.knocks++;
+    var f = 156 - 18 * (lenCells / PN);
+    tone(f, 0.34, 0.006, 0.085, "sine");
+    tone(f * 2.02, 0.07, 0.004, 0.045, "sine");
+    noiseBurst(1200, 0.9, 0.09, 0.032, "bandpass");
+  }
+
+  function chord(step) {
+    if (!S.sound) return;
+    ensureAudio();
+    if (!audio.ctx) return;
+    var now = audio.ctx.currentTime;
+    if (now - audio.lastChord < 0.045) return;
+    audio.lastChord = now;
+    audio.chords++;
+    var g = 0.040 + 0.02 * Math.min(1, step / 12);
+    tone(440, g, 0.035, 0.42, "sine");
+    tone(660, g * 0.8, 0.035, 0.42, "sine");
+    tone(220, g * 0.35, 0.03, 0.28, "sine");
+  }
+
+  function tick() {
+    if (!S.sound) return;
+    ensureAudio();
+    if (!audio.ctx) return;
+    audio.ticks++;
+    noiseBurst(2400 + 1400 * audioRnd(), 1.4, 0.05 + 0.02 * audioRnd(), 0.014, "highpass");
+  }
+
+  function soundOn() {
+    S.sound = true;
+    ensureAudio();
+    showNote("SOUND ON · a dry knock at 90° · a 440 · 660 Hz chord at 120° · a tick for every new cell", 3400);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    showNote("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function setCycles(c, opts) {
+    opts = opts || {};
+    c = Math.max(0, Math.min(CY_MAX, Math.round(c)));
+    if (c === S.cycles) { el("cs").value = String(S.cycles); return S.cycles; }
+    S.cycles = c;
+    el("cs").value = String(c);
+    if (S.sound) chord(c);
+    updateReadouts();
+    if (!opts.silent) showNote("CYCLES " + c + " — mean |θ−120°| " + fmtDev(H_DEV[c]) + " · length " + H_LEN[c].toFixed(3), 2400);
+    return S.cycles;
+  }
+
+  function setEta(e, opts) {
+    opts = opts || {};
+    e = Math.max(ET_MIN, Math.min(ET_MAX, Math.round(e * 100) / 100));
+    var prev = DB.eta;
+    DB.eta = e;
+    el("es").value = String(e);
+    if (e !== prev || opts.force) dbmReset(e);
+    updateReadouts();
+    if (!opts.silent) showNote("η " + e.toFixed(2) + " — the branch regrows from the centre", 2400);
+    return e;
+  }
+
+  function resetAll() {
+    plateReset();
+    S.cycles = 0; el("cs").value = "0";
+    S.flash = 0; S.flashSeg = null;
+    DB.eta = 1.0; el("es").value = "1";
+    dbmReset(1.0);
+    updateReadouts();
+    showNote("");
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-the-angle-it-breaks.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function inPlate(q) { return q[0] >= PX0 && q[0] <= PX0 + PSIDE && q[1] >= PY0 && q[1] <= PY0 + PSIDE; }
+
+  canvas.addEventListener("pointerdown", function (ev) {
+    var q = logicalXY(ev);
+    if (inPlate(q)) {
+      var res = crackAt(q[0], q[1]);
+      if (res) ev.preventDefault();
+    }
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    var q = logicalXY(ev);
+    canvas.style.cursor = inPlate(q) ? "crosshair" : "default";
+  });
+
+  el("cs").addEventListener("input", function () {
+    var v = parseFloat(el("cs").value);
+    if (isFinite(v)) setCycles(v, {});
+  });
+  el("es").addEventListener("input", function () {
+    var v = parseFloat(el("es").value);
+    if (isFinite(v)) setEta(v, {});
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastT = 0;
+  function frame(now) {
+    S.frames++;
+    var dtR = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (!S.paused) {
+      var want = 1 + (S.frames & 1), k;
+      for (k = 0; k < want; k++) {
+        if (DB.n >= DNMAX) break;
+        if (!dbmGrow()) break;
+        if (S.sound && audioRnd() < Math.min(1, 0.10 + 0.22 * DB.eta)) tick();
+      }
+      if ((S.frames & 3) === 0) {
+        el("v-d").textContent = DB.D === null ? "—" : DB.D.toFixed(2);
+        el("v-n").textContent = DB.n + " / " + DNMAX;
+      }
+    }
+    if (S.flash > 0) { S.flash -= dtR / 0.6; if (S.flash < 0) S.flash = 0; }
+    renderScene();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("btn-e0").addEventListener("click", function () { setEta(0.0, {}); });
+  el("btn-e1").addEventListener("click", function () { setEta(1.0, {}); });
+  el("btn-e2").addEventListener("click", function () { setEta(2.0, {}); });
+  el("btn-e4").addEventListener("click", function () { setEta(4.0, {}); });
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT" && (ev.key === "ArrowLeft" || ev.key === "ArrowRight" || ev.key === "ArrowUp" || ev.key === "ArrowDown")) return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") setCycles(S.cycles + 1, {});
+    else if (ev.key === "ArrowLeft") setCycles(S.cycles - 1, {});
+    else if (ev.key === "ArrowUp") setEta(DB.eta + 0.1, {});
+    else if (ev.key === "ArrowDown") setEta(DB.eta - 0.1, {});
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "p" || ev.key === "P") S.paused = !S.paused;
+    else if (ev.key === "0") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  plateReset();
+  dbmReset(1.0);
+  resize();
+  updateReadouts();
+  renderScene();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function getState() {
+    return {
+      plate: { cells: PM.cells, tJunctions: PM.T, areaCV: PM.cv, lenPerArea: PM.lenPA, excessPct: PM.excess,
+               cracks: PM.cracks, segsH: segsH.length, segsV: segsV.length, meanArea: PM.meanArea, L: PM.L,
+               segH: segsH, segV: segsV },
+      cycles: S.cycles, meanDev: H_DEV[S.cycles], yfrac: H_Y[S.cycles], hlen: H_LEN[S.cycles],
+      eta: DB.eta, dbmN: DB.n, D: DB.D, R2: DB.R2, Rg: DB.Rg, dbmDone: DB.complete,
+      sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      knocks: audio.knocks, ticks: audio.ticks, chords: audio.chords,
+      paused: S.paused, frames: S.frames, flash: S.flash,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      sliders: { cycles: el("cs").value, eta: el("es").value },
+      labels: { cells: el("v-cells").textContent, tj: el("v-tj").textContent, cv: el("v-cv").textContent,
+                ex: el("v-ex").textContent, dev: el("v-dev").textContent, y: el("v-y").textContent,
+                len: el("v-len").textContent, eta: el("v-eta").textContent, d: el("v-d").textContent,
+                n: el("v-n").textContent, cyc: el("v-cyc").textContent, etav: el("v-etav").textContent },
+      verdict: el("verdict").textContent, note: el("note").textContent, hint: el("hint").textContent,
+      motto: el("motto").textContent, title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      plateGeom: { x0: PX0, y0: PY0, side: PSIDE, cell: PCELL, n: PN },
+      hexGeom: { x0: HX0, y0: HY0, s: HS, ytop: HYT, n: H_N, edges: H_EDGES.length, interior: H_INT.length },
+      dbmGeom: { x0: DX0, y0: DY0, side: DSIDE, L: DL, cell: DCELL, nmax: DNMAX, seed: DBM_SEED, sweeps: DB_SWEEPS },
+      H_DEV: H_DEV, H_Y: H_Y, H_LEN: H_LEN
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    crackAt: function (lx, ly) { return crackAt(lx, ly); },
+    reset: resetAll,
+    setCycles: function (c) { return setCycles(c, {}); },
+    setEta: function (e) { return setEta(e, {}); },
+    stepDBM: function (n) { for (var i = 0; i < n; i++) { if (!dbmGrow()) break; } updateReadouts(); return getState(); },
+    finishDBM: function () { var g = 0; while (DB.n < DNMAX && g++ < DNMAX + 10) { if (!dbmGrow()) break; } updateReadouts(); return getState(); },
+    pause: function (b) { S.paused = !!b; return S.paused; },
+    toggleSound: toggleSound,
+    audio: function () { return { state: audio.ctx ? audio.ctx.state : "none", sound: S.sound, knocks: audio.knocks, ticks: audio.ticks, chords: audio.chords }; },
+    hc: function () { return { cycles: S.cycles, dev: H_DEV[S.cycles], yfrac: H_Y[S.cycles], len: H_LEN[S.cycles] }; }
+  };
+})();
+</script>
+</body>
+</html>
