@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>박자가 서로에게 옮은 자리 — Where the Beat Passed From One to the Next · CHI</title>
+<style>
+  :root {
+    --deep: #0A0908;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050404;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .34em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 4;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 9.0%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 10px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 50%; top: 9.0%; transform: translateX(-50%);
+    width: 84%; text-align: center; z-index: 2; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 10px; letter-spacing: .04em; line-height: 1.5;
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95), 0 0 22px rgba(10, 9, 8, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #stats {
+    position: absolute; left: 6.6%; right: 6.6%; top: 45.1%; z-index: 3;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .row.stats { display: grid; gap: 3px; align-items: end; margin-bottom: 1.4px; }
+  .row.rs1 { grid-template-columns: 0.9fr 0.9fr 1.55fr 1.15fr; }
+  .stat { min-width: 0; }
+  .stat.wide { text-align: center; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .stat.wide .v { font-size: 11.5px; letter-spacing: .06em; }
+  #verdict {
+    position: absolute; left: 6.6%; right: 6.6%; top: 48.2%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.2px; letter-spacing: .04em; font-style: italic;
+    color: rgba(198, 157, 107, .88); text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  #glab {
+    position: absolute; left: 10%; right: 10%; top: 51.85%; z-index: 2;
+    display: flex; justify-content: space-between;
+    pointer-events: none; font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .62); text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  #sliderBox {
+    position: absolute; left: 6.6%; right: 6.6%; top: 87.35%; height: 4.1%; z-index: 3;
+  }
+  #track {
+    position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px;
+    background: rgba(106, 104, 110, .62);
+  }
+  #kcWedge {
+    position: absolute; left: 31.0345%; top: 26%; bottom: 26%; width: 1px; margin-left: -0.5px;
+    background: rgba(198, 157, 107, .85);
+  }
+  #kcLab {
+    position: absolute; left: 31.0345%; top: 0; transform: translateX(-50%);
+    font-size: 6px; letter-spacing: .14em; color: rgba(198, 157, 107, .92);
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95); pointer-events: none;
+  }
+  #ks {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+    background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+    touch-action: none; z-index: 2;
+  }
+  #ks:focus { outline: none; }
+  #ks:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px rgba(198, 157, 107, .85), 0 0 10px rgba(243, 236, 221, .55); }
+  #ks::-webkit-slider-runnable-track { height: 2px; background: transparent; border: 0; }
+  #ks::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; margin-top: -5.5px; border-radius: 50%;
+    background: #F3ECDD; border: 1px solid rgba(165, 124, 80, .95);
+    box-shadow: 0 0 10px rgba(243, 236, 221, .50);
+  }
+  #ks::-moz-range-track { height: 2px; background: transparent; }
+  #ks::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #F3ECDD; border: 1px solid rgba(165, 124, 80, .95); }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 4;
+    display: flex; align-items: center;
+  }
+  #rBtn { top: 91.85%; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 9, 8, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 95.55%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(10, 9, 8, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.5%; }
+    #title .num { font-size: 7.0px; letter-spacing: .30em; }
+    #title .nm { font-size: 10px; margin-top: 3px; }
+    #title .nm span { font-size: 8px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 5.4px; top: 9.4%; line-height: 1.3; }
+    #note { font-size: 5.4px; top: 9.4%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 95.55%; }
+    #stats { top: 45.1%; left: 6.6%; right: 6.6%; }
+    .row.stats { gap: 1px; margin-bottom: 0.6px; }
+    .stat .k { font-size: 3.6px; letter-spacing: .04em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    .stat.wide .v { font-size: 7.0px; }
+    #verdict { font-size: 5.4px; top: 48.2%; letter-spacing: .01em; }
+    #glab { font-size: 3.8px; letter-spacing: .06em; }
+    #kcLab { font-size: 4px; letter-spacing: .06em; }
+    #ks::-webkit-slider-thumb { width: 9px; height: 9px; margin-top: -3.5px; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">103 · SERIES XXI · SYNC</div>
+    <div class="nm">박자가 서로에게 옮은 자리<span>Where the Beat Passed From One to the Next</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">K 를 움직여 임계를 넘고, 고리를 끌어 위상을 흔들어 보세요 — 아무도 지휘하지 않았다</div>
+  <div id="stats">
+    <div class="row stats rs1">
+      <div class="stat"><div class="k">K</div><div class="v" id="v-k">1.000</div></div>
+      <div class="stat"><div class="k">r</div><div class="v" id="v-r">0.000</div></div>
+      <div class="stat wide"><div class="k">r_theory = √(1 − Kc/K)</div><div class="v" id="v-rth">—</div></div>
+      <div class="stat"><div class="k">Kc = 2γ · γ 0.5</div><div class="v" id="v-kc">1.000</div></div>
+    </div>
+  </div>
+  <div id="verdict"></div>
+  <div id="glab"><span>r(t) · LAST 12 TIME UNITS · dt 0.02 / FRAME</span><span>N 180</span></div>
+  <div id="sliderBox">
+    <div id="track"></div>
+    <div id="kcWedge"></div>
+    <div id="kcLab">Kc</div>
+    <input id="ks" type="range" min="0.1" max="3" step="0.01" value="1" aria-label="coupling K">
+  </div>
+  <div class="ctl togs" id="rBtn">
+    <button class="b" id="btn-lo">0.5 &lt; Kc</button>
+    <button class="b" id="btn-eq" aria-pressed="true">1.0 = Kc</button>
+    <button class="b" id="btn-hi">2.0 &gt; Kc</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">NO ONE CONDUCTED. THE BEAT PASSED ON.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var N = 180;
+  var GAMMA = 0.5;                               // 로렌츠 폭 — Kc = 2γ = 1
+  var KC = 2.0 * GAMMA;
+  var W_MULT = 30;                               // |ω| ≤ 30γ 로 자른 질량 P = (2/π)arctan(30)
+  var P_TRUNC = (2.0 / Math.PI) * Math.atan(W_MULT);
+  var KC_TRUNC = 2.0 * GAMMA * P_TRUNC;          // 0.978787
+  var DT = 0.02;                                 // 한 걸음 (RK4)
+  var K_MIN = 0.1, K_MAX = 3.0;
+  var SEED_PHASE = 10320261231;
+
+  var CX = 450, CY = 330, RING_R = 170, RING_OUT = 196;
+  var GX0 = 90, GX1 = 810, GYB = 1040, GSC = 300;   // r(t): y = 1040 − 300·r
+  var GWIN = 12;                                    // 최근 12 시간 단위
+
+  var COL_IVORY = [243, 236, 221], COL_AMBER = [106, 75, 46], COL_BRONZE = [198, 157, 107];
+  var COL_SLATE = [106, 104, 110];
+
+  // ---------------------------------------------------------------- oscillators
+  // 로렌츠 g(ω)=γ/[π(ω²+γ²)] 를 |ω|≤30γ 로 자른 등확률 격자 (STUDY 26 과 같은 규칙)
+  var OM = new Float64Array(N);
+  (function () {
+    for (var i = 0; i < N; i++) {
+      var u = (1.0 - P_TRUNC) / 2.0 + P_TRUNC * (i + 0.5) / N;
+      OM[i] = GAMMA * Math.tan(Math.PI * (u - 0.5));
+    }
+  })();
+
+  // 결정적 초기 위상 (같은 페이지를 열면 늘 같은 고리에서 시작한다)
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var TH0 = new Float64Array(N);
+  (function () {
+    var rnd = mulberry32(SEED_PHASE);
+    for (var i = 0; i < N; i++) TH0[i] = rnd() * 2.0 * Math.PI;
+  })();
+
+  var TH = new Float64Array(TH0);
+  var CS = new Float64Array(N), SN = new Float64Array(N);
+  var K1 = new Float64Array(N), K2 = new Float64Array(N), K3 = new Float64Array(N), K4 = new Float64Array(N);
+  var TMP = new Float64Array(N);
+
+  var S = {
+    K: 1.0,
+    r: 0.0, psi: 0.0,
+    T: 0.0,
+    sound: false,
+    paused: false,
+    flashArc: 0, flashAng: 0,
+    hover: false,
+    kickCount: 0,
+    frames: 0
+  };
+  var SAMPLES = [];   // [t, r] pairs of the last GWIN (+0.5) time units
+
+  function wrapPi(a) {
+    a = (a + Math.PI) % (2.0 * Math.PI);
+    if (a < 0) a += 2.0 * Math.PI;
+    return a - Math.PI;
+  }
+
+  function order() {
+    var zr = 0, zi = 0;
+    for (var i = 0; i < N; i++) { zr += Math.cos(TH[i]); zi += Math.sin(TH[i]); }
+    zr /= N; zi /= N;
+    S.r = Math.sqrt(zr * zr + zi * zi);
+    S.psi = Math.atan2(zi, zr);
+  }
+
+  function deriv(th, out) {
+    var zr = 0, zi = 0, i, c, s, K = S.K;
+    for (i = 0; i < N; i++) { c = Math.cos(th[i]); s = Math.sin(th[i]); CS[i] = c; SN[i] = s; zr += c; zi += s; }
+    zr /= N; zi /= N;
+    for (i = 0; i < N; i++) out[i] = OM[i] + K * (zi * CS[i] - zr * SN[i]);
+  }
+
+  function stepOnce() {
+    var i, h = 0.5 * DT;
+    deriv(TH, K1);
+    for (i = 0; i < N; i++) TMP[i] = TH[i] + h * K1[i];
+    deriv(TMP, K2);
+    for (i = 0; i < N; i++) TMP[i] = TH[i] + h * K2[i];
+    deriv(TMP, K3);
+    for (i = 0; i < N; i++) TMP[i] = TH[i] + DT * K3[i];
+    deriv(TMP, K4);
+    for (i = 0; i < N; i++) TH[i] = TH[i] + (DT / 6.0) * (K1[i] + 2.0 * K2[i] + 2.0 * K3[i] + K4[i]);
+    S.T += DT;
+    order();
+  }
+
+  function pushSample() {
+    SAMPLES.push([S.T, S.r]);
+    var cut = S.T - GWIN - 0.5;
+    var k = 0;
+    while (k < SAMPLES.length && SAMPLES[k][0] < cut) k++;
+    if (k > 0) SAMPLES.splice(0, k);
+  }
+
+  function rMean() {
+    var lo = S.T - 2.0, sum = 0, n = 0;
+    for (var i = SAMPLES.length - 1; i >= 0; i--) {
+      if (SAMPLES[i][0] < lo) break;
+      sum += SAMPLES[i][1]; n++;
+    }
+    return n ? sum / n : S.r;
+  }
+
+  function rTheoryFor(K) { return K > KC ? Math.sqrt(1.0 - KC / K) : null; }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var vctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas");
+  var bctx = bgCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1;
+  var dirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var seed = 103213100;
+    function brnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+    var cxm = w * 0.5, cym = h * 0.5;
+    for (var y = 0; y < h; y++) {
+      var ry = (y + 0.5 - cym) / (h * 0.72);
+      for (var x = 0; x < w; x++) {
+        var rx = (x + 0.5 - cxm) / (w * 0.72);
+        var rv = Math.sqrt(rx * rx + ry * ry);
+        var tt = Math.max(0, Math.min(1, (rv - 0.50) / (1.30 - 0.50)));
+        var vg = 1 - 0.55 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (brnd() * 2 - 1);
+        var gr = (brnd() - 0.5) * 2 * 0.008;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, ((10 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 1] = Math.max(0, Math.min(255, ((9 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 2] = Math.max(0, Math.min(255, ((8 / 255) * vg * tooth + gr) * 255 + 0.5));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  var BUCKETS = 18;                     // 180 점 → 18 색 묶음 (10 점씩) — 같은 색 점은 한 번에 그린다
+  var BCOL = [];
+  (function () {
+    for (var b = 0; b < BUCKETS; b++) {
+      var t = (b + 0.5) / BUCKETS;
+      BCOL.push("rgb(" + Math.round(COL_AMBER[0] + (COL_IVORY[0] - COL_AMBER[0]) * t) + "," +
+        Math.round(COL_AMBER[1] + (COL_IVORY[1] - COL_AMBER[1]) * t) + "," +
+        Math.round(COL_AMBER[2] + (COL_IVORY[2] - COL_AMBER[2]) * t) + ")");
+    }
+  })();
+
+  function drawRing() {
+    var R = RING_R;
+    // outer circle
+    vctx.beginPath(); vctx.arc(CX, CY, RING_OUT, 0, 6.283185307);
+    vctx.strokeStyle = "rgba(106,104,110,0.52)"; vctx.lineWidth = 1.0; vctx.stroke();
+    // order-parameter circle: radius = R · r (it grows as the crowd falls into step)
+    if (S.r > 0.02) {
+      vctx.beginPath(); vctx.arc(CX, CY, R * S.r, 0, 6.283185307);
+      vctx.strokeStyle = "rgba(198,157,107,0.42)"; vctx.lineWidth = 1.0; vctx.stroke();
+    }
+    // mean-field pointer (top of the ring = mean phase direction, as on the plate)
+    var phi = -S.psi - Math.PI / 2;
+    var ex = CX + Math.cos(phi) * R * S.r, ey = CY + Math.sin(phi) * R * S.r;
+    vctx.beginPath(); vctx.moveTo(CX, CY); vctx.lineTo(ex, ey);
+    vctx.strokeStyle = "rgba(243,236,221,0.80)"; vctx.lineWidth = 1.2; vctx.stroke();
+    vctx.beginPath(); vctx.arc(ex, ey, 3.0, 0, 6.283185307);
+    vctx.fillStyle = "rgba(243,236,221,0.96)"; vctx.fill();
+    vctx.beginPath(); vctx.arc(CX, CY, 1.7, 0, 6.283185307);
+    vctx.fillStyle = "rgba(198,157,107,0.9)"; vctx.fill();
+    // oscillators — colour = natural-frequency order (slow amber → fast ivory)
+    var per = N / BUCKETS, j, i, a, x, y;
+    for (var b = 0; b < BUCKETS; b++) {
+      vctx.beginPath();
+      vctx.fillStyle = BCOL[b];
+      for (j = 0; j < per; j++) {
+        i = Math.round(b * per + j);
+        if (i >= N) break;
+        a = -TH[i] - Math.PI / 2;
+        x = CX + Math.cos(a) * R; y = CY + Math.sin(a) * R;
+        vctx.moveTo(x + 3.0, y);
+        vctx.arc(x, y, 3.0, 0, 6.283185307);
+      }
+      vctx.fill();
+    }
+    // touch flash — an arc where the hand touched the ring
+    if (S.flashArc > 0) {
+      var fa = S.flashArc * S.flashArc;
+      vctx.beginPath(); vctx.arc(CX, CY, R + 15, S.flashAng - 0.45, S.flashAng + 0.45);
+      vctx.strokeStyle = "rgba(198,157,107," + (0.80 * fa).toFixed(4) + ")";
+      vctx.lineWidth = 2.6; vctx.lineCap = "round"; vctx.stroke(); vctx.lineCap = "butt";
+    }
+  }
+
+  function drawGraph() {
+    // faint scale lines at r = 1 and r = 0.5
+    vctx.beginPath();
+    vctx.moveTo(GX0, GYB - GSC); vctx.lineTo(GX1, GYB - GSC);
+    vctx.moveTo(GX0, GYB - GSC * 0.5); vctx.lineTo(GX1, GYB - GSC * 0.5);
+    vctx.strokeStyle = "rgba(106,104,110,0.20)"; vctx.lineWidth = 1.0; vctx.stroke();
+    // axis
+    vctx.beginPath(); vctx.moveTo(GX0, GYB); vctx.lineTo(GX1, GYB);
+    vctx.strokeStyle = "rgba(106,104,110,0.50)"; vctx.lineWidth = 1.0; vctx.stroke();
+    // theory line r = √(1 − Kc/K) — dashed bronze, only above Kc
+    var rth = rTheoryFor(S.K);
+    if (rth !== null) {
+      var yth = GYB - GSC * Math.min(1, rth);
+      vctx.save();
+      vctx.setLineDash([5, 6]);
+      vctx.beginPath(); vctx.moveTo(GX0, yth); vctx.lineTo(GX1, yth);
+      vctx.strokeStyle = "rgba(198,157,107,0.62)"; vctx.lineWidth = 1.0; vctx.stroke();
+      vctx.restore();
+    }
+    if (SAMPLES.length < 2) return;
+    var t0 = S.T <= GWIN ? 0 : S.T - GWIN;
+    var x, y, i, sm;
+    var col = S.K < KC - 0.008 ? "rgb(150,146,158)" : (S.K > KC + 0.008 ? "rgb(243,236,221)" : "rgb(198,157,107)");
+    vctx.beginPath();
+    for (i = 0; i < SAMPLES.length; i++) {
+      sm = SAMPLES[i];
+      if (sm[0] < t0 - 0.001) continue;
+      x = GX0 + (GX1 - GX0) * (sm[0] - t0) / GWIN;
+      if (x < GX0) x = GX0; if (x > GX1) x = GX1;
+      y = GYB - GSC * Math.min(1, sm[1]);
+      if (i === 0) vctx.moveTo(x, y); else vctx.lineTo(x, y);
+    }
+    vctx.strokeStyle = col; vctx.lineWidth = 1.6; vctx.lineJoin = "round"; vctx.stroke();
+    // now dot
+    var last = SAMPLES[SAMPLES.length - 1];
+    x = GX0 + (GX1 - GX0) * (last[0] - t0) / GWIN;
+    if (x > GX1) x = GX1;
+    y = GYB - GSC * Math.min(1, last[1]);
+    vctx.beginPath(); vctx.arc(x, y, 2.6, 0, 6.283185307);
+    vctx.fillStyle = "rgba(243,236,221,0.96)"; vctx.fill();
+  }
+
+  function renderScene() {
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.drawImage(bgCv, 0, 0);
+    vctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawGraph();
+    drawRing();
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+
+  function verdictText() {
+    var k = S.K.toFixed(3);
+    if (S.K < KC - 0.008) return "K " + k + " < Kc — no collective beat: r wanders near the noise floor 1/√" + N + " = " + (1 / Math.sqrt(N)).toFixed(3);
+    if (S.K <= KC + 0.008) return "K " + k + " = Kc = 2γ — at the threshold: r neither grows nor dies (r ~ t^−1/2)";
+    return "K " + k + " > Kc — the beat passes on: r → √(1 − Kc/K) = " + rTheoryFor(S.K).toFixed(3);
+  }
+
+  function updateReadouts() {
+    el("v-k").textContent = S.K.toFixed(3);
+    el("v-r").textContent = S.r.toFixed(3);
+    var rt = rTheoryFor(S.K);
+    el("v-rth").textContent = rt === null ? "—" : rt.toFixed(3);
+    el("v-kc").textContent = KC.toFixed(3);
+    el("verdict").textContent = verdictText();
+    el("btn-lo").setAttribute("aria-pressed", Math.abs(S.K - 0.5) < 0.005 ? "true" : "false");
+    el("btn-eq").setAttribute("aria-pressed", Math.abs(S.K - 1.0) < 0.005 ? "true" : "false");
+    el("btn-hi").setAttribute("aria-pressed", Math.abs(S.K - 2.0) < 0.005 ? "true" : "false");
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    var ks = el("ks");
+    if (Math.abs(parseFloat(ks.value) - S.K) > 0.004) ks.value = S.K.toFixed(2);
+  }
+
+  function liveNumbers() {
+    el("v-r").textContent = S.r.toFixed(3);
+  }
+
+  var noteTimer = 0;
+  function note(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2600);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio only, off by default)
+  // 하나의 맥박 — r 이 자라면 맥박이 잦아지고 커진다. Kc 아래(r ≈ 0.075)에서는 거의 들리지 않는다.
+  var audio = { ctx: null, master: null, next: 0, count: 0 };
+
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.85;
+      audio.master.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+
+  function pulse(freq, gain) {
+    if (!audio.ctx) return;
+    try {
+      var ctx = audio.ctx, t0 = ctx.currentTime;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0); o.stop(t0 + 0.31);
+      var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o2.type = "sine";
+      o2.frequency.setValueAtTime(freq * 2.0, t0);
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.exponentialRampToValueAtTime(Math.max(0.0001, gain * 0.22), t0 + 0.010);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o2.connect(g2); g2.connect(audio.master);
+      o2.start(t0); o2.stop(t0 + 0.21);
+    } catch (e) {}
+  }
+
+  function audioLevel() { return Math.min(1, 0.55 * Math.pow(S.r, 1.6)); }
+  function audioRate() { return 0.7 + 2.3 * S.r; }        // 맥박 Hz — r=0.075 → 0.87 · r=0.73 → 2.38
+
+  function pumpAudio() {
+    if (!S.sound || !audio.ctx || audio.ctx.state !== "running") return;
+    var now = audio.ctx.currentTime;
+    if (audio.next < now) audio.next = now + 0.02;
+    if (audio.next - now < 0.09) {
+      var lv = audioLevel();
+      if (lv > 0.004) pulse(66 + 24 * S.r, lv);
+      audio.count++;
+      audio.next = now + 1.0 / audioRate();
+    }
+  }
+
+  function soundOn() {
+    S.sound = true;
+    ensureAudio();
+    audio.next = 0;
+    note("SOUND ON · one pulse grows as r passes Kc — now r " + S.r.toFixed(3) + " · " + audioRate().toFixed(2) + " Hz", 3200);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    note("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function setK(k, opts) {
+    opts = opts || {};
+    var v = Math.max(K_MIN, Math.min(K_MAX, k));
+    S.K = Math.round(v * 100) / 100;
+    el("ks").value = S.K.toFixed(2);
+    updateReadouts();
+    dirty = true;
+    if (!opts.silent && opts.preset) {
+      if (S.K < KC - 0.005) note("K 0.500 < Kc — below the threshold: the beat falls apart (r ~ 0.075 noise)", 2400);
+      else if (S.K <= KC + 0.005) note("K 1.000 = Kc = 2γ — exactly at the threshold (r ~ t^−1/2)", 2400);
+      else note("K 2.000 > Kc — above the threshold: the crowd falls into step (r → 0.707)", 2400);
+    }
+  }
+
+  function resetAll() {
+    for (var i = 0; i < N; i++) TH[i] = TH0[i];
+    S.K = 1.0;
+    S.T = 0.0; S.flashArc = 0; S.flashAng = 0; S.kickCount = 0; S.hover = false;
+    order();
+    SAMPLES = [[0.0, S.r]];
+    el("ks").value = "1.00";
+    updateReadouts();
+    dirty = true;
+    note("");
+  }
+
+  // touching the ring nudges the phases near the hand toward the hand's angle
+  function kick(ang) {
+    var tgt = -ang - Math.PI / 2, half = 0.45, n = 0, i, d, w;
+    for (i = 0; i < N; i++) {
+      d = wrapPi(TH[i] - tgt);
+      if (Math.abs(d) < half) {
+        w = 0.40 * Math.pow(1.0 - (d / half) * (d / half), 2);
+        TH[i] = wrapPi(TH[i] - w * d);
+        n++;
+      }
+    }
+    S.flashArc = 1; S.flashAng = ang; S.kickCount++;
+    order();
+    dirty = true;
+    return n;
+  }
+
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-where-the-beat-passed-on.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function ringAngle(lx, ly) {
+    var dx = lx - CX, dy = ly - CY, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < 50 || d > 250) return null;
+    return Math.atan2(dy, dx);
+  }
+  var ptr = { down: false, lastAng: 0 };
+  canvas.addEventListener("pointerdown", function (ev) {
+    var q = logicalXY(ev), a = ringAngle(q[0], q[1]);
+    if (a !== null) {
+      ptr.down = true; ptr.lastAng = a;
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      kick(a);
+      ev.preventDefault();
+    }
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    var q = logicalXY(ev), a = ringAngle(q[0], q[1]);
+    var over = a !== null;
+    if (over !== S.hover) { S.hover = over; canvas.style.cursor = over ? "grab" : "default"; }
+    if (ptr.down) {
+      var ang = over ? a : Math.atan2(q[1] - CY, q[0] - CX);
+      if (Math.abs(wrapPi(ang - ptr.lastAng)) > 0.02) { ptr.lastAng = ang; kick(ang); }
+    }
+  });
+  function ptrUp() { ptr.down = false; }
+  canvas.addEventListener("pointerup", ptrUp);
+  canvas.addEventListener("pointercancel", ptrUp);
+  canvas.addEventListener("pointerleave", function () { if (S.hover) { S.hover = false; canvas.style.cursor = "default"; } });
+
+  // slider
+  el("ks").addEventListener("input", function () {
+    var v = parseFloat(el("ks").value);
+    if (!isFinite(v)) return;
+    setK(v, { silent: true });
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastT = 0;
+  function frame(now) {
+    S.frames++;
+    var dtR = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (!S.paused) {
+      stepOnce();
+      pushSample();
+      if ((S.frames & 1) === 0) liveNumbers();
+    }
+    if (S.flashArc > 0) {
+      S.flashArc -= dtR / 0.5;
+      if (S.flashArc < 0) S.flashArc = 0;
+    }
+    pumpAudio();
+    renderScene();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- wiring
+  el("btn-lo").addEventListener("click", function () { setK(0.5, { preset: true }); });
+  el("btn-eq").addEventListener("click", function () { setK(1.0, { preset: true }); });
+  el("btn-hi").addEventListener("click", function () { setK(2.0, { preset: true }); });
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT" && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowLeft") setK(S.K - 0.05);
+    else if (ev.key === "ArrowRight") setK(S.K + 0.05);
+    else if (ev.key === "1") setK(0.5, { preset: true });
+    else if (ev.key === "2") setK(1.0, { preset: true });
+    else if (ev.key === "3") setK(2.0, { preset: true });
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "p" || ev.key === "P") S.paused = !S.paused;
+    else if (ev.key === "0") resetAll();
+  });
+
+  // ---------------------------------------------------------------- boot
+  order();
+  SAMPLES = [[0.0, S.r]];
+  resize();
+  updateReadouts();
+  renderScene();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function getState() {
+    var th = [], i;
+    for (i = 0; i < N; i++) th.push(Math.round(TH[i] * 10000) / 10000);
+    var rmax = 0;
+    for (i = 0; i < SAMPLES.length; i++) if (SAMPLES[i][1] > rmax) rmax = SAMPLES[i][1];
+    return {
+      K: S.K, Kc: KC, gamma: GAMMA, N: N, kcTrunc: KC_TRUNC, P: P_TRUNC,
+      r: S.r, psi: S.psi, rMean: rMean(), rTheory: rTheoryFor(S.K),
+      t: S.T, paused: S.paused, frames: S.frames, sound: S.sound,
+      audioState: audio.ctx ? audio.ctx.state : "none",
+      pulse: { rate: audioRate(), level: audioLevel(), count: audio.count },
+      kickCount: S.kickCount, flashArc: S.flashArc,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      omegaMin: OM[0], omegaMax: OM[N - 1],
+      slider: { value: el("ks").value, pct: (S.K - K_MIN) / (K_MAX - K_MIN), kcPct: (KC - K_MIN) / (K_MAX - K_MIN) },
+      labels: { k: el("v-k").textContent, r: el("v-r").textContent, rth: el("v-rth").textContent, kc: el("v-kc").textContent },
+      verdict: el("verdict").textContent, note: el("note").textContent, hint: el("hint").textContent,
+      motto: el("motto").textContent, title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      theta: th,
+      traceN: SAMPLES.length, traceRmax: rmax,
+      ring: { cx: CX, cy: CY, r: RING_R, out: RING_OUT },
+      graph: { x0: GX0, x1: GX1, y0: GYB, scale: GSC, win: GWIN }
+    };
+  }
+
+  window.ChiS = {
+    state: getState,
+    setK: function (k) { setK(k, { silent: true }); return S.K; },
+    preset: function (k) { setK(k, { preset: true }); return S.K; },
+    reset: resetAll,
+    toggleSound: toggleSound,
+    pause: function (b) { S.paused = !!b; return S.paused; },
+    step: function (n) {
+      for (var i = 0; i < n; i++) { stepOnce(); pushSample(); }
+      updateReadouts();
+      dirty = true;
+      return getState();
+    },
+    kick: function (ang) { return kick(ang); },
+    audio: function () { return { state: audio.ctx ? audio.ctx.state : "none", rate: audioRate(), level: audioLevel(), count: audio.count, sound: S.sound }; }
+  };
+})();
+</script>
+</body>
+</html>

@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("One hundred and two works in space", 88, 356);
+  ctx.fillText("One hundred and three works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("백두 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("백세 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -407,6 +407,7 @@ function titleWallTexture() {
     ["100", "What Touches Reaches the End", "맞닿은 것은 끝까지 이어진다"],
     ["101", "What Remains After Eight Smoothings", "여덟 번 매끄럽게 하면 남는 것"],
     ["102", "Two Rooms That Sound Alike", "같은 소리를 내는 두 방"],
+    ["103", "Where the Beat Passed From One to the Next", "박자가 서로에게 옮은 자리"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
