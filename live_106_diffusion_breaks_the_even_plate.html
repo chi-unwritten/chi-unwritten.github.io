@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>확산이 고른 판을 깬다 — Diffusion Breaks the Even Plate · CHI</title>
+<style>
+  :root {
+    --deep: #0A0C0F;
+    --paper: #F1E8D6;
+    --bronze: #C89A5E;
+    --silver: #C9C3B7;
+    --slate: #6B6F76;
+    --teal: #3C6E72;
+    --vermilion: #C64B2C;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050708;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(200, 154, 94, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 12, 15, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .30em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 4;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(241, 232, 214, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 12, 15, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(200, 154, 94, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 8.5%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 12, 15, .95), 0 0 22px rgba(10, 12, 15, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 7%; right: 7%; top: 8.5%; z-index: 2; text-align: center; pointer-events: none;
+    color: rgba(241, 232, 214, .74); font-size: 9px; letter-spacing: .04em; line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 12, 15, .95), 0 0 22px rgba(10, 12, 15, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  .cap {
+    position: absolute; z-index: 2; pointer-events: none;
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(201, 195, 183, .62); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 12, 15, .95);
+  }
+  #labPlate { left: 7.8%; top: 11.5%; }
+  #labPlateR { right: 7.8%; top: 11.5%; text-align: right; }
+  #labIn { left: 12.2%; top: 47.4%; }
+  #labInR { right: 12.2%; top: 47.4%; text-align: right; }
+  #statsA { position: absolute; left: 7.8%; right: 7.8%; top: 67.6%; z-index: 3; }
+  #statsB { position: absolute; left: 7.8%; right: 7.8%; top: 70.4%; z-index: 3; }
+  .row { display: grid; gap: 3px; align-items: end; }
+  .sa5 { grid-template-columns: 0.74fr 1.0fr 1.04fr 1.04fr 1.18fr; }
+  .sb5 { grid-template-columns: 1.42fr 1.1fr 1.08fr 0.86fr 0.94fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(201, 195, 183, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 12, 15, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 12, 15, .95);
+  }
+  .stat.dim { opacity: .42; }
+  #verdict {
+    position: absolute; left: 5.4%; right: 5.4%; top: 73.3%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.2px; letter-spacing: .03em; font-style: italic;
+    color: rgba(200, 154, 94, .90); text-shadow: 0 0 10px rgba(10, 12, 15, .95);
+    white-space: nowrap;
+  }
+  .sliderBox {
+    position: absolute; left: 7.8%; right: 7.8%; height: 4.1%; z-index: 3;
+  }
+  #dBox { top: 76.8%; }
+  .slab {
+    position: absolute; left: 0; right: 0; top: -11px; display: flex; justify-content: space-between;
+    pointer-events: none; font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(201, 195, 183, .72); text-shadow: 0 0 8px rgba(10, 12, 15, .95);
+  }
+  .slab .sv { color: rgba(244, 240, 230, .95); font-size: 7.2px; letter-spacing: .08em; }
+  .track {
+    position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px;
+    background: rgba(107, 111, 118, .62);
+  }
+  .sliderBox input[type="range"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+    background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+    touch-action: none; z-index: 2;
+  }
+  .sliderBox input[type="range"]:focus { outline: none; }
+  .sliderBox input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px rgba(200, 154, 94, .85), 0 0 10px rgba(241, 232, 214, .55); }
+  .sliderBox input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: transparent; border: 0; }
+  .sliderBox input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; margin-top: -5.5px; border-radius: 50%;
+    background: #F1E8D6; border: 1px solid rgba(200, 154, 94, .95);
+    box-shadow: 0 0 10px rgba(241, 232, 214, .50);
+  }
+  .sliderBox input[type="range"]::-moz-range-track { height: 2px; background: transparent; }
+  .sliderBox input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #F1E8D6; border: 1px solid rgba(200, 154, 94, .95); }
+  .ctl {
+    position: absolute; left: 7.8%; right: 7.8%; z-index: 4;
+    display: flex; align-items: center;
+  }
+  #btnRow1 { top: 82.8%; }
+  #btnRow2 { top: 86.9%; }
+  #btnRow3 { top: 91.0%; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(241, 232, 214, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 12, 15, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(200, 154, 94, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(200, 154, 94, .17);
+    box-shadow: inset 0 0 0 1px rgba(200, 154, 94, .42);
+  }
+  .b.sel { color: #fbf6ea; background: rgba(198, 75, 44, .22); box-shadow: inset 0 0 0 1px rgba(198, 75, 44, .55); }
+  .b.dim { opacity: .30; }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #btnRow3 { justify-content: space-between; }
+  #btnRow3 .b { flex: 0.5 1 0; }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 95.5%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(200, 154, 94, .80);
+    text-shadow: 0 0 10px rgba(10, 12, 15, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.2%; line-height: 1.22; }
+    #title .num { font-size: 6.4px; letter-spacing: .24em; }
+    #title .nm { font-size: 9.2px; margin-top: 2px; }
+    #title .nm span { font-size: 7.2px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 4.9px; top: 8.2%; line-height: 1.2; }
+    #note { font-size: 4.9px; top: 8.2%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 95.5%; }
+    .cap { font-size: 3.8px; letter-spacing: .06em; }
+    .stat .k { font-size: 3.6px; letter-spacing: .04em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    #verdict { font-size: 5.2px; letter-spacing: .01em; }
+    .slab { font-size: 3.8px; letter-spacing: .06em; }
+    .slab .sv { font-size: 4.4px; }
+    .sliderBox input[type="range"]::-webkit-slider-thumb { width: 9px; height: 9px; margin-top: -3.5px; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">106 · SERIES XXIII · MORPHOGENESIS</div>
+    <div class="nm">확산이 고른 판을 깬다<span>Diffusion Breaks the Even Plate</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">d 를 움직이면 고른 판이 스스로 갈라집니다 · PHASE 는 (k, F) 지도를 끌어 그레이–스콧 판을, WHOLE 은 80×80 판 전체를 자라게 합니다</div>
+  <div class="cap" id="labPlate">I · THE PLATE — 128 CELLS · L = 50 · u=1 TUNING</div>
+  <div class="cap" id="labPlateR">Schnakenberg · a 0.1 · b 0.9</div>
+  <div class="cap" id="labIn">II · λ(k) — DISPERSION</div>
+  <div class="cap" id="labInR">k 0 → 1 · λ −0.45 → 0.55</div>
+  <div id="statsA">
+    <div class="row sa5">
+      <div class="stat"><div class="k" id="kA1">d</div><div class="v" id="vA1">20.0</div></div>
+      <div class="stat"><div class="k" id="kA2">d_c</div><div class="v" id="vA2">8.5676</div></div>
+      <div class="stat"><div class="k" id="kA3">k_max</div><div class="v" id="vA3">0.48666</div></div>
+      <div class="stat"><div class="k" id="kA4">λ_max</div><div class="v" id="vA4">0.263158</div></div>
+      <div class="stat"><div class="k" id="kA5">λ_lin = 2π/k_max</div><div class="v" id="vA5">12.9107</div></div>
+    </div>
+  </div>
+  <div id="statsB">
+    <div class="row sb5">
+      <div class="stat"><div class="k" id="kB1">BAND [k−, k+]</div><div class="v" id="vB1">[0.2720, 0.8222]</div></div>
+      <div class="stat"><div class="k" id="kB2">n* · λ = L/n*</div><div class="v" id="vB2">4 · 12.50</div></div>
+      <div class="stat"><div class="k" id="kB3">AMPLITUDE max−min</div><div class="v" id="vB3">1.804</div></div>
+      <div class="stat"><div class="k" id="kB4">t</div><div class="v" id="vB4">0.0</div></div>
+      <div class="stat"><div class="k" id="kB5">k_c</div><div class="v" id="vB5">0.584500</div></div>
+    </div>
+  </div>
+  <div id="verdict">d = 20.0 above d_c — the even plate picks its wavelength.</div>
+  <div id="dBox" class="sliderBox">
+    <div class="slab"><span>DIFFUSION RATIO d · 1 → 80</span><span class="sv" id="v-dv">20.0</span></div>
+    <div class="track"></div>
+    <input id="ds" type="range" min="1" max="80" step="0.1" value="20" aria-label="diffusion ratio d">
+  </div>
+  <div class="ctl togs" id="btnRow1">
+    <button class="b" id="btn-p8">d 8</button>
+    <button class="b" id="btn-p10">d 10</button>
+    <button class="b" id="btn-p20">d 20</button>
+    <button class="b" id="btn-p40">d 40</button>
+    <button class="b" id="btn-p80">d 80</button>
+  </div>
+  <div class="ctl togs" id="btnRow2">
+    <button class="b" id="btn-seed" aria-pressed="true">SEED</button>
+    <button class="b" id="btn-lam" aria-pressed="true">λ(k)</button>
+    <button class="b" id="btn-phase" aria-pressed="false">PHASE</button>
+    <button class="b" id="btn-whole" aria-pressed="false">WHOLE</button>
+  </div>
+  <div class="ctl togs" id="btnRow3">
+    <button class="b" id="btn-play" aria-pressed="true">PLAY</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">DIFFUSION BREAKS THE EVEN PLATE.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var PX0 = 70, PX1 = 830, PY0 = 156, PY1 = 556;   // plate panel
+  var SQX0 = 250, SQY0 = 156, SQS = 400;           // 2D square (WHOLE / PHASE)
+  var IX0 = 110, IX1 = 790, IY0 = 588, IY1 = 782;  // inset panel
+  var PBASE = 370, PSCALE = 70;                    // 1D: u = 1 line and px per u unit
+  var TWO_PI = Math.PI * 2;
+
+  // Schnakenberg a = 0.1, b = 0.9
+  var SA = 0.1, SB = 0.9, US = 1.0, VS = 0.9;
+  var FU = 0.8, FV = 1.0, GU = -1.8, GV = -1.0, DET = 1.0, TR = -0.2;
+  var D_C = 8.5676274578, K_C = 0.5845004589, LAM_C = 10.7496670209;
+
+  var N1D = 128, L1D = 50, DT1D = 0.02, NOISE1D = 1e-3;
+  var N2D = 80, STEP2D = 12;
+  var NGS = 96, STEPGS = 10, T_GS = 20000;
+  var D_MIN = 1, D_MAX = 80, D_DEF = 20;
+
+  var LAMMIN = -0.45, LAMMAX = 0.55, KMAX_INSET = 1.0;
+
+  // phase presets: (F, k) from STUDY 29
+  var PHASES = [
+    { name: "mitosis", F: 0.0367, k: 0.0649 },
+    { name: "coral", F: 0.0545, k: 0.0620 },
+    { name: "maze", F: 0.0290, k: 0.0570 },
+    { name: "spots", F: 0.0300, k: 0.0620 },
+    { name: "chaos", F: 0.0260, k: 0.0510 }
+  ];
+  var PHASE_REF = {
+    mitosis: { cov: 0.2542, blobs192: 108, lam: 17.69 },
+    coral: { cov: 0.5962, blobs192: 1, lam: 16.50 },
+    maze: { cov: 0.5260, blobs192: 6, lam: 16.16 },
+    spots: { cov: 0.2931, blobs192: 127, lam: 16.04 },
+    chaos: { cov: 0.9473, blobs192: 1, lam: 0 }
+  };
+
+  var COL = {
+    ground: [10, 12, 15], ivory: [241, 232, 214], vermilion: [198, 75, 44],
+    bronze: [200, 154, 94], teal: [60, 110, 114], slate: [107, 111, 118]
+  };
+  function css(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (a === undefined ? 1 : a) + ")"; }
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function mixc(a, b, t) {
+    return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function gaussArray(seed, n) {
+    var r = mulberry32(seed), out = new Float64Array(n), i = 0;
+    while (i < n) {
+      var u1 = Math.max(r(), 1e-12), u2 = r();
+      var z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(TWO_PI * u2);
+      out[i++] = z;
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- linear theory
+  function lamPlus(k, d) {
+    var k2 = k * k;
+    var T = TR - (1 + d) * k2;
+    var D = DET - (GV + d * FU) * k2 + d * k2 * k2;
+    var disc = T * T - 4 * D;
+    if (disc < 0) return 0.5 * T;
+    return 0.5 * (T + Math.sqrt(disc));
+  }
+  function linearOf(d) {
+    var B = FU * d + GV;         // 0.8 d − 1
+    var res = { unstable: false, kminus: NaN, kplus: NaN, kmax: NaN, lmax: NaN, lamlin: NaN };
+    var disc = B * B - 4 * d * DET;
+    if (B > 0 && disc > 0) {
+      var y1 = (B - Math.sqrt(disc)) / (2 * d), y2 = (B + Math.sqrt(disc)) / (2 * d);
+      res.kminus = Math.sqrt(Math.max(0, y1));
+      res.kplus = Math.sqrt(Math.max(0, y2));
+      // scan for k_max inside the band
+      var hi = res.kplus, lo = res.kminus;
+      var best = -1e9, bk = lo;
+      for (var i = 0; i <= 240; i++) {
+        var k = lo + (hi - lo) * i / 240;
+        var v = lamPlus(k, d);
+        if (v > best) { best = v; bk = k; }
+      }
+      var h = (hi - lo) / 240, ka = Math.max(lo, bk - h), kb = Math.min(hi, bk + h);
+      for (var j = 0; j < 40; j++) {
+        var m1 = ka + (kb - ka) / 3, m2 = kb - (kb - ka) / 3;
+        if (lamPlus(m1, d) < lamPlus(m2, d)) ka = m1; else kb = m2;
+      }
+      res.kmax = 0.5 * (ka + kb);
+      res.lmax = lamPlus(res.kmax, d);
+      res.lamlin = TWO_PI / res.kmax;
+      res.unstable = res.lmax > 0;
+    }
+    return res;
+  }
+
+  // ---------------------------------------------------------------- state
+  var S = {
+    d: D_DEF, seed: true, lam: true, phase: false, whole: false, playing: true, sound: false,
+    phaseIdx: 0, F: PHASES[0].F, kf: PHASES[0].k, presetName: "mitosis"
+  };
+  var LIN = linearOf(S.d);
+
+  // ---------------------------------------------------------------- FFT (radix-2, N = 128)
+  var FFTN = N1D;
+  var REV = new Uint16Array(FFTN), COS = new Float64Array(FFTN / 2), SIN = new Float64Array(FFTN / 2);
+  (function () {
+    var bits = 0; while ((1 << bits) < FFTN) bits++;
+    for (var i = 0; i < FFTN; i++) { var r = 0; for (var b = 0; b < bits; b++) if (i & (1 << b)) r |= 1 << (bits - 1 - b); REV[i] = r; }
+    for (var t = 0; t < FFTN / 2; t++) { COS[t] = Math.cos(-TWO_PI * t / FFTN); SIN[t] = Math.sin(-TWO_PI * t / FFTN); }
+  })();
+  function fft(re, im, inv) {
+    var n = FFTN, i, j, t;
+    for (i = 0; i < n; i++) { j = REV[i]; if (j > i) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (var len = 2; len <= n; len <<= 1) {
+      var half = len >> 1, step = n / len;
+      for (i = 0; i < n; i += len) {
+        for (var k = 0; k < half; k++) {
+          var wr = COS[k * step], wi = inv ? -SIN[k * step] : SIN[k * step];
+          var a = i + k, b = a + half;
+          var tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti;
+          re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+    if (inv) { var invn = 1 / n; for (i = 0; i < n; i++) { re[i] *= invn; im[i] *= invn; } }
+  }
+
+  // ---------------------------------------------------------------- 1D Schnakenberg (spectral IMEX)
+  var U1 = new Float64Array(N1D), V1 = new Float64Array(N1D);
+  // the initial ±10⁻³ fluctuation of the 1D plate (128 + 128 values; the same numbers as STUDY 29 calc4 seed stream)
+  var N1U = new Float64Array([0.695519770038,-0.979474168359,-1.57349033295,-2.92497057184,-0.353232163583,1.24760637261,0.0330726234693,0.511844027681,1.02323821366,-0.88214584806,2.65228669717,-0.876908252256,0.373553062188,2.73958081812,-0.114252412152,0.114294513709,-0.511879544553,0.334526483604,-2.12668369638,-0.646808762599,1.69409320218,0.211326132804,-0.240398517286,0.37292848705,0.414606813975,0.152103263871,0.578587866241,-1.6595968005,0.591255279891,-0.673526771773,0.785802637026,-0.0212466972193,-0.998182839774,-0.0721309930662,-1.00708014644,1.01273175566,-0.0285982612373,0.853091715679,-1.11505606682,1.61941733952,-0.301061304951,1.36526583997,0.854051344761,-1.10094513488,0.323154485164,-0.542450324429,0.409364487881,1.43247855108,0.688670835264,1.06793588933,-1.17156951302,0.203945195199,0.359071772076,1.08889770646,-0.619423327149,0.568786093356,0.429471309045,-1.524318371,-1.03972336082,0.444670809836,-1.17656801296,-1.22691637343,0.895240017362,0.285566289617,-0.235156238579,0.105493593034,-0.404525825396,-0.536929403002,-0.46058843499,0.386061908634,1.32130368427,-0.470756859843,-0.0686572779254,-0.21827809822,-1.2600277603,0.251941393009,0.866765389383,-0.843684983131,0.833097361791,-0.571667597655,1.15130050431,1.21586558609,-0.383072989491,-2.00094023934,-0.347988497717,-1.39120770615,-1.31472073076,-0.252827042572,1.36044994175,-0.0921065255784,-0.219580138268,-1.85049934691,-0.606124460599,-1.39508317073,0.520327744947,-0.52824558852,-0.0439093741023,-0.0167084281095,-0.187774824681,0.952567809664,0.486792461511,-0.31962727096,0.153759116562,0.552775228453,1.37134523193,0.129828026523,1.44761894217,-0.594175510642,-0.233831704933,-1.48720488394,0.821895918926,-1.03260857723,-1.03246379357,0.842094070945,-0.532658652948,-0.753114738714,0.953045666031,-0.184300284994,0.920338488985,-0.402682574467,0.726665887373,1.07854111305,0.0822918661272,1.79899923015,-0.396140530414,-0.211730317789,0.0793709941334,1.00552049465]);
+  var N1V = new Float64Array([-0.287593580955,-0.436591482758,0.253737360644,1.24984720879,-0.416565435932,-1.27765225162,-0.130851396336,0.623763132298,-0.542791870641,0.12424713542,-1.86898708744,0.0212776438355,0.102737960208,0.622498611452,0.30927430034,0.771777615476,-0.994375613139,0.660288651018,-1.65125696382,-0.596854181277,1.10585744884,0.85118337984,-1.85301398439,0.588417662335,-0.430802287676,-0.777921200614,0.204453206867,0.128908097137,1.39432217278,-1.44197551861,-0.428376162649,-0.142545207391,-1.84063134291,1.17309408443,1.75608588761,-0.625119897103,0.381553239971,-0.269106286957,0.270401229887,-0.675524377211,0.831553759484,-1.16560984872,1.3633889952,0.356361199389,2.42473838911,-1.65131000012,-0.0955185731092,-1.28555003587,-0.139924122161,0.435114207979,-0.919514252705,-1.43507724415,-1.73376792883,0.220852892804,1.27669079869,1.17188213912,0.0337535991344,-0.961665377265,-0.363296927013,-1.50789071075,-1.57634627629,1.06594449418,-0.278148783184,0.314441516737,-0.273505679948,1.32492040052,1.43752559266,-0.776157739979,-0.366093792613,-0.67521882742,1.31776079372,1.24660165025,-0.290287826881,2.29939272779,0.0264073841391,-1.21593407548,-2.0333257584,-0.143750069811,0.32132000685,-0.586603510056,0.363095529107,1.19508468276,-0.0598235432597,0.842894123473,1.6645750853,0.497715929355,-0.580569305518,0.431804108146,0.536690993386,2.13745286043,-0.434568934185,-1.55038317679,0.298802048478,0.32579414935,-0.415679073943,0.564727593,0.318223971139,1.21100950612,-0.835109935093,-0.702448926559,-0.0225647338702,-0.507787047736,1.27108589415,0.579121120392,-0.022218595716,1.52772213536,0.501588957232,0.999490067723,0.805014370153,-0.147411540762,-0.140318553537,0.00735619364246,-1.09091833349,-0.344932672578,0.854275777433,0.309728304574,-0.943802960085,2.3634508037,-1.03017648727,0.622597537755,0.725385732734,1.27725618337,-0.859416579958,0.0249782817935,-0.190651299491,1.14782326457,0.391619209886,0.427771725177]);
+  var linU = new Float64Array(N1D), linV = new Float64Array(N1D);
+  var ar = new Float64Array(N1D), am = new Float64Array(N1D), br = new Float64Array(N1D), bi = new Float64Array(N1D);
+  var kk = new Float64Array(N1D);
+  (function () {
+    for (var i = 0; i < N1D; i++) {
+      var n = (i <= N1D / 2) ? i : i - N1D;
+      kk[i] = TWO_PI * n / L1D;
+    }
+  })();
+  function buildLin() {
+    for (var i = 0; i < N1D; i++) {
+      var k2 = kk[i] * kk[i];
+      linU[i] = 1 / (1 + DT1D * k2);
+      linV[i] = 1 / (1 + DT1D * S.d * k2);
+    }
+  }
+  var T1 = 0;
+  function reset1D() {
+    for (var i = 0; i < N1D; i++) { U1[i] = US + NOISE1D * N1U[i]; V1[i] = VS + NOISE1D * N1V[i]; }
+    T1 = 0;
+    buildLin();
+    MEAS1 = measure1D();
+  }
+  var STEPS1_FRAME = (window.innerWidth < 520) ? 6 : 10;
+  function step1D(n) {
+    for (var s = 0; s < n; s++) {
+      for (var i = 0; i < N1D; i++) {
+        var u = U1[i], v = V1[i], uvv = u * u * v;
+        ar[i] = u + DT1D * (SA - u + uvv); am[i] = 0;
+        br[i] = v + DT1D * (SB - uvv); bi[i] = 0;
+      }
+      fft(ar, am, false); fft(br, bi, false);
+      for (var j = 0; j < N1D; j++) { ar[j] *= linU[j]; am[j] *= linU[j]; br[j] *= linV[j]; bi[j] *= linV[j]; }
+      fft(ar, am, true); fft(br, bi, true);
+      for (var m = 0; m < N1D; m++) { U1[m] = ar[m]; V1[m] = br[m]; }
+      T1 += DT1D;
+    }
+  }
+  var MEAS1 = { n: 0, lam: 0, amp: 0, umin: 0, umax: 0, vmin: 0, vmax: 0, top: 0 };
+  function measure1D() {
+    var umin = 1e9, umax = -1e9, vmin = 1e9, vmax = -1e9, mean = 0, i;
+    for (i = 0; i < N1D; i++) {
+      var u = U1[i], v = V1[i];
+      if (u < umin) umin = u; if (u > umax) umax = u;
+      if (v < vmin) vmin = v; if (v > vmax) vmax = v;
+      mean += u; ar[i] = u; am[i] = 0;
+    }
+    mean /= N1D;
+    fft(ar, am, false);
+    var best = -1, bi_ = 0, tot = 0;
+    for (i = 1; i <= N1D / 2; i++) {
+      var p = ar[i] * ar[i] + am[i] * am[i];
+      tot += p;
+      if (p > best) { best = p; bi_ = i; }
+    }
+    var m = { n: bi_, lam: bi_ > 0 ? L1D / bi_ : 0, amp: umax - umin, umin: umin, umax: umax, vmin: vmin, vmax: vmax, top: tot > 0 ? best / tot : 0 };
+    MEAS1 = m;
+    return m;
+  }
+
+  // ---------------------------------------------------------------- 2D Schnakenberg (WHOLE), 80 × 80
+  var U2 = new Float32Array(N2D * N2D), V2 = new Float32Array(N2D * N2D), U2n = new Float32Array(N2D * N2D), V2n = new Float32Array(N2D * N2D);
+  var NB4a = new Int32Array(N2D * N2D), NB4b = new Int32Array(N2D * N2D), NB4c = new Int32Array(N2D * N2D), NB4d = new Int32Array(N2D * N2D);
+  (function () {
+    for (var i = 0; i < N2D; i++) for (var j = 0; j < N2D; j++) {
+      var c = i * N2D + j;
+      NB4a[c] = ((i + N2D - 1) % N2D) * N2D + j;
+      NB4b[c] = ((i + 1) % N2D) * N2D + j;
+      NB4c[c] = i * N2D + ((j + N2D - 1) % N2D);
+      NB4d[c] = i * N2D + ((j + 1) % N2D);
+    }
+  })();
+  var N2U = gaussArray(1063, N2D * N2D), N2V = gaussArray(1064, N2D * N2D);
+  var T2 = 0, DT2 = 0.02, STEPS2_FRAME = (window.innerWidth < 520) ? 7 : 12;
+  function reset2D() {
+    for (var i = 0; i < N2D * N2D; i++) { U2[i] = US + NOISE1D * N2U[i]; V2[i] = VS + NOISE1D * N2V[i]; }
+    DT2 = Math.min(0.02, 0.9 / (4 * Math.max(1, S.d)));
+    T2 = 0;
+    MEAS2 = measure2D();
+  }
+  var MEAS2 = { amp: 0, cov: 0, umin: 0, umax: 0 };
+  function step2D(n) {
+    var nn = N2D * N2D, dt = DT2, d = S.d;
+    for (var s = 0; s < n; s++) {
+      for (var c = 0; c < nn; c++) {
+        var u = U2[c], v = V2[c];
+        var lapu = U2[NB4a[c]] + U2[NB4b[c]] + U2[NB4c[c]] + U2[NB4d[c]] - 4 * u;
+        var lapv = V2[NB4a[c]] + V2[NB4b[c]] + V2[NB4c[c]] + V2[NB4d[c]] - 4 * v;
+        var uvv = u * u * v;
+        U2n[c] = u + dt * (lapu + SA - u + uvv);
+        V2n[c] = v + dt * (d * lapv + SB - uvv);
+      }
+      U2.set(U2n); V2.set(V2n);
+      T2 += dt;
+    }
+  }
+  function measure2D() {
+    var nn = N2D * N2D, umin = 1e9, umax = -1e9, cov = 0;
+    for (var c = 0; c < nn; c++) {
+      var u = U2[c];
+      if (u < umin) umin = u; if (u > umax) umax = u;
+      if (u > 1.2) cov++;
+    }
+    MEAS2 = { amp: umax - umin, cov: cov / nn, umin: umin, umax: umax };
+    return MEAS2;
+  }
+
+  // ---------------------------------------------------------------- 2D Gray–Scott (PHASE), 96 × 96
+  var NG = NGS, NG2 = NGS * NGS;
+  var UG = new Float32Array(NG2), VG = new Float32Array(NG2), UG2 = new Float32Array(NG2), VG2 = new Float32Array(NG2);
+  var GEN = new Int32Array(NG2), GED = new Int32Array(NG2), GWS = new Int32Array(NG2), GES = new Int32Array(NG2);
+  var GNW = new Int32Array(NG2), GNE = new Int32Array(NG2), GSW = new Int32Array(NG2), GSE = new Int32Array(NG2);
+  (function () {
+    for (var i = 0; i < NG; i++) for (var j = 0; j < NG; j++) {
+      var c = i * NG + j, im = (i + NG - 1) % NG, ip = (i + 1) % NG, jm = (j + NG - 1) % NG, jp = (j + 1) % NG;
+      GEN[c] = im * NG + j; GES[c] = ip * NG + j; GWS[c] = i * NG + jm; GED[c] = i * NG + jp;
+      GNW[c] = im * NG + jm; GNE[c] = im * NG + jp; GSW[c] = ip * NG + jm; GSE[c] = ip * NG + jp;
+    }
+  })();
+  var NGnoise = gaussArray(1065, 400);
+  var TGS = 0, STEPSGS_FRAME = STEPGS;
+  function resetGS() {
+    var F = S.F, k = S.kf;
+    for (var c = 0; c < NG2; c++) { UG[c] = 1; VG[c] = 0; }
+    var half = 5, c0 = NG / 2;
+    var idx = 0;
+    for (var i = c0 - half; i < c0 + half; i++) for (var j = c0 - half; j < c0 + half; j++) {
+      var nz = 1 + 0.01 * NGnoise[idx++ % NGnoise.length];
+      var cc = i * NG + j;
+      UG[cc] = 0.5 * nz; VG[cc] = 0.25 * nz;
+    }
+    TGS = 0;
+    MEASG.blobs = 0; MEASG.lam = 0; MEASG.has = false;
+    MEASG = measureGS();
+    GSdirty = true;
+  }
+  var MEASG = { cov: 0, blobs: 0, lam: 0, meanv: 0, maxv: 0, has: false };
+  var GSdirty = true, GSblobAge = 0;
+  var GSstepsPerFrame = (window.innerWidth < 520) ? 6 : STEPGS;
+  function stepGS(n) {
+    var F = S.F, k = S.kf, kc = F + k;
+    for (var s = 0; s < n; s++) {
+      for (var c = 0; c < NG2; c++) {
+        var u = UG[c], v = VG[c];
+        var e = UG[GEN[c]] + UG[GES[c]] + UG[GWS[c]] + UG[GED[c]];
+        var dg = UG[GNW[c]] + UG[GNE[c]] + UG[GSW[c]] + UG[GSE[c]];
+        var lap = 0.2 * e + 0.05 * dg - u;
+        var ev = VG[GEN[c]] + VG[GES[c]] + VG[GWS[c]] + VG[GED[c]];
+        var dv = VG[GNW[c]] + VG[GNE[c]] + VG[GSW[c]] + VG[GSE[c]];
+        var lapv = 0.2 * ev + 0.05 * dv - v;
+        var uvv = u * v * v;
+        UG2[c] = u + lap + (-uvv + F * (1 - u));
+        VG2[c] = v + 0.5 * lapv + (uvv - kc * v);
+      }
+      UG.set(UG2); VG.set(VG2);
+      TGS++;
+    }
+    GSdirty = true;
+  }
+  function measureGS() {
+    var cov = 0, meanv = 0, maxv = 0, c;
+    for (c = 0; c < NG2; c++) {
+      var v = VG[c];
+      if (v > 0.15) cov++;
+      meanv += v; if (v > maxv) maxv = v;
+    }
+    MEASG.cov = cov / NG2; MEASG.meanv = meanv / NG2; MEASG.maxv = maxv;
+    return MEASG;
+  }
+  var BL_MASK = new Uint8Array(NG2), BL_SEEN = new Uint8Array(NG2), BL_STACK = new Int32Array(NG2);
+  function countBlobs() {
+    var mask = BL_MASK, seen = BL_SEEN, stack = BL_STACK, c;
+    for (c = 0; c < NG2; c++) { mask[c] = VG[c] > 0.15 ? 1 : 0; seen[c] = 0; }
+    var blobs = 0;
+    for (var s0 = 0; s0 < NG2; s0++) {
+      if (!mask[s0] || seen[s0]) continue;
+      var sp = 0; stack[sp++] = s0; seen[s0] = 1; var size = 0;
+      while (sp > 0) {
+        var cur = stack[--sp]; size++;
+        var z;
+        z = GEN[cur]; if (mask[z] && !seen[z]) { seen[z] = 1; stack[sp++] = z; }
+        z = GES[cur]; if (mask[z] && !seen[z]) { seen[z] = 1; stack[sp++] = z; }
+        z = GWS[cur]; if (mask[z] && !seen[z]) { seen[z] = 1; stack[sp++] = z; }
+        z = GED[cur]; if (mask[z] && !seen[z]) { seen[z] = 1; stack[sp++] = z; }
+      }
+      if (size >= 4) blobs++;
+    }
+    MEASG.blobs = blobs;
+    return blobs;
+  }
+
+  // 2D FFT (128 × 128 padded) for the Gray–Scott wavelength
+  var F2N = 128;
+  var REV2 = new Uint16Array(F2N), COS2 = new Float64Array(F2N / 2), SIN2 = new Float64Array(F2N / 2);
+  (function () {
+    var bits = 0; while ((1 << bits) < F2N) bits++;
+    for (var i = 0; i < F2N; i++) { var r = 0; for (var b = 0; b < bits; b++) if (i & (1 << b)) r |= 1 << (bits - 1 - b); REV2[i] = r; }
+    for (var t = 0; t < F2N / 2; t++) { COS2[t] = Math.cos(-TWO_PI * t / F2N); SIN2[t] = Math.sin(-TWO_PI * t / F2N); }
+  })();
+  function fft2row(re, im, off, stride, n) {
+    // n = 128; operates on re[off + i*stride]
+    var i, j, t;
+    for (i = 0; i < n; i++) {
+      j = REV2[i];
+      if (j > i) {
+        var a = off + i * stride, b = off + j * stride;
+        t = re[a]; re[a] = re[b]; re[b] = t; t = im[a]; im[a] = im[b]; im[b] = t;
+      }
+    }
+    for (var len = 2; len <= n; len <<= 1) {
+      var half = len >> 1, step = n / len;
+      for (i = 0; i < n; i += len) {
+        for (var k = 0; k < half; k++) {
+          var wr = COS2[k * step], wi = SIN2[k * step];
+          var a2 = off + (i + k) * stride, b2 = off + (i + k + half) * stride;
+          var tr = re[b2] * wr - im[b2] * wi, ti = re[b2] * wi + im[b2] * wr;
+          re[b2] = re[a2] - tr; im[b2] = im[a2] - ti;
+          re[a2] += tr; im[a2] += ti;
+        }
+      }
+    }
+  }
+  var FR = new Float64Array(F2N * F2N), FI = new Float64Array(F2N * F2N);
+  function wavelengthGS() {
+    var n = F2N, i, j, mean = 0;
+    for (i = 0; i < NG2; i++) mean += VG[i];
+    mean /= NG2;
+    for (i = 0; i < n * n; i++) { FR[i] = 0; FI[i] = 0; }
+    for (i = 0; i < NG; i++) for (j = 0; j < NG; j++) FR[i * n + j] = VG[i * NG + j] - mean;
+    for (i = 0; i < n; i++) fft2row(FR, FI, i * n, 1, n);       // rows
+    for (j = 0; j < n; j++) fft2row(FR, FI, j, n, n);           // columns
+    // radial power k = 2..60
+    var rad = new Float64Array(64), cnt = new Float64Array(64);
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+      var fy = (i <= n / 2) ? i : i - n, fx = (j <= n / 2) ? j : j - n;
+      var m = Math.round(Math.sqrt(fx * fx + fy * fy));
+      if (m < 64) { rad[m] += FR[i * n + j] * FR[i * n + j] + FI[i * n + j] * FI[i * n + j]; cnt[m]++; }
+    }
+    var best = -1, bm = 0;
+    for (var mm = 3; mm < 32; mm++) {
+      var val = rad[mm] / Math.max(1, cnt[mm]);
+      if (val > best) { best = val; bm = mm; }
+    }
+    // parabolic refine
+    var y0 = rad[bm - 1] / Math.max(1, cnt[bm - 1]), y1 = rad[bm] / Math.max(1, cnt[bm]), y2 = rad[bm + 1] / Math.max(1, cnt[bm + 1]);
+    var den = y0 - 2 * y1 + y2, sh = Math.abs(den) > 1e-30 ? 0.5 * (y0 - y2) / den : 0;
+    sh = clamp(sh, -0.5, 0.5);
+    var mstar = bm + sh;
+    // a peak at the smallest ring or at the box scale means no intrinsic wavelength
+    if (bm <= 3 || mstar <= 0) { MEASG.lam = 0; MEASG.has = false; return; }
+    // strength: peak over the mean of the 3..31 band
+    var avg = 0, nn = 0;
+    for (var q = 3; q < 32; q++) { avg += rad[q] / Math.max(1, cnt[q]); nn++; }
+    avg /= nn;
+    MEASG.lam = n / mstar;
+    MEASG.has = (y1 > avg * 1.25) && (y1 > 1e-12);
+    return;
+  }
+
+  // ---------------------------------------------------------------- canvas / geometry
+  var canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+  var sheet = document.getElementById("sheet");
+  var SCALE = 1, CW = 900, CH = 1200, DPR = 1;
+  var offGS = document.createElement("canvas"); offGS.width = NGS; offGS.height = NGS;
+  var octGS = offGS.getContext("2d");
+  var IMGGS = octGS.createImageData(NGS, NGS);
+  var offSB = document.createElement("canvas"); offSB.width = N2D; offSB.height = N2D;
+  var octSB = offSB.getContext("2d");
+  var IMGSB = octSB.createImageData(N2D, N2D);
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    CW = Math.max(1, Math.round(r.width * DPR));
+    CH = Math.max(1, Math.round(r.height * DPR));
+    canvas.width = CW; canvas.height = CH;
+    SCALE = CW / LW;
+    paintGround();
+  }
+
+  function paintGround() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.fillStyle = css(COL.ground, 1);
+    ctx.fillRect(0, 0, CW, CH);
+  }
+
+  function lay() {
+    // helper: logical → device
+    var s = SCALE;
+    return {
+      line: function (x0, y0, x1, y1, col, a, w) {
+        ctx.strokeStyle = css(col, a); ctx.lineWidth = Math.max(0.6, w * s);
+        ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.lineTo(x1 * s, y1 * s); ctx.stroke();
+      }
+    };
+  }
+
+  function rect(x, y, w, h, col, a) {
+    var s = SCALE;
+    ctx.fillStyle = css(col, a);
+    ctx.fillRect(x * s, y * s, w * s, h * s);
+  }
+  function panelFrames() {
+    var s = SCALE;
+    ctx.strokeStyle = css(COL.slate, 0.28); ctx.lineWidth = Math.max(0.6, 0.8 * s);
+    ctx.strokeRect(PX0 * s, PY0 * s, (PX1 - PX0) * s, (PY1 - PY0) * s);
+    ctx.strokeRect(IX0 * s, IY0 * s, (IX1 - IX0) * s, (IY1 - IY0) * s);
+  }
+
+  // ---------------------------------------------------------------- 1D render
+  function draw1D() {
+    var s = SCALE;
+    var cw = (PX1 - PX0) / N1D;
+    // u = 1 hairline
+    ctx.strokeStyle = css(COL.slate, 0.35); ctx.lineWidth = Math.max(0.6, 0.8 * s);
+    ctx.beginPath(); ctx.moveTo(PX0 * s, PBASE * s); ctx.lineTo(PX1 * s, PBASE * s); ctx.stroke();
+    // shafts for each cell (glow above u=1, teal below)
+    for (var i = 0; i < N1D; i++) {
+      var u = U1[i], dev = u - US;
+      var x = PX0 + i * cw;
+      if (dev > 0.004) {
+        var t = clamp(dev / 1.6, 0, 1);
+        var y = clamp(PBASE - dev * PSCALE, PY0 + 4, PBASE);
+        var col = mixc(COL.ivory, COL.vermilion, smooth(t));
+        var hh = PBASE - y;
+        var h1 = Math.min(hh, 0.30 * hh + 6), h2 = Math.min(hh, h1 + 0.35 * hh), h3 = hh;
+        ctx.fillStyle = css(col, 0.08 + 0.20 * t);
+        ctx.fillRect(x * s, (y + h2) * s, (cw + 0.6) * s, (h3 - h2) * s);
+        ctx.fillStyle = css(col, 0.18 + 0.40 * t);
+        ctx.fillRect(x * s, (y + h1) * s, (cw + 0.6) * s, (h2 - h1) * s);
+        ctx.fillStyle = css(col, 0.34 + 0.52 * t);
+        ctx.fillRect(x * s, y * s, (cw + 0.6) * s, h1 * s);
+      } else if (dev < -0.004) {
+        var t2 = clamp(-dev / 0.9, 0, 1);
+        var y2 = clamp(PBASE - dev * PSCALE, PBASE, PY1 - 4);
+        ctx.fillStyle = css(COL.teal, 0.08 + 0.40 * t2);
+        ctx.fillRect(x * s, PBASE * s, (cw + 0.6) * s, (y2 - PBASE) * s);
+      }
+    }
+    // v-curve (inhibitor, teal)
+    ctx.strokeStyle = css(COL.teal, 0.55); ctx.lineWidth = Math.max(0.7, 1.0 * s);
+    ctx.beginPath();
+    for (var j = 0; j < N1D; j++) {
+      var xv = PX0 + (j + 0.5) * cw, yv = clamp(PBASE - (V1[j] - VS) * PSCALE, PY0 + 4, PY1 - 4);
+      if (j === 0) ctx.moveTo(xv * s, yv * s); else ctx.lineTo(xv * s, yv * s);
+    }
+    ctx.stroke();
+    // u-curve (ivory)
+    ctx.strokeStyle = css(COL.ivory, 0.95); ctx.lineWidth = Math.max(0.8, 1.3 * s);
+    ctx.beginPath();
+    for (var k = 0; k < N1D; k++) {
+      var xu = PX0 + (k + 0.5) * cw, yu = clamp(PBASE - (U1[k] - US) * PSCALE, PY0 + 4, PY1 - 4);
+      if (k === 0) ctx.moveTo(xu * s, yu * s); else ctx.lineTo(xu * s, yu * s);
+    }
+    ctx.stroke();
+    // seed marks — the ±10⁻³ noise the plate started from
+    if (S.seed) {
+      ctx.fillStyle = css(COL.ivory, 0.42);
+      for (var m = 0; m < N1D; m++) {
+        var xm = PX0 + (m + 0.5) * cw, ym = PY0 + 16 - clamp(N1U[m] / 2.4, -1, 1) * 8;
+        ctx.beginPath(); ctx.arc(xm * s, ym * s, Math.max(0.7, 1.05 * s), 0, TWO_PI); ctx.fill();
+      }
+      ctx.strokeStyle = css(COL.bronze, 0.30); ctx.lineWidth = Math.max(0.5, 0.7 * s);
+      ctx.beginPath(); ctx.moveTo(PX0 * s, (PY0 + 16) * s); ctx.lineTo(PX1 * s, (PY0 + 16) * s); ctx.stroke();
+    }
+  }
+
+  // ---------------------------------------------------------------- 2D render (WHOLE: Schnakenberg, PHASE: Gray–Scott)
+  function draw2D(mode) {
+    var c;
+    if (mode === "gs") {
+      var d = IMGGS.data;
+      for (c = 0; c < NG2; c++) {
+        var v = VG[c];
+        var t = clamp((v - 0.02) / 0.36, 0, 1);
+        var col;
+        if (t < 0.42) col = mixc(COL.ground, COL.teal, smooth(t / 0.42) * 0.95);
+        else col = mixc(COL.teal, COL.ivory, smooth((t - 0.42) / 0.5));
+        var p = c * 4;
+        d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = 255;
+      }
+      octGS.putImageData(IMGGS, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(offGS, 0, 0, NGS, NGS, SQX0 * SCALE, SQY0 * SCALE, SQS * SCALE, SQS * SCALE);
+    } else {
+      var dsb = IMGSB.data;
+      for (c = 0; c < N2D * N2D; c++) {
+        var u = U2[c], dev = u - US, col2;
+        if (dev >= 0) {
+          var tt = clamp(dev / 1.6, 0, 1);
+          var colA = mixc(COL.ground, COL.teal, smooth(tt * 4));
+          var colB = mixc(colA, COL.ivory, smooth((tt - 0.12) / 0.4));
+          col2 = mixc(colB, COL.vermilion, smooth((tt - 0.6) / 0.4));
+        } else {
+          var t2 = clamp(-dev / 0.9, 0, 1);
+          col2 = mixc(COL.ground, COL.teal, smooth(t2) * 0.95);
+        }
+        var p2 = c * 4;
+        dsb[p2] = col2[0]; dsb[p2 + 1] = col2[1]; dsb[p2 + 2] = col2[2]; dsb[p2 + 3] = 255;
+      }
+      octSB.putImageData(IMGSB, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(offSB, 0, 0, N2D, N2D, SQX0 * SCALE, SQY0 * SCALE, SQS * SCALE, SQS * SCALE);
+    }
+    // frame
+    ctx.strokeStyle = css(COL.slate, 0.30); ctx.lineWidth = Math.max(0.6, 0.8 * SCALE);
+    ctx.strokeRect(SQX0 * SCALE, SQY0 * SCALE, SQS * SCALE, SQS * SCALE);
+    if (mode === "gs") {
+      // (the (k, F) cursor is drawn on the map inset only)
+    }
+  }
+
+  // ---------------------------------------------------------------- dispersion inset (λ(k))
+  function dispX(k) { return IX0 + (k / KMAX_INSET) * (IX1 - IX0); }
+  function dispY(lam) { return IY1 - (lam - LAMMIN) / (LAMMAX - LAMMIN) * (IY1 - IY0); }
+  function drawDispersion() {
+    var s = SCALE, d = S.d, y0 = dispY(0), i, k, v;
+    // λ = 0 line
+    ctx.strokeStyle = css(COL.slate, 0.40); ctx.lineWidth = Math.max(0.6, 0.8 * s);
+    ctx.beginPath(); ctx.moveTo(IX0 * s, y0 * s); ctx.lineTo(IX1 * s, y0 * s); ctx.stroke();
+    // sample
+    var NP = 200, ks = [], ls = [];
+    for (i = 0; i <= NP; i++) { k = KMAX_INSET * i / NP; ks.push(k); ls.push(lamPlus(k, d)); }
+    // unstable band: fill between curve and zero where λ > 0
+    var inBand = false;
+    ctx.fillStyle = css(COL.vermilion, 0.16);
+    for (i = 0; i < NP; i++) {
+      var l0 = ls[i], l1 = ls[i + 1];
+      if ((l0 > 0) !== (l1 > 0)) {
+        var f = l0 / (l0 - l1), kc = ks[i] + f * (ks[i + 1] - ks[i]);
+        ctx.beginPath();
+        ctx.moveTo(dispX(ks[i]) * s, y0 * s);
+        ctx.lineTo(dispX(ks[i]) * s, dispY(l0) * s);
+        ctx.lineTo(dispX(kc) * s, y0 * s);
+        ctx.closePath(); ctx.fill();
+      } else if (l0 > 0 && l1 > 0) {
+        ctx.beginPath();
+        ctx.moveTo(dispX(ks[i]) * s, y0 * s);
+        ctx.lineTo(dispX(ks[i]) * s, dispY(l0) * s);
+        ctx.lineTo(dispX(ks[i + 1]) * s, dispY(l1) * s);
+        ctx.lineTo(dispX(ks[i + 1]) * s, y0 * s);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    // curve + halo
+    function strokeCurve(a, w) {
+      ctx.strokeStyle = css(COL.ivory, a); ctx.lineWidth = Math.max(0.6, w * s);
+      ctx.beginPath();
+      for (var q = 0; q <= NP; q++) {
+        var yy = clamp(dispY(ls[q]), IY0 + 1, IY1 - 1);
+        if (q === 0) ctx.moveTo(dispX(ks[q]) * s, yy * s); else ctx.lineTo(dispX(ks[q]) * s, yy * s);
+      }
+      ctx.stroke();
+    }
+    strokeCurve(0.10, 4.0); strokeCurve(0.92, 1.4);
+    // discrete modes of the finite plate: k_n = 2πn/L (L = 50), n = 1 … 7
+    for (var n = 1; n <= 7; n++) {
+      var kn = TWO_PI * n / L1D;
+      if (kn > KMAX_INSET) break;
+      var xn = dispX(kn), ln = lamPlus(kn, d);
+      var act = ln > 0;
+      ctx.strokeStyle = css(act ? COL.ivory : COL.slate, act ? 0.90 : 0.55);
+      ctx.lineWidth = Math.max(0.6, (act ? 1.3 : 0.9) * s);
+      ctx.beginPath(); ctx.moveTo(xn * s, (y0 - 5) * s); ctx.lineTo(xn * s, (y0 + 5) * s); ctx.stroke();
+      if (act) {
+        ctx.fillStyle = css(COL.ivory, 0.95);
+        ctx.beginPath(); ctx.arc(xn * s, dispY(ln) * s, 2.2 * s, 0, TWO_PI); ctx.fill();
+      }
+    }
+    // marks — k_max (ivory ring + dot), k_c (vermilion hollow), band edges (slate)
+    if (LIN.unstable) {
+      var xm = dispX(LIN.kmax), ym = dispY(LIN.lmax);
+      ctx.strokeStyle = css(COL.ivory, 0.95); ctx.lineWidth = Math.max(0.8, 1.3 * s);
+      ctx.beginPath(); ctx.arc(xm * s, ym * s, 5 * s, 0, TWO_PI); ctx.stroke();
+      ctx.fillStyle = css(COL.ivory, 0.95);
+      ctx.beginPath(); ctx.arc(xm * s, ym * s, 1.9 * s, 0, TWO_PI); ctx.fill();
+      ctx.fillStyle = css(COL.slate, 0.95);
+      ctx.beginPath(); ctx.arc(dispX(LIN.kminus) * s, y0 * s, 3 * s, 0, TWO_PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(dispX(LIN.kplus) * s, y0 * s, 3 * s, 0, TWO_PI); ctx.fill();
+    }
+    var xc = dispX(K_C);
+    ctx.strokeStyle = css(COL.vermilion, 0.95); ctx.lineWidth = Math.max(0.8, 1.3 * s);
+    ctx.beginPath(); ctx.arc(xc * s, y0 * s, 4 * s, 0, TWO_PI); ctx.stroke();
+  }
+
+  // ---------------------------------------------------------------- phase inset ((k, F) map)
+  function mapX(k) { return IX0 + (k - 0.045) / 0.025 * (IX1 - IX0); }
+  function mapY(F) { return IY1 - (F - 0.02) / 0.04 * (IY1 - IY0); }
+  function drawPhaseMap() {
+    var s = SCALE, i;
+    // boundary where the nontrivial fixed point exists: F = (1 − 8k − sqrt(1 − 16k)) / 8
+    ctx.strokeStyle = css(COL.bronze, 0.60); ctx.lineWidth = Math.max(0.7, 1.1 * s);
+    ctx.beginPath();
+    var first = true;
+    for (i = 0; i <= 120; i++) {
+      var k = 0.045 + 0.02 * i / 120;
+      if (1 - 16 * k < 0) break;
+      var F = (1 - 8 * k - Math.sqrt(1 - 16 * k)) / 8;
+      if (F < 0.02 - 1e-9 || F > 0.06 + 1e-9) continue;
+      var x = mapX(k), y = mapY(F);
+      if (first) { ctx.moveTo(x * s, y * s); first = false; } else ctx.lineTo(x * s, y * s);
+    }
+    ctx.stroke();
+    // five preset points, radius 3 + 3·coverage (scaled ×1.6 for the 900-wide stage)
+    for (i = 0; i < PHASES.length; i++) {
+      var ph = PHASES[i], cov = PHASE_REF[ph.name].cov;
+      var r = (3 + 3 * cov) * 1.6;
+      var px = mapX(ph.k), py = mapY(ph.F);
+      ctx.fillStyle = css(COL.ivory, 0.92);
+      ctx.beginPath(); ctx.arc(px * s, py * s, r * s, 0, TWO_PI); ctx.fill();
+      if (ph.name === "chaos") {
+        ctx.strokeStyle = css(COL.vermilion, 0.9); ctx.lineWidth = Math.max(0.8, 1.2 * s);
+        ctx.beginPath(); ctx.arc(px * s, py * s, (r + 1.8) * s, 0, TWO_PI); ctx.stroke();
+      }
+      if (ph.name === S.presetName) {
+        ctx.strokeStyle = css(COL.ivory, 0.95); ctx.lineWidth = Math.max(0.9, 1.3 * s);
+        ctx.beginPath(); ctx.arc(px * s, py * s, (r + 5) * s, 0, TWO_PI); ctx.stroke();
+      }
+    }
+    // cursor at (k, F)
+    var cx = mapX(S.kf), cy = mapY(S.F);
+    ctx.strokeStyle = css(COL.vermilion, 0.95); ctx.lineWidth = Math.max(0.8, 1.2 * s);
+    ctx.beginPath(); ctx.arc(cx * s, cy * s, 4.5 * s, 0, TWO_PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo((cx - 8) * s, cy * s); ctx.lineTo((cx + 8) * s, cy * s);
+    ctx.moveTo(cx * s, (cy - 8) * s); ctx.lineTo(cx * s, (cy + 8) * s); ctx.stroke();
+    // frame
+    ctx.strokeStyle = css(COL.slate, 0.22); ctx.lineWidth = Math.max(0.6, 0.8 * s);
+    ctx.strokeRect(IX0 * s, IY0 * s, (IX1 - IX0) * s, (IY1 - IY0) * s);
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    paintGround();
+    panelFrames();
+    if (S.phase) {
+      draw2D("gs");
+      drawPhaseMap();
+    } else if (S.whole) {
+      draw2D("sb");
+      if (S.lam) drawDispersion();
+    } else {
+      draw1D();
+      if (S.lam) drawDispersion();
+    }
+  }
+
+  // ---------------------------------------------------------------- DOM readouts
+  function el(id) { return document.getElementById(id); }
+  var noteTimer = null;
+  function showNote(txt, ms) {
+    var n = el("note"); n.textContent = txt; n.classList.add("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2400);
+  }
+  var TXT = {};
+  function wtext(id, txt) { if (TXT[id] !== txt) { TXT[id] = txt; el(id).textContent = txt; } }
+  function wclass(id, cls) { if (TXT["_c_" + id] !== cls) { TXT["_c_" + id] = cls; el(id).className = cls; } }
+  function setStat(row, i, label, value, dim) {
+    var kid = "k" + row + i, vid = "v" + row + i;
+    wtext(kid, label); wtext(vid, value);
+    var pcls = "stat" + (dim ? " dim" : "");
+    if (TXT["_cp" + vid] !== pcls) { TXT["_cp" + vid] = pcls; el(vid).parentNode.className = pcls; }
+  }
+  var LABELS = {};
+  function setLabels() {
+    var d = S.d;
+    if (S.phase) {
+      setStat("A", 1, "F", S.F.toFixed(4), false);
+      setStat("A", 2, "k", S.kf.toFixed(4), false);
+      setStat("A", 3, "COVER v>0.15", MEASG.cov.toFixed(4), false);
+      setStat("A", 4, "BLOBS", String(MEASG.blobs), false);
+      setStat("A", 5, "λ (CELLS)", MEASG.has && MEASG.lam > 0 ? MEASG.lam.toFixed(2) : "—", !MEASG.has);
+      setStat("B", 1, "t (STEPS)", String(Math.round(TGS)), false);
+      setStat("B", 2, "MEAN v", MEASG.meanv.toFixed(4), false);
+      setStat("B", 3, "MAX v", MEASG.maxv.toFixed(3), false);
+      setStat("B", 4, "GRID", "96×96", false);
+      setStat("B", 5, "PRESET", S.presetName.toUpperCase(), false);
+      LABELS = { A1: S.F.toFixed(4), A2: S.kf.toFixed(4), A3: MEASG.cov.toFixed(4), A4: String(MEASG.blobs),
+        A5: MEASG.has && MEASG.lam > 0 ? MEASG.lam.toFixed(2) : "—", B1: String(Math.round(TGS)),
+        B2: MEASG.meanv.toFixed(4), B3: MEASG.maxv.toFixed(3), B4: "96×96", B5: S.presetName.toUpperCase() };
+    } else if (S.whole) {
+      setStat("A", 1, "d", d.toFixed(1), false);
+      setStat("A", 2, "d_c", D_C.toFixed(4), false);
+      setStat("A", 3, "k_max", LIN.unstable ? LIN.kmax.toFixed(5) : "—", !LIN.unstable);
+      setStat("A", 4, "λ_max", LIN.unstable ? LIN.lmax.toFixed(6) : lamPlus(0, d).toFixed(6), !LIN.unstable);
+      setStat("A", 5, "λ_lin = 2π/k_max", LIN.unstable ? LIN.lamlin.toFixed(4) : "—", !LIN.unstable);
+      setStat("B", 1, "BAND [k−, k+]", LIN.unstable ? "[" + LIN.kminus.toFixed(4) + ", " + LIN.kplus.toFixed(4) + "]" : "—", !LIN.unstable);
+      setStat("B", 2, "AMPLITUDE max−min", MEAS2.amp.toFixed(3), false);
+      setStat("B", 3, "t", T2.toFixed(1), false);
+      setStat("B", 4, "GRID", "80×80", false);
+      setStat("B", 5, "k_c", K_C.toFixed(6), false);
+      LABELS = { A1: d.toFixed(1), A2: D_C.toFixed(4), A3: LIN.unstable ? LIN.kmax.toFixed(5) : "—",
+        A4: LIN.unstable ? LIN.lmax.toFixed(6) : lamPlus(0, d).toFixed(6), A5: LIN.unstable ? LIN.lamlin.toFixed(4) : "—",
+        B1: LIN.unstable ? "[" + LIN.kminus.toFixed(4) + ", " + LIN.kplus.toFixed(4) + "]" : "—",
+        B2: MEAS2.amp.toFixed(3), B3: T2.toFixed(1), B4: "80×80", B5: K_C.toFixed(6) };
+    } else {
+      setStat("A", 1, "d", d.toFixed(1), false);
+      setStat("A", 2, "d_c", D_C.toFixed(4), false);
+      setStat("A", 3, "k_max", LIN.unstable ? LIN.kmax.toFixed(5) : "—", !LIN.unstable);
+      setStat("A", 4, "λ_max", LIN.unstable ? LIN.lmax.toFixed(6) : lamPlus(0, d).toFixed(6), !LIN.unstable);
+      setStat("A", 5, "λ_lin = 2π/k_max", LIN.unstable ? LIN.lamlin.toFixed(4) : "—", !LIN.unstable);
+      setStat("B", 1, "BAND [k−, k+]", LIN.unstable ? "[" + LIN.kminus.toFixed(4) + ", " + LIN.kplus.toFixed(4) + "]" : "—", !LIN.unstable);
+      setStat("B", 2, "n* · λ = L/n*", MEAS1.n + " · " + MEAS1.lam.toFixed(2), false);
+      setStat("B", 3, "AMPLITUDE max−min", MEAS1.amp.toFixed(3), false);
+      setStat("B", 4, "t", T1.toFixed(1), false);
+      setStat("B", 5, "k_c", K_C.toFixed(6), false);
+      LABELS = { A1: d.toFixed(1), A2: D_C.toFixed(4), A3: LIN.unstable ? LIN.kmax.toFixed(5) : "—",
+        A4: LIN.unstable ? LIN.lmax.toFixed(6) : lamPlus(0, d).toFixed(6), A5: LIN.unstable ? LIN.lamlin.toFixed(4) : "—",
+        B1: LIN.unstable ? "[" + LIN.kminus.toFixed(4) + ", " + LIN.kplus.toFixed(4) + "]" : "—",
+        B2: MEAS1.n + " · " + MEAS1.lam.toFixed(2), B3: MEAS1.amp.toFixed(3), B4: T1.toFixed(1), B5: K_C.toFixed(6) };
+    }
+    wtext("v-dv", d.toFixed(1));
+    // captions & verdict
+    if (S.phase) {
+      wtext("labPlate", "I · THE PLATE — GRAY–SCOTT · 96 × 96 · CELLS = 1");
+      wtext("labPlateR", "Du 1.0 · Dv 0.5 · dt 1");
+      wtext("labIn", "II · (k, F) MAP — DRAG THE CROSS");
+      wtext("labInR", "k 0.045 → 0.070 · F 0.020 → 0.060");
+      wtext("verdict", "Gray–Scott at (F, k) = (" + S.F.toFixed(4) + ", " + S.kf.toFixed(4) + ") — coverage " + MEASG.cov.toFixed(3) + ", " + MEASG.blobs + " blobs, t = " + Math.round(TGS) + ".");
+    } else if (S.whole) {
+      wtext("labPlate", "I · THE WHOLE PLATE — 80 × 80 · SCHNAKENBERG");
+      wtext("labPlateR", "u_t = a − u + u²v + ∇²u · v_t = b − u²v + d ∇²v");
+      wtext("labIn", "II · λ(k) — DISPERSION");
+      wtext("labInR", "k 0 → 1 · λ −0.45 → 0.55");
+      wtext("verdict", (LIN.unstable && MEAS2.amp > 0.05)
+        ? "The whole plate: d = " + d.toFixed(1) + " above d_c — amplitude " + MEAS2.amp.toFixed(3) + "."
+        : "The whole plate: d = " + d.toFixed(1) + (LIN.unstable ? " — the pattern is still growing." : " below d_c — the plate stays even."));
+    } else {
+      wtext("labPlate", "I · THE PLATE — 128 CELLS · L = 50 · u = 1 TUNING");
+      wtext("labPlateR", "Schnakenberg · a 0.1 · b 0.9");
+      wtext("labIn", "II · λ(k) — DISPERSION");
+      wtext("labInR", "k 0 → 1 · λ −0.45 → 0.55");
+      if (!LIN.unstable) {
+        wtext("verdict", "d = " + d.toFixed(1) + " below d_c = " + D_C.toFixed(4) + " — the fluctuation decays; the plate stays even.");
+      } else if (MEAS1.amp > 0.15) {
+        wtext("verdict", "d = " + d.toFixed(1) + " above d_c — the even plate breaks into " + MEAS1.n + " waves (λ = " + MEAS1.lam.toFixed(2) + ").");
+      } else {
+        wtext("verdict", "d = " + d.toFixed(1) + " above d_c — λ(k) opens a band; the fluctuation is still growing (t = " + T1.toFixed(1) + ").");
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- sound (Web Audio synth, default OFF)
+  var audio = { ctx: null, osc: null, osc2: null, gain: null, filter: null, updates: 0, clickAt: 0 };
+  function ensureAudio() {
+    if (audio.ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ac = new AC();
+    audio.ctx = ac;
+    audio.gain = ac.createGain(); audio.gain.gain.value = 0.0;
+    audio.filter = ac.createBiquadFilter(); audio.filter.type = "lowpass"; audio.filter.frequency.value = 900; audio.filter.Q.value = 1.0;
+    audio.osc = ac.createOscillator(); audio.osc.type = "sine"; audio.osc.frequency.value = 220;
+    audio.osc2 = ac.createOscillator(); audio.osc2.type = "triangle"; audio.osc2.frequency.value = 110;
+    var g2 = ac.createGain(); g2.gain.value = 0.25;
+    audio.osc.connect(audio.gain); audio.osc2.connect(g2); g2.connect(audio.gain);
+    audio.gain.connect(audio.filter); audio.filter.connect(ac.destination);
+    audio.osc.start(); audio.osc2.start();
+    audio.gain.gain.value = 0.0;
+  }
+  function updateTone() {
+    if (!audio.ctx || !S.sound) return;
+    var ac = audio.ctx, t = ac.currentTime;
+    var f = 0, gain = 0;
+    if (S.phase) {
+      var cov = MEASG.cov;
+      f = 180 + 520 * clamp(cov, 0, 1);
+      gain = 0.022;
+      if (GSdirty && Math.abs(TGS - audio.clickAt) > 60) {
+        audio.clickAt = TGS;
+        // short click
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = "square"; o.frequency.value = 720 + 600 * clamp(MEASG.maxv, 0, 0.5);
+        g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.07);
+      }
+    } else if (S.whole) {
+      var l = measure2D();
+      f = LIN.unstable ? 110 * Math.pow(2, clamp(LIN.kmax, 0, 1) * 2) : 0;
+      gain = LIN.unstable ? 0.028 * clamp(l.amp / 2.0, 0, 1) : 0;
+    } else {
+      f = LIN.unstable ? 110 * Math.pow(2, clamp(LIN.kmax, 0, 1) * 2) : 0;
+      gain = LIN.unstable ? 0.028 * clamp(LIN.lmax / 0.5, 0, 1) : 0;
+    }
+    if (f > 0) {
+      audio.osc.frequency.setTargetAtTime(f, t, 0.05);
+      audio.osc2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
+      audio.filter.frequency.setTargetAtTime(Math.min(2400, f * 3.5), t, 0.08);
+    }
+    audio.gain.gain.setTargetAtTime(gain, t, 0.08);
+    audio.updates++;
+  }
+  function soundOn() {
+    ensureAudio();
+    var p = audio.ctx.resume();
+    S.sound = true; el("btn-sound").setAttribute("aria-pressed", "true");
+    if (p && p.catch) p.catch(function () {});
+    updateTone();
+  }
+  function soundOff() {
+    S.sound = false; el("btn-sound").setAttribute("aria-pressed", "false");
+    if (audio.ctx) {
+      audio.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.03);
+      var p = audio.ctx.suspend();
+      if (p && p.catch) p.catch(function () {});
+    }
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- controls
+  function setD(d, opt) {
+    d = clamp(Math.round(d * 10) / 10, D_MIN, D_MAX);
+    S.d = d;
+    el("ds").value = String(d);
+    LIN = linearOf(d);
+    if (!S.phase) {
+      reset1D();
+      if (S.whole) reset2D();
+    }
+    if (!(opt && opt.quiet)) showNote("d = " + d.toFixed(1) + (d > D_C ? " — ABOVE d_c" : " — BELOW d_c"), 1500);
+    updateTone();
+  }
+  function updatePresetLabels() {
+    var names = S.phase ? ["MITOSIS", "CORAL", "MAZE", "SPOTS", "CHAOS"] : ["d 8", "d 10", "d 20", "d 40", "d 80"];
+    for (var i = 0; i < presetBtns.length; i++) el(presetBtns[i]).textContent = names[i];
+  }
+  function setToggle(name, on) {
+    on = !!on;
+    if (name === "phase") {
+      S.phase = on;
+      if (on) { S.whole = false; el("btn-whole").setAttribute("aria-pressed", "false"); S.presetName = PHASES[S.phaseIdx].name; S.F = PHASES[S.phaseIdx].F; S.kf = PHASES[S.phaseIdx].k; resetGS(); countBlobs(); wavelengthGS(); }
+      el("btn-phase").setAttribute("aria-pressed", on ? "true" : "false");
+      el("btn-lam").classList.toggle("dim", on);
+      updatePresetLabels();
+    } else if (name === "whole") {
+      S.whole = on;
+      if (on) { S.phase = false; el("btn-phase").setAttribute("aria-pressed", "false"); el("btn-lam").classList.remove("dim"); reset2D(); }
+      el("btn-whole").setAttribute("aria-pressed", on ? "true" : "false");
+      updatePresetLabels();
+    } else if (name === "seed") {
+      S.seed = on; el("btn-seed").setAttribute("aria-pressed", on ? "true" : "false");
+    } else if (name === "lam") {
+      S.lam = on; el("btn-lam").setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (name !== "seed" && name !== "lam") updateTone();
+  }
+  function setPresetD(v) { setD(v); }
+  function setPhase(idx, opt) {
+    var ph = PHASES[idx];
+    S.phaseIdx = idx; S.F = ph.F; S.kf = ph.k; S.presetName = ph.name;
+    if (!S.phase) setToggle("phase", true);
+    else resetGS();
+    countBlobs(); wavelengthGS();
+    if (!(opt && opt.quiet)) showNote("GRAY–SCOTT · " + ph.name.toUpperCase() + " · F " + ph.F.toFixed(4) + " · k " + ph.k.toFixed(4), 1800);
+    updateTone();
+  }
+  function setFK(F, k) {
+    S.F = clamp(F, 0.02, 0.06); S.kf = clamp(k, 0.045, 0.07);
+    S.presetName = "free";
+    resetGS();
+    updateTone();
+  }
+  function setPlay(on) {
+    S.playing = !!on;
+    el("btn-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+    el("btn-play").textContent = S.playing ? "PAUSE" : "PLAY";
+    if (S.playing && audio.ctx && S.sound) { var p = audio.ctx.resume(); if (p && p.catch) p.catch(function () {}); }
+  }
+  function resetAll() {
+    S.d = D_DEF; S.phase = false; S.whole = false; S.seed = true; S.lam = true; S.playing = true;
+    S.phaseIdx = 0; S.F = PHASES[0].F; S.kf = PHASES[0].k; S.presetName = PHASES[0].name;
+    el("ds").value = String(D_DEF);
+    LIN = linearOf(S.d);
+    reset1D(); resetGS(); reset2D();
+    ["btn-phase", "btn-whole"].forEach(function (id) { el(id).setAttribute("aria-pressed", "false"); });
+    ["btn-seed", "btn-lam"].forEach(function (id) { el(id).setAttribute("aria-pressed", "true"); });
+    el("btn-lam").classList.remove("dim");
+    el("btn-play").setAttribute("aria-pressed", "true"); el("btn-play").textContent = "PAUSE";
+    updatePresetLabels();
+    showNote("RESET", 1200);
+  }
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-diffusion-breaks-the-even-plate.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showNote("SAVED", 1200);
+    } catch (e) { showNote("SAVE NOT AVAILABLE", 1500); }
+  }
+
+  // ---------------------------------------------------------------- pointer (phase map drag)
+  var drag = { on: false };
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function inInset(q) { return q[0] >= IX0 && q[0] <= IX1 && q[1] >= IY0 && q[1] <= IY1; }
+  function mapApply(q) {
+    var k = 0.045 + (q[0] - IX0) / (IX1 - IX0) * 0.025;
+    var F = 0.02 + (IY1 - q[1]) / (IY1 - IY0) * 0.04;
+    setFK(F, k);
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    if (!S.phase) return;
+    var q = logicalXY(ev);
+    if (inInset(q)) { drag.on = true; try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} mapApply(q); }
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (!drag.on) return;
+    mapApply(logicalXY(ev));
+  });
+  function endDrag(ev) { if (drag.on) { drag.on = false; try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {} } }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("dblclick", function (ev) { if (S.phase && inInset(logicalXY(ev))) { setPhase(0); } });
+
+  // buttons
+  el("ds").addEventListener("input", function () { setD(parseFloat(el("ds").value), { quiet: true }); showNote("d = " + S.d.toFixed(1) + (S.d > D_C ? " — ABOVE d_c" : " — BELOW d_c"), 1500); });
+  var presetBtns = ["btn-p8", "btn-p10", "btn-p20", "btn-p40", "btn-p80"];
+  var presetVals = [8, 10, 20, 40, 80];
+  presetBtns.forEach(function (id, i) {
+    el(id).addEventListener("click", function () {
+      if (S.phase) { setPhase(i); } else { setD(presetVals[i], { quiet: true }); showNote("d = " + presetVals[i] + (presetVals[i] > D_C ? " — ABOVE d_c" : " — BELOW d_c"), 1500); }
+    });
+  });
+  el("btn-seed").addEventListener("click", function () { setToggle("seed", !S.seed); showNote("SEED " + (S.seed ? "ON" : "OFF"), 1400); });
+  el("btn-lam").addEventListener("click", function () { setToggle("lam", !S.lam); showNote("λ(k) " + (S.lam ? "ON" : "OFF"), 1400); });
+  el("btn-phase").addEventListener("click", function () { setToggle("phase", !S.phase); showNote(S.phase ? "PHASE ON — GRAY–SCOTT 96 × 96" : "PHASE OFF — 1D PLATE", 1600); });
+  el("btn-whole").addEventListener("click", function () { setToggle("whole", !S.whole); showNote(S.whole ? "WHOLE ON — 2D PLATE 80 × 80" : "WHOLE OFF — 1D PLATE", 1600); });
+  el("btn-play").addEventListener("click", function () { setPlay(!S.playing); });
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = (ev.target && ev.target.tagName) || "";
+    if (tag === "INPUT" || tag === "BUTTON" || tag === "TEXTAREA") return;
+    if (ev.key === " ") { ev.preventDefault(); setPlay(!S.playing); }
+    else if (ev.key === "p" || ev.key === "P") setToggle("phase", !S.phase);
+    else if (ev.key === "w" || ev.key === "W") setToggle("whole", !S.whole);
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastT = 0, fpsCount = 0, fpsT0 = 0, frameNo = 0;
+  function frame(now) {
+    if (!lastT) lastT = now;
+    var dt = now - lastT; lastT = now;
+    frameNo++;
+    if (S.playing) {
+      if (S.phase) {
+        if (TGS < T_GS) {
+          var n = Math.min(GSstepsPerFrame, T_GS - TGS);
+          stepGS(n);
+          if (TGS >= T_GS) { measureGS(); countBlobs(); wavelengthGS(); }
+          else {
+            if (frameNo % 30 === 0) measureGS();
+            if (frameNo % 90 === 0) countBlobs();
+            if (frameNo % 240 === 0) wavelengthGS();
+          }
+        }
+      } else if (S.whole) {
+        step2D(STEPS2_FRAME);
+        if (frameNo % 6 === 0) measure2D();
+      } else {
+        step1D(STEPS1_FRAME);
+        measure1D();
+      }
+      if (S.sound) updateTone();
+    }
+    render();
+    setLabels();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- test / state API
+  function getState() {
+    return {
+      cw: CW, ch: CH, dpr: DPR, LW: LW, LH: LH, scale: SCALE,
+      d: S.d, playing: S.playing, sound: S.sound,
+      toggles: { seed: S.seed, lam: S.lam, phase: S.phase, whole: S.whole },
+      mode: S.phase ? "phase" : (S.whole ? "whole" : "one"),
+      audioState: audio.ctx ? audio.ctx.state : "none",
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent,
+      hint: el("hint").textContent,
+      verdict: el("verdict").textContent,
+      labels: JSON.parse(JSON.stringify(LABELS)),
+      numeric: {
+        d: S.d, dc: D_C, kc: K_C, kmax: LIN.kmax, lmax: LIN.lmax, lamlin: LIN.lamlin,
+        kminus: LIN.kminus, kplus: LIN.kplus, unstable: LIN.unstable,
+        nstar: MEAS1.n, lam: MEAS1.lam, amp: MEAS1.amp, t: T1, top: MEAS1.top,
+        F: S.F, k: S.kf, cov: MEASG.cov, blobs: MEASG.blobs, lamP: MEASG.lam, hasLam: MEASG.has,
+        tgs: TGS, meanv: MEASG.meanv, maxv: MEASG.maxv,
+        amp2: MEAS2.amp, cov2: MEAS2.cov, t2: T2, dt2: DT2
+      },
+      sliders: { d: parseFloat(el("ds").value) },
+      geom: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, SQX0: SQX0, SQY0: SQY0, SQS: SQS, IX0: IX0, IX1: IX1, IY0: IY0, IY1: IY1, PBASE: PBASE },
+      presetName: S.presetName,
+      presets: { d: presetVals.slice(), phase: PHASES.map(function (p) { return { name: p.name, F: p.F, k: p.k }; }) }
+    };
+  }
+  window.ChiS = {
+    state: getState,
+    setD: function (d) { setD(d, { quiet: true }); return getState(); },
+    setToggle: function (n, v) { setToggle(n, v); return getState(); },
+    setPlay: function (b) { setPlay(b); return getState(); },
+    setPhase: function (i) { setPhase(i, { quiet: true }); return getState(); },
+    setFK: function (F, k) { setFK(F, k); return getState(); },
+    reset: function () { resetAll(); return getState(); },
+    advance1D: function (tTarget) {
+      var n = Math.max(0, Math.round((tTarget - T1) / DT1D));
+      step1D(n); measure1D(); setLabels(); render();
+      return getState();
+    },
+    advanceGS: function (steps) {
+      stepGS(steps); measureGS(); countBlobs(); wavelengthGS(); setLabels(); render();
+      return getState();
+    },
+    advance2D: function (tTarget) {
+      var n = Math.max(0, Math.round((tTarget - T2) / DT2));
+      step2D(n); measure2D(); setLabels(); render();
+      return getState();
+    },
+    mapPoint: function (k, F) { return [mapX(k), mapY(F)]; },
+    dispPoint: function (k, lam) { return [dispX(k), dispY(lam)]; },
+    lamPlus: function (k, d) { return lamPlus(k, d); },
+    linearOf: linearOf,
+    noise: function () { return { u: Array.prototype.slice.call(N1U), v: Array.prototype.slice.call(N1V) }; },
+    pauses: function () { S.playing = false; el("btn-play").setAttribute("aria-pressed", "false"); el("btn-play").textContent = "PLAY"; }
+  };
+
+  window.addEventListener("resize", function () { resize(); });
+  // boot
+  resize();
+  reset1D();
+  resetGS();
+  reset2D();
+  setLabels();
+  requestAnimationFrame(frame);
+  setTimeout(function () { el("hint").classList.add("gone"); }, 8000);
+})();
+</script>
+</body>
+</html>

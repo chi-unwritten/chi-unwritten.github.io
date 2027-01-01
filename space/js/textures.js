@@ -295,11 +295,11 @@ function titleWallTexture() {
 
   ctx.font = `400 50px ${SERIF}`;
   ctx.fillStyle = ink;
-  ctx.fillText("One hundred and five works in space", 88, 356);
+  ctx.fillText("One hundred and six works in space", 88, 356);
 
   ctx.font = `400 27px ${SERIF}`;
   ctx.fillStyle = soft;
-  ctx.fillText("백다섯 점의 작업, 공간에 놓다", 90, 402);
+  ctx.fillText("백여섯 점의 작업, 공간에 놓다", 90, 402);
 
   ctx.fillStyle = rust;
   ctx.fillRect(90, 448, 74, 3);
@@ -410,6 +410,7 @@ function titleWallTexture() {
     ["103", "Where the Beat Passed From One to the Next", "박자가 서로에게 옮은 자리"],
     ["104", "The Angle It Breaks", "갈라지는 각"],
     ["105", "The Edge Grows First", "가장자리가 먼저 자란다"],
+    ["106", "Diffusion Breaks the Even Plate", "확산이 고른 판을 깬다"],
   ];
   let y = 430;
   for (const [n, en, ko] of rows) {
@@ -427,7 +428,7 @@ function titleWallTexture() {
     ctx.strokeStyle = "rgba(17,16,19,0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(88, y + 9.05); ctx.lineTo(936, y + 9.05); ctx.stroke();
-    y += 7.82;
+    y += 7.78;
   }
 
   ctx.fillStyle = soft;
