@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가장자리가 먼저 자란다 — The Edge Grows First · CHI</title>
+<style>
+  :root {
+    --deep: #08100F;
+    --paper: #ECE7DB;
+    --bronze: #C69D6B;
+    --silver: #B4AEA4;
+    --slate: #6A686E;
+    --teal: #3E7C78;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #040807;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(198, 157, 107, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #title {
+    position: absolute; left: 3.2%; top: 1.9%; z-index: 2;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(8, 16, 15, .95);
+    pointer-events: none;
+  }
+  #title .num { font-size: 9.5px; letter-spacing: .30em; color: var(--bronze); }
+  #title .nm  { font-size: 13px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 11px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 2.2%; top: 2.2%; z-index: 4;
+    display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .60);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 7px 5.5px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 7.8%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(8, 16, 15, .95), 0 0 22px rgba(8, 16, 15, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 8%; right: 8%; top: 7.8%; z-index: 2; text-align: center; pointer-events: none;
+    color: rgba(236, 231, 219, .74); font-size: 9px; letter-spacing: .04em; line-height: 1.3;
+    text-shadow: 0 0 10px rgba(8, 16, 15, .95), 0 0 22px rgba(8, 16, 15, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  .cap {
+    position: absolute; z-index: 2; pointer-events: none;
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .62); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  #labDisk { left: 6.6%; top: 46.4%; }
+  #labDisk2 { right: 6.6%; top: 46.4%; text-align: right; }
+  #labInA { left: 7.8%; top: 55.7%; }
+  #labInB { left: 52.2%; top: 55.7%; }
+  #statsA { position: absolute; left: 6.6%; right: 6.6%; top: 48.4%; z-index: 3; }
+  #statsB { position: absolute; left: 6.6%; right: 6.6%; top: 51.0%; z-index: 3; }
+  .row { display: grid; gap: 3px; align-items: end; }
+  .sa5 { grid-template-columns: 0.72fr 1.25fr 1.05fr 0.9fr 1.5fr; }
+  .sb5 { grid-template-columns: 1.15fr 0.82fr 0.82fr 1.08fr 1.1fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 9.3px; font-weight: 500; letter-spacing: .03em; line-height: 1.1;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  .stat.dim { opacity: .42; }
+  #verdict {
+    position: absolute; left: 6.6%; right: 6.6%; top: 53.35%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 9.2px; letter-spacing: .04em; font-style: italic;
+    color: rgba(198, 157, 107, .88); text-shadow: 0 0 10px rgba(8, 16, 15, .95);
+    white-space: nowrap;
+  }
+  .insRead {
+    position: absolute; top: 70.6%; z-index: 3; font-size: 8.2px; letter-spacing: .05em;
+    color: rgba(240, 233, 220, .95); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  #v-ln { left: 7.8%; }
+  #v-iso { left: 52.2%; }
+  .sliderBox {
+    position: absolute; left: 6.6%; right: 6.6%; height: 4.1%; z-index: 3;
+  }
+  #rBox { top: 75.2%; }
+  .slab {
+    position: absolute; left: 0; right: 0; top: -11px; display: flex; justify-content: space-between;
+    pointer-events: none; font-size: 6.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(200, 193, 180, .72); text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  .slab .sv { color: rgba(244, 240, 230, .95); font-size: 7.2px; letter-spacing: .08em; }
+  .track {
+    position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px;
+    background: rgba(106, 104, 110, .62);
+  }
+  .sliderBox input[type="range"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+    background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+    touch-action: none; z-index: 2;
+  }
+  .sliderBox input[type="range"]:focus { outline: none; }
+  .sliderBox input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px rgba(198, 157, 107, .85), 0 0 10px rgba(243, 236, 221, .55); }
+  .sliderBox input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: transparent; border: 0; }
+  .sliderBox input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; margin-top: -5.5px; border-radius: 50%;
+    background: #F3ECDD; border: 1px solid rgba(165, 124, 80, .95);
+    box-shadow: 0 0 10px rgba(243, 236, 221, .50);
+  }
+  .sliderBox input[type="range"]::-moz-range-track { height: 2px; background: transparent; }
+  .sliderBox input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #F3ECDD; border: 1px solid rgba(165, 124, 80, .95); }
+  .ctl {
+    position: absolute; left: 6.6%; right: 6.6%; z-index: 4;
+    display: flex; align-items: center;
+  }
+  #btnRow { top: 82.0%; }
+  #btnRow2 { top: 87.4%; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(236, 231, 219, .66);
+    font: inherit; font-size: 9.2px; line-height: 1;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 6px 4.5px; cursor: pointer; white-space: nowrap;
+    transition: color .2s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(8, 16, 15, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .98); }
+  .b:focus-visible { outline: 1px solid rgba(198, 157, 107, .85); outline-offset: 1px; }
+  .b[aria-pressed="true"] {
+    color: #fbf6ea;
+    background: rgba(198, 157, 107, .17);
+    box-shadow: inset 0 0 0 1px rgba(198, 157, 107, .42);
+  }
+  .togs { justify-content: space-between; gap: 2px; }
+  .togs .b { flex: 1 1 0; text-align: center; padding: 5px 2px; }
+  #motto {
+    position: absolute; left: 0; right: 0; top: 95.5%; z-index: 2; text-align: center;
+    pointer-events: none; font-size: 8.6px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(198, 157, 107, .80);
+    text-shadow: 0 0 10px rgba(8, 16, 15, .95);
+  }
+  @media (max-width: 520px) {
+    #title { top: 1.2%; line-height: 1.22; }
+    #title .num { font-size: 6.4px; letter-spacing: .24em; }
+    #title .nm { font-size: 9.2px; margin-top: 2px; }
+    #title .nm span { font-size: 7.2px; margin-top: 0; }
+    .tool { font-size: 7px; letter-spacing: .12em; padding: 5px 3.5px; }
+    #hint { font-size: 4.9px; top: 8.0%; line-height: 1.2; }
+    #note { font-size: 4.9px; top: 8.0%; }
+    #motto { font-size: 5.2px; letter-spacing: .12em; top: 95.5%; }
+    .cap { font-size: 3.8px; letter-spacing: .06em; }
+    .stat .k { font-size: 3.6px; letter-spacing: .04em; line-height: 1.0; }
+    .stat .v { font-size: 5.8px; line-height: 1.05; }
+    #verdict { font-size: 5.2px; letter-spacing: .01em; }
+    .insRead { font-size: 4.6px; letter-spacing: .02em; }
+    .slab { font-size: 3.8px; letter-spacing: .06em; }
+    .slab .sv { font-size: 4.4px; }
+    .sliderBox input[type="range"]::-webkit-slider-thumb { width: 9px; height: 9px; margin-top: -3.5px; }
+    .b { font-size: 5.4px; letter-spacing: .01em; padding: 4.5px 1px; }
+    .togs .b { font-size: 5.0px; padding: 4.5px 0.5px; letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c"></canvas>
+  <div id="title">
+    <div class="num">105 · SERIES XVII · HYPERBOLIC</div>
+    <div class="nm">가장자리가 먼저 자란다<span>The Edge Grows First</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">원판을 끌면 뫼비우스 등거리 변환이 무늬를 옮기고, RADIUS 를 움직이면 가장자리가 자랍니다</div>
+  <div class="cap" id="labDisk">I · {7,3} DISK — 232 TILES · DRAG = MÖBIUS</div>
+  <div class="cap" id="labDisk2">RINGS 1·7·21·56·147·385·1008</div>
+  <div id="statsA">
+    <div class="row sa5">
+      <div class="stat"><div class="k">r</div><div class="v" id="v-r">3.00</div></div>
+      <div class="stat"><div class="k">C = 2π sinh r</div><div class="v" id="v-C">62.944</div></div>
+      <div class="stat"><div class="k">2πr · FLAT</div><div class="v" id="v-C2">18.850</div></div>
+      <div class="stat"><div class="k">C / 2πr</div><div class="v" id="v-ratio">3.339</div></div>
+      <div class="stat"><div class="k">A = 2π(cosh r − 1)</div><div class="v" id="v-A">56.974</div></div>
+    </div>
+  </div>
+  <div id="statsB">
+    <div class="row sb5">
+      <div class="stat"><div class="k">ρ = tanh(r/2)</div><div class="v" id="v-rho">0.905</div></div>
+      <div class="stat"><div class="k">BEADS</div><div class="v" id="v-beads">120</div></div>
+      <div class="stat"><div class="k">C / n</div><div class="v" id="v-sp">0.525</div></div>
+      <div class="stat dim" id="st-oh"><div class="k">OUTER ½ AREA</div><div class="v" id="v-oh">85.1%</div></div>
+      <div class="stat dim" id="st-o10"><div class="k">OUTER 10% CIRC</div><div class="v" id="v-o10">26.1%</div></div>
+    </div>
+  </div>
+  <div id="verdict">At r = 3.00 the edge carries 3.339 × the flat circle — 120 beads where 36 would fit.</div>
+  <div class="cap" id="labInA">II · ln(sinh r / r)</div>
+  <div class="cap" id="labInB">III · L² / 4πA — K = +1 · 0 · −1</div>
+  <div class="insRead" id="v-ln">ln(sinh r / r) = 1.206</div>
+  <div class="insRead" id="v-iso">L²/(4πA) = 5.533</div>
+  <div id="rBox" class="sliderBox">
+    <div class="slab"><span>RADIUS r · 0.2 → 5.0</span><span class="sv" id="v-radv">3.00</span></div>
+    <div class="track"></div>
+    <input id="rs" type="range" min="0.2" max="5" step="0.01" value="3" aria-label="radius r">
+  </div>
+  <div class="ctl togs" id="btnRow">
+    <button class="b" id="btn-tiling" aria-pressed="true">TILING</button>
+    <button class="b" id="btn-circles" aria-pressed="true">CIRCLES</button>
+    <button class="b" id="btn-compare" aria-pressed="true">COMPARE</button>
+    <button class="b" id="btn-edge" aria-pressed="false">EDGE</button>
+  </div>
+  <div class="ctl togs" id="btnRow2">
+    <button class="b" id="btn-play" aria-pressed="false">PLAY</button>
+    <button class="b" id="btn-view">VIEW RESET</button>
+    <button class="b" id="btn-reset">RESET</button>
+  </div>
+  <div id="motto">THE EDGE GROWS FIRST.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- constants (logical 900 × 1200)
+  var LW = 900, LH = 1200;
+  var DCX = 450, DCY = 332, DR = 220;
+  var R_MIN = 0.2, R_MAX = 5.0, R_DEF = 3.0;
+  var TWO_PI = Math.PI * 2;
+  var FOUR_PI = 4 * Math.PI;
+  var LN_MAX = Math.log(Math.sinh(5.0) / 5.0);         // 2.6973695
+  var PHI6 = Math.PI / 6.0;                            // 0.5235988 — 구슬 간격 C/n 의 극한
+  var MOB_CAP = 0.42;                                  // |g(0)| 상한 (쌍곡 이동 2 atanh 0.42 = 0.895)
+  var MAX_RING_DRAW = 5;                               // 그리는 고리 0–5 = 617 타일
+  var MAX_RING_BFS = 6;                                // 세는 고리 0–6 = 1625 타일
+  var STR_R = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+  var STR_CSS = ["106,75,46", "138,106,69", "165,124,80", "198,157,107", "230,211,180", "243,236,221"];
+  var STR_BEADS = [6, 14, 26, 44, 73, 120];
+  var COL_TEAL = "62,124,120", COL_IVORY = "243,236,221", COL_BRONZE = "198,157,107",
+      COL_SLATE = "106,104,110", COL_LINK = "180,174,164";
+
+  // ---- embedded seed (STUDY 28 · seed_values.json seedA · {7,3} ring-0 tile and the 232 tile centres)
+  var BASE_V = [0.270959736742,0.130487331934,0.0669215284039,0.293202373399,-0.187509955773,0.235130047456,-0.300742618746,3.68303485415e-17,-0.187509955773,-0.235130047456,0.0669215284039,-0.293202373399,0.270959736742,-0.130487331934];
+  var SEED_TILES = [0,0.000000,0.000000,1,-0.447755,-0.215627,1,-0.447755,0.215627,1,-0.110586,-0.484510,1,-0.110586,0.484510,1,0.309856,-0.388547,1,0.309856,0.388547,1,0.496970,0.000000,2,-0.751533,-0.242255,2,-0.751533,0.242255,2,-0.718143,-0.000000,2,-0.657976,-0.436529,2,-0.657976,0.436529,2,-0.447755,-0.561467,2,-0.447755,0.561467,2,-0.279171,-0.738616,2,-0.279171,0.738616,2,-0.068949,-0.786598,2,-0.068949,0.786598,2,0.159802,-0.700138,2,0.159802,0.700138,2,0.403413,-0.678784,2,0.403413,0.678784,2,0.571997,-0.544342,2,0.571997,0.544342,2,0.647025,-0.311591,2,0.647025,0.311591,2,0.782219,-0.107814,2,0.782219,0.107814,3,-0.895510,0.000000,3,-0.889822,-0.226718,3,-0.889822,0.226718,3,-0.868197,-0.311591,3,-0.868197,-0.119664,3,-0.868197,0.119664,3,-0.868197,0.311591,3,-0.806826,-0.388547,3,-0.806826,0.388547,3,-0.784923,-0.484510,3,-0.784923,0.484510,3,-0.732050,-0.554335,3,-0.732050,0.554335,3,-0.634869,-0.604175,3,-0.634869,0.604175,3,-0.558341,-0.700138,3,-0.558341,0.700138,3,-0.447755,-0.753393,3,-0.447755,0.753393,3,-0.377540,-0.837047,3,-0.377540,0.837047,3,-0.297701,-0.873057,3,-0.297701,0.873057,3,-0.199270,-0.873057,3,-0.199270,0.873057,3,-0.110586,-0.915765,3,-0.110586,0.915765,3,-0.023030,-0.917962,3,-0.023030,0.917962,3,0.076528,-0.873057,3,0.076528,0.873057,3,0.199270,-0.873057,3,0.199270,0.873057,3,0.309856,-0.819802,3,0.309856,0.819802,3,0.419038,-0.817063,3,0.419038,0.817063,3,0.496970,-0.777094,3,0.496970,0.777094,3,0.558341,-0.700138,3,0.558341,0.700138,3,0.647025,-0.657430,3,0.647025,0.657430,3,0.703333,-0.590345,3,0.703333,0.590345,3,0.730298,-0.484510,3,0.730298,0.484510,3,0.806826,-0.388547,3,0.806826,0.388547,3,0.834139,-0.268883,3,0.834139,0.268883,3,0.895510,0.000000,3,0.900071,-0.181814,3,0.900071,0.181814,3,0.917413,-0.095963,3,0.917413,0.095963,4,-0.961754,-0.021354,4,-0.961754,0.021354,4,-0.948573,-0.123003,4,-0.948573,0.123003,4,-0.944725,-0.215627,4,-0.944725,0.215627,4,-0.942575,-0.068735,4,-0.942575,0.068735,4,-0.938991,-0.248734,4,-0.938991,0.248734,4,-0.934978,-0.172920,4,-0.934978,0.172920,4,-0.920118,-0.280733,4,-0.920118,0.280733,4,-0.919378,-0.317127,4,-0.919378,0.317127,4,-0.907485,-0.346473,4,-0.907485,0.346473,4,-0.879929,-0.375027,4,-0.879929,0.375027,4,-0.868197,-0.418102,4,-0.868197,0.418102,4,-0.841835,-0.454131,4,-0.841835,0.454131,4,-0.836691,-0.493477,4,-0.836691,0.493477,4,-0.821163,-0.521073,4,-0.821163,0.521073,4,-0.793170,-0.544342,4,-0.793170,0.544342,4,-0.779919,-0.579049,4,-0.779919,0.579049,4,-0.757611,-0.604175,4,-0.757611,0.604175,4,-0.718143,-0.623181,4,-0.718143,0.623181,4,-0.687594,-0.664933,4,-0.687594,0.664933,4,-0.641425,-0.694079,4,-0.641425,0.694079,4,-0.616339,-0.738616,4,-0.616339,0.738616,4,-0.582949,-0.765244,4,-0.582949,0.765244,4,-0.533946,-0.779791,4,-0.533946,0.779791,4,-0.495258,-0.818316,4,-0.495258,0.818316,4,-0.447755,-0.838809,4,-0.447755,0.838809,4,-0.420442,-0.873057,4,-0.420442,0.873057,4,-0.390983,-0.889216,4,-0.390983,0.889216,4,-0.354198,-0.894411,4,-0.354198,0.894411,4,-0.325283,-0.916524,4,-0.325283,0.916524,4,-0.294924,-0.925523,4,-0.294924,0.925523,4,-0.255419,-0.921782,4,-0.255419,0.921782,4,-0.214427,-0.939466,4,-0.214427,0.939466,4,-0.169822,-0.941319,4,-0.169822,0.941319,4,-0.135852,-0.961830,4,-0.135852,0.961830,4,-0.104595,-0.966894,4,-0.104595,0.966894,4,-0.068949,-0.959517,4,-0.068949,0.959517,4,-0.033553,-0.970797,4,-0.033553,0.970797,4,0.000000,-0.969021,4,0.000000,0.969021,4,0.039468,-0.950014,4,0.039468,0.950014,4,0.091158,-0.952161,4,0.091158,0.952161,4,0.142731,-0.934238,4,0.142731,0.934238,4,0.193192,-0.942393,4,0.193192,0.942393,4,0.234829,-0.932890,4,0.234829,0.932890,4,0.276755,-0.903648,4,0.276755,0.903648,4,0.330997,-0.897420,4,0.330997,0.897420,4,0.376636,-0.873057,4,0.376636,0.873057,4,0.420442,-0.873057,4,0.420442,0.873057,4,0.451443,-0.860100,4,0.451443,0.860100,4,0.478440,-0.834579,4,0.478440,0.834579,4,0.513757,-0.825760,4,0.513757,0.825760,4,0.539721,-0.807634,4,0.539721,0.807634,4,0.561427,-0.774416,4,0.561427,0.774416,4,0.600811,-0.753393,4,0.600811,0.753393,4,0.630071,-0.719675,4,0.630071,0.719675,4,0.667286,-0.705904,4,0.667286,0.705904,4,0.690734,-0.684625,4,0.690734,0.684625,4,0.707192,-0.652156,4,0.707192,0.652156,4,0.738080,-0.631514,4,0.738080,0.631514,4,0.757611,-0.604175,4,0.757611,0.604175,4,0.767359,-0.561467,4,0.767359,0.561467,4,0.801266,-0.522393,4,0.801266,0.522393,4,0.819408,-0.470896,4,0.819408,0.470896,4,0.857246,-0.436529,4,0.857246,0.436529,4,0.875776,-0.398050,4,0.875776,0.398050,4,0.879054,-0.347039,4,0.879054,0.347039,4,0.908004,-0.300748,4,0.908004,0.300748,4,0.917413,-0.249876,4,0.917413,0.249876,4,0.944725,-0.215627,4,0.944725,0.215627,4,0.950803,-0.146292,4,0.950803,0.146292,4,0.953923,-0.183311,4,0.953923,0.183311,4,0.955507,-0.043899,4,0.955507,0.043899,4,0.963626,0.000000,4,0.965927,-0.113181,4,0.965927,0.113181,4,0.967945,-0.081581,4,0.967945,0.081581];
+
+  function sinh(x) { return (Math.exp(x) - Math.exp(-x)) / 2; }
+  function cosh(x) { return (Math.exp(x) + Math.exp(-x)) / 2; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------------------------------------------------------- tone (same curve as the still plate)
+  function aces(x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0, 1); }
+  function toneFwd(x) {
+    var y = Math.pow(clamp(aces(x * 1.05), 0, 1), 1 / 2.2);
+    return y * (y * y * (3 - 2 * y)) * 0.42 + y * 0.58;
+  }
+  function invTone(c) {
+    var lo = 0, hi = 8;
+    for (var i = 0; i < 40; i++) { var mid = (lo + hi) / 2; if (toneFwd(mid) < c) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+  function hexLin(r, g, b) { return [invTone(r / 255), invTone(g / 255), invTone(b / 255)]; }
+  var LIN_BG = hexLin(8, 16, 15);
+  var LIN_TEAL = hexLin(62, 124, 120);
+  var LIN_BRONZE = hexLin(198, 157, 107);
+  var LIN_RIM = [LIN_TEAL[0] * 0.72 + LIN_BRONZE[0] * 0.28, LIN_TEAL[1] * 0.72 + LIN_BRONZE[1] * 0.28,
+                 LIN_TEAL[2] * 0.72 + LIN_BRONZE[2] * 0.28];
+  var LIN_EDGE = hexLin(230, 211, 180);
+  var RIM_GAIN = 0.44, RIM_P = 2.40, RIM_OFF = 0.18, EDGE_BAND_A = 0.22;
+
+  function diskTone(rho) {
+    var t = Math.pow(clamp((rho - RIM_OFF) / (1 - RIM_OFF), 0, 1), RIM_P);
+    var band = Math.exp(-Math.pow((rho * DR - (DR - 1.0)) / 1.6, 2));
+    var k = RIM_GAIN;
+    var lo = LIN_BG[0] + t * k * LIN_RIM[0] + band * EDGE_BAND_A * LIN_EDGE[0];
+    var lg = LIN_BG[1] + t * k * LIN_RIM[1] + band * EDGE_BAND_A * LIN_EDGE[1];
+    var lb = LIN_BG[2] + t * k * LIN_RIM[2] + band * EDGE_BAND_A * LIN_EDGE[2];
+    return [Math.round(toneFwd(lo) * 255), Math.round(toneFwd(lg) * 255), Math.round(toneFwd(lb) * 255)];
+  }
+  var BG_LUT = [];
+  (function () { for (var i = 0; i < 256; i++) BG_LUT.push(diskTone(i / 255)); })();
+
+  // ---------------------------------------------------------------- Möbius isometry g(z) = (a z + b)/(conj(b) z + conj(a))
+  var G = { ar: 1, aj: 0, br: 0, bi: 0 };            // |a|² − |b|² = 1
+  var G_VER = 0;                                     // changes whenever G changes (tiling cache key)
+
+  function mob(x, y) {
+    var nx = G.ar * x - G.aj * y + G.br;
+    var ny = G.ar * y + G.aj * x + G.bi;
+    var dx = G.br * x + G.bi * y + G.ar;
+    var dy = G.br * y - G.bi * x - G.aj;
+    var den = dx * dx + dy * dy;
+    return [(nx * dx + ny * dy) / den, (ny * dx - nx * dy) / den];
+  }
+  function mobInv(x, y) {
+    var nx = G.ar * x - G.aj * y - G.br;
+    var ny = G.ar * y + G.aj * x + G.bi;
+    var dx = -G.br * x + G.bi * y + G.ar;
+    var dy = -G.br * y - G.bi * x - G.aj;
+    var den = dx * dx + dy * dy;
+    return [(nx * dx + ny * dy) / den, (ny * dx - nx * dy) / den];
+  }
+  function hypDist(x1, y1, x2, y2) {
+    var dx = x1 - x2, dy = y1 - y2;
+    var num = dx * dx + dy * dy;
+    var d1 = 1 - (x1 * x1 + y1 * y1), d2 = 1 - (x2 * x2 + y2 * y2);
+    var den = Math.max(1e-18, d1 * d2);
+    return Math.acosh(Math.max(1, 1 + 2 * num / den));
+  }
+  function mobComposeLeft(ar, aj, br, bi) {
+    // [[ar,aj],[br,bi]] ∘ G
+    var na_r = ar * G.ar - aj * G.aj + (br * G.br + bi * G.bi);
+    var na_i = ar * G.aj + aj * G.ar + (bi * G.br - br * G.bi);
+    var nb_r = ar * G.br - aj * G.bi + (br * G.ar + bi * G.aj);
+    var nb_i = ar * G.bi + aj * G.br + (bi * G.ar - br * G.aj);
+    G.ar = na_r; G.aj = na_i; G.br = nb_r; G.bi = nb_i;
+  }
+  function gCenter() {
+    // b/a
+    var ar = G.ar, aj = G.aj, br = G.br, bi = G.bi;
+    var den = ar * ar + aj * aj;
+    return [(br * ar + bi * aj) / den, (bi * ar - br * aj) / den];
+  }
+  function mobReset() { G.ar = 1; G.aj = 0; G.br = 0; G.bi = 0; G_VER++; tilingDirty = true; }
+
+  // drag: translation T_s so that T_s(z0) = z1, then G ← T_s ∘ G, capped by |G(0)| ≤ MOB_CAP
+  function applyDrag(z0x, z0y, z1x, z1y) {
+    var saved = { ar: G.ar, aj: G.aj, br: G.br, bi: G.bi };
+    function tryScale(t) {
+      G.ar = saved.ar; G.aj = saved.aj; G.br = saved.br; G.bi = saved.bi;
+      // solve s + A conj(s) = b,  A = −z1 z0, b = z1 − z0
+      var qr = z1x * z0x - z1y * z0y, qi = z1x * z0y + z1y * z0x;   // z1*z0
+      var Ar = -qr, Aj = -qi;
+      var br = (z1x - z0x) * t, bi = (z1y - z0y) * t;
+      var a11 = 1 + Ar, a12 = Aj, a21 = Aj, a22 = 1 - Ar;
+      var det = a11 * a22 - a12 * a21;
+      if (Math.abs(det) < 1e-14) return false;
+      var sx = (br * a22 - bi * a12) / det, sy = (a11 * bi - a21 * br) / det;
+      var m2 = sx * sx + sy * sy;
+      if (m2 >= 0.999) return false;
+      var k = Math.sqrt(1 - m2);
+      mobComposeLeft(1 / k, 0, sx / k, sy / k);
+      var c = gCenter();
+      return Math.sqrt(c[0] * c[0] + c[1] * c[1]);
+    }
+    var rr = tryScale(1);
+    if (rr === false || rr > MOB_CAP) {
+      var lo = 0, hi = 1;
+      for (var i = 0; i < 24; i++) {
+        var mid = (lo + hi) / 2;
+        var r2 = tryScale(mid);
+        if (r2 !== false && r2 <= MOB_CAP) lo = mid; else hi = mid;
+      }
+      tryScale(lo);
+    }
+    G_VER++; tilingDirty = true;
+  }
+
+  // ---------------------------------------------------------------- {7,3} tessellation by reflection BFS
+  function geodCircle(ax, ay, bx, by) {
+    var det = ax * by - ay * bx;
+    if (Math.abs(det) < 1e-9) return null;
+    var r1 = (1 + ax * ax + ay * ay) / 2, r2 = (1 + bx * bx + by * by) / 2;
+    var cx = (r1 * by - r2 * ay) / det, cy = (ax * r2 - bx * r1) / det;
+    return { cx: cx, cy: cy, r2: cx * cx + cy * cy - 1 };
+  }
+  function reflPt(zx, zy, ax, ay, bx, by) {
+    var c = geodCircle(ax, ay, bx, by);
+    if (!c) {
+      var th = Math.atan2(ay, ax), c2 = Math.cos(2 * th), s2 = Math.sin(2 * th);
+      return [c2 * zx + s2 * zy, s2 * zx - c2 * zy];
+    }
+    var dx = zx - c.cx, dy = zy - c.cy, den = dx * dx + dy * dy;
+    return [c.cx + c.r2 * dx / den, c.cy + c.r2 * dy / den];
+  }
+
+  var TILES = [], RING_COUNTS = [], BFS_MATCH = 0, EDGES = [], EDGE_IX = [];
+  (function buildTiling() {
+    var base = [];
+    for (var i = 0; i < 7; i++) base.push([BASE_V[2 * i], BASE_V[2 * i + 1]]);
+    function keyOf(c) { return Math.round(c[0] * 1e5) + "," + Math.round(c[1] * 1e5); }
+    TILES.push({ ring: 0, v: base, c: [0, 0] });
+    var seen = {}; seen[keyOf(TILES[0].c)] = 0;
+    var frontier = [0];
+    RING_COUNTS = [1];
+    for (var ring = 1; ring <= MAX_RING_BFS; ring++) {
+      var nf = [];
+      for (var fi = 0; fi < frontier.length; fi++) {
+        var T0 = TILES[frontier[fi]];
+        var V = T0.v, C0 = T0.c;
+        for (var k = 0; k < 7; k++) {
+          var a = V[k], b = V[(k + 1) % 7];
+          var nv = [];
+          for (var q = 0; q < 7; q++) nv.push(reflPt(V[q][0], V[q][1], a[0], a[1], b[0], b[1]));
+          var cc = reflPt(C0[0], C0[1], a[0], a[1], b[0], b[1]);
+          var kk = keyOf(cc);
+          if (seen[kk] !== undefined) continue;
+          var dup = false;
+          for (var t = TILES.length - 1; t >= 0 && TILES[t].ring === ring; t--) {
+            var dx = TILES[t].c[0] - cc[0], dy = TILES[t].c[1] - cc[1];
+            if (dx * dx + dy * dy < 1e-14) { dup = true; break; }
+          }
+          if (dup) continue;
+          seen[kk] = TILES.length;
+          TILES.push({ ring: ring, v: nv, c: cc });
+          nf.push(TILES.length - 1);
+        }
+      }
+      RING_COUNTS.push(nf.length);
+      frontier = nf;
+    }
+    // verify against the seed's 232 tile centres (rings 0–4)
+    var nS = SEED_TILES.length / 3;
+    var maxErr = 0, ringOk = true;
+    for (var s = 0; s < nS; s++) {
+      var sr = SEED_TILES[3 * s], sx = SEED_TILES[3 * s + 1], sy = SEED_TILES[3 * s + 2];
+      var best = 1e9, bri = -1;
+      for (var ti = 0; ti < TILES.length; ti++) {
+        if (TILES[ti].ring > 4) continue;
+        var ex = TILES[ti].c[0] - sx, ey = TILES[ti].c[1] - sy;
+        var d2 = ex * ex + ey * ey;
+        if (d2 < best) { best = d2; bri = ti; }
+      }
+      if (Math.sqrt(best) > maxErr) maxErr = Math.sqrt(best);
+      if (TILES[bri].ring !== sr) ringOk = false;
+    }
+    BFS_MATCH = maxErr;
+    window.__bfsRingOk = ringOk;
+
+    // unique edges of rings 0–5 (the seed's rings 0–4 are exactly the BFS rings 0–4)
+    var emap = {};
+    for (var ei = 0; ei < TILES.length; ei++) {
+      var tt = TILES[ei];
+      if (tt.ring > MAX_RING_DRAW) continue;
+      var VV = tt.v;
+      for (var kk2 = 0; kk2 < 7; kk2++) {
+        var p = VV[kk2], qq = VV[(kk2 + 1) % 7];
+        var ka = Math.round(p[0] * 1e5) + "," + Math.round(p[1] * 1e5);
+        var kb = Math.round(qq[0] * 1e5) + "," + Math.round(qq[1] * 1e5);
+        var key = ka < kb ? (ka + "|" + kb) : (kb + "|" + ka);
+        if (emap[key] !== undefined) continue;
+        emap[key] = EDGES.length;
+        EDGES.push([p[0], p[1], qq[0], qq[1], tt.ring]);
+      }
+    }
+    for (var r0 = 0; r0 <= MAX_RING_DRAW; r0++) EDGE_IX.push([]);
+    for (var e2 = 0; e2 < EDGES.length; e2++) EDGE_IX[EDGES[e2][4]].push(e2);
+
+    // base tile polygon (ring-0 tile) sampled along its geodesic arcs
+    var B = TILES[0].v;
+    var poly = [];
+    for (var k3 = 0; k3 < 7; k3++) {
+      var p3 = B[k3], q3 = B[(k3 + 1) % 7];
+      var cc3 = geodCircle(p3[0], p3[1], q3[0], q3[1]);
+      if (!cc3) { poly.push([p3[0], p3[1]]); poly.push([q3[0], q3[1]]); continue; }
+      var rc = Math.sqrt(cc3.r2);
+      var a0 = Math.atan2(p3[1] - cc3.cy, p3[0] - cc3.cx), a1 = Math.atan2(q3[1] - cc3.cy, q3[0] - cc3.cx);
+      var dd = a1 - a0; while (dd > Math.PI) dd -= TWO_PI; while (dd < -Math.PI) dd += TWO_PI;
+      var m1x = cc3.cx + rc * Math.cos(a0 + dd * 0.5), m1y = cc3.cy + rc * Math.sin(a0 + dd * 0.5);
+      var dd2 = dd - TWO_PI * (dd > 0 ? 1 : -1);
+      var m2x = cc3.cx + rc * Math.cos(a0 + dd2 * 0.5), m2y = cc3.cy + rc * Math.sin(a0 + dd2 * 0.5);
+      if (m2x * m2x + m2y * m2y < m1x * m1x + m1y * m1y) dd = dd2;
+      for (var q3 = 0; q3 <= 10; q3++) {
+        var an = a0 + dd * q3 / 10;
+        poly.push([cc3.cx + rc * Math.cos(an), cc3.cy + rc * Math.sin(an)]);
+      }
+    }
+    window.__basePoly = poly;
+  })();
+  var BASE_POLY = window.__basePoly;
+
+  // ---------------------------------------------------------------- state
+  var S = { r: R_DEF, tiling: true, circles: true, compare: true, edge: false,
+            playing: false, playDir: 1, sound: false, frames: 0, t: 0 };
+
+  function calc(r) {
+    var sh = sinh(r), ch = cosh(r);
+    var C = TWO_PI * sh, C2 = TWO_PI * r, A = TWO_PI * (ch - 1);
+    var rho = Math.tanh(r / 2);
+    var beads = Math.round(12 * sh);
+    var ratio = sh / r;
+    var lnVal = r > 1e-9 ? Math.log(sh / r) : 0;
+    var iso = 1 + A / FOUR_PI;
+    var outHalf = (ch - cosh(r / 2)) / (ch - 1);
+    var out10 = (sh - sinh(0.9 * r)) / sh;
+    return { r: r, sh: sh, ch: ch, C: C, C2: C2, A: A, rho: rho, beads: beads, ratio: ratio,
+             lnVal: lnVal, iso: iso, outHalf: outHalf, out10: out10, spacing: C / beads,
+             drawn: Math.min(120, Math.max(2, beads)) };
+  }
+  var Q = calc(S.r);
+
+  function activeCss(r) {
+    // the six seed colours at r = 0.5 … 3.0, interpolated
+    if (r <= STR_R[0]) return STR_CSS[0];
+    if (r >= STR_R[5]) return STR_CSS[5];
+    var k = 0; while (k < 4 && r > STR_R[k + 1]) k++;
+    var t = (r - STR_R[k]) / (STR_R[k + 1] - STR_R[k]);
+    var a = STR_CSS[k].split(","), b = STR_CSS[k + 1].split(",");
+    return Math.round(+a[0] + (+b[0] - +a[0]) * t) + "," + Math.round(+a[1] + (+b[1] - +a[1]) * t) + "," +
+           Math.round(+a[2] + (+b[2] - +a[2]) * t);
+  }
+
+  // ---------------------------------------------------------------- canvases
+  var sheet = document.getElementById("sheet");
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var bgCv = document.createElement("canvas"), bctx = bgCv.getContext("2d");
+  var tilCv = document.createElement("canvas"), tctx = tilCv.getContext("2d");
+  var cw = 0, ch = 0, DPR = 1, SC = 1, tilingDirty = true;
+
+  function paintBg() {
+    var w = cw, h = ch;
+    bgCv.width = w; bgCv.height = h;
+    var im = bctx.createImageData(w, h), d = im.data;
+    var rnd = mulberry32(105213100);
+    var scx = w / LW, scy = h / LH;
+    var cxm = w * 0.5, cym = h * 0.5;
+    var radx = w / (LW * 0.72), rady = h / (LH * 0.72);
+    for (var y = 0; y < h; y++) {
+      var ly = (y + 0.5) / scy;
+      for (var x = 0; x < w; x++) {
+        var lx = (x + 0.5) / scx;
+        var dx = lx - DCX, dy = ly - DCY;
+        var rr = Math.sqrt(dx * dx + dy * dy);
+        var col;
+        if (rr <= DR) {
+          var idx = Math.min(255, Math.max(0, Math.round(rr / DR * 255)));
+          col = BG_LUT[idx];
+        } else {
+          // ground + teal haze just outside the rim + broad faint sea glow
+          var hz = Math.max(0, 1 - (rr - DR) / 8.0) * 0.10;
+          var sea = Math.pow(Math.max(0, 1 - (rr - DR) / 120.0), 2.2) * 0.050;
+          var a = Math.min(1, hz + sea);
+          var bg0 = BG_LUT[0];
+          col = [bg0[0] + (62 - bg0[0]) * a, bg0[1] + (124 - bg0[1]) * a, bg0[2] + (120 - bg0[2]) * a];
+        }
+        var rvx = (x + 0.5 - cxm) * radx / w, rvy = (y + 0.5 - cym) * rady / h;
+        var rv = Math.sqrt(rvx * rvx + rvy * rvy);
+        var tt = clamp((rv - 0.50) / 0.80, 0, 1);
+        var vg = 1 - 0.62 * (tt * tt * (3 - 2 * tt));
+        var tooth = 1 + 0.015 * (rnd() * 2 - 1);
+        var gr = (rnd() - 0.5) * 2 * 0.009 * 255;
+        var o = (y * w + x) * 4;
+        d[o] = Math.max(0, Math.min(255, col[0] * vg * tooth + gr));
+        d[o + 1] = Math.max(0, Math.min(255, col[1] * vg * tooth + gr));
+        d[o + 2] = Math.max(0, Math.min(255, col[2] * vg * tooth + gr));
+        d[o + 3] = 255;
+      }
+    }
+    bctx.putImageData(im, 0, 0);
+  }
+
+  function resize() {
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cw = Math.max(2, Math.round(r.width * DPR));
+    ch = Math.max(2, Math.round(r.height * DPR));
+    SC = cw / LW;
+    canvas.width = cw; canvas.height = ch;
+    paintBg();
+    tilingDirty = true;
+  }
+
+  // ---------------------------------------------------------------- disk drawing
+  function sxOf(wx) { return DCX + DR * wx; }
+  function syOf(wy) { return DCY - DR * wy; }
+
+  function geodPathTo(p, q, moved) {
+    // p,q in disk coords (arrays). Adds the geodesic arc from p to the current path (already at p).
+    var c = geodCircle(p[0], p[1], q[0], q[1]);
+    if (!c) { ctx.lineTo(sxOf(q[0]), syOf(q[1])); return; }
+    var rc = Math.sqrt(c.r2);
+    var a0 = Math.atan2(p[1] - c.cy, p[0] - c.cx), a1 = Math.atan2(q[1] - c.cy, q[0] - c.cx);
+    var d = a1 - a0; while (d > Math.PI) d -= TWO_PI; while (d < -Math.PI) d += TWO_PI;
+    var m1x = c.cx + rc * Math.cos(a0 + d * 0.5), m1y = c.cy + rc * Math.sin(a0 + d * 0.5);
+    var d2 = d - TWO_PI * (d > 0 ? 1 : -1);
+    var m2x = c.cx + rc * Math.cos(a0 + d2 * 0.5), m2y = c.cy + rc * Math.sin(a0 + d2 * 0.5);
+    if (m2x * m2x + m2y * m2y < m1x * m1x + m1y * m1y) d = d2;
+    var n = Math.max(2, Math.min(16, Math.ceil(Math.abs(d) * rc * DR / 3.0)));
+    for (var k = 1; k <= n; k++) {
+      var an = a0 + d * k / n;
+      ctx.lineTo(sxOf(c.cx + rc * Math.cos(an)), syOf(c.cy + rc * Math.sin(an)));
+    }
+  }
+
+  function renderTiling() {
+    if (tilCv.width !== cw || tilCv.height !== ch) { tilCv.width = cw; tilCv.height = ch; }
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, cw, ch);
+    if (!S.tiling) return;
+    tctx.setTransform(SC, 0, 0, SC, 0, 0);
+    tctx.save();
+    tctx.beginPath(); tctx.arc(DCX, DCY, DR, 0, TWO_PI); tctx.clip();
+    var i, e, k;
+    // transform all edge endpoints once
+    var E = EDGES.length;
+    var TP = new Float64Array(E * 4);
+    for (i = 0; i < E; i++) {
+      e = EDGES[i];
+      var a = mob(e[0], e[1]), b = mob(e[2], e[3]);
+      TP[4 * i] = a[0]; TP[4 * i + 1] = a[1]; TP[4 * i + 2] = b[0]; TP[4 * i + 3] = b[1];
+    }
+    tctx.lineCap = "round";
+    for (var ring = 0; ring <= MAX_RING_DRAW; ring++) {
+      var ix = EDGE_IX[ring];
+      if (!ix.length) continue;
+      tctx.beginPath();
+      for (k = 0; k < ix.length; k++) {
+        i = ix[k];
+        var px = TP[4 * i], py = TP[4 * i + 1], qx = TP[4 * i + 2], qy = TP[4 * i + 3];
+        tctx.moveTo(sxOf(px), syOf(py));
+        if (ring >= 5) { tctx.lineTo(sxOf(qx), syOf(qy)); continue; }
+        geodPathToT(tctx, px, py, qx, qy);
+      }
+      tctx.strokeStyle = "rgba(" + COL_SLATE + "," + (0.10 + 0.07 * ring).toFixed(3) + ")";
+      tctx.lineWidth = 1.0;
+      tctx.stroke();
+    }
+    // base tile (ring 0) — bronze fill and light outline, moves with the isometry
+    tctx.beginPath();
+    for (k = 0; k < BASE_POLY.length; k++) {
+      var w = mob(BASE_POLY[k][0], BASE_POLY[k][1]);
+      if (k === 0) tctx.moveTo(sxOf(w[0]), syOf(w[1])); else tctx.lineTo(sxOf(w[0]), syOf(w[1]));
+    }
+    tctx.closePath();
+    tctx.fillStyle = "rgba(" + COL_BRONZE + ",0.14)";
+    tctx.fill();
+    tctx.beginPath();
+    var BV = TILES[0].v, mp = [];
+    for (k = 0; k < 7; k++) mp.push(mob(BV[k][0], BV[k][1]));
+    tctx.moveTo(sxOf(mp[0][0]), syOf(mp[0][1]));
+    for (k = 0; k < 7; k++) geodPathToT(tctx, mp[k][0], mp[k][1], mp[(k + 1) % 7][0], mp[(k + 1) % 7][1]);
+    tctx.strokeStyle = "rgba(230,211,180,0.95)";
+    tctx.lineWidth = 1.3;
+    tctx.stroke();
+    tctx.restore();
+  }
+  function geodPathToT(c, p0, p1, q0, q1) {
+    var gc = geodCircle(p0, p1, q0, q1);
+    if (!gc) { c.lineTo(sxOf(q0), syOf(q1)); return; }
+    var rc = Math.sqrt(gc.r2);
+    var a0 = Math.atan2(p1 - gc.cy, p0 - gc.cx), a1 = Math.atan2(q1 - gc.cy, q0 - gc.cx);
+    var d = a1 - a0; while (d > Math.PI) d -= TWO_PI; while (d < -Math.PI) d += TWO_PI;
+    var m1x = gc.cx + rc * Math.cos(a0 + d * 0.5), m1y = gc.cy + rc * Math.sin(a0 + d * 0.5);
+    var d2 = d - TWO_PI * (d > 0 ? 1 : -1);
+    var m2x = gc.cx + rc * Math.cos(a0 + d2 * 0.5), m2y = gc.cy + rc * Math.sin(a0 + d2 * 0.5);
+    if (m2x * m2x + m2y * m2y < m1x * m1x + m1y * m1y) d = d2;
+    var n = Math.max(2, Math.min(14, Math.ceil(Math.abs(d) * rc * DR / 3.0)));
+    for (var k = 1; k <= n; k++) {
+      var an = a0 + d * k / n;
+      c.lineTo(sxOf(gc.cx + rc * Math.cos(an)), syOf(gc.cy + rc * Math.sin(an)));
+    }
+  }
+
+  function circlePoly(rho, steps) {
+    var pts = [];
+    for (var k = 0; k <= steps; k++) {
+      var th = TWO_PI * k / steps;
+      var w = mob(rho * Math.cos(th), rho * Math.sin(th));
+      pts.push([sxOf(w[0]), syOf(w[1])]);
+    }
+    return pts;
+  }
+
+  function strokePoly(pts, style, lw) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+    ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.stroke();
+  }
+
+  function drawBeads(rho, n, css, beadR, beadA, glowA) {
+    for (var k = 0; k < n; k++) {
+      var th = TWO_PI * k / n;
+      var w = mob(rho * Math.cos(th), rho * Math.sin(th));
+      var x = sxOf(w[0]), y = syOf(w[1]);
+      if (glowA > 0) {
+        ctx.beginPath(); ctx.arc(x, y, beadR * 2.2, 0, TWO_PI);
+        ctx.fillStyle = "rgba(" + css + "," + glowA.toFixed(3) + ")"; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(x, y, beadR, 0, TWO_PI);
+      ctx.fillStyle = "rgba(" + css + "," + beadA.toFixed(3) + ")"; ctx.fill();
+    }
+  }
+
+  function drawDisk() {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(DCX, DCY, DR, 0, TWO_PI); ctx.clip();
+
+    // EDGE band — outer 10 % of the Euclidean radius
+    if (S.edge) {
+      ctx.beginPath();
+      ctx.arc(DCX, DCY, DR, 0, TWO_PI);
+      ctx.arc(DCX, DCY, DR * 0.9, 0, TWO_PI, true);
+      ctx.fillStyle = "rgba(" + COL_TEAL + ",0.17)";
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(DCX, DCY, DR * 0.9, 0, TWO_PI);
+      ctx.strokeStyle = "rgba(" + COL_TEAL + ",0.55)"; ctx.lineWidth = 0.9; ctx.stroke();
+    }
+
+    // the five static circles r = 0.5 … 2.5
+    if (S.circles) {
+      for (var k = 0; k < 5; k++) {
+        var rk = STR_R[k], rho = Math.tanh(rk / 2);
+        strokePoly(circlePoly(rho, 72), "rgba(" + STR_CSS[k] + ",0.50)", 0.9);
+        drawBeads(rho, STR_BEADS[k], STR_CSS[k], (1.6 + 0.8 * rk) * 0.9, 0.92, 0.20);
+      }
+    }
+
+    // the living circle at r
+    var cssA = activeCss(S.r);
+    var pulse = 0.5 + 0.5 * Math.sin(S.t / 900);
+    strokePoly(circlePoly(Q.rho, 96), "rgba(" + cssA + ",0.82)", 1.05);
+    drawBeads(Q.rho, Q.drawn, cssA, (1.6 + 0.8 * Math.min(S.r, 3.6)) * 0.95, 0.97, 0.24 + 0.10 * pulse);
+
+    // COMPARE — a grey arc showing how much of the rim a flat circle 2πr would cover (share r / sinh r)
+    if (S.compare) {
+      var frac = 1 / Q.ratio;
+      var steps = Math.max(2, Math.round(96 * frac));
+      var pts = [];
+      for (var i = 0; i <= steps; i++) {
+        var th = TWO_PI * frac * i / steps;
+        var w = mob(Q.rho * Math.cos(th), Q.rho * Math.sin(th));
+        pts.push([sxOf(w[0]), syOf(w[1])]);
+      }
+      ctx.lineCap = "round";
+      strokePoly(pts, "rgba(" + COL_LINK + ",0.86)", 1.8);
+      ctx.lineCap = "butt";
+      // end tick
+      var we = mob(Q.rho * 1.07 * Math.cos(TWO_PI * frac), Q.rho * 1.07 * Math.sin(TWO_PI * frac));
+      var ws = mob(Q.rho * 0.93 * Math.cos(TWO_PI * frac), Q.rho * 0.93 * Math.sin(TWO_PI * frac));
+      ctx.beginPath(); ctx.moveTo(sxOf(ws[0]), syOf(ws[1])); ctx.lineTo(sxOf(we[0]), syOf(we[1]));
+      ctx.strokeStyle = "rgba(" + COL_LINK + ",0.86)"; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    ctx.restore();
+
+    // rim line
+    ctx.beginPath(); ctx.arc(DCX, DCY, DR, 0, TWO_PI);
+    ctx.strokeStyle = "rgba(" + COL_SLATE + ",0.55)"; ctx.lineWidth = 1.0; ctx.stroke();
+    ctx.beginPath(); ctx.arc(DCX, DCY, DR + 1.2, 0, TWO_PI);
+    ctx.strokeStyle = "rgba(" + COL_TEAL + "," + (0.10 + 0.05 * pulse).toFixed(3) + ")"; ctx.lineWidth = 2.0; ctx.stroke();
+  }
+
+  // ---------------------------------------------------------------- insets
+  var IA = { x0: 70, x1: 430, y0: 700, y1: 830 };
+  var IB = { x0: 470, x1: 830, y0: 700, y1: 830 };
+
+  function drawInsets() {
+    var k;
+    // A — ln(sinh r / r)
+    ctx.beginPath(); ctx.moveTo(IA.x0, IA.y1); ctx.lineTo(IA.x1, IA.y1);
+    ctx.strokeStyle = "rgba(" + COL_SLATE + ",0.38)"; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.beginPath();
+    for (k = 0; k <= 120; k++) {
+      var rr = 0.004 + (5 - 0.004) * k / 120;
+      var v = Math.log(sinh(rr) / rr);
+      var x = IA.x0 + rr / 5 * (IA.x1 - IA.x0), y = IA.y1 - (v / LN_MAX) * (IA.y1 - IA.y0);
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "rgba(" + COL_BRONZE + ",0.94)"; ctx.lineWidth = 1.4; ctx.stroke();
+    for (k = 1; k <= 5; k++) {
+      var v2 = Math.log(sinh(k) / k);
+      var x2 = IA.x0 + k / 5 * (IA.x1 - IA.x0), y2 = IA.y1 - (v2 / LN_MAX) * (IA.y1 - IA.y0);
+      ctx.beginPath(); ctx.arc(x2, y2, 2.2, 0, TWO_PI); ctx.fillStyle = "rgba(" + COL_IVORY + ",0.85)"; ctx.fill();
+    }
+    var lx = IA.x0 + clamp(S.r / 5, 0, 1) * (IA.x1 - IA.x0);
+    var ly = IA.y1 - (Q.lnVal / LN_MAX) * (IA.y1 - IA.y0);
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, IA.y1);
+    ctx.strokeStyle = "rgba(" + COL_SLATE + ",0.32)"; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx, ly, 3.4, 0, TWO_PI); ctx.fillStyle = "rgba(" + COL_BRONZE + ",0.96)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, ly, 1.3, 0, TWO_PI); ctx.fillStyle = "rgba(255,246,228,0.98)"; ctx.fill();
+
+    // B — isoperimetric profile L²/(4πA) = 1 − K A/(4π), A in [0, 4π]
+    var lines = [[1, "rgba(" + COL_SLATE + ",0.78)"], [0, "rgba(" + COL_IVORY + ",0.86)"], [-1, "rgba(" + COL_BRONZE + ",0.94)"]];
+    for (k = 0; k < 3; k++) {
+      var K = lines[k][0];
+      ctx.beginPath();
+      for (var i = 0; i <= 40; i++) {
+        var A = FOUR_PI * i / 40;
+        var ratio = 1 - K * A / FOUR_PI;
+        var bx = IB.x0 + (A / FOUR_PI) * (IB.x1 - IB.x0), by = IB.y1 - (ratio / 2.5) * (IB.y1 - IB.y0);
+        if (i === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+      }
+      ctx.strokeStyle = lines[k][1]; ctx.lineWidth = 1.35; ctx.stroke();
+    }
+    for (k = 0; k < 3; k++) {
+      var K2 = [1, 0, -1][k], cc = ["rgba(" + COL_SLATE + ",0.95)", "rgba(" + COL_IVORY + ",0.95)", "rgba(" + COL_BRONZE + ",0.95)"][k];
+      for (var j = 0; j < 3; j++) {
+        var A2 = FOUR_PI * j / 2;
+        var rt = 1 - K2 * A2 / FOUR_PI;
+        ctx.beginPath(); ctx.arc(IB.x0 + j / 2 * (IB.x1 - IB.x0), IB.y1 - (rt / 2.5) * (IB.y1 - IB.y0), 2.6, 0, TWO_PI);
+        ctx.fillStyle = cc; ctx.fill();
+      }
+    }
+    var Af = Q.A, inRange = Af <= FOUR_PI;
+    var mx_ = IB.x0 + (Math.min(Af, FOUR_PI) / FOUR_PI) * (IB.x1 - IB.x0);
+    var my_ = IB.y1 - (Math.min(Q.iso, 2.5) / 2.5) * (IB.y1 - IB.y0);
+    ctx.beginPath(); ctx.moveTo(mx_, my_); ctx.lineTo(mx_, IB.y1);
+    ctx.strokeStyle = "rgba(" + COL_SLATE + ",0.32)"; ctx.lineWidth = 0.8; ctx.stroke();
+    if (inRange) {
+      ctx.beginPath(); ctx.arc(mx_, my_, 3.6, 0, TWO_PI); ctx.fillStyle = "rgba(" + COL_BRONZE + ",0.96)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(mx_, my_, 1.4, 0, TWO_PI); ctx.fillStyle = "rgba(255,246,228,0.98)"; ctx.fill();
+    } else {
+      // beyond the frame: an arrow at the right edge of the hyperbolic line
+      var ay_ = IB.y1 - (2.0 / 2.5) * (IB.y1 - IB.y0);
+      ctx.beginPath(); ctx.moveTo(IB.x1 - 6, ay_); ctx.lineTo(IB.x1 + 1, ay_); ctx.moveTo(IB.x1 - 3, ay_ - 3); ctx.lineTo(IB.x1 + 1, ay_); ctx.lineTo(IB.x1 - 3, ay_ + 3);
+      ctx.strokeStyle = "rgba(" + COL_BRONZE + ",0.95)"; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  }
+
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(bgCv, 0, 0);
+    if (tilingDirty) { renderTiling(); tilingDirty = false; }
+    if (S.tiling) ctx.drawImage(tilCv, 0, 0);
+    ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    drawDisk();
+    drawInsets();
+  }
+
+  // ---------------------------------------------------------------- readouts
+  function el(id) { return document.getElementById(id); }
+  var noteTimer = 0;
+  function showNote(txt, ms) {
+    var n = el("note");
+    n.textContent = txt || "";
+    if (txt) n.classList.add("show"); else n.classList.remove("show");
+    if (noteTimer) clearTimeout(noteTimer);
+    if (txt) noteTimer = setTimeout(function () { n.classList.remove("show"); }, ms || 2400);
+    var h = el("hint");
+    if (txt) { h.classList.add("gone"); h.style.transition = "none"; h.style.opacity = "0"; }
+  }
+
+  function verdictText() {
+    var flat = Math.round(Q.beads / Q.ratio);
+    return "At r = " + S.r.toFixed(2) + " the edge carries " + Q.ratio.toFixed(3) + " × the flat circle — " +
+           Q.beads + " beads where " + flat + " would fit.";
+  }
+
+  function updateReadouts() {
+    el("v-r").textContent = S.r.toFixed(2);
+    el("v-C").textContent = Q.C.toFixed(3);
+    el("v-C2").textContent = Q.C2.toFixed(3);
+    el("v-ratio").textContent = Q.ratio.toFixed(3);
+    el("v-A").textContent = Q.A.toFixed(3);
+    el("v-rho").textContent = Q.rho.toFixed(3);
+    el("v-beads").textContent = String(Q.beads);
+    el("v-sp").textContent = Q.spacing.toFixed(3);
+    el("v-oh").textContent = (Q.outHalf * 100).toFixed(1) + "%";
+    el("v-o10").textContent = (Q.out10 * 100).toFixed(1) + "%";
+    el("v-radv").textContent = S.r.toFixed(2);
+    el("v-ln").textContent = "ln(sinh r / r) = " + Q.lnVal.toFixed(3);
+    el("v-iso").textContent = "L²/(4πA) = " + Q.iso.toFixed(3);
+    el("verdict").textContent = verdictText();
+    el("btn-sound").setAttribute("aria-pressed", S.sound ? "true" : "false");
+    el("btn-tiling").setAttribute("aria-pressed", S.tiling ? "true" : "false");
+    el("btn-circles").setAttribute("aria-pressed", S.circles ? "true" : "false");
+    el("btn-compare").setAttribute("aria-pressed", S.compare ? "true" : "false");
+    el("btn-edge").setAttribute("aria-pressed", S.edge ? "true" : "false");
+    el("btn-play").setAttribute("aria-pressed", S.playing ? "true" : "false");
+    el("st-oh").className = "stat" + (S.edge ? "" : " dim");
+    el("st-o10").className = "stat" + (S.edge ? "" : " dim");
+    var rs = el("rs");
+    if (Math.abs(parseFloat(rs.value) - S.r) > 0.004) rs.value = String(S.r);
+  }
+
+  // ---------------------------------------------------------------- audio (Web Audio synthesis only, off by default)
+  var audio = { ctx: null, master: null, o1: null, o2: null, g1: null, g2: null, updates: 0 };
+  function ensureAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.16;
+      audio.master.connect(audio.ctx.destination);
+      audio.o1 = audio.ctx.createOscillator(); audio.o1.type = "sine";
+      audio.o2 = audio.ctx.createOscillator(); audio.o2.type = "sine";
+      audio.g1 = audio.ctx.createGain(); audio.g1.gain.value = 0.5;
+      audio.g2 = audio.ctx.createGain(); audio.g2.gain.value = 0.5;
+      audio.o1.connect(audio.g1); audio.g1.connect(audio.master);
+      audio.o2.connect(audio.g2); audio.g2.connect(audio.master);
+      audio.o1.frequency.value = 330; audio.o2.frequency.value = 330;
+      audio.o1.start(); audio.o2.start();
+    }
+    if (audio.ctx.state === "suspended") { try { audio.ctx.resume(); } catch (e) {} }
+    return audio.ctx;
+  }
+  function freqs(r) {
+    var fe = 330 * (r / 3);
+    var fh = 330 * (sinh(r) / sinh(3));
+    return { e: fe, h: fh, beat: Math.abs(fh - fe) };
+  }
+  function applyFreqs(immediate) {
+    if (!audio.ctx) return;
+    var f = freqs(S.r), now = audio.ctx.currentTime;
+    if (immediate) {
+      audio.o1.frequency.setValueAtTime(f.e, now);
+      audio.o2.frequency.setValueAtTime(f.h, now);
+    } else {
+      audio.o1.frequency.setTargetAtTime(f.e, now, 0.13);
+      audio.o2.frequency.setTargetAtTime(f.h, now, 0.13);
+    }
+    audio.updates++;
+  }
+  function soundOn() {
+    S.sound = true;
+    ensureAudio();
+    applyFreqs(true);
+    showNote("SOUND ON · flat " + freqs(S.r).e.toFixed(1) + " Hz · hyperbolic " + freqs(S.r).h.toFixed(1) + " Hz · beat " + freqs(S.r).beat.toFixed(1) + " Hz", 3000);
+    updateReadouts();
+  }
+  function soundOff() {
+    S.sound = false;
+    if (audio.ctx) { try { audio.ctx.suspend(); } catch (e) {} }
+    showNote("SOUND OFF");
+    updateReadouts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- actions
+  function setR(r, opts) {
+    opts = opts || {};
+    r = Math.round(clamp(r, R_MIN, R_MAX) * 100) / 100;
+    if (r === S.r) { el("rs").value = String(S.r); return S.r; }
+    S.r = r; Q = calc(r);
+    el("rs").value = String(r);
+    if (S.sound) applyFreqs(false);
+    updateReadouts();
+    if (!opts.silent) showNote("r = " + r.toFixed(2) + " — C = " + Q.C.toFixed(3) + " · C/2πr = " + Q.ratio.toFixed(3) + " · beads " + Q.beads, 2200);
+    return S.r;
+  }
+  function setToggle(name, on) {
+    if (name === "tiling") { S.tiling = !!on; tilingDirty = true; }
+    else if (name === "circles") S.circles = !!on;
+    else if (name === "compare") S.compare = !!on;
+    else if (name === "edge") S.edge = !!on;
+    updateReadouts();
+  }
+  function toggle(name) { setToggle(name, !S[name]); showNote(name.toUpperCase() + (S[name] ? " ON" : " OFF"), 1600); }
+  function setPlay(on) {
+    S.playing = !!on;
+    if (S.playing) S.playDir = S.r >= 4.4 ? -1 : 1;
+    updateReadouts();
+  }
+  function resetView() {
+    mobReset();
+    showNote("VIEW RESET — the isometry is the identity", 1800);
+  }
+  function resetAll() {
+    mobReset();
+    S.playing = false;
+    S.tiling = true; S.circles = true; S.compare = true; S.edge = false;
+    setR(R_DEF, { silent: true });
+    Q = calc(S.r);
+    updateReadouts();
+    showNote("");
+  }
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-the-edge-grows-first.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- pointer (Möbius drag on the disk)
+  function logicalXY(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [(ev.clientX - r.left) / r.width * LW, (ev.clientY - r.top) / r.height * LH];
+  }
+  function inDisk(q) { var dx = q[0] - DCX, dy = q[1] - DCY; return dx * dx + dy * dy <= DR * DR; }
+  var drag = { on: false, x: 0, y: 0 };
+  canvas.addEventListener("pointerdown", function (ev) {
+    var q = logicalXY(ev);
+    if (!inDisk(q)) return;
+    drag.on = true;
+    drag.x = (q[0] - DCX) / DR; drag.y = -(q[1] - DCY) / DR;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  });
+  canvas.addEventListener("pointermove", function (ev) {
+    var q = logicalXY(ev);
+    if (drag.on) {
+      var zx = clamp((q[0] - DCX) / DR, -0.985, 0.985), zy = clamp(-(q[1] - DCY) / DR, -0.985, 0.985);
+      if (zx * zx + zy * zy > 0.970) { var nn = Math.sqrt(0.970 / (zx * zx + zy * zy)); zx *= nn; zy *= nn; }
+      applyDrag(drag.x, drag.y, zx, zy);
+      showNote("MÖBIUS ISOMETRY · moved " + (2 * Math.atanh(Math.min(0.999, Math.sqrt(Math.pow(gCenter()[0], 2) + Math.pow(gCenter()[1], 2))))).toFixed(3) + " in hyperbolic distance — every length kept", 2000);
+      ev.preventDefault();
+      return;
+    }
+    canvas.style.cursor = inDisk(q) ? "grab" : "default";
+  });
+  function endDrag(ev) { if (drag.on) { drag.on = false; try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {} } }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("dblclick", function (ev) { if (inDisk(logicalXY(ev))) resetView(); });
+
+  el("rs").addEventListener("input", function () {
+    var v = parseFloat(el("rs").value);
+    if (isFinite(v)) setR(v, {});
+  });
+  el("btn-tiling").addEventListener("click", function () { toggle("tiling"); });
+  el("btn-circles").addEventListener("click", function () { toggle("circles"); });
+  el("btn-compare").addEventListener("click", function () { toggle("compare"); });
+  el("btn-edge").addEventListener("click", function () { toggle("edge"); });
+  el("btn-play").addEventListener("click", function () { setPlay(!S.playing); });
+  el("btn-view").addEventListener("click", resetView);
+  el("btn-reset").addEventListener("click", resetAll);
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+
+  window.addEventListener("keydown", function (ev) {
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT" && (ev.key === "ArrowLeft" || ev.key === "ArrowRight" || ev.key === "ArrowUp" || ev.key === "ArrowDown")) return;
+    if (tag === "BUTTON" && (ev.key === " " || ev.key === "Enter")) return;
+    if (ev.key === "ArrowRight") setR(S.r + 0.05, {});
+    else if (ev.key === "ArrowLeft") setR(S.r - 0.05, {});
+    else if (ev.key === "ArrowUp") setR(S.r + 0.25, {});
+    else if (ev.key === "ArrowDown") setR(S.r - 0.25, {});
+    else if (ev.key === "t" || ev.key === "T") toggle("tiling");
+    else if (ev.key === "c" || ev.key === "C") toggle("circles");
+    else if (ev.key === "v" || ev.key === "V") toggle("compare");
+    else if (ev.key === "e" || ev.key === "E") toggle("edge");
+    else if (ev.key === "p" || ev.key === "P") setPlay(!S.playing);
+    else if (ev.key === "g" || ev.key === "G") resetView();
+    else if (ev.key === "s" || ev.key === "S") toggleSound();
+    else if (ev.key === "0") resetAll();
+  });
+
+  // ---------------------------------------------------------------- frame loop
+  var lastT = 0;
+  function frame(now) {
+    S.frames++;
+    var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    S.t += dt * 1000;
+    if (S.playing) {
+      var nr = S.r + S.playDir * 0.02;
+      if (nr >= 4.5) { nr = 4.5; S.playDir = -1; }
+      if (nr <= 0.3) { nr = 0.3; S.playDir = 1; }
+      setR(nr, { silent: true });
+    }
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- boot
+  resize();
+  Q = calc(S.r);
+  updateReadouts();
+  render();
+  requestAnimationFrame(frame);
+  window.addEventListener("resize", function () { resize(); });
+
+  // ---------------------------------------------------------------- test hook
+  function mobState() {
+    var c = gCenter();
+    return { a: [G.ar, G.aj], b: [G.br, G.bi], center: [c[0], c[1]],
+             dist: 2 * Math.atanh(Math.min(0.999999, Math.sqrt(c[0] * c[0] + c[1] * c[1]))),
+             det: G.ar * G.ar + G.aj * G.aj - G.br * G.br - G.bi * G.bi };
+  }
+  function getState() {
+    var f = freqs(S.r);
+    return {
+      r: S.r, C: Q.C, C2: Q.C2, ratio: Q.ratio, A: Q.A, rho: Q.rho, beads: Q.beads, drawn: Q.drawn,
+      spacing: Q.spacing, lnVal: Q.lnVal, iso: Q.iso, outHalf: Q.outHalf, out10: Q.out10,
+      ringCounts: RING_COUNTS, ringCum: (function () { var c = [], s = 0; for (var i = 0; i < RING_COUNTS.length; i++) { s += RING_COUNTS[i]; c.push(s); } return c; })(),
+      nTiles: TILES.length, nEdges: EDGES.length, seedTiles: SEED_TILES.length / 3, bfsMatch: BFS_MATCH,
+      mob: mobState(), toggles: { tiling: S.tiling, circles: S.circles, compare: S.compare, edge: S.edge },
+      playing: S.playing, sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      freqs: { e: f.e, h: f.h, beat: f.beat }, audioUpdates: audio.updates,
+      cw: cw, ch: ch, dpr: DPR, SC: SC, LW: LW, LH: LH,
+      sliders: { r: el("rs").value },
+      labels: { r: el("v-r").textContent, C: el("v-C").textContent, C2: el("v-C2").textContent,
+                ratio: el("v-ratio").textContent, A: el("v-A").textContent, rho: el("v-rho").textContent,
+                beads: el("v-beads").textContent, sp: el("v-sp").textContent, oh: el("v-oh").textContent,
+                o10: el("v-o10").textContent, radv: el("v-radv").textContent, ln: el("v-ln").textContent,
+                iso: el("v-iso").textContent },
+      verdict: el("verdict").textContent, note: el("note").textContent, hint: el("hint").textContent,
+      motto: el("motto").textContent, title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      geom: { dcx: DCX, dcy: DCY, dr: DR, ia: IA, ib: IB }
+    };
+  }
+  window.ChiS = {
+    state: getState,
+    setR: function (r) { return setR(r, {}); },
+    setToggle: function (n, v) { setToggle(n, v); return S[n]; },
+    toggle: toggle,
+    setPlay: function (b) { setPlay(b); return S.playing; },
+    reset: resetAll,
+    resetView: resetView,
+    dbl: function () {},
+    mob: mobState,
+    mobPoint: function (x, y) { var w = mob(x, y); return [w[0], w[1]]; },
+    applyDrag: function (x0, y0, x1, y1) { applyDrag(x0, y0, x1, y1); return mobState(); },
+    hypDist: function (x1, y1, x2, y2) { return hypDist(x1, y1, x2, y2); },
+    isoErr: function (n) {
+      // deterministic pairs: max |d(g z1, g z2) − d(z1, z2)|
+      var rnd = mulberry32(105999), mx = 0;
+      for (var i = 0; i < n; i++) {
+        var r1 = 0.96 * Math.sqrt(rnd()), t1 = rnd() * 6.283185307;
+        var r2 = 0.96 * Math.sqrt(rnd()), t2 = rnd() * 6.283185307;
+        var z1x = r1 * Math.cos(t1), z1y = r1 * Math.sin(t1), z2x = r2 * Math.cos(t2), z2y = r2 * Math.sin(t2);
+        var w1 = mob(z1x, z1y), w2 = mob(z2x, z2y);
+        var d0 = hypDist(z1x, z1y, z2x, z2y), d1 = hypDist(w1[0], w1[1], w2[0], w2[1]);
+        var err = Math.abs(d1 - d0);
+        if (err > mx) mx = err;
+      }
+      return mx;
+    },
+    audio: function () { return { state: audio.ctx ? audio.ctx.state : "none", sound: S.sound, updates: audio.updates,
+                                   freqs: freqs(S.r), o1: audio.o1 ? audio.o1.frequency.value : null,
+                                   o2: audio.o2 ? audio.o2.frequency.value : null }; },
+    toggleSound: toggleSound
+  };
+})();
+</script>
+</body>
+</html>
