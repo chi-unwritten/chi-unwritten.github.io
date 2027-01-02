@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가장 흔한 쪽으로 — Toward the Most Probable · CHI</title>
+<style>
+  :root {
+    --deep: #0A0B0C;
+    --paper: #EFE5D0;
+    --bronze: #C79A5F;
+    --silver: #C9C3B7;
+    --slate: #70757D;
+    --teal: #3C706E;
+    --vermilion: #C1502F;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050607;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-family: "Cormorant Garamond", "Noto Serif KR", "Nanum Myeongjo", Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #sheet {
+    position: relative;
+    width: min(94vw, calc(94vh * 0.75));
+    aspect-ratio: 3 / 4;
+    background: var(--deep);
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .86), 0 0 0 1px rgba(199, 154, 95, .12);
+  }
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    touch-action: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #ui {
+    position: absolute; left: 0; top: 0; width: 900px; height: 1200px; z-index: 2;
+    transform-origin: 0 0; pointer-events: none;
+  }
+  #ui button, #ui input, #ui .sliderBox { pointer-events: auto; }
+  #title {
+    position: absolute; left: 29px; top: 20px;
+    color: var(--paper); line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 11, 12, .95);
+  }
+  #title .num { font-size: 11px; letter-spacing: .30em; color: var(--bronze); }
+  #title .nm  { font-size: 16px; letter-spacing: .05em; margin-top: 5px; }
+  #title .nm span { display: block; font-style: italic; font-size: 13.2px; letter-spacing: .03em; color: var(--silver); opacity: .86; margin-top: 1px; }
+  #tools {
+    position: absolute; right: 20px; top: 20px; display: flex; gap: 0; align-items: center;
+  }
+  .tool {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(239, 229, 208, .60);
+    font: inherit; font-size: 11.2px; line-height: 1;
+    letter-spacing: .18em; text-transform: uppercase;
+    padding: 9px 7px; cursor: pointer;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 11, 12, .95);
+  }
+  .tool:hover { color: rgba(255, 252, 245, .98); }
+  .tool:focus-visible { outline: 1px solid rgba(199, 154, 95, .85); outline-offset: 2px; }
+  .tool[aria-pressed="true"] { color: #fbf6ea; }
+  #note {
+    position: absolute; left: 0; right: 0; top: 86px; text-align: center;
+    font-size: 11.2px; letter-spacing: .04em; font-style: italic;
+    color: rgba(240, 190, 120, .96);
+    text-shadow: 0 0 10px rgba(10, 11, 12, .95), 0 0 22px rgba(10, 11, 12, .85);
+    opacity: 0; transition: opacity .6s ease;
+  }
+  #note.show { opacity: 1; }
+  #hint {
+    position: absolute; left: 54px; right: 54px; top: 82px; text-align: center;
+    color: rgba(239, 229, 208, .66); font-size: 10.2px; letter-spacing: .03em; line-height: 1.3;
+    text-shadow: 0 0 10px rgba(10, 11, 12, .95), 0 0 22px rgba(10, 11, 12, .85);
+    transition: opacity 1.4s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #tabs {
+    position: absolute; left: 26px; right: 26px; top: 120px;
+    display: flex; justify-content: center; gap: 0;
+  }
+  .tab {
+    appearance: none; -webkit-appearance: none; border: 0; background: transparent;
+    color: rgba(239, 229, 208, .50);
+    font: inherit; font-size: 11.4px; letter-spacing: .16em; text-transform: uppercase;
+    padding: 7px 12px; cursor: pointer; position: relative;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap;
+  }
+  .tab:hover { color: rgba(255, 252, 245, .92); }
+  .tab:focus-visible { outline: 1px solid rgba(199, 154, 95, .85); outline-offset: 2px; }
+  .tab[aria-selected="true"] { color: #fbf6ea; }
+  .tab[aria-selected="true"]::after {
+    content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 1px;
+    background: rgba(199, 154, 95, .85);
+  }
+  .cap {
+    position: absolute; font-size: 8.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(201, 195, 183, .62); white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 11, 12, .95);
+  }
+  #labA  { left: 70px; top: 150px; }
+  #labAR { right: 70px; top: 150px; text-align: right; }
+  #labB  { left: 70px; top: 532px; }
+  #labBR { right: 70px; top: 532px; text-align: right; }
+  #statsA { position: absolute; left: 70px; right: 70px; top: 800px; }
+  #statsB { position: absolute; left: 70px; right: 70px; top: 838px; }
+  .row { display: grid; gap: 4px; align-items: end; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; }
+  .stat { min-width: 0; }
+  .stat .k {
+    font-size: 8.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(201, 195, 183, .80); white-space: nowrap; line-height: 1.05;
+    text-shadow: 0 0 8px rgba(10, 11, 12, .95);
+  }
+  .stat .v {
+    margin-top: 0; font-size: 12.1px; font-weight: 500; letter-spacing: .03em; line-height: 1.12;
+    color: rgba(244, 240, 230, .97); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(10, 11, 12, .95);
+  }
+  .stat.dim { opacity: .42; }
+  #verdict {
+    position: absolute; left: 46px; right: 46px; top: 872px; text-align: center;
+    font-size: 11.6px; letter-spacing: .02em; font-style: italic;
+    color: rgba(199, 154, 95, .90); text-shadow: 0 0 10px rgba(10, 11, 12, .95);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #slBox { position: absolute; left: 70px; right: 70px; top: 900px; height: 44px; }
+  .sliderBox.hide { display: none; }
+  .slab {
+    position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
+    font-size: 8.2px; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(201, 195, 183, .78); text-shadow: 0 0 8px rgba(10, 11, 12, .95);
+  }
+  .slab .sv { color: rgba(244, 240, 230, .96); font-size: 10.4px; letter-spacing: .06em; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0;
+    position: absolute; left: 0; bottom: 0; cursor: pointer;
+  }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 1.4px; background: rgba(112, 117, 125, .70); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #EFE5D0; border: 0; margin-top: -5.3px;
+    box-shadow: 0 0 8px rgba(239, 229, 208, .55);
+  }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 1px solid rgba(199, 154, 95, .9); outline-offset: 2px; }
+  input[type=range]::-moz-range-track { height: 1.4px; background: rgba(112, 117, 125, .70); }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #EFE5D0; border: 0; }
+  .ctl {
+    position: absolute; left: 60px; right: 60px;
+    display: flex; justify-content: center; gap: 4px; flex-wrap: nowrap;
+  }
+  #btnRow1 { top: 1000px; }
+  #btnRow2 { top: 1042px; }
+  #btnRow3 { top: 1084px; }
+  .b {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent;
+    color: rgba(239, 229, 208, .58);
+    font: inherit; font-size: 10.6px; letter-spacing: .13em; text-transform: uppercase;
+    padding: 7px 9px; cursor: pointer; white-space: nowrap;
+    transition: color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 8px rgba(10, 11, 12, .95);
+  }
+  .b:hover { color: rgba(255, 252, 245, .95); }
+  .b:focus-visible { outline: 1px solid rgba(199, 154, 95, .85); outline-offset: 2px; }
+  .b[aria-pressed="true"] { color: #fbf6ea; }
+  .b.on { color: #fbf6ea; }
+  .b::after {
+    content: ""; display: block; height: 1px; margin-top: 4px; background: transparent;
+    transition: background .25s ease;
+  }
+  .b[aria-pressed="true"]::after, .b.on::after { background: rgba(199, 154, 95, .75); }
+  #motto {
+    position: absolute; left: 0; right: 0; bottom: 26px; text-align: center;
+    font-size: 10.4px; letter-spacing: .26em; text-transform: uppercase;
+    color: rgba(239, 229, 208, .55); text-shadow: 0 0 10px rgba(10, 11, 12, .95);
+  }
+</style>
+</head>
+<body>
+<div id="sheet">
+  <canvas id="c" aria-label="living plate"></canvas>
+  <div id="ui">
+  <div id="title">
+    <div class="num">110 · SERIES XXIV · ROOM CXVI</div>
+    <div class="nm">가장 흔한 쪽으로<span>Toward the Most Probable</span></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="btn-sound" aria-pressed="false" title="sound">SOUND</button>
+    <button class="tool" id="btn-save" title="save this frame">SAVE</button>
+  </div>
+  <div id="note"></div>
+  <div id="hint">1–5 로 띠, Space 로 재생 — 슬라이더와 버튼으로 만져 봅니다</div>
+  <div id="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-count" aria-selected="true">셈 COUNT</button>
+    <button class="tab" role="tab" id="tab-demon" aria-selected="false">도깨비 DEMON</button>
+    <button class="tab" role="tab" id="tab-erase" aria-selected="false">지움 ERASE</button>
+    <button class="tab" role="tab" id="tab-fluctuate" aria-selected="false">요동 FLUCTUATE</button>
+    <button class="tab" role="tab" id="tab-gate" aria-selected="false">문 GATE</button>
+  </div>
+  <div class="cap" id="labA"></div>
+  <div class="cap" id="labAR"></div>
+  <div class="cap" id="labB"></div>
+  <div class="cap" id="labBR"></div>
+  <div id="statsA"><div class="row" id="rowA"></div></div>
+  <div id="statsB"><div class="row" id="rowB"></div></div>
+  <div id="verdict"></div>
+  <div id="slBox" class="sliderBox">
+    <div class="slab"><span id="slabL">STEPS t</span><span class="sv" id="slabV">0</span></div>
+    <input id="sl" type="range" min="0" max="400" step="1" value="0" aria-label="slider">
+  </div>
+  <div class="ctl" id="btnRow1"></div>
+  <div class="ctl" id="btnRow2"></div>
+  <div class="ctl" id="btnRow3"></div>
+  <div id="motto">TOWARD THE MOST COMMON — AND THE PRICE OF TURNING BACK.</div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var D = {"meta":{"work":110,"series":"Series XXIV","room":"Room CXVI","room_no":116,"slug":"toward-the-most-probable"},"nums":{"S_MAX":66.7838,"S_MAX_NKLN2":69.3147,"T_HALF":14,"T90":54,"EQ_MEAN_N":49.9771,"EQ_STD_N":5.0028,"P_N50_MEAS":0.0796791,"P_N50_BINOM":0.0795892,"I_EPS01":0.531,"WMAX_EPS01":0.36806,"WMAX_EPS02":0.19274,"TL_300":0.4239,"TR_300":1.9214,"DS_GAS_300":-177.096,"BITS_300":1093.9,"MEM_COST":758.24,"LEDGER_TOTAL":581.15,"LEDGER_ONE_PER":30.85,"LEDGER_600":-155.29,"DELTA_F":0.692812,"LN2":0.693147,"MEAN_W_TAU002":3.7704,"MEAN_W_TAU1":1.58049,"MEAN_W_TAU200":0.70096,"EXCESS_TAU200":0.00815,"JARZ_TAU1":0.69257,"FRAC_BELOW_TAU1":0.4587,"KT_LN2_300K":2.870978885e-21,"MOVING_MUVAR_TAU05":0.00128,"MOVING_MUVAR_MAX":0.00498,"MOVING_FRAC_TAU20":0.44,"STIFF_MEAN_TAU05":1.0819,"STIFF_EXCESS_TAU20":0.0202,"CROOKS_SLOPE":1.001,"CROOKS_INTERCEPT":-0.6976,"CROOKS_MAXDEV":0.0303,"CROOKS_SLOPE_MOVING":1.0004,"CROOKS_MAXDEV_MOVING":0.0436,"AND_HOUT":0.81128,"AND_HXY":1.18872,"MAX_OVERLAP":1.58496,"BENNETT_STATES":16,"BENNETT_IMAGE":16,"BENNETT_ERASED":0},"count":{"t":[0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180,185,190,195,200,205,210,215,220,225,230,235,240,245,250,255,260,265,270,275,280,285,290,295,300,305,310,315,320,325,330,335,340,345,350,355,360,365,370,375,380,385,390,395,400],"S_frac":[0.0,0.26182,0.42674,0.54435,0.63304,0.70462,0.75795,0.8002,0.83779,0.86705,0.88861,0.90731,0.92118,0.93397,0.94379,0.95358,0.96167,0.96804,0.97211,0.97646,0.97914,0.98218,0.98473,0.98644,0.98756,0.98783,0.9888,0.98949,0.99074,0.99137,0.99268,0.9925,0.99326,0.99286,0.99352,0.99302,0.99314,0.99295,0.99312,0.99326,0.99366,0.99329,0.9935,0.99355,0.99338,0.993,0.99194,0.99235,0.99289,0.9926,0.99233,0.99124,0.99197,0.99196,0.99233,0.99256,0.99284,0.99283,0.99331,0.99314,0.99283,0.99275,0.99203,0.99196,0.99163,0.99248,0.99238,0.99224,0.9923,0.99243,0.99202,0.99214,0.99189,0.99203,0.99166,0.99097,0.9914,0.99079,0.99061,0.9913,0.99214],"n":[25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75],"P_meas":[0.0,9e-07,2.6e-06,3.5e-06,7.8e-06,2.52e-05,6.43e-05,0.0001174,0.00024,0.0004765,0.0008948,0.0016043,0.0027096,0.0043539,0.0068757,0.0108583,0.0161104,0.0225687,0.0305426,0.039387,0.0487313,0.0581304,0.0668322,0.0739226,0.0783322,0.0796791,0.0778383,0.0731,0.0661609,0.0576574,0.0480809,0.0383,0.0295626,0.0221974,0.0159443,0.0109417,0.0072078,0.00452,0.0027426,0.0015765,0.0008435,0.0004513,0.0002217,0.0001104,4.7e-05,1.48e-05,7e-06,2.6e-06,0.0,0.0,0.0],"P_binom":[2e-07,6e-07,1.5e-06,3.9e-06,9.8e-06,2.32e-05,5.23e-05,0.0001128,0.0002325,0.0004581,0.0008639,0.0015597,0.0026979,0.0044729,0.0071107,0.0108439,0.0158691,0.0222923,0.0300686,0.0389526,0.0484743,0.0579584,0.0665905,0.073527,0.0780287,0.0795892,0.0780287,0.073527,0.0665905,0.0579584,0.0484743,0.0389526,0.0300686,0.0222923,0.0158691,0.0108439,0.0071107,0.0044729,0.0026979,0.0015597,0.0008639,0.0004581,0.0002325,0.0001128,5.23e-05,2.32e-05,9.8e-06,3.9e-06,1.5e-06,6e-07,2e-07],"recN":[4,6,8,10,12,14],"recMeas":[16.46,63.39,263.88,1015.65,4125.44,16367.68],"recTheory":[16,64,256,1024,4096,16384]},"demon":{"eps":[0.0,0.01,0.05,0.1,0.11,0.15,0.2,0.25,0.3,0.4,0.5],"I_bits":[1.0,0.91921,0.7136,0.531,0.50008,0.39016,0.27807,0.18872,0.11871,0.02905,0.0],"Wmax_kT":[0.69315,0.63715,0.49463,0.36806,0.34663,0.27044,0.19274,0.13081,0.08228,0.02014,0.0],"c":[25,50,75,100,125,150,175,200,225,250,275,300],"TL":[0.9167,0.8396,0.7652,0.7054,0.6503,0.5998,0.5572,0.5167,0.4905,0.4644,0.441,0.4239],"TR":[1.0813,1.152,1.2217,1.2838,1.3462,1.4117,1.478,1.5492,1.6312,1.7142,1.8082,1.9214],"dS_gas_k":[-2.225,-7.817,-16.625,-26.871,-39.23,-54.074,-70.143,-89.022,-108.11,-128.928,-152.141,-177.096],"bits":[47.2,104.7,166.8,233.8,309.1,390.4,483.6,583.8,694.2,816.1,946.0,1093.9],"total_k":[30.45,64.74,99.01,135.14,175.05,216.51,265.02,315.59,373.16,436.74,503.53,581.15]},"erase":{"tau":[0.02,0.05,0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,50.0,100.0,200.0],"mean_W":[3.7704,3.51982,3.14418,2.69162,2.01165,1.58049,1.24901,0.96362,0.83685,0.76908,0.72358,0.70876,0.70096],"excess":[3.07759,2.82701,2.45137,1.99881,1.31884,0.88768,0.5562,0.27081,0.14404,0.07627,0.03077,0.01594,0.00815],"jarzynski":[0.69033,0.6971,0.6908,0.69977,0.69675,0.69257,0.69169,0.69404,0.69146,0.69345,0.69233,0.69309,0.69309],"frac_below_DF":[0.4999,0.4944,0.4944,0.4844,0.4721,0.4587,0.446,0.4388,0.4471,0.4586,0.4722,0.4834,0.4875],"edges":[0.0,0.2,0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8,2.0,2.2,2.4,2.6,2.8,3.0,3.2,3.4,3.6,3.8,4.0,4.2,4.4,4.6,4.8,5.0,5.2,5.4,5.6,5.8,6.0,6.2,6.4,6.6,6.8,7.0,7.2,7.4,7.6,7.8,8.0],"counts":[41000,1949,2085,1980,2164,2481,2231,2494,2541,2714,2696,3028,2606,2808,2876,2840,2855,2412,2413,2310,2126,1781,1725,1512,1041,927,762,528,443,255,178,111,52,39,21,6,7,2,1,0]},"fluct":{"tau":[0.05,0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0],"move":{"mean_W":[0.49054,0.48623,0.46731,0.42724,0.36637,0.28232,0.16021,0.08942,0.04604],"var_W":[0.98307,0.97009,0.93858,0.85191,0.7427,0.56718,0.31962,0.18113,0.09516],"muv":[-0.00099,0.00118,-0.00198,0.00128,-0.00498,-0.00127,0.0004,-0.00115,-0.00154],"jarzynski":[-0.00189,0.00061,-0.00237,0.00071,-0.00582,-0.00078,0.00078,-0.00098,-0.00155],"frac_below_0":[0.3101,0.3106,0.3156,0.3227,0.3358,0.3553,0.3886,0.4156,0.44]},"stiff":{"mean_W":[1.42127,1.36322,1.27161,1.0819,0.93801,0.83677,0.75892,0.7302,0.71335],"excess":[0.72812,0.67007,0.57846,0.38875,0.24486,0.14363,0.06577,0.03705,0.0202],"jarzynski":[0.69004,0.69059,0.69293,0.69373,0.69362,0.69596,0.69692,0.69746,0.69645],"frac_below_DF":[0.5132,0.5169,0.5258,0.5367,0.5399,0.5397,0.5349,0.5292,0.5225]},"crooks":{"W":[0.125,0.375,0.625,0.875,1.125,1.375,1.625,1.875,2.125,2.375,2.625,2.875,3.125],"ln_ratio":[-0.5378,-0.3252,-0.0842,0.1781,0.4317,0.6579,0.9202,1.1637,1.4189,1.7007,1.9066,2.1962,2.4497],"theory":[-0.5681,-0.3181,-0.0681,0.1819,0.4319,0.6819,0.9319,1.1819,1.4319,1.6819,1.9319,2.1819,2.4319]}},"gate":{"gates":[{"id":"toffoli","n_states":8,"image_size":8,"bijective":true,"H_out":3.0},{"id":"fredkin","n_states":8,"image_size":8,"bijective":true,"H_out":3.0},{"id":"cnot","n_states":4,"image_size":4,"bijective":true,"H_out":2.0},{"id":"not","n_states":2,"image_size":2,"bijective":true,"H_out":1.0},{"id":"and","n_states":4,"image_size":2,"bijective":false,"H_out":0.81128},{"id":"or","n_states":4,"image_size":2,"bijective":false,"H_out":0.81128},{"id":"nand","n_states":4,"image_size":2,"bijective":false,"H_out":0.81128},{"id":"xor","n_states":4,"image_size":2,"bijective":false,"H_out":1.0}],"bennett":{"full_states":16,"full_image":16,"bits_erased":0}},"room":{"r110":{"x0":-32.0,"x1":-20.8,"z0":-1281.0,"z1":-1268.4,"cx":-26.4,"cz":-1274.7,"height":5.4},"door_floor":[-23.6,-22.0,-1268.4,-1267.0],"camera_work110":[-26.4,1.58,-1271.9],"r109":{"x0":-32.0,"x1":-20.8,"z0":-1268.4,"z1":-1255.8,"cx":-26.4,"cz":-1262.1,"height":5.4},"ambience":{"r110":{"f":95,"g":0.0035},"r109":{"f":94,"g":0.0034}}}};
+  var N = D.nums;
+  var TWO_PI = Math.PI * 2;
+  var LW = 900, LH = 1200;
+  var PA = { x0: 70, x1: 830, y0: 166, y1: 506 };
+  var PB = { x0: 70, x1: 830, y0: 552, y1: 792 };
+
+  var COL = {
+    ground: [10, 11, 12], ivory: [239, 229, 208], vermilion: [193, 80, 47],
+    bronze: [199, 154, 95], teal: [60, 112, 110], slate: [112, 117, 125]
+  };
+  var MODES = [["count", "셈 COUNT"], ["demon", "도깨비 DEMON"], ["erase", "지움 ERASE"],
+               ["fluctuate", "요동 FLUCTUATE"], ["gate", "문 GATE"]];
+
+  function interp(xs, ys, x) {
+    if (x <= xs[0]) return ys[0];
+    var n = xs.length;
+    if (x >= xs[n - 1]) return ys[n - 1];
+    var lo = 0, hi = n - 1, mid;
+    while (hi - lo > 1) { mid = (lo + hi) >> 1; if (xs[mid] <= x) lo = mid; else hi = mid; }
+    var f = (x - xs[lo]) / (xs[hi] - xs[lo]);
+    return ys[lo] * (1 - f) + ys[hi] * f;
+  }
+  function logInterp(xs, ys, x) {
+    var n = xs.length, lx = Math.log(Math.max(1e-9, x));
+    var lxs = xs.map(function (v) { return Math.log(v); });
+    if (lx <= lxs[0]) return ys[0];
+    if (lx >= lxs[n - 1]) return ys[n - 1];
+    var lo = 0, hi = n - 1, mid;
+    while (hi - lo > 1) { mid = (lo + hi) >> 1; if (lxs[mid] <= lx) lo = mid; else hi = mid; }
+    var f = (lx - lxs[lo]) / (lxs[hi] - lxs[lo]);
+    return ys[lo] * (1 - f) + ys[hi] * f;
+  }
+
+  // ---------------------------------------------------------------- data series
+  var C = D.count, DM = D.demon, ER = D.erase, FL = D.fluct;
+
+  // ---------------------------------------------------------------- state
+  var S = {
+    mode: "count", t: 0, eps: 0.1, c: 300, tauE: 1.0, tauF: 1.0, proto: "move",
+    gate: "toffoli", playing: true, sound: false, clock: 0, animT: -2.2
+  };
+
+  // ---------------------------------------------------------------- canvas
+  var canvas = el("c"), ctx = canvas.getContext("2d");
+  var CW = 0, CH = 0, DPR = 1, SC = 1;
+  function el(id) { return document.getElementById(id); }
+
+  function resize() {
+    var sheet = el("sheet");
+    var r = sheet.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    CW = Math.max(1, Math.round(r.width * DPR));
+    CH = Math.max(1, Math.round(r.height * DPR));
+    canvas.width = CW; canvas.height = CH;
+    SC = CW / LW;
+    ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    el("ui").style.transform = "scale(" + (r.width / LW) + ")";
+  }
+
+  function css(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (a === undefined ? 1 : a) + ")"; }
+  function line(x0, y0, x1, y1, col, a, w, dash) {
+    ctx.save();
+    ctx.strokeStyle = css(col, a);
+    ctx.lineWidth = w === undefined ? 1 : w;
+    if (dash) { ctx.setLineDash(dash); }
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.restore();
+  }
+  function poly(pts, col, a, w) {
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = css(col, a); ctx.lineWidth = w === undefined ? 1 : w;
+    ctx.lineJoin = "round"; ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke(); ctx.restore();
+  }
+  function glowPoly(pts, col, a, w, gw) {
+    poly(pts, col, a * 0.14, (w || 1) + (gw || 5));
+    poly(pts, col, a * 0.30, (w || 1) + (gw || 5) * 0.5);
+    poly(pts, col, a, w || 1);
+  }
+  function dot(x, y, r, col, a) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, css(col, a));
+    g.addColorStop(0.45, css(col, a * 0.55));
+    g.addColorStop(1, css(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TWO_PI); ctx.fill();
+  }
+  function ring(x, y, r, col, a, w) {
+    ctx.save(); ctx.strokeStyle = css(col, a); ctx.lineWidth = w || 1;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TWO_PI); ctx.stroke(); ctx.restore();
+  }
+  function disc(x, y, r, col, a) {
+    ctx.fillStyle = css(col, a);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TWO_PI); ctx.fill();
+  }
+  function dottedLine(x0, y0, x1, y1, col, a, r, step) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), n = Math.max(2, Math.round(L / (step || 7)));
+    for (var i = 0; i <= n; i++) {
+      var t = i / n;
+      disc(x0 + dx * t, y0 + dy * t, r || 1.0, col, a);
+    }
+  }
+  function washFill(pts, yBase, col, a) {
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.fillStyle = css(col, a);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], yBase);
+    for (var i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineTo(pts[pts.length - 1][0], yBase);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ================================================================ BAND: COUNT
+  function sFrac(t) { return interp(C.t, C.S_frac, t); }
+  function xCntT(t) { return PA.x0 + 48 + (t / 400) * (PA.x1 - PA.x0 - 74); }
+  function yCntS(v) { return (PA.y1 - 28) - (v / 1.06) * (PA.y1 - 28 - (PA.y0 + 14)); }
+
+  function drawCountPA() {
+    var x0 = PA.x0 + 48, x1 = PA.x1 - 26, y0 = PA.y0 + 14, y1 = PA.y1 - 28, i;
+    [0.25, 0.5, 0.75, 1.0].forEach(function (v) {
+      line(x0, yCntS(v), x1, yCntS(v), COL.slate, 0.055, 1);
+      line(x0 - 6, yCntS(v), x0, yCntS(v), COL.bronze, 0.24, 1);
+    });
+    [100, 200, 300, 400].forEach(function (t) {
+      line(xCntT(t), y0, xCntT(t), y1, COL.slate, 0.04, 1);
+      line(xCntT(t), y1, xCntT(t), y1 + 5, COL.bronze, 0.26, 1);
+    });
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+    var pts = [];
+    for (i = 0; i < C.t.length; i++) pts.push([xCntT(C.t[i]), yCntS(C.S_frac[i])]);
+    washFill(pts, y1, COL.teal, 0.06);
+    glowPoly(pts, COL.ivory, 0.88, 1.5, 6);
+    // plateau — where the most probable side sits
+    var hi = [];
+    for (i = 0; i < C.t.length; i++) if (C.t[i] >= 60) hi.push([xCntT(C.t[i]), yCntS(C.S_frac[i])]);
+    if (hi.length > 1) glowPoly(hi, COL.ivory, 0.72, 1.5, 7);
+    // t_half = 14
+    var s14 = sFrac(14);
+    line(xCntT(14), y1, xCntT(14), yCntS(s14), COL.bronze, 0.5, 1, [3, 4]);
+    dot(xCntT(14), yCntS(s14), 11, COL.vermilion, 0.5);
+    disc(xCntT(14), yCntS(s14), 2.1, COL.ivory, 0.95);
+    // probe at t
+    var px = xCntT(S.t), py = yCntS(sFrac(S.t));
+    line(px, y0, px, y1, COL.bronze, 0.24, 1, [2, 4]);
+    dot(px, py, 17, COL.bronze, 0.38);
+    disc(px, py, 3.0, COL.ivory, 0.97);
+    ring(px, py, 8.5, COL.bronze, 0.6, 1.1);
+  }
+
+  function drawCountPB() {
+    var i;
+    // ---- left: equilibrium histogram P(n)
+    var hx0 = PB.x0 + 46, hx1 = PB.x0 + 486, hy0 = PB.y0 + 14, hy1 = PB.y1 - 26;
+    function xN(n) { return hx0 + ((n - 25) / 50) * (hx1 - hx0); }
+    function yP(v) { return hy1 - (v / 0.088) * (hy1 - hy0); }
+    [0.02, 0.04, 0.06].forEach(function (v) {
+      line(hx0, yP(v), hx1, yP(v), COL.slate, 0.05, 1);
+      line(hx0 - 5, yP(v), hx0, yP(v), COL.bronze, 0.22, 1);
+    });
+    [30, 40, 50, 60, 70].forEach(function (n) {
+      line(xN(n), hy1, xN(n), hy1 + 5, COL.bronze, 0.24, 1);
+    });
+    line(hx0, hy1, hx1, hy1, COL.bronze, 0.24, 1.1);
+    line(hx0, hy0, hx0, hy1, COL.bronze, 0.20, 1.1);
+    var bw = (hx1 - hx0) / 51 * 0.56;
+    for (i = 0; i < C.n.length; i++) {
+      var pv = C.P_meas[i];
+      if (pv <= 0) continue;
+      var px_ = xN(C.n[i]), top = yP(pv);
+      var a0 = 0.10 + 0.66 * Math.pow(pv / 0.0797, 0.72);
+      ctx.fillStyle = css(COL.teal, a0);
+      ctx.fillRect(px_ - bw / 2, top, bw, hy1 - top);
+      dot(px_, top, 4, COL.ivory, 0.15 + 0.8 * Math.pow(pv / 0.0797, 1.5));
+      disc(px_, top, 1.4, COL.ivory, 0.85);
+    }
+    var bp = [];
+    for (i = 0; i < C.n.length; i++) bp.push([xN(C.n[i]), yP(C.P_binom[i])]);
+    glowPoly(bp, COL.bronze, 0.8, 1.2, 4);
+    // ±σ_n
+    [50 - N.EQ_STD_N, 50 + N.EQ_STD_N].forEach(function (n) {
+      line(xN(n), hy0, xN(n), hy1, COL.bronze, 0.34, 1, [3, 4]);
+    });
+    dot(xN(50), yP(0.07968), 10, COL.bronze, 0.45);
+    ring(xN(50), yP(0.07968), 8, COL.bronze, 0.6, 1.1);
+    disc(xN(50), yP(0.07968), 2.2, COL.ivory, 0.95);
+
+    // ---- right: recurrence N = 4…14 vs 2^N (log)
+    var rx0 = PB.x0 + 536, rx1 = PB.x1 - 22, ry0 = PB.y0 + 14, ry1 = PB.y1 - 26;
+    function xR(n) { return rx0 + ((n - 4) / 10) * (rx1 - rx0); }
+    function yR(v) { return ry1 - (Math.log10(v) - 1.0) / (4.48 - 1.0) * (ry1 - ry0); }
+    [10, 100, 1000, 10000].forEach(function (d) {
+      line(rx0, yR(d), rx1, yR(d), COL.slate, 0.05, 1);
+    });
+    line(rx0, ry1, rx1, ry1, COL.bronze, 0.24, 1.1);
+    line(rx0, ry0, rx0, ry1, COL.bronze, 0.20, 1.1);
+    var rpts = [];
+    for (i = 0; i <= 40; i++) {
+      var nv = 4 + i * 10 / 40;
+      rpts.push([xR(nv), yR(Math.pow(2, nv))]);
+    }
+    glowPoly(rpts, COL.bronze, 0.72, 1.2, 4);
+    for (i = 0; i < C.recN.length; i++) {
+      dot(xR(C.recN[i]), yR(C.recMeas[i]), 8, COL.vermilion, 0.45);
+      disc(xR(C.recN[i]), yR(C.recMeas[i]), 2.0, COL.ivory, 0.95);
+      disc(xR(C.recN[i]), yR(C.recMeas[i]), 1.1, COL.vermilion, 0.9);
+    }
+    ring(xR(10), yR(1015.65), 8, COL.bronze, 0.65, 1.1);
+  }
+
+  // ================================================================ BAND: DEMON
+  function iEps(e) { return interp(DM.eps, DM.I_bits, e); }
+  function wEps(e) { return interp(DM.eps, DM.Wmax_kT, e); }
+  function tlC(c) { return interp(DM.c, DM.TL, c); }
+  function trC(c) { return interp(DM.c, DM.TR, c); }
+  function dSc(c) { return interp(DM.c, DM.dS_gas_k, c); }
+  function bitsC(c) { return interp(DM.c, DM.bits, c); }
+  function totalC(c) { return interp(DM.c, DM.total_k, c); }
+
+  function drawDemonPA() {
+    var x0 = PA.x0 + 48, x1 = PA.x1 - 26, y0 = PA.y0 + 14, y1 = PA.y1 - 28, i;
+    function xE(e) { return x0 + (e / 0.5) * (x1 - x0); }
+    function yI(v) { return y1 - (v / 1.05) * (y1 - y0); }
+    [0.25, 0.5, 0.75, 1.0].forEach(function (v) {
+      line(x0, yI(v), x1, yI(v), COL.slate, 0.055, 1);
+      line(x0 - 6, yI(v), x0, yI(v), COL.bronze, 0.24, 1);
+    });
+    [0.1, 0.2, 0.3, 0.4].forEach(function (e) {
+      line(xE(e), y0, xE(e), y1, COL.slate, 0.04, 1);
+      line(xE(e), y1, xE(e), y1 + 5, COL.bronze, 0.26, 1);
+    });
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+    var pI = [], pW = [];
+    for (i = 0; i < DM.eps.length; i++) {
+      pI.push([xE(DM.eps[i]), yI(DM.I_bits[i])]);
+      pW.push([xE(DM.eps[i]), yI(DM.Wmax_kT[i])]);
+    }
+    glowPoly(pI, COL.ivory, 0.88, 1.5, 6);
+    glowPoly(pW, COL.vermilion, 0.88, 1.5, 6);
+    for (i = 0; i < DM.eps.length; i++) {
+      dot(xE(DM.eps[i]), yI(DM.I_bits[i]), 6, COL.ivory, 0.35);
+      disc(xE(DM.eps[i]), yI(DM.I_bits[i]), 1.8, COL.ivory, 0.95);
+      dot(xE(DM.eps[i]), yI(DM.Wmax_kT[i]), 6, COL.vermilion, 0.4);
+      disc(xE(DM.eps[i]), yI(DM.Wmax_kT[i]), 1.8, COL.vermilion, 0.95);
+    }
+    // ε = 0.1 reference
+    line(xE(0.1), y1, xE(0.1), yI(0.531), COL.bronze, 0.5, 1, [3, 4]);
+    ring(xE(0.1), yI(0.531), 10, COL.bronze, 0.66, 1.1);
+    // probe at ε
+    var px = xE(S.eps), pyI = yI(iEps(S.eps)), pyW = yI(wEps(S.eps));
+    line(px, y0, px, y1, COL.bronze, 0.26, 1, [2, 4]);
+    dot(px, pyI, 15, COL.ivory, 0.35);
+    disc(px, pyI, 2.8, COL.ivory, 0.97);
+    ring(px, pyI, 7.5, COL.ivory, 0.55, 1.1);
+    dot(px, pyW, 15, COL.vermilion, 0.35);
+    disc(px, pyW, 2.8, COL.vermilion, 0.97);
+    ring(px, pyW, 7.5, COL.vermilion, 0.55, 1.1);
+  }
+
+  function drawDemonPB() {
+    var x0 = PB.x0 + 48, x1 = PB.x1 - 26, y0 = PB.y0 + 14, y1 = PB.y1 - 26, i;
+    function xC(c) { return x0 + ((c - 25) / 275) * (x1 - x0); }
+    function yT(v) { return y1 - ((v - 0.30) / 1.85) * (y1 - y0); }
+    [0.5, 1.0, 1.5, 2.0].forEach(function (v) {
+      line(x0, yT(v), x1, yT(v), COL.slate, 0.055, 1);
+      line(x0 - 6, yT(v), x0, yT(v), COL.bronze, 0.24, 1);
+    });
+    [100, 200, 300].forEach(function (c) {
+      line(xC(c), y0, xC(c), y1, COL.slate, 0.04, 1);
+      line(xC(c), y1, xC(c), y1 + 5, COL.bronze, 0.26, 1);
+    });
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+    line(x0, yT(1.0), x1, yT(1.0), COL.slate, 0.4, 1, [6, 4]);
+    var pL = [], pR = [];
+    for (i = 0; i < DM.c.length; i++) {
+      pL.push([xC(DM.c[i]), yT(DM.TL[i])]);
+      pR.push([xC(DM.c[i]), yT(DM.TR[i])]);
+    }
+    glowPoly(pL, COL.teal, 0.92, 1.5, 6);
+    glowPoly(pR, COL.vermilion, 0.90, 1.5, 6);
+    for (i = 0; i < DM.c.length; i++) {
+      dot(xC(DM.c[i]), yT(DM.TL[i]), 6, COL.teal, 0.42);
+      disc(xC(DM.c[i]), yT(DM.TL[i]), 1.8, COL.ivory, 0.95);
+      dot(xC(DM.c[i]), yT(DM.TR[i]), 6, COL.vermilion, 0.42);
+      disc(xC(DM.c[i]), yT(DM.TR[i]), 1.8, COL.vermilion, 0.95);
+    }
+    // probe at c
+    var px = xC(S.c);
+    line(px, y0, px, y1, COL.bronze, 0.26, 1, [2, 4]);
+    dot(px, yT(tlC(S.c)), 15, COL.teal, 0.4);
+    disc(px, yT(tlC(S.c)), 2.8, COL.ivory, 0.97);
+    ring(px, yT(tlC(S.c)), 7.5, COL.teal, 0.6, 1.1);
+    dot(px, yT(trC(S.c)), 15, COL.vermilion, 0.4);
+    disc(px, yT(trC(S.c)), 2.8, COL.ivory, 0.97);
+    ring(px, yT(trC(S.c)), 7.5, COL.vermilion, 0.6, 1.1);
+  }
+
+  // ================================================================ BAND: ERASE
+  var ER_L0 = Math.log10(0.02), ER_L1 = Math.log10(200);
+  function meanW(t) { return logInterp(ER.tau, ER.mean_W, t); }
+  function excessW(t) { return logInterp(ER.tau, ER.excess, t); }
+  function jarzW(t) { return logInterp(ER.tau, ER.jarzynski, t); }
+  function fracW(t) { return logInterp(ER.tau, ER.frac_below_DF, t); }
+
+  function drawErasePA() {
+    var x0 = PA.x0 + 48, x1 = PA.x1 - 26, y0 = PA.y0 + 14, y1 = PA.y1 - 28, i;
+    function xT(t) { return x0 + (Math.log10(t) - ER_L0) / (ER_L1 - ER_L0) * (x1 - x0); }
+    function yW(v) { return y1 - (v / 4.15) * (y1 - y0); }
+    [1.0, 2.0, 3.0].forEach(function (v) {
+      line(x0, yW(v), x1, yW(v), COL.slate, 0.055, 1);
+      line(x0 - 6, yW(v), x0, yW(v), COL.bronze, 0.24, 1);
+    });
+    [0.1, 1, 10, 100].forEach(function (t) {
+      line(xT(t), y0, xT(t), y1, COL.slate, 0.04, 1);
+      line(xT(t), y1, xT(t), y1 + 5, COL.bronze, 0.26, 1);
+    });
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+    var pts = [];
+    for (i = 0; i < ER.tau.length; i++) pts.push([xT(ER.tau[i]), yW(ER.mean_W[i])]);
+    washFill(pts, y1, COL.teal, 0.06);
+    line(x0, yW(N.LN2), x1, yW(N.LN2), COL.bronze, 0.8, 1.4, [7, 5]);
+    glowPoly(pts, COL.ivory, 0.88, 1.5, 6);
+    for (i = 0; i < ER.tau.length; i++) {
+      dot(xT(ER.tau[i]), yW(ER.mean_W[i]), 7, COL.vermilion, 0.42);
+      disc(xT(ER.tau[i]), yW(ER.mean_W[i]), 2.0, COL.ivory, 0.95);
+      disc(xT(ER.tau[i]), yW(ER.mean_W[i]), 1.1, COL.vermilion, 0.9);
+      dot(xT(ER.tau[i]), yW(ER.jarzynski[i]), 4.5, COL.teal, 0.75);
+    }
+    ring(xT(1.0), yW(1.58049), 8.5, COL.bronze, 0.55, 1.1);
+    ring(xT(200.0), yW(0.70096), 8.5, COL.bronze, 0.55, 1.1);
+    // probe at τ
+    var px = xT(S.tauE), py = yW(meanW(S.tauE));
+    line(px, y0, px, y1, COL.bronze, 0.24, 1, [2, 4]);
+    dot(px, py, 16, COL.bronze, 0.38);
+    disc(px, py, 3.0, COL.ivory, 0.97);
+    ring(px, py, 8.5, COL.bronze, 0.6, 1.1);
+  }
+
+  function drawErasePB() {
+    var x0 = PB.x0 + 48, x1 = PB.x1 - 26, y0 = PB.y0 + 14, y1 = PB.y1 - 26, i;
+    function xH(w) { return x0 + (w / 8) * (x1 - x0); }
+    function yC(c) { return y1 - Math.sqrt(c / 41000) * (y1 - y0); }
+    [2, 4, 6].forEach(function (w) {
+      line(xH(w), y0, xH(w), y1, COL.slate, 0.05, 1);
+      line(xH(w), y1, xH(w), y1 + 5, COL.bronze, 0.26, 1);
+    });
+    [1000, 10000].forEach(function (c) {
+      line(x0, yC(c), x1, yC(c), COL.slate, 0.05, 1);
+    });
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+    var bw = (x1 - x0) / 40 * 0.72;
+    for (i = 0; i < 40; i++) {
+      var cx_ = xH((ER.edges[i] + ER.edges[i + 1]) / 2);
+      var top = yC(ER.counts[i]);
+      var below = ER.edges[i + 1] <= N.LN2 + 1e-9;
+      ctx.fillStyle = css(COL.teal, 0.74);
+      ctx.fillRect(cx_ - bw / 2, top, bw, y1 - top);
+      dot(cx_, top, 4.5, COL.ivory, 0.3 + 0.55 * Math.sqrt(ER.counts[i] / 41000));
+      disc(cx_, top, 1.3, COL.ivory, 0.85);
+      if (below) { dot(cx_, top, 6, COL.vermilion, 0.7); disc(cx_, top, 1.2, COL.vermilion, 0.9); }
+    }
+    line(xH(N.LN2), y0, xH(N.LN2), y1, COL.bronze, 0.8, 1.4, [7, 5]);
+  }
+
+  // ================================================================ BAND: FLUCTUATE
+  var FL_L0 = Math.log10(0.05), FL_L1 = Math.log10(20);
+  function flSeries(proto) {
+    if (proto === "move") {
+      return { mean_W: FL.move.mean_W, extra: FL.move.muv, jarz: FL.move.jarzynski, frac: FL.move.frac_below_0, df: 0 };
+    }
+    return { mean_W: FL.stiff.mean_W, extra: FL.stiff.excess, jarz: FL.stiff.jarzynski, frac: FL.stiff.frac_below_DF, df: N.LN2 };
+  }
+  function flW(t) { return logInterp(FL.tau, flSeries(S.proto).mean_W, t); }
+  function flJ(t) { return logInterp(FL.tau, flSeries(S.proto).jarz, t); }
+  function flF(t) { return logInterp(FL.tau, flSeries(S.proto).frac, t); }
+
+  function drawFluctPA() {
+    var x0 = PA.x0 + 48, x1 = PA.x1 - 26, y0 = PA.y0 + 14, y1 = PA.y1 - 28, i;
+    function xT(t) { return x0 + (Math.log10(t) - FL_L0) / (FL_L1 - FL_L0) * (x1 - x0); }
+    function yW(v) { return y1 - (v / 1.55) * (y1 - y0); }
+    var ser = flSeries(S.proto);
+    [0.5, 1.0, 1.5].forEach(function (v) {
+      line(x0, yW(v), x1, yW(v), COL.slate, 0.055, 1);
+      line(x0 - 6, yW(v), x0, yW(v), COL.bronze, 0.24, 1);
+    });
+    [0.1, 1, 10].forEach(function (t) {
+      line(xT(t), y0, xT(t), y1, COL.slate, 0.04, 1);
+      line(xT(t), y1, xT(t), y1 + 5, COL.bronze, 0.26, 1);
+    });
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+    var pts = [];
+    for (i = 0; i < FL.tau.length; i++) pts.push([xT(FL.tau[i]), yW(ser.mean_W[i])]);
+    washFill(pts, y1, COL.teal, 0.06);
+    var dfY = S.proto === "move" ? y1 : yW(N.LN2);
+    line(x0, dfY, x1, dfY, COL.bronze, 0.8, 1.4, [7, 5]);
+    glowPoly(pts, COL.ivory, 0.88, 1.5, 6);
+    for (i = 0; i < FL.tau.length; i++) {
+      dot(xT(FL.tau[i]), yW(ser.mean_W[i]), 7, COL.vermilion, 0.42);
+      disc(xT(FL.tau[i]), yW(ser.mean_W[i]), 2.0, COL.ivory, 0.95);
+      disc(xT(FL.tau[i]), yW(ser.mean_W[i]), 1.1, COL.vermilion, 0.9);
+      dot(xT(FL.tau[i]), yW(ser.jarz[i]), 4.5, COL.teal, 0.75);
+    }
+    var px = xT(S.tauF), py = yW(flW(S.tauF));
+    line(px, y0, px, y1, COL.bronze, 0.24, 1, [2, 4]);
+    dot(px, py, 16, COL.bronze, 0.38);
+    disc(px, py, 3.0, COL.ivory, 0.97);
+    ring(px, py, 8.5, COL.bronze, 0.6, 1.1);
+  }
+
+  function drawFluctPB() {
+    var i;
+    if (S.proto === "move") {
+      // ⟨W⟩ − Var(W)/2 and −ln⟨e^−W⟩ against τ, both near zero
+      var x0 = PB.x0 + 48, x1 = PB.x1 - 26, y0 = PB.y0 + 14, y1 = PB.y1 - 26;
+      function xT(t) { return x0 + (Math.log10(t) - FL_L0) / (FL_L1 - FL_L0) * (x1 - x0); }
+      function yM(v) { return y1 - ((v + 0.007) / 0.011) * (y1 - y0); }
+      [-0.006, -0.003, 0, 0.003].forEach(function (v) {
+        line(x0, yM(v), x1, yM(v), v === 0 ? COL.bronze : COL.slate, v === 0 ? 0.45 : 0.055, v === 0 ? 1.3 : 1);
+      });
+      [0.1, 1, 10].forEach(function (t) {
+        line(xT(t), y0, xT(t), y1, COL.slate, 0.04, 1);
+        line(xT(t), y1, xT(t), y1 + 5, COL.bronze, 0.26, 1);
+      });
+      line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+      line(x0, y0, x0, y1, COL.bronze, 0.20, 1.1);
+      var pA = [], pB = [];
+      for (i = 0; i < FL.tau.length; i++) {
+        pA.push([xT(FL.tau[i]), yM(FL.move.muv[i])]);
+        pB.push([xT(FL.tau[i]), yM(FL.move.jarzynski[i])]);
+      }
+      glowPoly(pA, COL.ivory, 0.85, 1.3, 4);
+      glowPoly(pB, COL.vermilion, 0.85, 1.3, 4);
+      for (i = 0; i < FL.tau.length; i++) {
+        dot(xT(FL.tau[i]), yM(FL.move.muv[i]), 6, COL.ivory, 0.4);
+        disc(xT(FL.tau[i]), yM(FL.move.muv[i]), 2.0, COL.ivory, 0.95);
+        dot(xT(FL.tau[i]), yM(FL.move.jarzynski[i]), 6, COL.vermilion, 0.4);
+        disc(xT(FL.tau[i]), yM(FL.move.jarzynski[i]), 2.0, COL.vermilion, 0.95);
+      }
+      var px = xT(S.tauF);
+      line(px, y0, px, y1, COL.bronze, 0.26, 1, [2, 4]);
+      var mv = logInterp(FL.tau, FL.move.muv, S.tauF), jz = logInterp(FL.tau, FL.move.jarzynski, S.tauF);
+      dot(px, yM(mv), 14, COL.ivory, 0.35); disc(px, yM(mv), 2.6, COL.ivory, 0.97);
+      dot(px, yM(jz), 14, COL.vermilion, 0.35); disc(px, yM(jz), 2.6, COL.vermilion, 0.97);
+    } else {
+      // Crooks of the stiff squeeze: ln[P_F(W)/P_R(−W)] vs W
+      var cx0 = PB.x0 + 48, cx1 = PB.x1 - 26, cy0 = PB.y0 + 14, cy1 = PB.y1 - 26;
+      function xCw(w) { return cx0 + (w / 3.25) * (cx1 - cx0); }
+      function yCr(v) { return cy1 - ((v + 0.85) / 3.55) * (cy1 - cy0); }
+      [0.0, 1.0, 2.0].forEach(function (v) {
+        line(cx0, yCr(v), cx1, yCr(v), COL.slate, 0.055, 1);
+        line(cx0 - 6, yCr(v), cx0, yCr(v), COL.bronze, 0.24, 1);
+      });
+      [1.0, 2.0, 3.0].forEach(function (w) {
+        line(xCw(w), cy0, xCw(w), cy1, COL.slate, 0.04, 1);
+        line(xCw(w), cy1, xCw(w), cy1 + 5, COL.bronze, 0.26, 1);
+      });
+      line(cx0, cy1, cx1, cy1, COL.bronze, 0.26, 1.1);
+      line(cx0, cy0, cx0, cy1, COL.bronze, 0.20, 1.1);
+      line(xCw(0.04), yCr(0.04 - N.LN2), xCw(3.25), yCr(3.25 - N.LN2), COL.bronze, 0.75, 1.4, [7, 5]);
+      for (i = 0; i < FL.crooks.W.length; i++) {
+        var wx = xCw(FL.crooks.W[i]), wy = yCr(FL.crooks.ln_ratio[i]);
+        dot(wx, wy, 8, COL.ivory, 0.42);
+        disc(wx, wy, 2.2, COL.ivory, 0.95);
+        disc(wx, wy, 1.2, COL.vermilion, 0.85);
+      }
+    }
+  }
+
+  // ================================================================ BAND: GATE
+  var GATE_LIST = ["toffoli", "fredkin", "cnot", "not", "and", "or", "nand", "xor", "bennett"];
+  var GATE_NAME = { toffoli: "TOFFOLI", fredkin: "FREDKIN", cnot: "CNOT", not: "NOT",
+    and: "AND", or: "OR", nand: "NAND", xor: "XOR", bennett: "BENNETT" };
+  var GATE_BITS = { toffoli: 3, fredkin: 3, cnot: 2, not: 1, and: 2, or: 2, nand: 2, xor: 2, bennett: 4 };
+
+  function gateMap(id, s) {
+    var a, b, c, d, t;
+    if (id === "toffoli") { a = (s >> 2) & 1; b = (s >> 1) & 1; c = s & 1; c = c ^ (a & b); return (a << 2) | (b << 1) | c; }
+    if (id === "fredkin") { a = (s >> 2) & 1; b = (s >> 1) & 1; c = s & 1; if (b) { t = a; a = c; c = t; } return (a << 2) | (b << 1) | c; }
+    if (id === "cnot") { a = (s >> 1) & 1; b = s & 1; b = b ^ a; return (a << 1) | b; }
+    if (id === "not") { return s ^ 1; }
+    if (id === "and") { a = (s >> 1) & 1; b = s & 1; return a & b; }
+    if (id === "or") { a = (s >> 1) & 1; b = s & 1; return a | b; }
+    if (id === "nand") { a = (s >> 1) & 1; b = s & 1; return 1 - (a & b); }
+    if (id === "xor") { a = (s >> 1) & 1; b = s & 1; return a ^ b; }
+    if (id === "bennett") { a = (s >> 3) & 1; b = (s >> 2) & 1; c = (s >> 1) & 1; d = s & 1; c = c ^ (a & b); d = d ^ (a & b); d = d ^ c; return (a << 3) | (b << 2) | (c << 1) | d; }
+    return s;
+  }
+  function gateInfo(id) {
+    if (id === "bennett") return { n: 16, image: 16, bij: true, H: 4.0 };
+    for (var i = 0; i < D.gate.gates.length; i++) {
+      if (D.gate.gates[i].id === id) {
+        var g = D.gate.gates[i];
+        return { n: g.n_states, image: g.image_size, bij: g.bijective, H: g.H_out };
+      }
+    }
+    return { n: 2, image: 2, bij: true, H: 1.0 };
+  }
+
+  function drawGatePA() {
+    var x0 = PA.x0 + 46, x1 = PA.x1 - 24, y0 = PA.y0 + 16, y1 = PA.y1 - 30, i;
+    var unit = (y1 - y0) / 16;
+    line(x0, y1, x1, y1, COL.bronze, 0.26, 1.1);
+    var slot = (x1 - x0) / 9;
+    for (i = 0; i < GATE_LIST.length; i++) {
+      var gid = GATE_LIST[i];
+      var gi = gateInfo(gid);
+      var cxi = x0 + (i + 0.5) * slot;
+      var hIn = gi.n * unit, hOut = gi.image * unit;
+      ctx.fillStyle = css(COL.bronze, 0.62);
+      ctx.fillRect(cxi - 22, y1 - hIn, 15, hIn);
+      ctx.fillStyle = css(gi.bij ? COL.ivory : COL.vermilion, 0.92);
+      ctx.fillRect(cxi + 7, y1 - hOut, 15, hOut);
+      dot(cxi + 14.5, y1 - hOut, 6, gi.bij ? COL.ivory : COL.vermilion, 0.8);
+      if (gid === S.gate) {
+        ring(cxi - 22 + 22, y1 - Math.max(hIn, hOut) - 2, 10, COL.bronze, 0.7, 1.1);
+        line(cxi - 26, y1, cxi - 26, y1 - hIn, COL.bronze, 0.7, 1.2);
+      }
+    }
+  }
+
+  function drawGatePB() {
+    var x0 = PB.x0 + 60, x1 = PB.x1 - 60, y0 = PB.y0 + 16, y1 = PB.y1 - 22, i;
+    var gi = gateInfo(S.gate);
+    var n = gi.n, m = gi.image;
+    var xL = PB.x0 + 250, xR = PB.x0 + 520;
+    function yL(k) { return y0 + ((k + 0.5) / n) * (y1 - y0); }
+    function yR(k) { return y0 + ((k + 0.5) / m) * (y1 - y0); }
+    // collect image order
+    var outs = [];
+    var seen = {};
+    for (i = 0; i < n; i++) {
+      var o = gateMap(S.gate, i);
+      if (!seen[o]) { seen[o] = true; outs.push(o); }
+    }
+    outs.sort(function (a, b) { return a - b; });
+    var pos = {};
+    for (i = 0; i < outs.length; i++) pos[outs[i]] = i;
+    // lines from inputs to outputs
+    for (i = 0; i < n; i++) {
+      var o2 = gateMap(S.gate, i);
+      var yi = yL(i), yo = yR(pos[o2]);
+      poly([[xL, yi], [xR, yo]], gi.bij ? COL.teal : COL.vermilion, gi.bij ? 0.55 : 0.72, 1.1);
+    }
+    line(xL, y0 - 4, xL, y1 + 4, COL.slate, 0.10, 1);
+    line(xR, y0 - 4, xR, y1 + 4, COL.slate, 0.10, 1);
+    for (i = 0; i < n; i++) {
+      disc(xL, yL(i), 3.2, COL.ivory, 0.92);
+      dot(xL, yL(i), 8, COL.ivory, 0.30);
+    }
+    for (i = 0; i < outs.length; i++) {
+      var cnt = 0;
+      for (var k = 0; k < n; k++) if (gateMap(S.gate, k) === outs[i]) cnt++;
+      disc(xR, yR(i), 3.4, gi.bij ? COL.ivory : COL.vermilion, 0.95);
+      dot(xR, yR(i), 9, gi.bij ? COL.ivory : COL.vermilion, 0.36);
+      if (!gi.bij && cnt > 1) ring(xR, yR(i), 8, COL.bronze, 0.7, 1.2);
+    }
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    ctx.save();
+    ctx.clearRect(0, 0, LW, LH);
+    var g = ctx.createRadialGradient(LW * 0.5, LH * 0.42, 40, LW * 0.5, LH * 0.5, LH * 0.72);
+    g.addColorStop(0, "#0D0E10");
+    g.addColorStop(1, "#070809");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, LW, LH);
+    ctx.restore();
+
+    if (S.mode === "count") { drawCountPA(); drawCountPB(); }
+    else if (S.mode === "demon") { drawDemonPA(); drawDemonPB(); }
+    else if (S.mode === "erase") { drawErasePA(); drawErasePB(); }
+    else if (S.mode === "fluctuate") { drawFluctPA(); drawFluctPB(); }
+    else { drawGatePA(); drawGatePB(); }
+  }
+
+  // ---------------------------------------------------------------- text
+  var lastTxt = {};
+  function wtext(id, t) { if (lastTxt[id] !== t) { lastTxt[id] = t; el(id).textContent = t; } }
+  function setStat(row, i, k, v, dim) {
+    wtext("k" + row + i, k);
+    wtext("v" + row + i, v);
+    var c = el("c" + row + i);
+    if (c) c.className = "stat" + (dim ? " dim" : "");
+  }
+  function buildStats() {
+    var hA = "", hB = "", i;
+    for (i = 1; i <= 5; i++) {
+      hA += '<div class="stat" id="cA' + i + '"><div class="k" id="kA' + i + '"></div><div class="v" id="vA' + i + '"></div></div>';
+      hB += '<div class="stat" id="cB' + i + '"><div class="k" id="kB' + i + '"></div><div class="v" id="vB' + i + '"></div></div>';
+    }
+    el("rowA").innerHTML = hA;
+    el("rowB").innerHTML = hB;
+  }
+
+  function fmtTau(t) {
+    if (t >= 100) return t.toFixed(1);
+    if (t >= 10) return t.toFixed(2);
+    return t.toFixed(3);
+  }
+
+  function updateCountText() {
+    wtext("labA", "ENTROPY GROWTH S(t) / S_MAX — N = 100 EHRENFEST URN");
+    wtext("labAR", "t = 0…400 · 200 TRAJECTORIES");
+    wtext("labB", "EQUILIBRIUM P(n) · n = 25…75 — AND FIRST RECURRENCE 2^N");
+    wtext("labBR", "σ_n = 5.003 · N = 4…14");
+    setStat("A", 1, "STEPS t", String(Math.round(S.t)));
+    setStat("A", 2, "S / S_MAX", sFrac(S.t).toFixed(4));
+    setStat("A", 3, "S_MAX", N.S_MAX.toFixed(4));
+    setStat("A", 4, "t_half", String(N.T_HALF));
+    setStat("A", 5, "σ_n", N.EQ_STD_N.toFixed(3));
+    setStat("B", 1, "P(n = 50)", N.P_N50_MEAS.toFixed(4));
+    setStat("B", 2, "⟨n⟩", N.EQ_MEAN_N.toFixed(4));
+    setStat("B", 3, "REC N=10", "1015.65");
+    setStat("B", 4, "2^10", "1024");
+    setStat("B", 5, "t90", String(N.T90));
+    wtext("verdict", "t = " + Math.round(S.t) + " → S/S_MAX = " + sFrac(S.t).toFixed(4) + " — THE MOST COMMON SIDE WINS");
+  }
+
+  function updateDemonText() {
+    wtext("labA", "NOISY MEASUREMENT — I(ε) AND W_MAX / kT");
+    wtext("labAR", "ε = 0…0.5 · I = 1 − h(ε)");
+    wtext("labB", "SPEED DEMON — T_L(c), T_R(c) AGAINST PASSES");
+    wtext("labBR", "c = 25…300 · T = 1 LINE");
+    var I = iEps(S.eps), W = wEps(S.eps);
+    var tl = tlC(S.c), tr = trC(S.c), dS = dSc(S.c), bt = bitsC(S.c), tt = totalC(S.c);
+    setStat("A", 1, "ε", S.eps.toFixed(2));
+    setStat("A", 2, "I(ε) BITS", I.toFixed(3));
+    setStat("A", 3, "W_MAX / kT", W.toFixed(4));
+    setStat("A", 4, "T_L(c)", tl.toFixed(4));
+    setStat("A", 5, "T_R(c)", tr.toFixed(4));
+    setStat("B", 1, "ΔS_GAS", dS.toFixed(1));
+    setStat("B", 2, "MEASURED BITS", bt.toFixed(1));
+    setStat("B", 3, "MEMORY COST", N.MEM_COST.toFixed(2));
+    setStat("B", 4, "LEDGER", tt.toFixed(2));
+    setStat("B", 5, "1 BIT / PASS", N.LEDGER_ONE_PER.toFixed(2));
+    wtext("verdict", "ε = " + S.eps.toFixed(2) + " → I = " + I.toFixed(3) + " BITS · W_MAX = " + W.toFixed(4) + " kT — AND A LEDGER OF " + tt.toFixed(2) + " k_B");
+  }
+
+  function updateEraseText() {
+    wtext("labA", "ERASE A BIT — ⟨W⟩ / kT AGAINST PROTOCOL TIME τ");
+    wtext("labAR", "τ = 0.02…200 · ΔF = 0.692812 kT");
+    wtext("labB", "WORK HISTOGRAM AT τ = 1");
+    wtext("labBR", "0…8 kT · 40 BINS · 45.87% BELOW ΔF");
+    var mw = meanW(S.tauE), ex = excessW(S.tauE), jz = jarzW(S.tauE), fr = fracW(S.tauE);
+    setStat("A", 1, "τ", fmtTau(S.tauE));
+    setStat("A", 2, "⟨W⟩ / kT", mw.toFixed(4));
+    setStat("A", 3, "EXCESS", ex.toFixed(4));
+    setStat("A", 4, "JARZYNSKI", jz.toFixed(4));
+    setStat("A", 5, "BELOW ΔF", fr.toFixed(4));
+    setStat("B", 1, "ΔF / kT", N.DELTA_F.toFixed(6));
+    setStat("B", 2, "ln 2", N.LN2.toFixed(6));
+    setStat("B", 3, "⟨W⟩ τ=1", "1.58049");
+    setStat("B", 4, "⟨W⟩ τ=200", "0.70096");
+    setStat("B", 5, "E_MIN 300K", "2.871e-21");
+    wtext("verdict", "τ = " + fmtTau(S.tauE) + " → ⟨W⟩ = " + mw.toFixed(4) + " kT — TO ERASE A BIT COSTS AT LEAST k_B T ln 2");
+  }
+
+  function updateFluctText() {
+    var ser = flSeries(S.proto);
+    var isMove = S.proto === "move";
+    wtext("labA", isMove ? "MOVING TRAP — ⟨W⟩ / kT AGAINST τ (ΔF = 0)" : "STIFF SQUEEZE — ⟨W⟩ / kT AGAINST τ (ΔF = ln 2)");
+    wtext("labAR", "τ = 0.05…20 · k 1→4");
+    wtext("labB", isMove ? "⟨W⟩ − Var(W)/2 AND −ln⟨e^−W⟩ — BOTH NEAR ZERO" : "CROOKS — ln[P_F(W) / P_R(−W)] AGAINST W");
+    wtext("labBR", isMove ? "ΔF = 0 · MAX |⟨W⟩−Var/2| = 0.00498" : "SLOPE 1.001 · INTERCEPT −0.6976");
+    var mw = flW(S.tauF), jz = flJ(S.tauF), fr = flF(S.tauF);
+    setStat("A", 1, "PROTOCOL", isMove ? "MOVE" : "STIFF");
+    setStat("A", 2, "τ", fmtTau(S.tauF));
+    setStat("A", 3, "⟨W⟩ / kT", mw.toFixed(4));
+    setStat("A", 4, "JARZYNSKI", jz.toFixed(4));
+    setStat("A", 5, "BELOW ΔF", fr.toFixed(4));
+    setStat("B", 1, "ΔF / kT", isMove ? "0" : N.DELTA_F.toFixed(6));
+    setStat("B", 2, "CROOKS SLOPE", isMove ? N.CROOKS_SLOPE_MOVING.toFixed(4) : N.CROOKS_SLOPE.toFixed(3));
+    setStat("B", 3, "INTERCEPT", isMove ? "—" : N.CROOKS_INTERCEPT.toFixed(4));
+    setStat("B", 4, "MAX DEV", isMove ? N.CROOKS_MAXDEV_MOVING.toFixed(4) : N.CROOKS_MAXDEV.toFixed(4));
+    setStat("B", 5, "MAX ⟨W⟩−Var/2", N.MOVING_MUVAR_MAX.toFixed(5));
+    wtext("verdict", (isMove ? "MOVE" : "STIFF") + " · τ = " + fmtTau(S.tauF) + " → ⟨W⟩ = " + mw.toFixed(4) + " kT (ΔF = " + (isMove ? "0" : "0.692812") + ") — THE AVERAGE OBEYS, A TRIAL CAN GO BACK");
+  }
+
+  function updateGateText() {
+    var gi = gateInfo(S.gate);
+    wtext("labA", "STATE COUNT — INPUT STATES (bronze) vs IMAGE STATES");
+    wtext("labAR", "8 GATES + BENNETT 16→16");
+    wtext("labB", "STATE MAP — EVERY INPUT STATE AND WHERE IT LANDS");
+    wtext("labBR", GATE_NAME[S.gate] + " · " + gi.n + " → " + gi.image);
+    setStat("A", 1, "GATE", GATE_NAME[S.gate]);
+    setStat("A", 2, "STATES", String(gi.n));
+    setStat("A", 3, "IMAGE", String(gi.image));
+    setStat("A", 4, "BIJECTIVE", gi.bij ? "YES" : "NO");
+    setStat("A", 5, "H_OUT", gi.H.toFixed(4));
+    setStat("B", 1, "BENNETT", "16→16");
+    setStat("B", 2, "BITS ERASED", "0");
+    setStat("B", 3, "AND H(X:Y)", N.AND_HXY.toFixed(5));
+    setStat("B", 4, "MAX OVERLAP", N.MAX_OVERLAP.toFixed(5));
+    setStat("B", 5, "AND H_OUT", N.AND_HOUT.toFixed(5));
+    wtext("verdict", GATE_NAME[S.gate] + " — " + gi.n + " STATES → " + gi.image + " IMAGES · " + (gi.bij ? "NOTHING ERASED" : "A BIT IS ERASED"));
+  }
+
+  function updateTexts() {
+    if (S.mode === "count") updateCountText();
+    else if (S.mode === "demon") updateDemonText();
+    else if (S.mode === "erase") updateEraseText();
+    else if (S.mode === "fluctuate") updateFluctText();
+    else updateGateText();
+  }
+
+  // ---------------------------------------------------------------- controls
+  function mkBtn(row, label, pressed, cb) {
+    var b = document.createElement("button");
+    b.className = "b";
+    b.textContent = label;
+    if (pressed === true) b.setAttribute("aria-pressed", "true");
+    else if (pressed === false) b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", cb);
+    el(row).appendChild(b);
+    return b;
+  }
+  function clearRows() {
+    ["btnRow1", "btnRow2", "btnRow3"].forEach(function (id) { el(id).innerHTML = ""; });
+  }
+
+  function buildControls() {
+    clearRows();
+    if (S.mode === "count") {
+      [0, 14, 54, 100, 400].forEach(function (t) {
+        mkBtn("btnRow1", "t " + t, Math.abs(S.t - t) < 1e-6, function () { setT(t); });
+      });
+      mkBtn("btnRow2", S.playing ? "PAUSE" : "PLAY", S.playing, function () { setPlay(!S.playing); });
+      mkBtn("btnRow2", "RESET", null, function () { resetAll(); });
+    } else if (S.mode === "demon") {
+      [0, 0.1, 0.2, 0.5].forEach(function (e) {
+        mkBtn("btnRow1", "ε " + e.toFixed(1), Math.abs(S.eps - e) < 1e-6, function () { setEps(e); });
+      });
+      mkBtn("btnRow2", S.playing ? "STOP" : "RUN", S.playing, function () { setPlay(!S.playing); });
+      mkBtn("btnRow2", "RESET", null, function () { resetAll(); });
+    } else if (S.mode === "erase") {
+      [0.02, 0.2, 1, 20, 200].forEach(function (t) {
+        mkBtn("btnRow1", "τ " + fmtTau(t), Math.abs(S.tauE - t) < 1e-6, function () { setTauE(t); });
+      });
+      mkBtn("btnRow2", S.playing ? "PAUSE" : "PLAY", S.playing, function () { setPlay(!S.playing); });
+      mkBtn("btnRow2", "RESET", null, function () { resetAll(); });
+    } else if (S.mode === "fluctuate") {
+      mkBtn("btnRow1", "MOVE", S.proto === "move", function () { setProto("move"); });
+      mkBtn("btnRow1", "STIFF", S.proto === "stiff", function () { setProto("stiff"); });
+      mkBtn("btnRow2", S.playing ? "PAUSE" : "PLAY", S.playing, function () { setPlay(!S.playing); });
+      mkBtn("btnRow2", "RESET", null, function () { resetAll(); });
+    } else {
+      ["toffoli", "fredkin", "cnot", "not"].forEach(function (g) {
+        mkBtn("btnRow1", GATE_NAME[g], S.gate === g, function () { setGate(g); });
+      });
+      ["and", "or", "nand", "xor", "bennett"].forEach(function (g) {
+        mkBtn("btnRow2", GATE_NAME[g], S.gate === g, function () { setGate(g); });
+      });
+      mkBtn("btnRow3", "RESET", null, function () { resetAll(); });
+    }
+  }
+
+  function updateSliderUi() {
+    var sl = el("sl");
+    el("slBox").classList.toggle("hide", S.mode === "gate");
+    if (S.mode === "count") {
+      sl.min = 0; sl.max = 400; sl.step = 1; sl.value = S.t;
+      wtext("slabL", "STEPS t"); wtext("slabV", String(Math.round(S.t)));
+    } else if (S.mode === "demon") {
+      sl.min = 0; sl.max = 0.5; sl.step = 0.01; sl.value = S.eps;
+      wtext("slabL", "MEASUREMENT ERROR ε"); wtext("slabV", S.eps.toFixed(2));
+    } else if (S.mode === "erase") {
+      sl.min = 0; sl.max = 1000; sl.step = 1;
+      sl.value = Math.round((Math.log10(S.tauE) - ER_L0) / (ER_L1 - ER_L0) * 1000);
+      wtext("slabL", "PROTOCOL TIME τ"); wtext("slabV", fmtTau(S.tauE));
+    } else if (S.mode === "fluctuate") {
+      sl.min = 0; sl.max = 1000; sl.step = 1;
+      sl.value = Math.round((Math.log10(S.tauF) - FL_L0) / (FL_L1 - FL_L0) * 1000);
+      wtext("slabL", "PROTOCOL TIME τ"); wtext("slabV", fmtTau(S.tauF));
+    }
+  }
+
+  // ---------------------------------------------------------------- actions
+  function setMode(m) {
+    if (!m || S.mode === m) return;
+    S.mode = m;
+    MODES.forEach(function (p) { el("tab-" + p[0]).setAttribute("aria-selected", m === p[0] ? "true" : "false"); });
+    if (m === "demon") { S.c = 300; }
+    updateSliderUi(); buildControls(); updateTexts(); updateTone();
+    showNote("BAND · " + m.toUpperCase(), 1200);
+    render();
+  }
+  function setT(t) {
+    S.t = Math.min(400, Math.max(0, Math.round(t)));
+    el("sl").value = S.t; wtext("slabV", String(S.t));
+    buildControls(); updateTexts(); updateTone(); render();
+  }
+  function setEps(e) {
+    S.eps = Math.min(0.5, Math.max(0, Math.round(e * 100) / 100));
+    el("sl").value = S.eps; wtext("slabV", S.eps.toFixed(2));
+    buildControls(); updateTexts(); updateTone(); render();
+  }
+  function setC(c) {
+    S.c = Math.min(300, Math.max(25, Math.round(c)));
+    updateTexts(); updateTone(); render();
+  }
+  function setTauE(t) {
+    S.tauE = Math.min(200, Math.max(0.02, t));
+    updateSliderUi(); buildControls(); updateTexts(); updateTone(); render();
+  }
+  function setTauF(t) {
+    S.tauF = Math.min(20, Math.max(0.05, t));
+    updateSliderUi(); buildControls(); updateTexts(); updateTone(); render();
+  }
+  function setProto(p) {
+    S.proto = p === "stiff" ? "stiff" : "move";
+    buildControls(); updateTexts(); updateTone(); render();
+  }
+  function setGate(g) {
+    S.gate = g;
+    buildControls(); updateTexts(); updateTone(); render();
+  }
+  function setPlay(on) {
+    S.playing = !!on;
+    buildControls();
+    if (S.playing && audio.ctx && S.sound) { var p = audio.ctx.resume(); if (p && p.catch) p.catch(function () {}); }
+  }
+  function resetAll() {
+    S.mode = "count"; S.t = 0; S.eps = 0.1; S.c = 300; S.tauE = 1.0; S.tauF = 1.0;
+    S.proto = "move"; S.gate = "toffoli"; S.clock = 0; S.animT = -2.2; S.playing = true;
+    MODES.forEach(function (p) { el("tab-" + p[0]).setAttribute("aria-selected", p[0] === "count" ? "true" : "false"); });
+    updateSliderUi(); buildControls(); updateTexts(); updateTone(); render();
+    showNote("RESET", 1200);
+  }
+  function savePNG() {
+    try {
+      var a = document.createElement("a");
+      a.download = "chi-toward-the-most-probable.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showNote("SAVED", 1200);
+    } catch (e) { showNote("SAVE NOT AVAILABLE", 1500); }
+  }
+  var noteTimer = 0;
+  function showNote(t, ms) {
+    var e = el("note");
+    el("hint").classList.add("gone");
+    e.textContent = t; e.classList.add("show");
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { e.classList.remove("show"); }, ms || 1400);
+  }
+
+  // ---------------------------------------------------------------- sound (Web Audio only, default OFF)
+  var audio = { ctx: null, master: null, filter: null, oA: null, oB: null, gA: null, gB: null, clicks: 0, updates: 0 };
+  function ensureAudio() {
+    if (audio.ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ac = new AC();
+    audio.ctx = ac;
+    audio.master = ac.createGain(); audio.master.gain.value = 0.0;
+    audio.filter = ac.createBiquadFilter(); audio.filter.type = "lowpass"; audio.filter.frequency.value = 2200; audio.filter.Q.value = 0.7;
+    audio.gA = ac.createGain(); audio.gA.gain.value = 0.0;
+    audio.gB = ac.createGain(); audio.gB.gain.value = 0.0;
+    audio.oA = ac.createOscillator(); audio.oA.type = "sine"; audio.oA.frequency.value = 130;
+    audio.oB = ac.createOscillator(); audio.oB.type = "sine"; audio.oB.frequency.value = 195;
+    audio.oA.connect(audio.gA); audio.oB.connect(audio.gB);
+    audio.gA.connect(audio.master); audio.gB.connect(audio.master);
+    audio.master.connect(audio.filter); audio.filter.connect(ac.destination);
+    audio.oA.start(); audio.oB.start();
+    audio.master.gain.value = 0.0;
+  }
+  function clickTone(freq, amp) {
+    if (!audio.ctx) return;
+    var ac = audio.ctx, t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
+    o.connect(g); g.connect(audio.master);
+    o.start(t); o.stop(t + 0.12);
+    audio.clicks++;
+  }
+  function updateTone() {
+    if (!audio.ctx || !S.sound) return;
+    var ac = audio.ctx, t = ac.currentTime, gA = 0.05, gB = 0.024, fA = 180, fB = 270, filt = 2000;
+    if (S.mode === "count") {
+      var sf = sFrac(S.t);
+      fA = 80 + 320 * sf; fB = fA * 1.5; gA = 0.03 + 0.05 * sf; gB = 0.015 + 0.02 * sf; filt = 700 + 1700 * sf;
+    } else if (S.mode === "demon") {
+      var I = iEps(S.eps);
+      fA = 120 + 520 * I; fB = fA * 1.5; gA = 0.03 + 0.05 * I; gB = 0.015 + 0.02 * I; filt = 800 + 1400 * I;
+    } else if (S.mode === "erase") {
+      var mw = meanW(S.tauE);
+      fA = Math.max(110, 520 - 100 * mw); fB = fA * 1.5; filt = 1500;
+    } else if (S.mode === "fluctuate") {
+      var fw = flW(S.tauF);
+      fA = Math.max(110, 520 - 300 * Math.min(1.4, fw)); fB = fA * 1.5; filt = 1500;
+    } else {
+      var gi = gateInfo(S.gate);
+      fA = 160 + 36 * gi.n; fB = fA * (gi.bij ? 1.5 : 1.18); filt = 2000;
+    }
+    audio.oA.frequency.setTargetAtTime(fA, t, 0.06);
+    audio.oB.frequency.setTargetAtTime(fB, t, 0.06);
+    audio.gA.gain.setTargetAtTime(gA, t, 0.07);
+    audio.gB.gain.setTargetAtTime(gB, t, 0.07);
+    audio.filter.frequency.setTargetAtTime(filt, t, 0.08);
+    audio.updates++;
+  }
+  function soundOn() {
+    ensureAudio();
+    var p = audio.ctx.resume(); if (p && p.catch) p.catch(function () {});
+    S.sound = true; el("btn-sound").setAttribute("aria-pressed", "true");
+    updateTone(); updateTexts();
+  }
+  function soundOff() {
+    S.sound = false; el("btn-sound").setAttribute("aria-pressed", "false");
+    if (audio.ctx) { audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.03); var p = audio.ctx.suspend(); if (p && p.catch) p.catch(function () {}); }
+    updateTexts();
+  }
+  function toggleSound() { if (S.sound) soundOff(); else soundOn(); }
+
+  // ---------------------------------------------------------------- events
+  el("sl").addEventListener("input", function () {
+    var v = parseFloat(el("sl").value);
+    S.playing = false;
+    if (S.mode === "count") setT(v);
+    else if (S.mode === "demon") setEps(v);
+    else if (S.mode === "erase") setTauE(Math.pow(10, ER_L0 + (v / 1000) * (ER_L1 - ER_L0)));
+    else if (S.mode === "fluctuate") setTauF(Math.pow(10, FL_L0 + (v / 1000) * (FL_L1 - FL_L0)));
+    buildControls();
+  });
+  MODES.forEach(function (p) { el("tab-" + p[0]).addEventListener("click", function () { setMode(p[0]); }); });
+  el("btn-sound").addEventListener("click", toggleSound);
+  el("btn-save").addEventListener("click", savePNG);
+  window.addEventListener("keydown", function (ev) {
+    var tag = (ev.target && ev.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (ev.key === " ") { ev.preventDefault(); setPlay(!S.playing); }
+    else if (ev.key === "1") setMode("count");
+    else if (ev.key === "2") setMode("demon");
+    else if (ev.key === "3") setMode("erase");
+    else if (ev.key === "4") setMode("fluctuate");
+    else if (ev.key === "5") setMode("gate");
+  });
+  window.addEventListener("resize", function () { resize(); render(); });
+
+  // ---------------------------------------------------------------- frame loop
+  var last = 0, clickT = 0, toneT = 0;
+  function step(dt) {
+    S.clock += dt;
+    if (!S.playing) return;
+    if (S.animT < 0) { S.animT += dt; return; }
+    if (S.mode === "count") {
+      S.t = Math.round((S.clock * 44) % 400);
+      el("sl").value = S.t; wtext("slabV", String(S.t));
+      updateTexts(); updateTone();
+    } else if (S.mode === "demon") {
+      S.c = 25 + ((S.clock * 30.5) % 275);
+      updateTexts(); updateTone();
+    } else if (S.mode === "erase") {
+      var u = (S.clock / 12) % 1;
+      S.tauE = Math.pow(10, ER_L0 + u * (ER_L1 - ER_L0));
+      el("sl").value = Math.round(u * 1000); wtext("slabV", fmtTau(S.tauE));
+      updateTexts(); updateTone();
+    } else if (S.mode === "fluctuate") {
+      var u2 = (S.clock / 9) % 1;
+      S.tauF = Math.pow(10, FL_L0 + u2 * (FL_L1 - FL_L0));
+      el("sl").value = Math.round(u2 * 1000); wtext("slabV", fmtTau(S.tauF));
+      updateTexts(); updateTone();
+    }
+  }
+  function frame(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (S.playing) step(dt);
+    render();
+    if (S.sound && audio.ctx) {
+      if (S.mode === "count") {
+        clickT += dt;
+        if (clickT > 0.13) {
+          clickT = 0;
+          var sf = sFrac(S.t);
+          clickTone(150 + 260 * sf, 0.010 + 0.020 * sf);
+        }
+      } else {
+        toneT += dt;
+        if (toneT > 0.14) { toneT = 0; updateTone(); }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- test / state API
+  function getState() {
+    var gi = gateInfo(S.gate);
+    return {
+      mode: S.mode, cw: CW, ch: CH, dpr: DPR, scale: SC, LW: LW, LH: LH,
+      playing: S.playing, sound: S.sound, audioState: audio.ctx ? audio.ctx.state : "none",
+      t: S.t, eps: S.eps, c: S.c, tauE: S.tauE, tauF: S.tauF, proto: S.proto, gate: S.gate,
+      clock: S.clock,
+      title: el("title").textContent.replace(/\s+/g, " ").trim(),
+      motto: el("motto").textContent, hint: el("hint").textContent, verdict: el("verdict").textContent,
+      caps: { labA: el("labA").textContent, labAR: el("labAR").textContent, labB: el("labB").textContent, labBR: el("labBR").textContent },
+      labels: {
+        A: [1, 2, 3, 4, 5].map(function (i) { return el("kA" + i).textContent + "|" + el("vA" + i).textContent; }),
+        B: [1, 2, 3, 4, 5].map(function (i) { return el("kB" + i).textContent + "|" + el("vB" + i).textContent; })
+      },
+      numeric: {
+        Sfrac: sFrac(S.t), P50m: N.P_N50_MEAS, P50b: N.P_N50_BINOM,
+        I: iEps(S.eps), Wmax: wEps(S.eps), TL: tlC(S.c), TR: trC(S.c),
+        dS: dSc(S.c), bits: bitsC(S.c), total: totalC(S.c), memory: bitsC(S.c) * N.LN2,
+        meanW: meanW(S.tauE), excess: excessW(S.tauE), jarz: jarzW(S.tauE), frac: fracW(S.tauE),
+        flMeanW: flW(S.tauF), flJarz: flJ(S.tauF), flFrac: flF(S.tauF),
+        flMuv: logInterp(FL.tau, FL.move.muv, S.tauF), flExcess: logInterp(FL.tau, flSeries(S.proto).extra, S.tauF),
+        gateN: gi.n, gateImage: gi.image, gateBij: gi.bij, gateH: gi.H,
+        clicks: audio.clicks, audioUpdates: audio.updates
+      },
+      slider: { value: parseFloat(el("sl").value), min: parseFloat(el("sl").min), max: parseFloat(el("sl").max) },
+      sliderVisible: !el("slBox").classList.contains("hide")
+    };
+  }
+  window.ChiS = {
+    state: getState,
+    setMode: function (m) { setMode(m); return getState(); },
+    setT: function (v) { setPlay(false); setT(v); return getState(); },
+    setEps: function (v) { setPlay(false); setEps(v); return getState(); },
+    setC: function (v) { setPlay(false); setC(v); return getState(); },
+    setTauE: function (v) { setPlay(false); setTauE(v); return getState(); },
+    setTauF: function (v) { setPlay(false); setTauF(v); return getState(); },
+    setProto: function (p) { setPlay(false); setProto(p); return getState(); },
+    setGate: function (g) { setGate(g); return getState(); },
+    setPlay: function (b) { setPlay(b); return getState(); },
+    reset: function () { resetAll(); return getState(); },
+    advance: function (sec) { step(sec); updateTexts(); render(); return getState(); },
+    sound: function (on) { if (on) soundOn(); else soundOff(); return getState(); }
+  };
+
+  // boot
+  buildStats();
+  resize();
+  updateSliderUi();
+  buildControls();
+  updateTexts();
+  render();
+  requestAnimationFrame(frame);
+  setTimeout(function () { el("hint").classList.add("gone"); }, 9000);
+})();
+</script>
+</body>
+</html>
