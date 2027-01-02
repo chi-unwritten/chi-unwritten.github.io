@@ -679,6 +679,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://chi-unwritten.github.io/works/111.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://chi-unwritten.github.io/live_45_paper_left_by_sound.html</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
@@ -1070,6 +1076,12 @@
   </url>
   <url>
     <loc>https://chi-unwritten.github.io/live_110_toward_the_most_probable.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://chi-unwritten.github.io/live_111_twenty_three_point_four_six_cents.html</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
