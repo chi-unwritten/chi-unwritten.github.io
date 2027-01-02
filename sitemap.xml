@@ -667,6 +667,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://chi-unwritten.github.io/works/109.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://chi-unwritten.github.io/live_45_paper_left_by_sound.html</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
@@ -1046,6 +1052,12 @@
   </url>
   <url>
     <loc>https://chi-unwritten.github.io/live_108_the_depth_it_cannot_reach.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://chi-unwritten.github.io/live_109_the_probability_beyond_the_wall.html</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
